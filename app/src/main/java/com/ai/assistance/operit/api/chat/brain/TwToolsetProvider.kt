@@ -28,6 +28,9 @@ object TwToolsetProvider {
         /** File system: read, write, search, navigate local files */
         FILE("File Operations", "Read, write, search, and navigate the local file system"),
 
+        /** Workflow automation: create and manage workflows and nodes */
+        WORKFLOW("Workflow Automation", "Create, edit, and manage workflows with nodes"),
+
         /** Skills system: load skills, manage skill registry */
         SKILLS("Skills & Knowledge", "Load skills, query the skill registry, invoke knowledge systems"),
 
@@ -72,6 +75,22 @@ object TwToolsetProvider {
         "share_file",
         "grep_code",
         "grep_context"
+    )
+
+    private val WORKFLOW_TOOLS = setOf(
+        "list_workflows",
+        "get_workflow",
+        "get_all_workflows",
+        "create_workflow",
+        "update_workflow",
+        "patch_workflow",
+        "delete_workflow",
+        "trigger_workflow",
+        "add_node",
+        "configure_node",
+        "connect_nodes",
+        "delete_node",
+        "get_workflow_detail"
     )
 
     private val SKILLS_TOOLS = setOf(
@@ -151,11 +170,12 @@ object TwToolsetProvider {
 
     private val TOOLSET_MAP: Map<TwToolset, Set<String>> = mapOf(
         TwToolset.WEB       to WEB_TOOLS,
-        TwToolset.FILE      to FILE_TOOLS,
-        TwToolset.SKILLS    to SKILLS_TOOLS,
+        TwToolset.FILE     to FILE_TOOLS,
+        TwToolset.WORKFLOW to WORKFLOW_TOOLS,
+        TwToolset.SKILLS   to SKILLS_TOOLS,
         TwToolset.DELEGATION to DELEGATION_TOOLS,
-        TwToolset.SAFETY    to SAFETY_TOOLS,
-        TwToolset.ANDROID   to ANDROID_TOOLS
+        TwToolset.SAFETY   to SAFETY_TOOLS,
+        TwToolset.ANDROID  to ANDROID_TOOLS
     )
 
     /** Map of tool name → its toolset (if registered) */
@@ -188,11 +208,12 @@ object TwToolsetProvider {
 
     /**
      * Returns the default toolset shown to the LLM on every new session.
-     * Currently: ANDROID (the app's core use case) + SAFETY (introspection).
+     * Currently: ANDROID (the app's core use case) + WORKFLOW (automation) + SAFETY (introspection).
      * The brain can activate more toolsets via /toolset command.
      */
     fun getDefaultToolset(): Set<TwToolset> = setOf(
         TwToolset.ANDROID,
+        TwToolset.WORKFLOW,
         TwToolset.SAFETY
     )
 
