@@ -80,7 +80,6 @@ object TwToolsetProvider {
     private val WORKFLOW_TOOLS = setOf(
         "list_workflows",
         "get_workflow",
-        "get_all_workflows",
         "create_workflow",
         "update_workflow",
         "patch_workflow",

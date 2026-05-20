@@ -443,13 +443,13 @@ object SystemToolPromptsInternal {
                 tools =
                     listOf(
                         ToolPrompt(
-                            name = "get_all_workflows",
-                            description = "Get all workflows.",
+                            name = "list_workflows",
+                            description = "List all existing workflows. Returns workflow IDs and names. Use this FIRST when the user wants to create or modify a workflow to get the workflow_id.",
                             parametersStructured = listOf()
                         ),
                         ToolPrompt(
                             name = "create_workflow",
-                            description = "Create a workflow.",
+                            description = "Create a NEW workflow with nodes and connections. Use this when the user asks to create any workflow (daily schedule, automation, etc.). Include ALL nodes in the nodes parameter as JSON array. Example: Create a daily birthday workflow by including a schedule node (trigger), integration node (Gmail), and AI node in one call.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -467,14 +467,14 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "nodes",
                                         type = "string",
-                                        description = "optional, nodes JSON array string",
-                                        required = false
+                                        description = "REQUIRED: JSON array of node objects. Node types: trigger (schedule/cron), ai (AI with prompt), integration (Composio tools like Gmail, Google Drive), condition (branching), mcp (MCP server), skill (skill package), execute_shell. Each node needs: id, name, type, and type-specific config (triggerType, toolkit, actionId, prompt, command, etc.)",
+                                        required = True
                                     ),
                                     ToolParameterSchema(
                                         name = "connections",
                                         type = "string",
-                                        description = "optional, connections JSON array string",
-                                        required = false
+                                        description = "REQUIRED: JSON array of connection objects linking node IDs. Each connection: {sourceNodeId, targetNodeId}. Connect trigger->ai->integration for a flow.",
+                                        required = True
                                     ),
                                     ToolParameterSchema(
                                         name = "enabled",
@@ -487,7 +487,7 @@ object SystemToolPromptsInternal {
                         ),
                         ToolPrompt(
                             name = "get_workflow",
-                            description = "Get workflow detail.",
+                            description = "Get workflow details including nodes and connections. Use to inspect an existing workflow.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -524,14 +524,14 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "nodes",
                                         type = "string",
-                                        description = "optional, nodes JSON array string",
-                                        required = false
+                                        description = "REQUIRED: JSON array of node objects. Node types: trigger (schedule/cron), ai (AI with prompt), integration (Composio tools like Gmail, Google Drive), condition (branching), mcp (MCP server), skill (skill package), execute_shell. Each node needs: id, name, type, and type-specific config (triggerType, toolkit, actionId, prompt, command, etc.)",
+                                        required = True
                                     ),
                                     ToolParameterSchema(
                                         name = "connections",
                                         type = "string",
-                                        description = "optional, connections JSON array string",
-                                        required = false
+                                        description = "REQUIRED: JSON array of connection objects linking node IDs. Each connection: {sourceNodeId, targetNodeId}. Connect trigger->ai->integration for a flow.",
+                                        required = True
                                     ),
                                     ToolParameterSchema(
                                         name = "enabled",
@@ -599,7 +599,7 @@ object SystemToolPromptsInternal {
                         ),
                         ToolPrompt(
                             name = "trigger_workflow",
-                            description = "Trigger a workflow execution.",
+                            description = "Execute a workflow on-demand (run it now).",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1671,7 +1671,7 @@ object SystemToolPromptsInternal {
                 tools =
                     listOf(
                         ToolPrompt(
-                            name = "get_all_workflows",
+                            name = "list_workflows",
                             description = "获取所有工作流列表。",
                             parametersStructured = listOf()
                         ),
