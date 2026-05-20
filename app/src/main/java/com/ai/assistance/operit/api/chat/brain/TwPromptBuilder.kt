@@ -183,14 +183,15 @@ class TwPromptBuilder(private val context: Context) {
             |  • trigger_workflow — execute a workflow on demand
             |
             |Workflows are GRAPHS of nodes. Each node type does something:
+            |  • trigger node — starts the workflow (manual, schedule with cron, event-based)
             |  • ai node — calls AI with selected Composio toolkits + MCP tools + skills
             |  • integration node — calls Composio external services (Gmail, Google Drive, GitHub, etc.)
-            |  • schedule node — triggers workflow on schedule (cron expression)
             |  • mcp node — calls user's MCP servers
             |  • skill node — runs user-installed skill packages
             |  • execute_shell node — runs shell commands
-            |  • condition node — branches based on values
-            |  • loop node — repeats a section
+            |  • condition node — branches based on values (==, !=, >, <, contains, etc.)
+            |  • logic node — combines multiple branches (AND, OR)
+            |  • extract node — extracts data from previous node output
             |  • notification node — sends app notifications
             |
             |When a user explicitly asks to create or modify a workflow:
@@ -198,9 +199,41 @@ class TwPromptBuilder(private val context: Context) {
             |  After creating, confirm with the workflow ID so they can open the Workflows page to see/edit.
             |  Do NOT describe the plan first — just create it.
             |
-            |Example: User says "create a workflow that runs daily at 9am"
-            |  → Call create_workflow(...) with schedule_node(cron="0 0 9 * * *") and other nodes
-            |  → Return the workflow ID
+            |**CONCRETE EXAMPLES - COPY THESE PATTERNS:**
+            |
+            |Example 1: Create a daily workflow at 9am that checks Google Sheets and sends email
+            |  create_workflow(name="Daily Birthday Check", description="Checks contacts for birthdays and sends emails",
+            |    nodes="""[
+            |      {"id":"n1","type":"trigger","name":"Daily Trigger","triggerType":"schedule","triggerConfig":{"cron":"0 0 9 * * *"}},
+            |      {"id":"n2","type":"integration","name":"Get Contacts","toolkit":"googlesheets","actionId":"GET_ROWS","parameters":{"spreadsheetId":"CONTACTS_DB","range":"Sheet1!A:C"}},
+            |      {"id":"n3","type":"ai","name":"Check Birthday","prompt":"Check if any contact has birthday today. Input: {{n2}}. Output the name and email if found, otherwise output NOTHING."},
+            |      {"id":"n4","type":"condition","name":"Has Birthday?","left":{"nodeId":"n3"},"operator":"NEQ","right":{"value":""}},
+            |      {"id":"n5","type":"ai","name":"Write Email","prompt":"Write a happy birthday email. Recipient: {{n3}}"},
+            |      {"id":"n6","type":"integration","name":"Send Email","toolkit":"gmail","actionId":"SEND_EMAIL","parameters":{"to":"{{n3}}","subject":"Happy Birthday!","body":"{{n5}}"}}
+            |    ]""",
+            |    connections="""[
+            |      {"id":"c1","sourceNodeId":"n1","targetNodeId":"n2"},
+            |      {"id":"c2","sourceNodeId":"n2","targetNodeId":"n3"},
+            |      {"id":"c3","sourceNodeId":"n3","targetNodeId":"n4"},
+            |      {"id":"c4","sourceNodeId":"n4","targetNodeId":"n5","condition":"true"},
+            |      {"id":"c5","sourceNodeId":"n5","targetNodeId":"n6"}
+            |    ]""")
+            |
+            |Example 2: Simple workflow that runs AI when triggered manually
+            |  create_workflow(name="Quick AI Task", nodes="""[
+            |    {"id":"n1","type":"trigger","name":"Manual Trigger","triggerType":"manual"},
+            |    {"id":"n2","type":"ai","name":"AI Task","prompt":"Say hello in a creative way","taskType":"generate_text"}
+            |  ]""", connections="""[{"sourceNodeId":"n1","targetNodeId":"n2"}]""")
+            |
+            |Example 3: Add a node to existing workflow
+            |  add_node(workflow_id="<workflow-id>", node_type="integration", name="Send Notification",
+            |    position="""{"x":400,"y":200}""")
+            |
+            |Example 4: Connect two nodes
+            |  connect_nodes(workflow_id="<workflow-id>", source_node_id="<node-a>", target_node_id="<node-b>")
+            |
+            |IMPORTANT: Use these JSON formats EXACTLY as shown. The nodes array needs valid JSON with proper escaping.
+            |For Composio toolkits, you MUST first call composio_get_toolkit_docs to get exact actionId names.
             |
             |Brain features available to you:
             |- `tw_remember`: Store important information in persistent memory
