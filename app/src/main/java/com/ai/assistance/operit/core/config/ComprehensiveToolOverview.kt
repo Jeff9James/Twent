@@ -1,4 +1,4 @@
-﻿package com.ai.assistance.operit.core.config
+package com.ai.assistance.operit.core.config
 
 /**
  * Comprehensive system prompt that provides AI agents with a clear picture
@@ -135,7 +135,7 @@ Here's a complete overview of what you can do:
 You have a full visual workflow automation system. Each workflow is a graph of NODES connected by edges. The user manages workflows in the Workflows page of the app. You can CRUD them entirely from here.
 
 **Workflow CRUD:**
-• get_all_workflows - List all available workflows (id, name, description, node count, status)
+• list_workflows - List all available workflows (id, name, description, node count, status)
 • get_workflow - Get full workflow details including all nodes and connections
 • create_workflow - Create a new workflow with name, description, and optional initial nodes
 • update_workflow - Replace workflow content entirely
@@ -163,12 +163,35 @@ You have a full visual workflow automation system. Each workflow is a graph of N
 • `http_request` - Make HTTP API calls
 
 **Important examples:**
-- Create workflow with AI node that uses Composio: create_workflow(name="Email Summary", nodes=[{type:"ai", name:"Summarize", prompt:"...", toolkits:["gmail"]}])
+- Create workflow with AI node: create_workflow(name="Email Summary", nodes="""[{"id":"n1","type":"trigger","name":"Trigger","triggerType":"manual"},{"id":"n2","type":"ai","name":"Summarize","prompt":"Summarize the emails"}]""", connections="""[{"sourceNodeId":"n1","targetNodeId":"n2"}]""")
 - Add a node to existing workflow: add_node(workflow_id="<id>", node_type="execute_shell", name="Run Backup")
-- Update an AI node's prompt: patch_workflow(workflow_id="<id>", node_patches=[{node_id:"<nid>", prompt:"new prompt", toolkits:["github","slack"]}])
+- Update an AI node's prompt: patch_workflow(workflow_id="<id>", node_patches=[{"op":"update","id":"<node-id>","node":{"prompt":"new prompt"}}])
 - Connect nodes: connect_nodes(workflow_id="<id>", source_node_id="<src>", target_node_id="<tgt>")
 
-The user has a Workflows page in this app — show them the results of get_all_workflows so they can pick workflows to work with. You can build full workflow pipelines entirely through tool calls.
+**FULL EXAMPLE - Create a daily workflow at 9am that checks Google Sheets and sends birthday email:**
+```
+create_workflow(
+  name="Daily Birthday Check",
+  description="Checks contacts for birthdays and sends emails",
+  nodes="""[
+    {"id":"n1","type":"trigger","name":"Daily Trigger","triggerType":"schedule","triggerConfig":{"cron":"0 0 9 * * *"}},
+    {"id":"n2","type":"integration","name":"Get Contacts","toolkit":"googlesheets","actionId":"GET_ROWS","parameters":{"spreadsheetId":"CONTACTS_DB","range":"Sheet1!A:C"}},
+    {"id":"n3","type":"ai","name":"Check Birthday","prompt":"Check if any contact has birthday today. Input: {{n2}}. Output the name and email if found."},
+    {"id":"n4","type":"condition","name":"Has Birthday?","left":{"nodeId":"n3"},"operator":"NEQ","right":{"value":""}},
+    {"id":"n5","type":"ai","name":"Write Email","prompt":"Write a happy birthday email."},
+    {"id":"n6","type":"integration","name":"Send Email","toolkit":"gmail","actionId":"SEND_EMAIL","parameters":{"to":"{{n3}}","subject":"Happy Birthday!","body":"{{n5}}"}}
+  ]""",
+  connections="""[
+    {"id":"c1","sourceNodeId":"n1","targetNodeId":"n2"},
+    {"id":"c2","sourceNodeId":"n2","targetNodeId":"n3"},
+    {"id":"c3","sourceNodeId":"n3","targetNodeId":"n4"},
+    {"id":"c4","sourceNodeId":"n4","targetNodeId":"n5","condition":"true"},
+    {"id":"c5","sourceNodeId":"n5","targetNodeId":"n6"}
+  ]"""
+)
+```
+
+The user has a Workflows page in this app — show them the results of list_workflows so they can pick workflows to work with. You can build full workflow pipelines entirely through tool calls.
 
 ═══════════════════════════════════════════════════════════════════════
 ### 9. COMPOSIO INTEGRATION TOOLS (EXTERNAL SERVICES)
