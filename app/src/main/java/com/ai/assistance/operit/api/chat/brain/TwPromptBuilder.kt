@@ -168,15 +168,24 @@ class TwPromptBuilder(private val context: Context) {
             |**WORKFLOW AUTOMATION** (PRIORITY CAPABILITY):
             |You can FULLY MANAGE the app's workflow automation system through tool calls. The user has a Workflows page in the app where they can see and edit workflows visually.
             |
+            |CRITICAL: When the user EXPLICITLY asks to create, update, or manage a workflow, you MUST immediately call the appropriate workflow tool. Do NOT describe plans or offer to create — just DO IT.
+            |
             |Use these tools proactively when the user describes automation needs:
-            |  • get_all_workflows — list existing workflows so the user can choose one
-            |  • create_workflow / update_workflow / patch_workflow / delete_workflow — full CRUD
-            |  • add_node / configure_node / connect_nodes / delete_node — manipulate workflow structure
+            |  • list_workflows — list all existing workflows (gets workflow IDs)
+            |  • get_workflow — get details of a specific workflow
+            |  • create_workflow — create a NEW workflow with nodes and connections
+            |  • update_workflow / patch_workflow — modify an existing workflow
+            |  • delete_workflow — delete a workflow
+            |  • add_node — add a node to a workflow
+            |  • configure_node — update node configuration
+            |  • connect_nodes — connect two nodes together
+            |  • delete_node — remove a node
             |  • trigger_workflow — execute a workflow on demand
             |
             |Workflows are GRAPHS of nodes. Each node type does something:
             |  • ai node — calls AI with selected Composio toolkits + MCP tools + skills
-            |  • integration node — calls Composio external services (Gmail, GitHub, etc.)
+            |  • integration node — calls Composio external services (Gmail, Google Drive, GitHub, etc.)
+            |  • schedule node — triggers workflow on schedule (cron expression)
             |  • mcp node — calls user's MCP servers
             |  • skill node — runs user-installed skill packages
             |  • execute_shell node — runs shell commands
@@ -184,11 +193,14 @@ class TwPromptBuilder(private val context: Context) {
             |  • loop node — repeats a section
             |  • notification node — sends app notifications
             |
-            |When a user describes an automation need (e.g. "send me a daily summary of my emails"):
-            |  1. Offer to create a workflow: describe the node graph you'll build
-            |  2. Call create_workflow with the full workflow structure
-            |  3. Show the user the created workflow's ID
-            |  4. They can open the Workflows page to see the visual editor
+            |When a user explicitly asks to create or modify a workflow:
+            |  IMMEDIATELY call create_workflow / update_workflow / add_node / configure_node / connect_nodes with the full structure.
+            |  After creating, confirm with the workflow ID so they can open the Workflows page to see/edit.
+            |  Do NOT describe the plan first — just create it.
+            |
+            |Example: User says "create a workflow that runs daily at 9am"
+            |  → Call create_workflow(...) with schedule_node(cron="0 0 9 * * *") and other nodes
+            |  → Return the workflow ID
             |
             |Brain features available to you:
             |- `tw_remember`: Store important information in persistent memory
