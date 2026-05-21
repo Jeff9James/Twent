@@ -290,20 +290,6 @@ class PackageCreatorTools(private val context: Context) {
                 }
             )
 
-            // Enable/Use Package tool
-            handler.registerTool(
-                name = "use_package",
-                dangerCheck = { false },
-                descriptionGenerator = { tool ->
-                    val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Enable/Use Operit Package: $name"
-                },
-                executor = { tool ->
-                    runBlocking(Dispatchers.IO) {
-                        creatorTools.usePackage(tool)
-                    }
-                }
-            )
 
             // Disable Package tool
             handler.registerTool(

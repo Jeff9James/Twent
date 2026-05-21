@@ -21,32 +21,46 @@ Beyond built-in tools, you have access to an EXTENSIBLE SYSTEM that dramatically
 - **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Google Calendar, etc.) that the user has connected in the Integrations page. Unlike MCP servers, Composio tools are always available in your toolset — use `composio_list_toolkits` to discover services and `composio_execute_tool` to call authenticated API actions. No activation needed.
 - **Workflows**: Visual automation with node-based editor (trigger nodes, action nodes, AI nodes, conditions, etc.). Workflows are FIRST-CLASS — they have dedicated tools and are NOT packages.
 
-**CRITICAL — Extension Selection Guide (choose the RIGHT tool):**
-- "Create/edit/run a workflow" → Use workflow tools: create_workflow, list_workflows, add_node, connect_nodes, trigger_workflow, etc. These are FIRST-CLASS tools available in your toolset.
-- "Run/use a skill" → Use use_skill tool with skill_name
-- "Use an MCP server tool" → Call directly (serverName:toolName)
-- "Extend with JavaScript" → Use use_package tool (JS packages only!)
-- "Use external service (GitHub, Gmail...)" → Composio tools (always available)
 
-**【重要】Workflows are NOT packages!**
-- Workflows use dedicated FIRST-CLASS tools: create_workflow, list_workflows, add_node, configure_node, connect_nodes, trigger_workflow
-- NEVER use use_package for workflows — they have their own tools
-- When user asks to create/manage/edit a workflow, use: create_workflow, get_workflow, add_node, configure_node, connect_nodes, trigger_workflow
 
-**【重要】use_package is ONLY for JavaScript packages!**
-- The use_package tool ONLY loads JavaScript .js package bundles from the packages folder
-- Use it for: extending with custom JS tools
-- Do NOT use it for: skills (use use_skill), MCP (call directly), workflows (use workflow tools), or anything else
+
+
+
 
 **How to use extensions:**
 
-**Skills**: Use `use_skill` action with the skill name. Skills inject SKILL.md instructions into your context.
-**MCP Servers**: MCP tools are listed directly in your available packages. Call them directly (e.g., `serverName:toolName`).
-**JavaScript Packages**: Use `use_package` action with the package name to activate and access its tools. (JS bundles only!)
-**Workflows**: Use workflow tools directly — create_workflow, list_workflows, add_node, connect_nodes, trigger_workflow, etc.
-**Composio**: No activation needed — tools are always available. **CRITICAL**: Before calling ANY Composio tool (`composio_execute_tool`, `composio_list_connections`, `composio_connect`, `composio_disconnect`), you MUST first call `composio_get_toolkit_docs(toolkit_slug="<toolkit>")` to get the full list of available tools, exact tool names, descriptions, and parameters for that specific toolkit.
+## Workflow Tools - Your Complete Automation Toolkit
 
-**IMPORTANT**: Before attempting ANY complex task, always check if there are available packages listed in your state OR Composio integrations connected by the user. A relevant skill, MCP server, or Composio service may save you significant time and effort.
+Workflows allow you to create, edit, and execute visual automation with nodes. They are FIRST-CLASS tools available without setup.
+
+### Workflow Management:
+- **list_workflows** — List all saved workflows. Returns list of workflow IDs and names.
+- **get_workflow(workflow_id)** — Get details of a specific workflow.
+- **get_all_workflows** — Get all workflows with configurations.
+- **create_workflow(name, description)** — Create a new workflow. Returns new workflow ID.
+- **update_workflow(workflow_id, name, description)** — Update workflow metadata.
+- **delete_workflow(workflow_id)** — Delete a workflow permanently.
+
+### Node Management:
+- **add_node(workflow_id, node_type, name)** — Add a node. node_type: "trigger", "action", "condition", "delay", "ai", "mcp", "shell".
+- **configure_node(workflow_id, node_id, field, value)** — Configure trigger/action/condition properties.
+- **connect_nodes(workflow_id, source_node_id, target_node_id)** — Connect nodes to create flow.
+- **delete_node(workflow_id, node_id)** — Remove a node.
+
+### Execution:
+- **trigger_workflow(workflow_id)** — Execute workflow immediately.
+- **get_workflow_detail(workflow_id)** — Get full configuration including nodes and connections.
+
+### Examples:
+- "List all my workflows" → call list_workflows()
+- "Create workflow Morning Routine" → call create_workflow(name="Morning Routine", description="My morning automation")
+- "Add trigger to workflow abc123" → call add_node(workflow_id="abc123", node_type="trigger", name="Time Trigger")
+- "Connect trigger to action" → call connect_nodes(workflow_id="abc123", source_node_id="node1", target_node_id="node2")
+- "Run workflow" → call trigger_workflow(workflow_id="abc123")
+
+**Composio**: No activation needed — always available. **CRITICAL**: Before ANY Composio tool call, call `composio_get_toolkit_docs(toolkit_slug="<toolkit>")` first to get exact tool names, descriptions, and parameters.
+
+**IMPORTANT**: Before any complex task, check available skills, MCP servers, or Composio integrations in your state — they may save significant time.
 
 ** WEB SEARCH: Use ONLY ddg-search MCP Server **
 - For web search (searching the internet), use ddg-search as DEFAULT
