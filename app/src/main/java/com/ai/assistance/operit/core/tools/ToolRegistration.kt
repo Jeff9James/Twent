@@ -273,20 +273,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 系统操作工具
-    handler.registerTool(
-            name = "use_package",
-            descriptionGenerator = { tool ->
-                val packageName = tool.parameters.find { it.name == "package_name" }?.value ?: ""
-                s(R.string.toolreg_use_package_desc, packageName)
-            },
-            executor = { tool ->
-                val packageName = tool.parameters.find { it.name == "package_name" }?.value ?: ""
-                handler
-                    .getOrCreatePackageManager()
-                    .executeUsePackageTool(tool.name, packageName)
-            }
-    )
 
     // Skill usage tool
     handler.registerTool(
