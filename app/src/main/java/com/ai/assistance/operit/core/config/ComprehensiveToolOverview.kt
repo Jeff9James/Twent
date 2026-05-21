@@ -51,7 +51,6 @@ Here's a complete overview of what you can do:
 ════════════════════════════════════════════════════════════════════════
 
 • sleep - Pause briefly for demonstration or timing
-• use_package - Activate a package to access additional tools within it
 
 ════════════════════════════════════════════════════════════════════════
 ### 2. FILE SYSTEM TOOLS
@@ -287,13 +286,11 @@ Example - Connect a GitHub account:
 ### 13. PACKAGE SYSTEM (EXTENSIBILITY) — SKILLS, MCP SERVERS, AND MORE
 ═══════════════════════════════════════════════════════════════════════
 
-Your capabilities are NOT limited to the built-in tools listed above. Packages and integrations dramatically extend what you can do. There are four types:
+Your capabilities are NOT limited to the built-in tools listed above. Packages and integrations dramatically extend what you can do. There are three types:
 
 **Skills**: Reusable automation workflows with step-by-step guides for specific tasks (GitHub operations, API integrations, app-specific patterns). Skills contain critical knowledge — API endpoints, parameters, workflows — that you won't discover on your own. A skill can tell you exactly how to accomplish a complex task.
 
 **MCP (Model Context Protocol) Servers**: External service integrations that expose tools from remote APIs. MCP servers give you direct access to services like GitHub, Slack, Notion, databases, and 1000+ other services. MCP tools work like native tools once the server is activated.
-
-**JavaScript Packages**: Custom tool bundles that add entirely new capabilities to your toolset.
 
 **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Google Calendar, etc.) — see section 9 for full details. Composio tools are ALWAYS in your toolset (no activation needed). Use `composio_list_connections` to see what's connected.
 
@@ -317,10 +314,6 @@ How to use packages:
   1. When an MCP server provides the tool you need, use it instead of built-in tools
   2. After calling an MCP tool, CONTINUE WORKING. Do NOT stop.
   3. Process the tool result and take the next action.
-
-**JavaScript Packages**:
-• Activate with `use_package`: <tool name="use_package"><param name="package_name">package_name</param></tool>
-• Then use the package's tools
 
 **Composio**: No activation needed — tools are always available. See section 9.
 
