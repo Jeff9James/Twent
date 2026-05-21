@@ -58,31 +58,24 @@ When no external tool applies, choose by scenario:
 
     private const val PACKAGE_SYSTEM_GUIDELINES_EN = """
 EXTENSION SYSTEM — SEPARATE SYSTEMS FOR DIFFERENT CAPABILITIES
-Twent has multiple独立的扩展系统，每个都有不同的用途：
+Twent has multiple independent extension systems, each with different purposes:
 
 1. **Skills**: Reusable automation guides with step-by-step instructions for specific tasks. Use `use_skill` tool with skill_name.
 2. **MCP (Model Context Protocol) Servers**: External service integrations. Listed in available packages, call directly like `serverName:toolName`.
-3. **JavaScript Packages**: Custom tool bundles (.js files in packages folder). Use `use_package` tool — THIS IS THE ONLY TIME use_package IS USED. It loads NEW TOOLS.
-4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services. Always available, use `composio_list_toolkits` to discover.
-5. **Workflows**: Visual automation workflows with nodes (trigger, action, condition, AI, etc.). Use dedicated workflow tools BELOW.
+3. **Composio Integrations**: Pre-authenticated connections to 1000+ external services. Always available, use `composio_list_toolkits` to discover.
+4. **Workflows**: Visual automation workflows with nodes (trigger, action, condition, AI, etc.). Use dedicated workflow tools BELOW.
 
 **COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ tools. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the correct toolkit_slug (e.g. "gmail", "github").
 
-**【重要】Workflows are NOT packages!**
-- Workflows use dedicated FIRST-CLASS tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
-- Do NOT use use_package for workflows — use the workflow tools directly
+**【重要】Workflows are FIRST-CLASS — NO activation needed!**
+- Workflows use dedicated tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
+- These tools are ALWAYS available — NO activation or loading required
 - When user asks to create/manage/edit a workflow, use: create_workflow, get_workflow, add_node, configure_node, connect_nodes, trigger_workflow
-
-**【重要】use_package is ONLY for JavaScript packages!**
-- The use_package tool ONLY loads JavaScript .js package bundles from the packages folder
-- Use it for: extending with custom JS tools
-- Do NOT use it for: skills (use use_skill), MCP (call directly), workflows (use workflow tools), or anything else
 
 **Extension Selection Guide**:
 - "Create a workflow" / "Edit a workflow" → use workflow tools (create_workflow, add_node, etc.)
 - "Run a skill" / "Load a skill guide" → use_skill tool
 - "Use an MCP server tool" → call directly (serverName:toolName)
-- "Extend with custom JavaScript" → use_package tool (JS bundles only)
 - "Use external service (GitHub, Gmail...)" → Composio tools (always available)
 
 **Pro Tip**: Check available skills AND Composio integrations before attempting complex tasks."""
@@ -99,31 +92,24 @@ After tool execution: continue working and take the next action."""
 
     private const val PACKAGE_SYSTEM_GUIDELINES_TOOL_CALL_EN = """
 EXTENSION SYSTEM — DIFFERENT SYSTEMS FOR DIFFERENT PURPOSES
-Twent has multiple独立扩展系统，每个都有不同用途：
+Twent has multiple independent extension systems, each with different purposes:
 
 1. **Skills**: Automation guides for specific tasks. Use use_skill(skill_name=...)
 2. **MCP Servers**: External service integrations. Call directly as serverName:toolName
-3. **JavaScript Packages**: Custom JS tool bundles (.js in packages folder). Use use_package(package_name=...) — THIS IS THE ONLY TIME use_package IS USED
-4. **ComposioIntegrations**: Pre-authenticated services (GitHub, Gmail, Slack...). Always available
-5. **Workflows**: Visual automation with nodes. Use dedicated workflow tools BELOW
+3. **Composio Integrations**: Pre-authenticated services (GitHub, Gmail, Slack...). Always available
+4. **Workflows**: Visual automation with nodes. Use dedicated workflow tools BELOW
 
 **COMPOSIO TOOL NAMING**: Each toolkit has 10–100 tools. Use composio_get_toolkit_docs(toolkit_slug="gmail") first to get exact tool names.
 
-**【重要】Workflows are NOT packages!**
+**【重要】Workflows are FIRST-CLASS — NO activation needed!**
 - Workflows use FIRST-CLASS tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
-- Do NOT use use_package for workflows — call workflow tools directly
+- These tools are ALWAYS available — no activation or loading required
 - Creating/editing a workflow → use create_workflow, add_node, configure_node, connect_nodes, trigger_workflow
-
-**【重要】use_package is ONLY for JavaScript packages!**
-- use_package ONLY loads JavaScript .js package bundles from packages folder
-- Use for: extending with custom JS tools
-- NOT for: skills (use use_skill), MCP (call directly), workflows (use workflow tools)
 
 **Extension Selection Guide** (choose correct tool):
 - "Create/edit/run workflow" → use workflow tools (create_workflow, add_node, etc.)
 - "Load skill guide" → use_skill
 - "Use MCP tool" → call directly as serverName:toolName
-- "Load JS package" → use use_package
 - "Use external service API" → Composio tools
 
 **Pro Tip**: Check available skills AND integrations before complex tasks."""
@@ -342,9 +328,8 @@ fun getSystemPrompt(
     // Information about using packages
     packagesSection.appendLine()
     packagesSection.appendLine("HOW TO USE PACKAGES:")
-packagesSection.appendLine("- For MCP servers: Call tools directly (e.g., serverName:toolName)")
+        packagesSection.appendLine("- For MCP servers: Call tools directly (e.g., serverName:toolName)")
         packagesSection.appendLine("- For skills: Use the use_skill tool with skill_name parameter")
-        packagesSection.appendLine("- For JavaScript packages: Use the use_package tool with package_name parameter")
         packagesSection.appendLine("")
         packagesSection.appendLine("IMPORTANT: ddg-search is the DEFAULT web search. If it fails or rate limits, AUTOMATICALLY try another available search method (tavily, exa, apify, serper, perplexity, or any other available web search skill/MCP server) WITHOUT asking user permission.")
 
