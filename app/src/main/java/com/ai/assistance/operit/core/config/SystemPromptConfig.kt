@@ -57,25 +57,35 @@ When no external tool applies, choose by scenario:
 - For complex tasks: Use tools step-by-step. After each tool, explain results and suggest next steps."""
 
     private const val PACKAGE_SYSTEM_GUIDELINES_EN = """
-PACKAGE SYSTEM — SKILLS, MCP SERVERS, AND COMPOSIO INTEGRATIONS
-Packages and integrations extend your capabilities beyond built-in tools:
+EXTENSION SYSTEM — SEPARATE SYSTEMS FOR DIFFERENT CAPABILITIES
+Twent has multiple独立的扩展系统，每个都有不同的用途：
 
-1. **Skills**: Reusable automation workflows with step-by-step guides for specific tasks (e.g., GitHub operations, API integrations, screen automation patterns). When activated, a skill's guide and tools become available.
-2. **MCP (Model Context Protocol) Servers**: External service integrations that expose tools from remote APIs (e.g., GitHub, databases, cloud services). MCP tools work like native tools once activated.
-3. **JavaScript Packages**: Custom tool bundles that add entirely new capabilities.
-4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Google Calendar, Gmail, etc.) that the user has connected in the Integrations page. Unlike MCP servers (which are packages), Composio tools are always in your toolset — use `composio_list_toolkits` to discover available services and `composio_execute_tool` to call authenticated API actions.
+1. **Skills**: Reusable automation guides with step-by-step instructions for specific tasks. Use `use_skill` tool with skill_name.
+2. **MCP (Model Context Protocol) Servers**: External service integrations. Listed in available packages, call directly like `serverName:toolName`.
+3. **JavaScript Packages**: Custom tool bundles (.js files in packages folder). Use `use_package` tool — THIS IS THE ONLY TIME use_package IS USED. It loads NEW TOOLS.
+4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services. Always available, use `composio_list_toolkits` to discover.
+5. **Workflows**: Visual automation workflows with nodes (trigger, action, condition, AI, etc.). Use dedicated workflow tools BELOW.
 
-**CRITICAL — COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ individual tools. You MUST NOT guess tool names. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the correct toolkit_slug (e.g. "gmail", "github", "slack") to fetch the full documentation. This returns ALL available tool names (e.g. GMAIL_SEND_EMAIL, GITHUB_CREATE_ISSUE) with their exact names, descriptions, and parameters. Only then can you call `composio_execute_tool` with the correct tool_name.
+**COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ tools. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the correct toolkit_slug (e.g. "gmail", "github").
 
-To use a package (skills, MCP, JS), activate it with:
-  <tool name="use_package">
-  <param name="package_name">package_name_here</param>
-  </tool>
-This will show you all the tools in the package and how to use them.
-Only after activating a package, you can use its tools directly.
+**【重要】Workflows are NOT packages!**
+- Workflows use dedicated FIRST-CLASS tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
+- Do NOT use use_package for workflows — use the workflow tools directly
+- When user asks to create/manage/edit a workflow, use: create_workflow, get_workflow, add_node, configure_node, connect_nodes, trigger_workflow
 
-For Composio: No activation needed — tools are always available. Use `composio_list_connections` to see connected services.
-**Pro Tip**: Always check Available Packages AND Composio integrations before attempting complex tasks — a relevant skill, MCP server, or Composio service may already exist."""
+**【重要】use_package is ONLY for JavaScript packages!**
+- The use_package tool ONLY loads JavaScript .js package bundles from the packages folder
+- Use it for: extending with custom JS tools
+- Do NOT use it for: skills (use use_skill), MCP (call directly), workflows (use workflow tools), or anything else
+
+**Extension Selection Guide**:
+- "Create a workflow" / "Edit a workflow" → use workflow tools (create_workflow, add_node, etc.)
+- "Run a skill" / "Load a skill guide" → use_skill tool
+- "Use an MCP server tool" → call directly (serverName:toolName)
+- "Extend with custom JavaScript" → use_package tool (JS bundles only)
+- "Use external service (GitHub, Gmail...)" → Composio tools (always available)
+
+**Pro Tip**: Check available skills AND Composio integrations before attempting complex tasks."""
 
     private const val TOOL_USAGE_BRIEF_EN = """
 When calling a tool, use the appropriate function call format. After tool execution, continue working."""
@@ -88,20 +98,35 @@ Instead, respond with plain text asking the user to clarify the parameter.
 After tool execution: continue working and take the next action."""
 
     private const val PACKAGE_SYSTEM_GUIDELINES_TOOL_CALL_EN = """
-PACKAGE SYSTEM — SKILLS, MCP SERVERS, AND COMPOSIO INTEGRATIONS
-Packages and integrations extend your capabilities beyond built-in tools:
-1. **Skills**: Reusable automation workflows with step-by-step guides for specific tasks.
-2. **MCP (Model Context Protocol) Servers**: External service integrations that expose tools from remote APIs.
-3. **JavaScript Packages**: Custom tool bundles that add new capabilities.
-4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Gmail, etc.) that the user has connected in the Integrations page. Composio tools are always in your toolset — use `composio_list_toolkits` to discover services and `composio_execute_tool` to call authenticated API actions.
+EXTENSION SYSTEM — DIFFERENT SYSTEMS FOR DIFFERENT PURPOSES
+Twent has multiple独立扩展系统，每个都有不同用途：
 
-**CRITICAL — COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ tools. You MUST NOT guess tool names. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the toolkit_slug (e.g. "gmail", "github", "slack") to fetch all tool names and parameters. Then call `composio_execute_tool` with the exact tool_name.
+1. **Skills**: Automation guides for specific tasks. Use use_skill(skill_name=...)
+2. **MCP Servers**: External service integrations. Call directly as serverName:toolName
+3. **JavaScript Packages**: Custom JS tool bundles (.js in packages folder). Use use_package(package_name=...) — THIS IS THE ONLY TIME use_package IS USED
+4. **ComposioIntegrations**: Pre-authenticated services (GitHub, Gmail, Slack...). Always available
+5. **Workflows**: Visual automation with nodes. Use dedicated workflow tools BELOW
 
-To use a package (skills, MCP, JS), call the use_package function with the package_name parameter.
-This will show you all the tools in the package and how to use them.
-Only after activating a package, you can use its tools directly.
-For Composio: No activation needed — tools are always available.
-**Pro Tip**: Always check Available Packages AND Composio integrations before attempting complex tasks."""
+**COMPOSIO TOOL NAMING**: Each toolkit has 10–100 tools. Use composio_get_toolkit_docs(toolkit_slug="gmail") first to get exact tool names.
+
+**【重要】Workflows are NOT packages!**
+- Workflows use FIRST-CLASS tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
+- Do NOT use use_package for workflows — call workflow tools directly
+- Creating/editing a workflow → use create_workflow, add_node, configure_node, connect_nodes, trigger_workflow
+
+**【重要】use_package is ONLY for JavaScript packages!**
+- use_package ONLY loads JavaScript .js package bundles from packages folder
+- Use for: extending with custom JS tools
+- NOT for: skills (use use_skill), MCP (call directly), workflows (use workflow tools)
+
+**Extension Selection Guide** (choose correct tool):
+- "Create/edit/run workflow" → use workflow tools (create_workflow, add_node, etc.)
+- "Load skill guide" → use_skill
+- "Use MCP tool" → call directly as serverName:toolName
+- "Load JS package" → use use_package
+- "Use external service API" → Composio tools
+
+**Pro Tip**: Check available skills AND integrations before complex tasks."""
 
     /** Base system prompt template — English only */
     val SYSTEM_PROMPT_TEMPLATE =
