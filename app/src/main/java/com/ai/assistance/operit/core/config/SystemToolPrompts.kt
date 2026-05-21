@@ -30,13 +30,6 @@ object SystemToolPrompts {
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "duration_ms", type = "integer", description = "milliseconds, default 1000, max 10000", required = false, default = "1000")
                 )
-            ),
-            ToolPrompt(
-                name = "use_package",
-                description = "Activate a package for use in the current session.",
-                parametersStructured = listOf(
-                    ToolParameterSchema(name = "package_name", type = "string", description = "name of the package to activate", required = true)
-                )
             )
         )
     )
@@ -310,11 +303,11 @@ object SystemToolPrompts {
     // MCP tools are DIFFERENT from packages and Composio.
     // - MCP tools are always available when the server is running (no activation needed)
     // - Tool format: server_name:tool_name (e.g., ddg-search:search)
-    // - Do NOT use use_package for MCP servers
+    // - MCP servers are AUTOMATICALLY available when running
     // - To use DuckDuckGo web search: mcp_tool with server="ddg-search", tool="search", params={"query": "your search", "max_results": 10}
     private val mcpToolsEn = SystemToolPromptCategory(
         categoryName = "mcp_tools",
-        categoryHeader = "MCP Server Tools - Tools from Model Context Protocol servers. These are AUTOMATICALLY available when servers are running. Do NOT use use_package for MCP servers. IMPORTANT: For web search, use mcp_tool with server='ddg-search' and tool='search', params={'query': 'your search query', 'max_results': 10}.",
+        categoryHeader = "MCP Server Tools - Tools from Model Context Protocol servers. These are AUTOMATICALLY available when servers are running. IMPORTANT: For web search, use mcp_tool with server='ddg-search' and tool='search', params={'query': 'your search query', 'max_results': 10}.",
         tools = listOf(
             ToolPrompt(
                 name = "mcp_tool",

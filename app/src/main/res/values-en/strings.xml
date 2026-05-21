@@ -2468,7 +2468,6 @@
     <string name="file_upload_test">File Upload</string>
     <string name="manage_cookies_test">Manage Cookies</string>
     <string name="visit_web_test">Visit Web</string>
-    <string name="use_package_test">Use Package</string>
     <string name="query_knowledge_test">Query Knowledge</string>
     <string name="list_files_test">List Files</string>
     <string name="file_exists_test">File Exists</string>
@@ -2504,7 +2503,6 @@
     <string name="file_upload_test_desc">Test file upload to httpbin</string>
     <string name="manage_cookies_test_desc">Get google.com cookies</string>
     <string name="visit_web_test_desc">Visit Baidu and extract content</string>
-    <string name="use_package_test_desc">Test activating a non-existent package</string>
     <string name="query_knowledge_test_desc">Test querying memory library</string>
     <string name="list_files_test_desc">List files in test directory</string>
     <string name="file_exists_test_desc">Check if test file exists</string>
@@ -4606,7 +4604,6 @@
     <string name="toolreg_update_memory_desc">Update memory: %1$s -&gt; %2$s</string>
     <string name="toolreg_delete_memory_desc">Delete memory: %1$s</string>
     <string name="toolreg_link_memories_desc">Link memories: [%1$s] -&gt; [%2$s] (type: %3$s)</string>
-    <string name="toolreg_use_package_desc">Use tool package: %1$s</string>
     <string name="toolreg_calculate_desc">Calculate expression: %1$s</string>
     <string name="toolreg_visit_web_search_link_desc">Visit link #%1$s from previous search results (Visit Key: %2$s...)</string>
     <string name="toolreg_visit_web_url_desc">Visit web page: %1$s</string>

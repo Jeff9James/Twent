@@ -162,9 +162,6 @@ sealed class Action {
         val videoCodec: String = ""
     ) : Action()
 
-    // ========== Package System ==========
-    data class UsePackage(val packageName: String) : Action()
-
     // ========== Extended File Tools ==========
     data class FileExists(val path: String, val environment: String = "android") : Action()
     data class MoveFile(
@@ -936,14 +933,6 @@ sealed class Action {
                         videoCodec = args["video_codec"] as? String ?: ""
                     )
                 }
-            ),
-
-            // ========== Package System ==========
-            "use_package" to Spec(
-                name = "use_package",
-                description = "Activate a package (JS packages, MCP servers, Skills) to access its tools.",
-                params = listOf(ParamSpec("package_name", String::class, "The package name to activate.")),
-                build = { args -> UsePackage(args["package_name"] as String) }
             ),
 
             // ========== Extended File Tools ==========

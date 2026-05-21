@@ -4084,7 +4084,6 @@
 <string name="toolreg_update_user_preferences_desc">Toolreg Update User Preferences Desc</string>
 <string name="toolreg_update_workflow_desc">Toolreg Update Workflow Desc</string>
 <string name="toolreg_update_workflow_with_name_desc">Toolreg Update Workflow With Name Desc</string>
-<string name="toolreg_use_package_desc">Activate a package (skill, MCP server, or JavaScript package) to access its tools</string>
 <string name="toolreg_use_skill_desc">Load and execute a skill by name - injects the skill\'s SKILL.md instructions into your context</string>
 <string name="toolreg_user_pref_ai_style">Toolreg User Pref Ai Style</string>
 <string name="toolreg_user_pref_birth_date">Toolreg User Pref Birth Date</string>
@@ -4278,8 +4277,6 @@
 <string name="usage_instructions">Usage Instructions</string>
 <string name="use_api_key_pool">Use Api Key Pool</string>
 <string name="use_import_function_to_add">Use Import Function To Add</string>
-<string name="use_package_test">Use Package Test</string>
-<string name="use_package_test_desc">Use Package Test Desc</string>
 <string name="use_system_file_picker">Use System File Picker</string>
 <string name="use_system_or_custom_font">Use System Or Custom Font</string>
 <string name="use_wildcard">Use Wildcard</string>
