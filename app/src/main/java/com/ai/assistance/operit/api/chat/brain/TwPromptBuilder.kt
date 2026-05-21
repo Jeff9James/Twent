@@ -203,27 +203,11 @@ class TwPromptBuilder(private val context: Context) {
             |
             |Example 1: Create a daily workflow at 9am that checks Google Sheets and sends email
             |  create_workflow(name="Daily Birthday Check", description="Checks contacts for birthdays and sends emails",
-            |    nodes="""[
-            |      {"id":"n1","type":"trigger","name":"Daily Trigger","triggerType":"schedule","triggerConfig":{"cron":"0 0 9 * * *"}},
-            |      {"id":"n2","type":"integration","name":"Get Contacts","toolkit":"googlesheets","actionId":"GET_ROWS","parameters":{"spreadsheetId":"CONTACTS_DB","range":"Sheet1!A:C"}},
-            |      {"id":"n3","type":"ai","name":"Check Birthday","prompt":"Check if any contact has birthday today. Input: {{n2}}. Output the name and email if found, otherwise output NOTHING."},
-            |      {"id":"n4","type":"condition","name":"Has Birthday?","left":{"nodeId":"n3"},"operator":"NEQ","right":{"value":""}},
-            |      {"id":"n5","type":"ai","name":"Write Email","prompt":"Write a happy birthday email. Recipient: {{n3}}"},
-            |      {"id":"n6","type":"integration","name":"Send Email","toolkit":"gmail","actionId":"SEND_EMAIL","parameters":{"to":"{{n3}}","subject":"Happy Birthday!","body":"{{n5}}"}}
-            |    ]""",
-            |    connections="""[
-            |      {"id":"c1","sourceNodeId":"n1","targetNodeId":"n2"},
-            |      {"id":"c2","sourceNodeId":"n2","targetNodeId":"n3"},
-            |      {"id":"c3","sourceNodeId":"n3","targetNodeId":"n4"},
-            |      {"id":"c4","sourceNodeId":"n4","targetNodeId":"n5","condition":"true"},
-            |      {"id":"c5","sourceNodeId":"n5","targetNodeId":"n6"}
-            |    ]""")
+            |    nodes="[]",
+            |    connections="[]")
             |
             |Example 2: Simple workflow that runs AI when triggered manually
-            |  create_workflow(name="Quick AI Task", nodes="""[
-            |    {"id":"n1","type":"trigger","name":"Manual Trigger","triggerType":"manual"},
-            |    {"id":"n2","type":"ai","name":"AI Task","prompt":"Say hello in a creative way","taskType":"generate_text"}
-            |  ]""", connections="""[{"sourceNodeId":"n1","targetNodeId":"n2"}]""")
+            |  create_workflow(name="Quick AI Task", nodes="[]", connections="[]")
             |
             |Example 3: Add a node to existing workflow
             |  add_node(workflow_id="<workflow-id>", node_type="integration", name="Send Notification",
