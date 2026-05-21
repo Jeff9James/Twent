@@ -163,7 +163,7 @@ You have a full visual workflow automation system. Each workflow is a graph of N
 • `http_request` - Make HTTP API calls
 
 **Important examples:**
-- Create workflow with AI node: create_workflow(name="Email Summary", nodes="""[{"id":"n1","type":"trigger","name":"Trigger","triggerType":"manual"},{"id":"n2","type":"ai","name":"Summarize","prompt":"Summarize the emails"}]""", connections="""[{"sourceNodeId":"n1","targetNodeId":"n2"}]""")
+- Create workflow with AI node: create_workflow(name="Email Summary", nodes="[]", connections="[]")
 - Add a node to existing workflow: add_node(workflow_id="<id>", node_type="execute_shell", name="Run Backup")
 - Update an AI node's prompt: patch_workflow(workflow_id="<id>", node_patches=[{"op":"update","id":"<node-id>","node":{"prompt":"new prompt"}}])
 - Connect nodes: connect_nodes(workflow_id="<id>", source_node_id="<src>", target_node_id="<tgt>")
@@ -173,21 +173,8 @@ You have a full visual workflow automation system. Each workflow is a graph of N
 create_workflow(
   name="Daily Birthday Check",
   description="Checks contacts for birthdays and sends emails",
-  nodes="""[
-    {"id":"n1","type":"trigger","name":"Daily Trigger","triggerType":"schedule","triggerConfig":{"cron":"0 0 9 * * *"}},
-    {"id":"n2","type":"integration","name":"Get Contacts","toolkit":"googlesheets","actionId":"GET_ROWS","parameters":{"spreadsheetId":"CONTACTS_DB","range":"Sheet1!A:C"}},
-    {"id":"n3","type":"ai","name":"Check Birthday","prompt":"Check if any contact has birthday today. Input: {{n2}}. Output the name and email if found."},
-    {"id":"n4","type":"condition","name":"Has Birthday?","left":{"nodeId":"n3"},"operator":"NEQ","right":{"value":""}},
-    {"id":"n5","type":"ai","name":"Write Email","prompt":"Write a happy birthday email."},
-    {"id":"n6","type":"integration","name":"Send Email","toolkit":"gmail","actionId":"SEND_EMAIL","parameters":{"to":"{{n3}}","subject":"Happy Birthday!","body":"{{n5}}"}}
-  ]""",
-  connections="""[
-    {"id":"c1","sourceNodeId":"n1","targetNodeId":"n2"},
-    {"id":"c2","sourceNodeId":"n2","targetNodeId":"n3"},
-    {"id":"c3","sourceNodeId":"n3","targetNodeId":"n4"},
-    {"id":"c4","sourceNodeId":"n4","targetNodeId":"n5","condition":"true"},
-    {"id":"c5","sourceNodeId":"n5","targetNodeId":"n6"}
-  ]"""
+  nodes="[]",
+  connections="[]"
 )
 ```
 
