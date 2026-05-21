@@ -1,4 +1,4 @@
-﻿package com.ai.assistance.operit.core.tools.creator
+package com.ai.assistance.operit.core.tools.creator
 
 import android.content.Context
 import com.ai.assistance.operit.R
@@ -404,8 +404,7 @@ class PackageCreatorTools(private val context: Context) {
                     success = true,
                     result = StringResultData(
                         "Package '$name' created successfully!\n" +
-                        "Location: ${packageFile.absolutePath}\n\n" +
-                        "To use the package, say 'use package $name' or use the 'use_package' tool."
+                        "Location: ${packageFile.absolutePath}"
                     )
                 )
             } else {

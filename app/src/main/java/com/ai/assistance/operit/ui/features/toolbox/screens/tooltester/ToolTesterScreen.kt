@@ -311,7 +311,6 @@ private fun getFinalToolTestGroups(context: android.content.Context): List<ToolG
             ToolTest("http_request", context.getString(R.string.http_get_test), context.getString(R.string.http_get_test_desc), listOf(ToolParameter("url", "https://httpbin.org/get"), ToolParameter("method", "GET"))),
             ToolTest("multipart_request", context.getString(R.string.file_upload_test), context.getString(R.string.file_upload_test_desc), listOf(ToolParameter("url", "https://httpbin.org/post"), ToolParameter("method", "POST"), ToolParameter("files", testFile))),
             ToolTest("manage_cookies", context.getString(R.string.manage_cookies_test), context.getString(R.string.manage_cookies_test_desc), listOf(ToolParameter("action", "get"), ToolParameter("domain", "google.com"))),
-            ToolTest("use_package", context.getString(R.string.use_package_test), context.getString(R.string.use_package_test_desc), listOf(ToolParameter("package_name", "non_existent_package"))),
             ToolTest("query_memory", context.getString(R.string.query_knowledge_test), context.getString(R.string.query_knowledge_test_desc), listOf(ToolParameter("query", "test")))
         )),
         ToolGroup(context.getString(R.string.file_readonly_group), false, false, listOf(

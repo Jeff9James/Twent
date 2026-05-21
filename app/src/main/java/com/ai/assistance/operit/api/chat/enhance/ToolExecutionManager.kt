@@ -444,10 +444,10 @@ charStream.splitBy(plugins).collect { group ->
                         "Tool '$toolNamePart' is an advice-only entry in package '$packName' and is not executable."
                     } else if (isPackageActivated) {
                         // 包已激活但工具不存在
-                        "Tool '$toolNamePart' does not exist in tool package '$packName'. Please use the 'use_package' tool and specify package name '$packName' to list all available tools in this package."
+                        "Tool '$toolNamePart' does not exist in tool package '$packName'. Available tools can be listed in the system prompt."
                     } else {
                         // 包未激活
-                        "Tool package '$packName' is not activated. Auto-activation was attempted but failed, or tool '$toolNamePart' does not exist. Please use 'use_package' with package name '$packName' to check available tools."
+                        "Tool package '$packName' is not activated. Auto-activation was attempted but failed, or tool '$toolNamePart' does not exist. Check available packages in the system prompt."
                     }
                 }
             }
@@ -456,7 +456,7 @@ charStream.splitBy(plugins).collect { group ->
                 // 检查是否直接把包名当作工具名调用了
                 val isPackageName = packageManager.getAvailablePackages().containsKey(toolName)
                 if (isPackageName) {
-                    "Error: '$toolName' is a tool package, not a tool. Please use the 'use_package' tool with package name '$toolName' to activate this package before using its tools."
+                    "Error: '$toolName' is a tool package, not a tool. Packages are automatically available — use 'packageName:toolName' format to call package tools."
                 } else {
                     "Tool '${toolName}' is unavailable or does not exist. If this is a tool inside a package, call it using the 'packName:toolName' format."
                 }

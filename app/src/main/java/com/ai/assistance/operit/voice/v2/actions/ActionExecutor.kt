@@ -976,11 +976,6 @@ class ActionExecutor(private val finger: Finger) {
                 executeViaAIToolHandler("ffmpeg_convert", params, context)
             }
 
-            // ========== Package System ==========
-            is Action.UsePackage -> {
-                executeViaAIToolHandler("use_package", mapOf("package_name" to action.packageName), context)
-            }
-
             // ========== Extended File Tools ==========
             is Action.FileExists -> {
                 executeViaAIToolHandler("file_exists", mapOf(

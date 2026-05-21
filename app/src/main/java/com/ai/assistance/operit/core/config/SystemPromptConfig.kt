@@ -311,7 +311,7 @@ fun getSystemPrompt(
             )
           }
         } catch (e: Exception) {
-          // If registration fails, tools will be available after use_package
+          // If registration fails, tools will be available when MCP server is running
         }
       }
 

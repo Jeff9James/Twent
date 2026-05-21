@@ -624,7 +624,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * Wrapper for tool execution: builds ToolResult for the 'use_package' tool.
+     * Wrapper for tool execution: builds ToolResult for package activation.
      * Keeps registration site minimal by centralizing result construction here.
      */
     fun executeUsePackageTool(toolName: String, packageName: String): ToolResult {
