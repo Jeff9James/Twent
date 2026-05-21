@@ -210,8 +210,8 @@ class TwPromptBuilder(private val context: Context) {
             |  create_workflow(name="Quick AI Task", nodes="[]", connections="[]")
             |
             |Example 3: Add a node to existing workflow
-            |  add_node(workflow_id="<workflow-id>", node_type="integration", name="Send Notification",
-            |    position="""{"x":400,"y":200}""")
+            |  add_node(workflow_id="<workflow-id>", node_type="integration", name="Send Notification")
+
             |
             |Example 4: Connect two nodes
             |  connect_nodes(workflow_id="<workflow-id>", source_node_id="<node-a>", target_node_id="<node-b>")
