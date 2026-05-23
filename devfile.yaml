@@ -1,4 +1,3 @@
-# .devfile.yaml
 schemaVersion: 2.2.2
 metadata:
   name: ai-devspace
@@ -11,7 +10,7 @@ components:
       endpoints:
         - name: ssh
           targetPort: 2222
-          exposure: public   # Makes SSH reachable from internet [[11]]
+          exposure: public
           protocol: tcp
           secure: false
 commands:
@@ -19,38 +18,29 @@ commands:
     exec:
       component: dev
       commandLine: |
-        # Install openssh-server
         sudo dnf install -y openssh-server && sudo ssh-keygen -A
-        
-        # Install hermes-agent (your command)
         curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
-        
-        # Install opencode (your command)
         curl -fsSL https://opencode.ai/install | bash
-        
-        # Generate SSH key pair for Termius access
         mkdir -p ~/.ssh
-        ssh-keygen -t ed25519 -C "termius-android" -f ~/.ssh/id_ed25519_termius -N ""
-        cat ~/.ssh/id_ed25519_termius.pub >> ~/.ssh/authorized_keys
+        ssh-keygen -t ed25519 -C "haven-android" -f ~/.ssh/id_ed25519_haven -N ""
+        cat ~/.ssh/id_ed25519_haven.pub >> ~/.ssh/authorized_keys
         chmod 600 ~/.ssh/authorized_keys
-        chmod 400 ~/.ssh/id_ed25519_termius
-        
-        echo "✅ Tools installed. SSH key ready at ~/.ssh/id_ed25519_termius"
+        chmod 400 ~/.ssh/id_ed25519_haven
+        echo "✅ Tools installed. SSH key ready at ~/.ssh/id_ed25519_haven"
       workingDir: /projects
   - id: start-ssh
     exec:
       component: dev
       commandLine: |
         sudo mkdir -p /run/sshd
-        # Allow key-based auth only (disable password for security)
         echo "PasswordAuthentication no" | sudo tee -a /etc/ssh/sshd_config
         sudo /usr/sbin/sshd -p 2222 -D &
         echo "🔓 SSH server listening on port 2222"
-      workingDir: /
   - id: post-start
     composite:
-      - install-tools
-      - start-ssh
+      commands:
+        - install-tools
+        - start-ssh
 events:
   postStart:
     - post-start
