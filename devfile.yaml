@@ -36,11 +36,7 @@ commands:
         echo "PasswordAuthentication no" | sudo tee -a /etc/ssh/sshd_config
         sudo /usr/sbin/sshd -p 2222 -D &
         echo "🔓 SSH server listening on port 2222"
-  - id: post-start
-    composite:
-      commands:
-        - install-tools
-        - start-ssh
 events:
   postStart:
-    - post-start
+    - install-tools
+    - start-ssh
