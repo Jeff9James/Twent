@@ -280,6 +280,39 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
 
             AppLogger.d(TAG, "开始处理用户消息：附件数量=${attachments.size}")
 
+            // ── PROMPT REFINEMENT ──────────────────────────────────────────────
+            // For the Twent AI Chat agent, refine simple user prompts into detailed,
+            // tool-aware prompts before sending to the main agent. This prevents
+            // tool hallucination when the user gives vague instructions.
+            var refinedMessageText: String? = null
+            if (isTwentAgent && messageText.isNotBlank()) {
+                try {
+                    val refiner = com.ai.assistance.operit.api.chat.brain.TwPromptRefiner.getInstance(context)
+                    if (refiner.shouldRefine(messageText)) {
+                        AppLogger.d(TAG, "Prompt refinement triggered for: ${messageText.take(80)}...")
+                        setChatInputProcessingState(chatId, EnhancedInputProcessingState.Processing(
+                            context.getString(R.string.message_processing) + " (refining prompt...)"
+                        ))
+                        val serviceForRefinement = EnhancedAIService.getChatInstance(context, chatId) ?: getEnhancedAiService()
+                        if (serviceForRefinement != null) {
+                            val refined = refiner.refinePrompt(messageText, serviceForRefinement)
+                            if (refined != messageText) {
+                                refinedMessageText = refined
+                                messageText = refined
+                                AppLogger.d(TAG, "Prompt refined: ${originalMessageText.length} -> ${refined.length} chars")
+                                // Notify user that their prompt was refined
+                                _nonFatalErrorEvent.emit("✨ Prompt refined for better tool accuracy (${originalMessageText.length} → ${refined.length} chars)")
+                            } else {
+                                AppLogger.d(TAG, "Refinement returned same message, skipping")
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Prompt refinement failed, using original message", e)
+                    // Continue with the original message — refinement is non-blocking
+                }
+            }
+
             // Determine function type based on agent mode
             val effectiveFunctionType = FunctionType.CHAT
 
