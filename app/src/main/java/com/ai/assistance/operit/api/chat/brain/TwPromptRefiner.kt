@@ -143,7 +143,7 @@ class TwPromptRefiner(private val context: Context) {
      * Build the full system prompt with ALL available context:
      * tools, skills, MCP servers, and Composio integrations.
      */
-    private fun buildRefinementSystemPrompt(): String {
+    private suspend fun buildRefinementSystemPrompt(): String {
         val toolCatalog = buildDynamicToolCatalog()
         val skillsCatalog = buildSkillsCatalog()
         val mcpCatalog = buildMcpCatalog()
@@ -355,7 +355,7 @@ Now, refine this user prompt into a detailed, tool-specific prompt. Output ONLY 
 
     // ─── COMPOSIO INTEGRATIONS CATALOG ─────────────────────────────────────
 
-    private fun buildComposioCatalog(): String {
+    private suspend fun buildComposioCatalog(): String {
         return try {
             val composio = ComposioApiService.getInstance(context)
             if (!composio.isConfigured()) {
@@ -401,3 +401,15 @@ Now, refine this user prompt into a detailed, tool-specific prompt. Output ONLY 
         }
     }
 }
+/home/engine/.bashrc: line 1: syntax error near unexpected token `('
+/home/engine/.bashrc: line 1: `. /etc/profile.d/workload-containment.shn# ~/.bashrc: executed by bash(1) for non-login shells.'
+/home/engine/.bashrc: line 1: syntax error near unexpected token `('
+/home/engine/.bashrc: line 1: `. /etc/profile.d/workload-containment.shn# ~/.bashrc: executed by bash(1) for non-login shells.'
+/home/engine/.bashrc: line 1: syntax error near unexpected token `('
+/home/engine/.bashrc: line 1: `. /etc/profile.d/workload-containment.shn# ~/.bashrc: executed by bash(1) for non-login shells.'
+/home/engine/.bashrc: line 1: syntax error near unexpected token `('
+/home/engine/.bashrc: line 1: `. /etc/profile.d/workload-containment.shn# ~/.bashrc: executed by bash(1) for non-login shells.'
+/home/engine/.bashrc: line 1: syntax error near unexpected token `('
+/home/engine/.bashrc: line 1: `. /etc/profile.d/workload-containment.shn# ~/.bashrc: executed by bash(1) for non-login shells.'
+/home/engine/.bashrc: line 1: syntax error near unexpected token `('
+/home/engine/.bashrc: line 1: `. /etc/profile.d/workload-containment.shn# ~/.bashrc: executed by bash(1) for non-login shells.'
