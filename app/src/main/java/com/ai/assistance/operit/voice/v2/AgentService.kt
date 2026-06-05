@@ -206,10 +206,23 @@ class AgentService : Service() {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         startForeground(NOTIFICATION_ID, createNotification("Agent is starting..."))
 
-        // Show top-left task controls when task starts (along with edge glow)
-        // IMMEDIATE stop on red cross button - single click terminates immediately
-        // Also show full-screen tap-to-stop overlay
+        // Show full-screen tap overlay FIRST (lower z-order)
+        // Tapping anywhere outside the buttons stops the task immediately
+        visualFeedbackManager.showFullScreenTapToStopOverlay(
+            onTap = {
+                Log.i(TAG, "Screen tap detected - IMMEDIATE termination")
+                shouldStopTask = true
+                isTaskPaused = false
+                visualFeedbackManager.hideTopLeftTaskControls()
+                visualFeedbackManager.hideTaskActiveGlow()
+                visualFeedbackManager.hideInputBox()
+                visualFeedbackManager.hideFullScreenTapOverlay()
+                stopSelf()
+            }
+        )
 
+        // Show top-left task controls SECOND (higher z-order, appears above full-screen overlay)
+        // IMMEDIATE stop on red cross button - single click terminates immediately
         visualFeedbackManager.showTaskActiveGlow(
             onStopClicked = {
                 // IMMEDIATE stop - no two-stage behavior
@@ -231,20 +244,6 @@ class AgentService : Service() {
                 Log.i(TAG, "Resume button clicked")
                 isTaskPaused = false
                 visualFeedbackManager.updateTaskPauseButtonIcon(isPaused = false)
-            }
-        )
-
-        // Show full-screen tap overlay - tapping anywhere stops the task immediately
-        visualFeedbackManager.showFullScreenTapToStopOverlay(
-            onTap = {
-                Log.i(TAG, "Screen tap detected - IMMEDIATE termination")
-                shouldStopTask = true
-                isTaskPaused = false
-                visualFeedbackManager.hideTopLeftTaskControls()
-                visualFeedbackManager.hideTaskActiveGlow()
-                visualFeedbackManager.hideInputBox()
-                visualFeedbackManager.hideFullScreenTapOverlay()
-                stopSelf()
             }
         )
 

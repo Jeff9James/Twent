@@ -62,8 +62,11 @@ class Agent(
         memoryManager.addNewTask(initialTask)
         state.stopped = false
 
-        // Show persistent glow when task starts
-        visualFeedbackManager.showTaskActiveGlow()
+        // Note: showTaskActiveGlow + top-left buttons are already shown by AgentService
+        // before calling agent.run(). Do NOT call it again here — it would race with
+        // the AgentService version and replace stop/pause/resume callbacks with empty lambdas.
+        // The buttons are shown at the correct z-order relative to the full-screen tap overlay
+        // from AgentService's processTaskQueue.
 
         // Announce task start to user
         val taskAnnouncement = when {
