@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
+import com.ai.assistance.operit.util.AppLogger
+
+private const val TAG = "ToolRegistration"
 
 /**
  * This file contains all tool registrations centralized for easier maintenance and integration It
@@ -331,6 +334,46 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
+    // hermes-agent native skill tools (MCVP Phase 3)
+    // skills_list, skill_view, skill_delete, skill_create, skill_search
+    try {
+        val twSkillsManager = Class.forName("com.ai.assistance.operit.api.chat.brain.TwSkillsManager")
+        val method = twSkillsManager.getMethod("registerNativeSkillTools",
+            Context::class.java,
+            Class.forName("com.ai.assistance.operit.core.tools.AIToolHandler"))
+        method.invoke(null, context, handler)
+    } catch (_: Exception) {
+        // TwSkillsManager not available — skip native skill tools
+    }
+
+    // MCVP Brain Tools — tw_remember, tw_recall, tw_insights, tw_snapshot,
+    // tw_branch, tw_persona, tw_btw, tw_steer, tw_yolo, tw_fast, tw_reasoning
+    // tw_forget_user, tw_learn_user
+    try {
+        val twConversationLoop = Class.forName("com.ai.assistance.operit.api.chat.brain.TwConversationLoop")
+        val method = twConversationLoop.getMethod("registerBrainTools",
+            Context::class.java,
+            Class.forName("com.ai.assistance.operit.core.tools.AIToolHandler"))
+        method.invoke(null, context, handler)
+    } catch (_: Exception) {
+        // TwConversationLoop not available — skip brain tools
+    }
+
+    // Composio Tool - use composio_tool with toolkit="github", tool="github_create_issue", params={"owner": "...", "repo": "...", "title": "..."}
+    handler.registerTool(
+            name = "composio_tool",
+            descriptionGenerator = { tool ->
+                val toolkit = tool.parameters.find { it.name == "toolkit" }?.value ?: ""
+                val compTool = tool.parameters.find { it.name == "tool" }?.value ?: ""
+                "Call Composio tool '$compTool' on integration '$toolkit'. Tools from connected accounts (GitHub, Gmail, Slack, etc.)"
+            },
+            executor = { tool ->
+                val composioExecutor = com.ai.assistance.operit.core.tools.composio.ComposioToolExecutor(context)
+                composioExecutor.invoke(tool)
+            }
+    )
+
+
     // ADB命令执行工具
 
     // 计算器工具
@@ -573,7 +616,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.deleteWorkflow(tool) } }
     )
 
-    // 触发工作流执行
+// 触发工作流执行
     handler.registerTool(
             name = "trigger_workflow",
             descriptionGenerator = { tool ->
@@ -581,6 +624,59 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 s(R.string.toolreg_trigger_workflow_desc, id)
             },
             executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.triggerWorkflow(tool) } }
+    )
+
+    // 添加节点到工作流
+    handler.registerTool(
+            name = "add_node",
+            descriptionGenerator = { tool ->
+                val type = tool.parameters.find { it.name == "node_type" }?.value ?: ""
+                val name = tool.parameters.find { it.name == "name" }?.value ?: ""
+                s(R.string.toolreg_add_node_desc, type, name)
+            },
+            executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.addNode(tool) } }
+    )
+
+    // 配置工作流节点
+    handler.registerTool(
+            name = "configure_node",
+            descriptionGenerator = { tool ->
+                val nodeId = tool.parameters.find { it.name == "node_id" }?.value ?: ""
+                val field = tool.parameters.find { it.name == "field" }?.value ?: ""
+                s(R.string.toolreg_configure_node_desc, nodeId, field)
+            },
+            executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.configureNode(tool) } }
+    )
+
+    // 连接工作流节点
+    handler.registerTool(
+            name = "connect_nodes",
+            descriptionGenerator = { tool ->
+                val source = tool.parameters.find { it.name == "source_node_id" }?.value ?: ""
+                val target = tool.parameters.find { it.name == "target_node_id" }?.value ?: ""
+                s(R.string.toolreg_connect_nodes_desc, source, target)
+            },
+            executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.connectNodes(tool) } }
+    )
+
+    // 删除工作流节点
+    handler.registerTool(
+            name = "delete_node",
+            descriptionGenerator = { tool ->
+                val nodeId = tool.parameters.find { it.name == "node_id" }?.value ?: ""
+                s(R.string.toolreg_delete_node_desc, nodeId)
+            },
+            executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.deleteNode(tool) } }
+    )
+
+    // 获取工作流详情
+    handler.registerTool(
+            name = "get_workflow_detail",
+            descriptionGenerator = { tool ->
+                val id = tool.parameters.find { it.name == "workflow_id" }?.value ?: ""
+                s(R.string.toolreg_get_workflow_detail_desc, id)
+            },
+            executor = { tool -> runBlocking(Dispatchers.IO) { workflowTools.getWorkflowDetail(tool) } }
     )
 
     // 对话管理工具
@@ -1862,8 +1958,34 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                 emptyMap<String, Any>()
                             }
 
+                            // Auto-resolve entityId: Composio v3 requires user_id (entity_id) for ALL tool calls.
+                            // If accountId is provided but entityId is missing, we must look it up from Composio API.
+                            // This mirrors ComposioToolExecutor.findAccountForToolkit() logic.
+                            AppLogger.d(TAG, "composio_execute_tool: resolving entityId for accountId=$accountId")
+                            val resolvedEntityId = runBlocking(Dispatchers.IO) {
+                                val localUserId = com.ai.assistance.operit.voice.utilities.UserIdManager(context).getOrCreateUserId()
+                                if (!accountId.isNullOrBlank()) {
+                                    // Try to get user_id from Composio's connection details
+                                    val detailResult = composioService.getConnectionDetails(accountId)
+                                    val detailUserId = detailResult.getOrNull()
+                                    if (!detailUserId.isNullOrBlank()) {
+                                        AppLogger.d(TAG, "Got user_id from connection details: $detailUserId")
+                                        detailUserId
+                                    } else {
+                                        // Fall back to local UserIdManager
+                                        AppLogger.w(TAG, "No user_id from connection details for account $accountId, falling back to local UserIdManager: $localUserId")
+                                        localUserId
+                                    }
+                                } else {
+                                    // No accountId provided — use local UserIdManager
+                                    AppLogger.w(TAG, "No accountId provided, using local UserIdManager: $localUserId")
+                                    localUserId
+                                }
+                            }
+                            AppLogger.d(TAG, "composio_execute_tool: resolvedEntityId=$resolvedEntityId")
+
                             val result = runBlocking(Dispatchers.IO) {
-                                composioService.executeTool(toolName, parameters, accountId)
+                                composioService.executeTool(toolName, parameters, accountId, resolvedEntityId)
                             }
 
                             result.fold(
@@ -1921,7 +2043,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                         )
                     } else {
                         val result = runBlocking(Dispatchers.IO) {
-                            manageConnections.getAllConnections()
+                            composioService.listConnectionsAllStatuses()
                         }
 
                         result.fold(
@@ -1959,6 +2081,75 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             success = false,
                             result = StringResultData(""),
                             error = "Error listing connections: ${e.message}"
+                    )
+                }
+            }
+    )
+
+    // Get full toolkit documentation (tool names, descriptions, parameters) — MANDATORY before calling any Composio tool
+    handler.registerTool(
+            name = "composio_get_toolkit_docs",
+            dangerCheck = { false },
+            descriptionGenerator = { _ -> "Fetch full documentation for a Composio toolkit — all tool names, descriptions, parameters, and usage examples. REQUIRED before calling any Composio tool from a specific toolkit (e.g. Gmail, GitHub, Slack)." },
+            executor = { tool ->
+                try {
+                    if (!composioService.isConfigured()) {
+                        ToolResult(
+                                toolName = tool.name,
+                                success = false,
+                                result = StringResultData(""),
+                                error = s(R.string.toolreg_composio_not_configured)
+                        )
+                    } else {
+                        val toolkitSlug = tool.parameters.find { it.name == "toolkit_slug" }?.value
+
+                        if (toolkitSlug.isNullOrBlank()) {
+                            ToolResult(
+                                    toolName = tool.name,
+                                    success = false,
+                                    result = StringResultData(""),
+                                    error = "Missing required parameter: toolkit_slug. " +
+                                        "Examples: gmail, github, slack, notion, googlecalendar, jira, etc."
+                            )
+                        } else {
+                            val result = runBlocking(Dispatchers.IO) {
+                                composioService.fetchToolkitMarkdown(toolkitSlug.trim())
+                            }
+
+                            result.fold(
+                                    onSuccess = { markdown ->
+                                        ToolResult(
+                                                toolName = tool.name,
+                                                success = true,
+                                                result = StringResultData(
+                                                    "=== $toolkitSlug Documentation ===\n" +
+                                                    "Tool: composio_execute_tool\n" +
+                                                    "Parameters needed:\n" +
+                                                    "  - toolkit: $toolkitSlug\n" +
+                                                    "  - tool_name: <exact tool name from below>\n" +
+                                                    "  - parameters: <JSON object with required params>\n\n" +
+                                                    markdown
+                                                )
+                                        )
+                                    },
+                                    onFailure = { e ->
+                                        ToolResult(
+                                                toolName = tool.name,
+                                                success = false,
+                                                result = StringResultData(""),
+                                                error = "Failed to fetch docs for toolkit '$toolkitSlug': ${e.message}. " +
+                                                    "Make sure the toolkit_slug is correct (e.g. 'gmail', not 'Gmail')."
+                                        )
+                                    }
+                            )
+                        }
+                    }
+                } catch (e: Exception) {
+                    ToolResult(
+                            toolName = tool.name,
+                            success = false,
+                            result = StringResultData(""),
+                            error = "Error fetching toolkit docs: ${e.message}"
                     )
                 }
             }

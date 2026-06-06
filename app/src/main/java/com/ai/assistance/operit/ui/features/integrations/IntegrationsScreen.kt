@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Refresh
@@ -19,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,53 +49,53 @@ fun IntegrationsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val composioApi = remember { ComposioApiService.getInstance(context) }
-    
+
     // State
     var toolkits by remember { mutableStateOf<List<ToolkitItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var connectingToolkit by remember { mutableStateOf<String?>(null) }
-    
-    // Load toolkits and connections
-    LaunchedEffect(Unit) {
-        loadIntegrations(composioApi, { items ->
-            toolkits = items
-            isLoading = false
-        }, { error ->
-            errorMessage = error
-            isLoading = false
-        })
-    }
-    
+
     // Refresh function
     fun refresh() {
         isLoading = true
         errorMessage = null
         scope.launch {
-            loadIntegrations(composioApi, { items ->
-                toolkits = items
-                isLoading = false
-            }, { error ->
-                errorMessage = error
-                isLoading = false
-            })
+            val result = loadIntegrations(composioApi)
+            result.fold(
+                onSuccess = { toolkits = it },
+                onFailure = { errorMessage = it.message ?: "Unknown error" }
+            )
+            isLoading = false
         }
     }
-    
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+
+    // Load on first composition
+    LaunchedEffect(Unit) {
+        val result = loadIntegrations(composioApi)
+        result.fold(
+            onSuccess = { toolkits = it },
+            onFailure = { errorMessage = it.message ?: "Unknown error" }
+        )
+        isLoading = false
+    }
+
+    // ── Single scrollable column: header IS the first LazyColumn item ──
+    // This ensures the header scrolls WITH the content and the first toolkit card
+    // always appears BELOW the header — no overlap possible.
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // ── 1. Header Row ──────────────────────────────────────────────
+        item(key = "header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Extension,
                     contentDescription = null,
@@ -104,62 +106,72 @@ fun IntegrationsScreen() {
                 Text(
                     text = stringResource(R.string.nav_integrations),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-            
-            IconButton(onClick = { refresh() }) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = "Refresh"
-                )
+                IconButton(onClick = { refresh() }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = "Refresh",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
-        
-        // Description
-        Text(
-            text = stringResource(R.string.integrations_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        // Content
-        when {
-            isLoading -> {
+
+        // ── 2. Description ─────────────────────────────────────────────
+        item(key = "description") {
+            Text(
+                text = stringResource(R.string.integrations_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
+
+        // ── 3. Loading state ───────────────────────────────────────────
+        if (isLoading) {
+            item(key = "loading") {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
                 }
             }
-            errorMessage != null -> {
+        }
+
+        // ── 4. Error state ─────────────────────────────────────────────
+        errorMessage?.let { error ->
+            item(key = "error") {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = errorMessage ?: "Unknown error",
+                        text = error,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyLarge
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Button(onClick = { refresh() }) {
                         Text(stringResource(R.string.integrations_retry))
                     }
                 }
             }
-            toolkits.isEmpty() -> {
+        }
+
+        // ── 5. Empty state ─────────────────────────────────────────────
+        if (!isLoading && errorMessage == null && toolkits.isEmpty()) {
+            item(key = "empty") {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
+                        .fillMaxWidth()
+                        .height(200.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -169,44 +181,41 @@ fun IntegrationsScreen() {
                     )
                 }
             }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(toolkits) { toolkit ->
-                        ToolkitCard(
-                            toolkit = toolkit,
-                            onConnect = {
-                                connectingToolkit = toolkit.slug
-                                scope.launch {
-                                    connectToolkit(context, composioApi, toolkit.slug) { success, error ->
-                                        connectingToolkit = null
-                                        if (success) {
-                                            refresh()
-                                        } else {
-                                            errorMessage = error
-                                        }
-                                    }
-                                }
-                            },
-                            onDisconnect = { accountId ->
-                                scope.launch {
-                                    disconnectToolkit(composioApi, accountId) { success, error ->
-                                        if (success) {
-                                            refresh()
-                                        } else {
-                                            errorMessage = error
-                                        }
-                                    }
-                                }
-                            },
-                            isConnecting = connectingToolkit == toolkit.slug
-                        )
+        }
+
+        // ── 6. Toolkit cards ───────────────────────────────────────────
+        items(
+            items = toolkits,
+            key = { it.slug }
+        ) { toolkit ->
+            ToolkitCard(
+                toolkit = toolkit,
+                onConnect = {
+                    connectingToolkit = toolkit.slug
+                    scope.launch {
+                        connectToolkit(context, composioApi, toolkit.slug) { success, error ->
+                            connectingToolkit = null
+                            if (success) {
+                                refresh()
+                            } else {
+                                errorMessage = error
+                            }
+                        }
                     }
-                }
-            }
+                },
+                onDisconnect = { accountId ->
+                    scope.launch {
+                        disconnectToolkit(composioApi, accountId) { success, error ->
+                            if (success) {
+                                refresh()
+                            } else {
+                                errorMessage = error
+                            }
+                        }
+                    }
+                },
+                isConnecting = connectingToolkit == toolkit.slug
+            )
         }
     }
 }
@@ -219,57 +228,122 @@ data class ToolkitItem(
     val name: String,
     val description: String,
     val isConnected: Boolean,
+    val isStale: Boolean,      // true = connected but auth token is stale/expired/revoked
     val connectedAccountId: String?,
     val logoUrl: String?
 )
 
 /**
- * Load integrations from Composio API
+ * Load all toolkits from Composio with full pagination.
+ * Also fetch connections to mark which toolkits are already linked.
+ * Filters out internal Composio toolkits (composio, composio_search).
+ * Uses suspendCoroutine so the coroutine always completes (no callback ambiguity).
  */
 private suspend fun loadIntegrations(
-    composioApi: ComposioApiService,
-    onSuccess: (List<ToolkitItem>) -> Unit,
-    onError: (String) -> Unit
-) {
-    try {
-        // Check if API key is configured
-        if (!composioApi.isConfigured()) {
-            onError("Composio API key not configured. Add COMPOSIO_API_KEY to local.properties.")
-            return
-        }
-        
-        // Load toolkits
-        val toolkitsResult = composioApi.listToolkits(limit = 50)
-        val connectionsResult = composioApi.listConnections()
-        
-        toolkitsResult.fold(
-            onSuccess = { toolkits ->
-                // Build a map of connected toolkit slugs -> connected account IDs
-                val connectedToolkits = mutableMapOf<String, String>()
-                connectionsResult.getOrNull()?.forEach { conn ->
-                    if (conn.status == "ACTIVE") {
-                        connectedToolkits[conn.toolkit] = conn.id
-                    }
+    composioApi: ComposioApiService
+): Result<List<ToolkitItem>> {
+    if (!composioApi.isConfigured()) {
+        val msg = "Composio API key not configured. Add COMPOSIO_API_KEY to local.properties."
+        AppLogger.e("Integrations", msg)
+        return Result.failure(Exception(msg))
+    }
+
+    return try {
+        // Fetch all toolkits via cursor-based pagination
+        // Composio REST API uses next_cursor (NOT offset) for pagination
+        val allToolkits = mutableListOf<com.ai.assistance.operit.data.integration.model.ToolkitDefinition>()
+        var nextCursor: String? = null
+
+        // Safety: limit max pages to 50 (max 2500 toolkits — well beyond Composio's actual count)
+        var pageCount = 0
+        val maxPages = 50
+        var lastCursor: String? = null
+        var stuckCount = 0
+
+        do {
+            val rawResponse = composioApi.fetchToolkitsRaw(limit = 50, nextCursor = nextCursor)
+            if (rawResponse == null) {
+                AppLogger.e("Integrations", "Failed to fetch toolkits page (null response)")
+                // Fall back: if we got some toolkits, return them instead of failing
+                if (allToolkits.isNotEmpty()) {
+                    AppLogger.w("Integrations", "Returning ${allToolkits.size} toolkits fetched before failure")
+                    break
                 }
-                
-                val items = toolkits.map { toolkit ->
-                    ToolkitItem(
-                        slug = toolkit.name, // parseToolkitsResponse puts slug in "name" field
-                        name = toolkit.displayName,
-                        description = toolkit.description,
-                        isConnected = connectedToolkits.containsKey(toolkit.name),
-                        connectedAccountId = connectedToolkits[toolkit.name],
-                        logoUrl = null
-                    )
-                }
-                onSuccess(items)
-            },
-            onFailure = { error ->
-                onError("Failed to load toolkits: ${error.message}")
+                return Result.failure(Exception("Failed to fetch toolkits"))
             }
-        )
+
+            // Log raw response for debugging (first 500 chars to avoid log spam)
+            AppLogger.d("Integrations", "Raw response (${rawResponse.length} chars): ${rawResponse.take(500)}")
+
+            val toolkits = composioApi.parseToolkits(rawResponse)
+            allToolkits.addAll(toolkits)
+            nextCursor = composioApi.getToolkitsNextCursor(rawResponse)
+            
+            AppLogger.d("Integrations", "Parsed ${toolkits.size} toolkits, next_cursor=$nextCursor, total=${allToolkits.size}")
+
+            // Guard against infinite loop: if cursor keeps repeating, stop
+            if (nextCursor == lastCursor && nextCursor != null) {
+                stuckCount++
+                if (stuckCount >= 2) {
+                    AppLogger.w("Integrations", "Cursor stuck on '$nextCursor', stopping pagination after ${pageCount + 1} pages")
+                    nextCursor = null
+                }
+            } else {
+                stuckCount = 0
+            }
+            lastCursor = nextCursor
+
+            pageCount++
+
+            if (pageCount >= maxPages) {
+                AppLogger.w("Integrations", "Max pages ($maxPages) reached, stopping pagination")
+                nextCursor = null
+            }
+        } while (nextCursor != null)
+
+        // Fetch all connected accounts
+        val connectionsResult = composioApi.listConnections()
+        val connectedToolkits = mutableMapOf<String, String>()   // normalizedKey -> accountId
+        val staleToolkits    = mutableMapOf<String, String>()   // normalizedKey -> accountId (non-ACTIVE)
+
+        connectionsResult.getOrNull()?.forEach { conn ->
+            val normalizedKey = conn.toolkit.lowercase()
+                .removePrefix("composio_")
+                .removePrefix("composio-")
+                .trim()
+            when {
+                conn.status == "ACTIVE" -> connectedToolkits[normalizedKey] = conn.id
+                // Treat EXPIRED / REVOKED / ERROR / PENDING as stale (auth needs reconnection)
+                else -> staleToolkits[normalizedKey] = conn.id
+            }
+        }
+
+        // Internal toolkits to filter out
+        val internalSlugs = setOf("composio", "composio_search", "composio-search")
+
+        // Map to ToolkitItems, filtering internal toolkits.
+        // Also do case-insensitive matching since Composio API may return "composio_gmail"
+        // while the toolkit name is just "gmail".
+        val items = allToolkits
+            .filter { it.name.lowercase() !in internalSlugs.map { s -> s.lowercase() } }
+            .map { toolkit ->
+                val normalizedName = toolkit.name.lowercase()
+                val isStale = staleToolkits.containsKey(normalizedName)
+                ToolkitItem(
+                    slug = toolkit.name,
+                    name = toolkit.displayName,
+                    description = toolkit.description,
+                    isConnected = connectedToolkits.containsKey(normalizedName) || isStale,
+                    isStale = isStale,
+                    connectedAccountId = connectedToolkits[normalizedName] ?: staleToolkits[normalizedName],
+                    logoUrl = null
+                )
+            }
+        AppLogger.d("Integrations", "Loaded ${items.size} toolkits (filtered from ${allToolkits.size} total)")
+        Result.success(items)
     } catch (e: Exception) {
-        onError("Error loading integrations: ${e.message}")
+        AppLogger.e("Integrations", "Error loading integrations: ${e.message}", e)
+        Result.failure(e)
     }
 }
 
@@ -370,6 +444,7 @@ private fun ToolkitCard(
     onDisconnect: (String) -> Unit,
     isConnecting: Boolean
 ) {
+    val isStale = toolkit.isStale
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -403,20 +478,33 @@ private fun ToolkitCard(
                     }
                 }
                 
-                // Connection status
-                if (toolkit.isConnected) {
+// Connection status
+                val (statusIcon, statusText, statusColor) = when {
+                    isStale -> Triple(
+                        Icons.Filled.Warning,
+                        stringResource(R.string.integrations_stale),
+                        MaterialTheme.colorScheme.error
+                    )
+                    toolkit.isConnected -> Triple(
+                        Icons.Filled.CheckCircle,
+                        stringResource(R.string.integrations_connected),
+                        MaterialTheme.colorScheme.primary
+                    )
+                    else -> Triple(null, "", Color.Transparent)
+                }
+                if (statusIcon != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "Connected",
-                            tint = MaterialTheme.colorScheme.primary,
+                            imageVector = statusIcon,
+                            contentDescription = if (isStale) "Reconnect needed" else "Connected",
+                            tint = statusColor,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.integrations_connected),
+                            text = statusText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = statusColor
                         )
                     }
                 }
@@ -429,22 +517,42 @@ private fun ToolkitCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                if (toolkit.isConnected) {
-                    OutlinedButton(
-                        onClick = { 
-                            toolkit.connectedAccountId?.let { onDisconnect(it) }
-                        },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.LinkOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.integrations_disconnect))
+if (toolkit.isConnected || isStale) {
+                    if (isStale) {
+                        Button(
+                            onClick = {
+                                toolkit.connectedAccountId?.let { onDisconnect(it) }
+                                onConnect()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.integrations_reconnect))
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = {
+                                toolkit.connectedAccountId?.let { onDisconnect(it) }
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LinkOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.integrations_disconnect))
+                        }
                     }
                 } else {
                     Button(

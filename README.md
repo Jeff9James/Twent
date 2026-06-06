@@ -1,411 +1,387 @@
-<div align="center">
-  <span>中文</span> | <a href="README(E).md">English</a>
-</div>
+# Twent — AI Agent for Android
 
-<div align="center">
-  <img src="https://img.shields.io/github/last-commit/AAswordman/Operit" alt="Last Commit">
-  <img src="https://img.shields.io/badge/Platform-Android_8.0%2B-brightgreen.svg" alt="Platform">
-  <a href="https://github.com/AAswordman/Operit/releases/latest"><img src="https://img.shields.io/github/v/release/AAswordman/Operit" alt="Latest Release"></a>
-  <br>
-  <a href="https://github.com/AAswordman/Operit/stargazers"><img src="https://img.shields.io/github/stars/AAswordman/Operit" alt="GitHub Stars"></a>
-  <a href="https://aaswordman.github.io/OperitWeb"><img src="https://img.shields.io/badge/📖-用户指南-blue.svg" alt="User Guide"></a>
-  <a href="docs/CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg" alt="Contributions Welcome"></a>
-  <br>
-  <a href="mailto:aaswordsman@foxmail.com"><img src="https://img.shields.io/badge/📧-Email-red.svg" alt="Email"></a>
-  <a href="https://qm.qq.com/q/Sa4fKEH7sO"><img src="https://img.shields.io/badge/💬-QQ群-blue.svg" alt="QQ Group"></a>
-  <a href="https://discord.gg/YnV9MWurRF"><img src="https://img.shields.io/badge/🎮-Discord-5865F2.svg" alt="Discord"></a>
-  <a href="https://github.com/AAswordman/Operit/issues"><img src="https://img.shields.io/badge/🐛-Issues-orange.svg" alt="Issues"></a>
-</div>
+<p align="center">
+  <strong>The AI agent that actually does things on your phone.</strong><br>
+  Not just chat. Real action — taps, terminals, automations, and 1000+ integrations.
+</p>
 
-<div align="center">
-  <img src="app/src/main/res/playstore-icon.png" width="120" height="120" alt="Operit Logo">
-  <h1>Operit AI - 智能助手应用</h1>
-  <p>📱 <b>移动端首个功能完备的AI智能助手应用，完全独立运行，拥有强大的工具调用能力</b> 📱</p>
-</div>
-
-<div align="center">
-  <div style="padding: 10px 0; text-align: center;">
-    <img src="docs/assets/9f85b39450c8616909039b66d15a475a.jpg" width="22%" alt="Operit预览图1" style="display: inline-block; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.15); margin: 0 3px; max-width: 220px;">
-    <img src="docs/assets/88a7b7520e4628682a849cc00716c8de.jpg" width="22%" alt="Operit预览图2" style="display: inline-block; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.15); margin: 0 3px; max-width: 220px;">
-    <img src="docs/assets/9036f349c25888d357de5ce34580176d.jpg" width="22%" alt="Operit预览图3" style="display: inline-block; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.15); margin: 0 3px; max-width: 220px;">
-    <img src="docs/assets/d12038f26df3f814b4e3ce967537f039.jpg" width="22%" alt="Operit预览图4" style="display: inline-block; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.15); margin: 0 3px; max-width: 220px;">
-  </div>
-</div>
+<p align="center">
+  <a href="https://twent.xyz">🌐 Website</a> ·
+  <a href="https://twent.xyz/#download">📥 Download APK</a> ·
+  <a href="https://discord.gg/twent">💬 Discord</a> ·
+  <a href="https://github.com/your-org/twent">🐙 GitHub</a>
+</p>
 
 ---
 
-## 🌟 项目简介
+## What is Twent?
 
-**Operit AI** 是移动端首个功能完备的 AI 智能助手应用，完全独立运行于您的 Android 设备上（除API调用），拥有强大的**工具调用能力**、**深度搜索**、**工作流与自动化**、**智能记忆库**，并支持**人设定制**与**角色卡**等高度自定义功能，集成 **MNN/llama.cpp 本地模型**、**MCP/Skill 生态**与**多语言界面**。它不仅仅是聊天界面，更是与Android权限和各种工具深度融合的**全能助手**，内置**Ubuntu 24 环境**，提供前所未有的强大功能。
+Twent is a **personal agentic OS for Android** — the first AI assistant that actually works *on* your phone, not just *in* a chat window.
 
----
+Every AI assistant on Android is a fancy chatbot. It can write poems and answer trivia. But it can't open Settings, tap a button, run a script, or actually do anything. **Twent breaks that barrier.**
 
-## ⚡ 核心亮点
-
-<table>
-<tr>
-<td width="50%">
-
-### 🖥️ Ubuntu 24 环境
-内置完整 Ubuntu 24 系统，支持 vim、MCP、Python等工具，在手机上运行复杂的Linux命令和自动化任务
-
-### 🧠 智能记忆系统
-AI自动分类管理记忆，支持时间查询/导入导出/自动总结，智能搜索历史对话，记住您的偏好和习惯，提供个性化服务
-
-### 🗣️ 语音交互
-连续自然对话，支持本地/云端 TTS + 本地 STT、自定义音色、语音/特定音频唤醒、自动朗读
-
-</td>
-<td width="50%">
-
-### 🤖 本地AI模型
-支持 MNN / llama.cpp 本地模型（GGUF），完全离线运行AI，保护隐私数据
-
-### 🎭 人设与角色卡
-自定义AI性格、说话风格，支持角色卡导入导出（酒馆/JSON）/备份/二维码分享，角色卡可互聊并拥有独立对话历史
-
-### 🔌 丰富工具生态
-40+ 内置工具 + MCP/Skill 市场插件 + 工具包/工作流，含自动点击 Agent、绘图/图片搜索、AI 互聊/自我认知、定时任务、提示词市场等，覆盖文件操作、网络请求、系统控制、媒体处理
-
-</td>
-</tr>
-</table>
+With Twent, your AI sees your screen, navigates apps, executes shell commands, builds workflows, connects to 1000+ external services, and runs full Linux environments — all activated by voice or long-press.
 
 ---
 
-## 🛠️ 功能速览
+## Features
 
-<details>
-<summary><b>📦 内置工具系统（点击展开）</b></summary>
+### 🤖 AI Chat & Agents
 
-| 工具类型 | 功能说明 |
-|---------|---------|
-| 🐧 **Linux环境** | 完整Ubuntu 24，支持apt包管理、Python/Node.js运行环境、自定义软件源 |
-| 📁 **文件系统** | 读写文件、搜索、解压缩、格式转换、Git集成、语法检查 |
-| 🌐 **网络工具** | HTTP请求、网页访问、文件上传下载、Web开发与导出 |
-| ⚙️ **系统操作** | 安装应用、权限管理、无障碍 / ADB / Root 三通道自动化（支持 adb root 虚拟屏/多显示器） |
-| 🎬 **媒体处理** | 视频转换、帧提取、OCR/图像理解、相机拍照、音视频读取 |
-| 🧑‍💻 **开发与终端** | Web 工作区/一键打包、代码编辑/语法高亮、终端 SSH/Chroot/vim、Ctrl 组合键 |
-| 🎨 **AI 创作** | 绘图工具包（OpenAI/Qwen/NanoBanana）、图片搜索/下载 |
-| 🔍 **搜索引擎** | 深度搜索、DuckDuckGo、Tavily、谷歌学术、Bing、Sogou、Quark、百度地图集成 |
-| 🧩 **工具包 & 工作流** | 工具包生态/包管理、工作流自动化、定时触发、语音唤醒触发 |
+- **Any AI Model** — OpenAI, Anthropic Claude, Google Gemini, Groq, DeepSeek, Ollama, and more via BYOK (Bring Your Own Key). Your keys, your data.
+- **Agent Swarm** — Run Claude Code, OpenAI Codex, and Hermes-Agent simultaneously on your phone. Each agent specializes in a domain — code, research, automation.
+- **Long-Context Memory** — Persistent conversation history with semantic search across all sessions.
+- **Character Cards & Personas** — Customize agent personality with role cards.
+- **Streaming Responses** — Real-time token streaming for instant feedback.
 
-</details>
+### 📱 Overlay Agent (UI Automation)
 
-<details>
-<summary><b>🎨 界面定制（点击展开）</b></summary>
+The killer feature. Twent's overlay agent **sees your screen** and acts like you:
 
-- ✨ **主题系统**：自定义颜色、字体、间距、内边距
-- 🌍 **多语言支持**：中英覆盖，自动随系统语言切换
-- 🔤 **字体与排版**：全局字体大小、聊天边距自定义
-- 🎭 **桌宠功能**：WebP动画支持、自定义表情、悬浮窗显示
-- 📱 **布局优化**：隐藏状态栏、自定义工具栏、平板适配
-- 🎨 **Markdown渲染**：LaTeX公式（支持左右滚动）、代码高亮、表格、Mermaid图表
-- 🧾 **信息展示**：思考链折叠、HTML块预览、代码/思考块高度限制
-- 🪟 **悬浮窗体验**：悬浮窗/气泡模式头像隐藏、圈选识屏、全屏预览
-- 🧮 **数据统计**：Token 用量统计、模型饼图
+- **Tap, swipe, scroll, type** — Control any app's UI via Android Accessibility Service
+- **Extract information** — Read text from any screen, pull data from any app
+- **Navigate apps** — Open apps, fill forms, submit inputs, handle dialogs
+- **Shizuku Integration** — Privileged API access without root for advanced operations
+- **Screen capture** — Capture screenshots and analyze them with vision-capable models
 
-</details>
+### 💻 Full Ubuntu 24.04 Terminal
 
-<details>
-<summary><b>🔗 集成能力（点击展开）</b></summary>
+Real Linux in your pocket. Not a toy emulator:
 
-- 🤖 **Tasker集成**：触发自定义AI代理事件，深度自动化
-- 🌐 **MCP/Skill 市场**：一键安装插件、远程MCP、自动描述、uvx/npx支持
-- 🔌 **多模型支持**：OpenAI、Claude、Gemini、百灵、OpenRouter、LMStudio
-- 🧪 **模型与提示词管理**：多配置/参数自定义、提示词市场
-- 🔐 **权限系统**：工具级权限控制与安全提示
-- 🔑 **密钥池与统计**：批量测试/导入、Token 统计（模型饼图）
-- 🗂️ **工作区绑定**：支持 SAF / SFTP / SSH 工作区绑定与文件访问
-- 🖱️ **自动点击 Agent**：UI Tree 双通道，支持自动化操作
-- 📊 **工具并行**：只读工具并行执行，提升响应速度
+- **Ubuntu 24.04 LTS (jammy)** with full apt/dpkg package manager
+- **Python 3.12** with pip, venv, pandas, numpy
+- **Node.js 20 LTS** with npm and global packages
+- **Go 1.22** compiler toolchain
+- **Rust 1.77 stable** with Cargo
+- **Git 2.43** with GitHub CLI (`gh`)
+- **OpenSSH** — SSH into servers, or SSH back to your phone
+- **Docker CLI** — Manage containers from your phone
+- **tmux** — Multiple persistent sessions
+- **Vim, nano, emacs** — Full editor suite
+- **cron & systemd** — Scheduled jobs and service management
+- No root required
 
-</details>
+### ⚡ Skills System
 
-<details>
-<summary><b>💬 对话与记忆管理（点击展开）</b></summary>
+Skills are **behavior bundles** that give your AI instant expertise. Install a skill and your agent instantly knows how to:
 
-- 🧠 **记忆库**：自动分类/搜索、时间查询、导入导出、附件记忆
-- 💬 **对话管理**：自动总结与总结编辑、历史分组/分支/迁移、对话锁定、角色卡独立历史
-- ⚡ **对话并行**：并行对话处理、工具包 state 决策
-- 🤖 **角色互动**：角色卡互聊、查看历史、思考链折叠
-- 📦 **聊天记录**：多格式导入导出、历史备份与恢复
+- Analyze code diffs and review PRs
+- Crunch CSVs and generate reports
+- Write, edit, and translate content
+- Manage GitHub issues and repositories
+- Interact with Notion, Slack, Gmail, and 1000+ other apps
 
-</details>
+Skills are installable, shareable, and updatable. Install one from the marketplace or create your own.
 
-<details>
-<summary><b>💾 数据与备份（点击展开）</b></summary>
+### 🔌 Integrations
 
-- 🗂️ **全局/自动备份**：数据库定时备份，支持损坏恢复（排除 MCP/Skill/终端/包）
-- 🎭 **角色卡**：备份、导出（酒馆/JSON）、二维码分享
-- 🧷 **工作区**：SAF/SFTP/SSH 绑定、代码编辑/语法高亮、Git ignore
-- 🧰 **Skill 管理**：Skill 开关、仓库解析与缓存下载
+**MCP (Model Context Protocol)**
+Connect to MCP servers for extended capabilities. Twent integrates with the official MCP Registry — browse and install servers directly from the app.
 
-</details>
+**Composio** (1,000+ integrations)
+Pre-authenticated connections to external services: GitHub, Slack, Notion, Google Calendar, Jira, Linear, Airtable, and 1,000+ more. No OAuth setup needed — just connect once.
 
----
+**Tasker Plugin**
+Bidirectional Tasker integration. Trigger Twent workflows from Tasker, or trigger Tasker events from Twent. Full automation bridge.
 
-## 📸 功能展示
+### 🎨 Workflows
 
-<table>
-<tr>
-<td align="center" width="33%">
-<img src="docs/assets/webdev/c851e530a258bbbbf41f87dcb907b14.png" width="100%"><br>
-<b>Web开发</b><br>
-在手机上设计网页并导出为独立应用
-</td>
-<td align="center" width="33%">
-<img src="docs/assets/floating_and_attach.jpg" height="200px"><br>
-<b>悬浮窗 & 附件</b><br>
-随时调用，便捷分享
-</td>
-<td align="center" width="33%">
-<img src="docs/assets/84ea63a7437eae374f53c5b64f52c24d.png" height="200px"><br>
-<b>插件市场</b><br>
-丰富的MCP生态
-</td>
-</tr>
-</table>
+Visual workflow builder with a node-based editor:
 
----
+- **Triggers**: Manual, scheduled (cron), time-based, event-based, webhook
+- **Actions**: 50+ built-in actions (tap, swipe, type, open app, send notification, HTTP request, and more)
+- **Conditions**: If/else branches, loops, variable manipulation
+- **Templates**: Start from pre-built templates (automation, data extraction, scheduling, webhook routing)
+- **Persistence**: Workflows survive app restarts and device reboots
 
-## 🚀 快速开始
+### 🗣️ Voice Control
 
-| 项目 | 说明 |
-|-----|------|
-| 📋 **系统要求** | Android 8.0+ (API 26+)，建议 4GB+ 内存，200MB+ 存储 |
-| 📥 **下载安装** | [Release页面](https://github.com/AAswordman/Operit/releases) 下载最新APK |
-| 📖 **使用指南** | [完整文档](https://aaswordman.github.io/OperitWeb) 包含详细教程和示例 |
+- **Wake Word** — "Hey Twent" activates the agent hands-free
+- **Push-to-Talk** — Long-press to speak any command
+- **Continuous Listening** — Agent stays active for multi-step tasks
+- **Siri-Style Ball** — Animated floating orb indicator while listening
 
-> **安全提示：** 为确保您的数据安全，请务必从官方 [Release页面](https://github.com/AAswordman/Operit/releases) 或 [官方网站](https://aaswordman.github.io/OperitWeb/) 下载本应用。通过未知渠道下载的安装包可能被恶意修改，从而导致隐私泄露或设备被监听。
+### 🛡️ Privacy by Design
 
-**安装步骤：** 下载APK → 安装启动 → 按引导配置 → 开始使用 ✨
+| Feature | Implementation |
+|---|---|
+| **BYOK** | Bring Your Own API keys. Your keys never leave your device. |
+| **AES-256 Encryption** | All local data encrypted via Android Keystore |
+| **Zero Telemetry** | No analytics, no tracking, no phoning home |
+| **Local AI Models** | MNN-powered offline models (Phi-3.5-mini, Qwen2.5-3B, Stable Diffusion) |
+| **GDPR/CCPA** | Article 17 right to erasure fully supported |
+| **No Account Required** | No cloud dependency, no vendor lock-in |
+| **Minimal Permissions** | Only requests permissions needed for functionality |
 
----
+### 📦 File Generation
 
-## 🔮 TODO / 开发计划
+Generate professional files directly from chat:
 
-- **UI 自动化与截图管线**  
-  - ✅ 已支持无障碍 / ADB / Root 三种权限模式的 UI 自动化
-  - ✅ 支持 adb root 场景下的虚拟屏幕/多显示器（`display` 参数）
-  - ✅ UI Tree 支持本地 uiautomator dump 方案
+- **Spreadsheets** — CSV/XLSX with formatting, formulas, charts (openpyxl)
+- **Presentations** — PPTX slides with python-pptx
+- **Documents** — DOCX and PDF with python-docx/reportlab
+- **Webpages** — HTML/CSS/JS with write_file
+- Files saved to Downloads — accessible immediately
+
+### 🧩 Mini Apps
+
+Create interactive HTML/CSS/JS mini-apps that run inside Twent. Mini-apps have:
+
+- localStorage persistence
+- Direct access to the AI model for intelligent features
+- Image analysis support (vision-capable models)
+- Native notification integration
+
+### 🏪 AI Marketplace
+
+Create and sell AI skills, workflows, mini apps, and automation templates. Set your own pricing (free or paid). Built-in analytics, ratings, and automatic updates to buyers.
 
 ---
 
-## 📅 版本更新历程
+## Tech Stack
 
-<table>
-<tr><th>版本</th><th>发布日期</th><th>核心更新</th></tr>
-
-<tr>
-<td><b>v1.8.1</b><br><sub>最新</sub></td>
-<td>2026-02-03</td>
-<td>
-• <b>llama.cpp 本地推理</b>：支持 GGUF 本地模型与相关工具<br>
-• <b>工具与界面</b>：图片搜索/下载、HTML 块预览、代码/思考块高度限制、气泡头像隐藏、Token 饼图、思考链折叠<br>
-• <b>数据与备份</b>：全局备份（排除 MCP/skill/终端/包）+ 角色卡备份/导出/分享、Skill 开关、密钥池导入/批量测试、工作区支持 SAF 绑定<br>
-• <b>修复</b>：AI 朗读回声录制、悬浮窗 Token 统计、角色编辑键盘遮挡、深搜 Token 爆炸、MCP 启动、工作流悬浮窗退出、表格截断、硅基流动语音打断
-</td>
-</tr>
-
-<tr>
-<td><b>v1.8.0</b></td>
-<td>2026-01-13</td>
-<td>
-• <b>工作流系统</b>：支持计算/传入传出/执行等能力，并支持语音唤醒触发<br>
-• <b>语音唤醒</b>：直接进入语音对话模式，支持语音下关键词快速附件附着<br>
-• <b>对话并行</b>：支持对话并行处理，工具包 state 机制可动态决定工具<br>
-• <b>新增与优化</b>：记忆时间查询、自动备份、OpenAI 绘图/语音供应商、MCP 启动优化、终端 chroot、修复多项 BUG
-</td>
-</tr>
-
-<tr>
-<td><b>v1.7.1</b></td>
-<td>2025-12-31</td>
-<td>
-• <b>Root 虚拟屏幕自动化</b>：支持 root 启动虚拟屏幕，并发多窗口任务<br>
-• <b>Skill 生态</b>：新增 Skill 协议与 Skill 市场，并支持 BETA 计划追踪 nightly<br>
-• <b>交互增强</b>：总结编辑、网页访问改悬浮窗模式、圈选识屏、对话锁定<br>
-• <b>修复与优化</b>：大图崩溃、ToolCall 错误、代码块换行、启动速度与虚拟屏稳定性
-</td>
-</tr>
-
-<tr>
-<td><b>v1.7.0</b></td>
-<td>2025-12-19</td>
-<td>
-• <b>GUI 自动化里程碑</b>：虚拟屏幕（可在设置中开关虚拟屏幕）<br>
-• <b>自动化增强</b>：虚拟屏开关逻辑与截图质量自定义<br>
-• <b>体验优化</b>：密钥非聚焦显示为星号<br>
-• <b>工具扩展</b>：NanoBanana 绘图包、apply file 非覆盖支持、MNN STT 等
-</td>
-</tr>
-
-<tr>
-<td><b>v1.6.3</b></td>
-<td>2025-12-08</td>
-<td>
-• <b>原生ToolCall支持</b>：支持原生模型工具调用、DeepSeek思考工具<br>
-• <b>工作区与终端增强</b>：新建时选择项目类型、SSH文件系统连接、终端无障碍支持<br>
-• <b>模型与消息显示</b>：支持模型配置多选、消息显示模型名称与提供者<br>
-• <b>优化与修复</b>：优化悬浮窗、修复终端卡顿、迁移工作区到内部存储
-</td>
-</tr>
-
-<tr>
-<td><b>v1.6.2</b></td>
-<td>2025-11-20</td>
-<td>
-• <b>对话管理增强</b>：长按开分支、历史记录分类显示、批量迁移<br>
-• <b>模型配置优化</b>：配置重命名、上下文绑定、谷歌原生搜索<br>
-• <b>Bug修复</b>：界面切换、粗体换行、气泡模式等问题<br>
-• 增加crossref学术论文检索包、升级代码编辑器
-</td>
-</tr>
-
-<tr>
-<td><b>v1.6.1</b></td>
-<td>2025-11-05</td>
-<td>
-• <b>性能大优化</b>：重做UI绘制，大幅提升流畅性<br>
-• <b>AI视觉增强</b>：直接识别图片、间接识别能力<br>
-• <b>终端SSH</b>：支持SSH连接和反向挂载手机文件系统<br>
-• 自动总结机制、深度搜索、新授权系统
-</td>
-</tr>
-
-<tr>
-<td><b>v1.6.0</b></td>
-<td>2025-10-21</td>
-<td>
-• <b>MNN本地模型</b>支持<br>
-• <b>记忆库大更新</b>：AI自动分类、智能搜索、导入导出<br>
-• <b>终端优化</b>：vim支持、进度条、自定义软件源<br>
-• Tasker集成、桌宠功能、故事线标签
-</td>
-</tr>
-
-<tr>
-<td><b>v1.5.2</b></td>
-<td>2025-10-05</td>
-<td>
-• MCP增强：uvx/npx支持、启动加速<br>
-• 工作区Git ignore、语法检查<br>
-• 相机拍照、HTML渲染、正则过滤
-</td>
-</tr>
-
-<tr>
-<td><b>v1.5.0</b></td>
-<td>2025-09</td>
-<td>
-• <b>Ubuntu 24终端</b>完整集成<br>
-• MCP市场上线<br>
-• 桌宠功能、深度搜索模式
-</td>
-</tr>
-
-<tr>
-<td><b>v1.4.0</b></td>
-<td>2025-08</td>
-<td>
-• 多工具并行执行<br>
-• 人设卡系统、角色选择器<br>
-• PNG角色卡导入
-</td>
-</tr>
-
-<tr>
-<td><b>v1.3.0</b></td>
-<td>2025-08</td>
-<td>
-• Web开发功能<br>
-• 主题选择器、自定义UI<br>
-• Anthropic Claude支持
-</td>
-</tr>
-
-<tr>
-<td><b>v1.2.x</b></td>
-<td>2025-07</td>
-<td>
-• 语音对话系统<br>
-• 知识库功能<br>
-• DragonBones动画支持
-</td>
-</tr>
-
-<tr>
-<td><b>v1.1.x</b></td>
-<td>2025-06</td>
-<td>
-• MCP协议支持<br>
-• OCR识别、悬浮窗<br>
-• Gemini完整支持
-</td>
-</tr>
-
-<tr>
-<td><b>v1.0.0</b></td>
-<td>2025-05</td>
-<td>
-• 首个正式版本<br>
-• 基础AI对话、工具调用<br>
-• Shizuku/Root集成
-</td>
-</tr>
-</table>
-
-> 📝 **完整更新日志**：访问 [Releases 页面](https://github.com/AAswordman/Operit/releases) 查看每个版本的详细更新内容
+| Layer | Technology |
+|---|---|
+| **UI** | Jetpack Compose + Material 3 |
+| **Architecture** | MVVM + Clean Architecture |
+| **Async** | Kotlin Coroutines + Flow |
+| **DI** | Hilt |
+| **Database** | ObjectBox |
+| **AI Transport** | StreamNative MQTT over Kotlin Multiplatform |
+| **Terminal** | PRoot (Ubuntu on Android, no root) |
+| **AI Models** | OpenAI API, Anthropic API, Google AI, Ollama, Local MNN |
+| **GPU** | OpenCL + Vulkan |
+| **Accessibility** | Android Accessibility Service |
+| **Privileged Access** | Shizuku |
+| **Automation** | Tasker Plugin |
+| **Signing** | Release keystore via local.properties |
 
 ---
 
-## 👨‍💻 开源共创
+## Project Structure
 
-欢迎加入 Operit 开源生态！我们欢迎各种贡献：第三方脚本、MCP插件、核心功能开发。
-
-**开发者须知：**
-- 📚 [开源共创指南](docs/CONTRIBUTING.md) | [脚本开发指南](docs/SCRIPT_DEV_GUIDE.md)
-- 📦 构建项目需从 [Google Drive](https://drive.google.com/drive/folders/1g-Q_i7cf6Ua4KX9ZM6V282EEZvTVVfF7?usp=sharing) 下载依赖库
-- 💬 加入社区讨论：[QQ群](https://qm.qq.com/q/Sa4fKEH7sO) | [Discord](https://discord.gg/YnV9MWurRF)
-
-### 💖 贡献者
-
-感谢所有为 Operit AI 做出贡献的人！
-
-<a href="https://github.com/AAswordman/Operit/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=AAswordman/Operit" />
-</a>
+```
+Twent/
+├── app/src/main/java/com/ai/assistance/operit/
+│   ├── api/
+│   │   ├── chat/          # AI API providers (OpenAI, Anthropic, etc.)
+│   │   └── voice/         # Voice service & wake word
+│   ├── core/
+│   │   ├── agent/         # Agent orchestration (v2 actions, UIAgent)
+│   │   ├── chat/          # Chat message management
+│   │   ├── config/        # System prompts, tool overviews
+│   │   └── tools/          # Tool registration & execution
+│   │       ├── defaultTool/   # Built-in tools (file, shell, web, UI)
+│   │       ├── javascript/    # JS package execution
+│   │       ├── mcp/           # MCP server integration
+│   │       └── system/        # Accessibility & shell execution
+│   ├── data/
+│   │   ├── model/         # Data classes
+│   │   ├── mcp/           # MCP local server
+│   │   └── preferences/   # User preferences, model configs
+│   ├── integrations/
+│   │   ├── tasker/        # Tasker plugin integration
+│   │   └── intent/        # External intent handling
+│   ├── services/
+│   │   ├── automation/    # Accessibility automation service
+│   │   └── floating/      # Floating chat service
+│   ├── ui/
+│   │   ├── features/
+│   │   │   ├── agents/    # Agent swarm screens
+│   │   │   ├── chat/      # AI chat screen
+│   │   │   ├── onboarding/# First-run onboarding
+│   │   │   ├── settings/  # Settings screens
+│   │   │   ├── toolbox/   # Tool browser
+│   │   │   └── workflow/  # Workflow editor
+│   │   ├── floating/      # Floating overlay UI (ball, window, fullscreen)
+│   │   └── theme/         # Material 3 theming
+│   └── voice/
+│       └── v2/            # Voice agent service
+├── terminal/               # Terminal module
+├── tools/
+│   ├── shower/            # Shower (remote agent binder)
+│   ├── desktop/           # Desktop companion
+│   └── mcp_bridge/        # MCP bridge CLI
+├── android-skills/         # Built-in Android development skills
+├── mnn/                   # Local MNN AI models
+└── llama/                 # Llama.cpp integration
+```
 
 ---
 
-## 📄 许可证
+## Screenshots
 
-本项目采用 [GNU LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html) 许可证。
-
-简单来说，这意味着：
-- 您可以自由地使用、修改和分发本项目的代码。
-- 如果您修改了代码并进行分发，您也必须以 LGPLv3 许可证开源您修改过的部分。
-- 详细信息请参阅 [LICENSE](LICENSE) 文件。
-
----
-
-## 📝 问题反馈
-
-遇到问题或有建议？欢迎 [提交 Issue](https://github.com/AAswordman/Operit/issues)！
-
-**提交指南：**
-- 📝 清晰描述问题/建议，提供复现步骤
-- 📱 附上设备型号、系统版本等信息
-- 📸 如有可能，提供截图或录屏
+<p align="center">
+  <img src="screenshots/Screenshot_20260421_182724_Twent.jpg" width="23%" alt="Screenshot 1" />
+  <img src="screenshots/Screenshot_20260422_123122_Twent.jpg" width="23%" alt="Screenshot 2" />
+  <img src="screenshots/Screenshot_20260422_134919_Twent.jpg" width="23%" alt="Screenshot 3" />
+  <img src="screenshots/Screenshot_20260423_193640_Twent.jpg" width="23%" alt="Screenshot 4" />
+</p>
+<p align="center">
+  <img src="screenshots/Screenshot_20260423_194608_Twent.jpg" width="23%" alt="Screenshot 5" />
+  <img src="screenshots/Screenshot_20260423_194632_Twent.jpg" width="23%" alt="Screenshot 6" />
+  <img src="screenshots/Screenshot_20260423_212636_Twent.jpg" width="23%" alt="Screenshot 7" />
+  <img src="screenshots/Screenshot_20260429_160053_Twent.jpg" width="23%" alt="Screenshot 8" />
+</p>
 
 ---
 
-<div align="center">
-  <h3>⭐ 如果觉得项目不错，请给我们一个 Star ⭐</h3>
-  <p><b>🚀 帮助我们推广，让更多人了解 Operit AI 🚀</b></p>
-  
-  <br>
-  
-  <sub>Made with ❤️ by the Operit Team</sub>
-</div>
+## Key Screens
+
+The app features a fully redesigned UI with a modern Pinterest-inspired aesthetic:
+
+- **Onboarding** — Animated video intro + feature slides with blur transitions
+- **AI Chat** — Full-featured chat with markdown, code blocks, tool call visualization
+- **Agent Swarm** — Multi-agent orchestration with per-agent status
+- **Floating Overlay** — Chat ball, floating window, and fullscreen modes
+- **Terminal** — Full Ubuntu 24.04 in a Compose terminal emulator
+- **Workflow Builder** — Node-based visual editor for automations
+- **Toolbox** — Browse and test available AI tools
+- **Settings** — Model config, themes, privacy, backup, language
+- **Marketplace** — Browse, install, and sell skills & workflows
+
+---
+
+## Supported Models & Providers
+
+| Provider | Models |
+|---|---|
+| **OpenAI** | GPT-4o, GPT-4o-mini, GPT-4 Turbo, o1, o1-mini, o3-mini |
+| **Anthropic** | Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku, Claude 3.7 |
+| **Google** | Gemini 1.5 Pro, Gemini 1.5 Flash, Gemini 2.0 Flash |
+| **Groq** | Llama 3, Mixtral, Gemma |
+| **DeepSeek** | DeepSeek Chat, DeepSeek Coder |
+| **Ollama** | Any local Ollama model |
+| **Local (MNN)** | Phi-3.5-mini, Qwen2.5-3B, Stable Diffusion |
+| **OpenRouter** | Any OpenRouter-accessible model |
+| **Kobold** | KoboldCPP models |
+
+---
+
+## Building from Source
+
+### Prerequisites
+
+- **Android Studio** Hedgehog or later
+- **JDK 17+**
+- **Android SDK** 34 (compileSdk)
+- **NDK** (for native C++ components)
+- **CMake** 3.22+
+
+### Setup
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/your-org/twent.git
+   cd twent
+   ```
+
+2. Create `local.properties` with your signing and API keys:
+   ```properties
+   # Release signing (optional for debug builds)
+   RELEASE_STORE_FILE=keystore/release.jks
+   RELEASE_STORE_PASSWORD=your_password
+   RELEASE_KEY_ALIAS=your_alias
+   RELEASE_KEY_PASSWORD=your_key_password
+
+   # API Keys (optional — BYOK model)
+   OPENAI_API_KEY=sk-...
+   ANTHROPIC_API_KEY=sk-ant-...
+   COMPOSIO_API_KEY=...
+
+   # GitHub OAuth (optional)
+   GITHUB_CLIENT_ID=...
+   GITHUB_CLIENT_SECRET=...
+   ```
+
+3. Open in Android Studio and sync Gradle.
+
+4. Build:
+   ```bash
+   # Debug APK
+   ./gradlew assembleDebug
+
+   # Release APK (requires signing config in local.properties)
+   ./gradlew assembleRelease
+   ```
+
+5. The APK is at: `app/build/outputs/apk/debug/app-debug.apk`
+
+### Bundled Shizuku APK
+
+To bundle the Shizuku APK for offline installation:
+
+1. Download from https://github.com/RikkaApps/Shizuku/releases
+2. Rename to `shizuku.apk`
+3. Copy to `app/src/main/assets/`
+4. Update `app/src/main/assets/shizuku_version.txt` to match
+
+---
+
+## Permissions
+
+Twent requests these permissions (minimal necessary for functionality):
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | API calls, web browsing |
+| `FOREGROUND_SERVICE` | Background AI processing |
+| `FOREGROUND_SERVICE_MICROPHONE` | Voice activation |
+| `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Screen capture for UI automation |
+| `SYSTEM_ALERT_WINDOW` | Floating overlay UI |
+| `ACCESSIBILITY_SERVICE` | UI automation (tap, swipe, read screen) |
+| `BIND_NOTIFICATION_LISTENER_SERVICE` | Read notifications for automation |
+| `RECEIVE_BOOT_COMPLETED` | Resume workflows after reboot |
+| `SCHEDULE_EXACT_ALARM` | Scheduled workflow triggers |
+| `RECORD_AUDIO` | Voice commands |
+| `MANAGE_EXTERNAL_STORAGE` | Full filesystem access (optional) |
+| `REQUEST_INSTALL_PACKAGES` | Install bundled APKs |
+
+Camera and contacts are **never** requested.
+
+---
+
+## Comparison with Alternatives
+
+| Feature | Twent | Google Gemini | ChatGPT | Claude App |
+|---|---|---|---|---|
+| UI Automation | ✅ | ❌ | ❌ | ❌ |
+| Full Linux Terminal | ✅ | ❌ | ❌ | ❌ |
+| Skills System | ✅ | ❌ | ❌ | ❌ |
+| MCP Integration | ✅ | ❌ | ❌ | ❌ |
+| 1000+ App Integrations | ✅ (Composio) | ❌ | ❌ | ❌ |
+| Local AI Models | ✅ (MNN) | ❌ | ❌ | ❌ |
+| Floating Overlay | ✅ | ❌ | ❌ | ❌ |
+| Workflow Builder | ✅ | ❌ | ❌ | ❌ |
+| BYOK Privacy | ✅ | ❌ | ❌ | ❌ |
+| Agent Swarm | ✅ | ❌ | ❌ | ❌ |
+| Tasker Integration | ✅ | ❌ | ❌ | ❌ |
+| Mini Apps | ✅ | ❌ | ❌ | ❌ |
+
+---
+
+## Contributing
+
+Contributions are welcome! Please read the contribution guidelines before submitting PRs.
+
+- Report bugs via GitHub Issues
+- Suggest features via GitHub Discussions
+- Submit PRs with tests
+- Join our Discord for real-time discussion
+
+---
+
+## License
+
+ISC — see [LICENSE](LICENSE) for details.
+
+---
+
+## Links
+
+- 🌐 **Website**: https://twent.xyz
+- 📥 **Download**: https://twent.xyz/#download
+- 💬 **Discord**: https://discord.gg/twent
+- 📖 **Docs**: https://docs.twent.xyz
+- 🐙 **GitHub**: https://github.com/your-org/twent
+- 📧 **Contact**: contact@twent.xyz

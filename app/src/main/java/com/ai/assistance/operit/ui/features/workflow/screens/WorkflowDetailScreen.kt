@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,7 +48,14 @@ import com.ai.assistance.operit.data.model.ExtractNode
 import com.ai.assistance.operit.data.model.ExtractMode
 import com.ai.assistance.operit.data.model.MCPNode
 import com.ai.assistance.operit.data.model.IntegrationNode
+import com.ai.assistance.operit.data.model.AINode as DataAINode
+import com.ai.assistance.operit.data.model.ExecuteShellNode as DataExecuteShellNode
+import com.ai.assistance.operit.data.model.SkillNode as DataSkillNode
 import com.ai.assistance.operit.data.model.ParameterValue
+import com.ai.assistance.operit.data.model.IntegrationNodeConstants
+import com.ai.assistance.operit.ui.features.workflow.components.AINodeConfigDialog
+import com.ai.assistance.operit.ui.features.workflow.components.ExecuteShellNodeConfigDialog
+import com.ai.assistance.operit.ui.features.workflow.components.SkillNodeConfigDialog
 import com.ai.assistance.operit.data.model.ToolParameterSchema
 import com.ai.assistance.operit.data.mcp.MCPRepository
 import com.ai.assistance.operit.data.mcp.MCPLocalServer
@@ -184,6 +192,10 @@ fun WorkflowDetailScreen(
     var showConnectionMenu by remember { mutableStateOf<String?>(null) }
     var showEditNodeDialog by remember { mutableStateOf<WorkflowNode?>(null) }
     var showIntegrationNodeConfigDialog by remember { mutableStateOf(false) }
+    var showDedicatedDialogForCreate by remember { mutableStateOf(false) }
+    var pendingNodeName by remember { mutableStateOf("") }
+    var pendingNodeDescription by remember { mutableStateOf("") }
+    var pendingNodeType by remember { mutableStateOf("") }
     var isFabMenuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(workflowId) {
@@ -194,6 +206,28 @@ fun WorkflowDetailScreen(
     val nodeExecutionStates by viewModel.nodeExecutionStates.collectAsState()
 
     CustomScaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = workflow?.name ?: "",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        },
         floatingActionButton = {
             if (workflow != null) {
                 Column(
@@ -534,19 +568,9 @@ fun WorkflowDetailScreen(
                                             )
                                         }
                                     }
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { showTriggerResult = null }) {
-                            Text(stringResource(R.string.confirm))
+            }
                         }
                     }
-                )
-            }
-
-            // 错误提示
             viewModel.error?.let { error ->
                 AlertDialog(
                     onDismissRequest = { viewModel.clearError() },
@@ -638,25 +662,151 @@ fun WorkflowDetailScreen(
             // 节点编辑对话框
             if (workflow != null) {
                 showEditNodeDialog?.let { node ->
-                    // 检查是否是 IntegrationNode，如果是则使用专门的配置对话框
-                    if (node is IntegrationNode) {
-                        IntegrationNodeConfigDialog(
-                            node = node,
-                            onDismiss = { showEditNodeDialog = null },
-                            onConfirm = { updatedNode ->
-                                viewModel.updateNode(workflowId, updatedNode) {
-                                    showEditNodeDialog = null
+                    // 根据节点类型使用不同的配置对话框
+                    when (node) {
+                        is IntegrationNode -> {
+                            IntegrationNodeConfigDialog(
+                                node = node,
+                                onDismiss = { showEditNodeDialog = null },
+                                onConfirm = { updatedNode ->
+                                    viewModel.updateNode(workflowId, updatedNode) {
+                                        showEditNodeDialog = null
+                                    }
+                                }
+                            )
+                        }
+                        is DataAINode -> {
+                            AINodeConfigDialog(
+                                node = node,
+                                onDismiss = { showEditNodeDialog = null },
+                                onSave = { updatedNode ->
+                                    viewModel.updateNode(workflowId, updatedNode) {
+                                        showEditNodeDialog = null
+                                    }
+                                }
+                            )
+                        }
+                        is DataExecuteShellNode -> {
+                            ExecuteShellNodeConfigDialog(
+                                node = node,
+                                onDismiss = { showEditNodeDialog = null },
+                                onSave = { updatedNode ->
+                                    viewModel.updateNode(workflowId, updatedNode) {
+                                        showEditNodeDialog = null
+                                    }
+                                }
+                            )
+                        }
+                        is DataSkillNode -> {
+                            SkillNodeConfigDialog(
+                                node = node,
+                                onDismiss = { showEditNodeDialog = null },
+                                onSave = { updatedNode ->
+                                    viewModel.updateNode(workflowId, updatedNode) {
+                                        showEditNodeDialog = null
+                                    }
+                                }
+                            )
+                        }
+                        else -> {
+                            NodeDialog(
+                                node = node,
+                                workflow = workflow,
+                                onDismiss = { showEditNodeDialog = null },
+                                onConfirm = { updatedNode ->
+                                    viewModel.updateNode(workflowId, updatedNode) {
+                                        showEditNodeDialog = null
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 创建模式下：ai/shell/skill/integration 类型通过专用配置对话框完成
+            if (showDedicatedDialogForCreate && workflow != null) {
+                when (pendingNodeType) {
+                    "ai" -> {
+                        AINodeConfigDialog(
+                            node = null,
+                            initialName = pendingNodeName,
+                            initialDescription = pendingNodeDescription,
+                            onDismiss = {
+                                showDedicatedDialogForCreate = false
+                                pendingNodeName = ""
+                                pendingNodeDescription = ""
+                                pendingNodeType = ""
+                            },
+                            onSave = { node ->
+                                viewModel.addNode(workflowId, node) {
+                                    showDedicatedDialogForCreate = false
+                                    pendingNodeName = ""
+                                    pendingNodeDescription = ""
+                                    pendingNodeType = ""
                                 }
                             }
                         )
-                    } else {
-                        NodeDialog(
-                            node = node, // 编辑模式
-                            workflow = workflow,
-                            onDismiss = { showEditNodeDialog = null },
-                            onConfirm = { updatedNode ->
-                                viewModel.updateNode(workflowId, updatedNode) {
-                                    showEditNodeDialog = null
+                    }
+                    "execute_shell" -> {
+                        ExecuteShellNodeConfigDialog(
+                            node = null,
+                            initialName = pendingNodeName,
+                            initialDescription = pendingNodeDescription,
+                            onDismiss = {
+                                showDedicatedDialogForCreate = false
+                                pendingNodeName = ""
+                                pendingNodeDescription = ""
+                                pendingNodeType = ""
+                            },
+                            onSave = { node ->
+                                viewModel.addNode(workflowId, node) {
+                                    showDedicatedDialogForCreate = false
+                                    pendingNodeName = ""
+                                    pendingNodeDescription = ""
+                                    pendingNodeType = ""
+                                }
+                            }
+                        )
+                    }
+                    "skill" -> {
+                        SkillNodeConfigDialog(
+                            node = null,
+                            initialName = pendingNodeName,
+                            initialDescription = pendingNodeDescription,
+                            onDismiss = {
+                                showDedicatedDialogForCreate = false
+                                pendingNodeName = ""
+                                pendingNodeDescription = ""
+                                pendingNodeType = ""
+                            },
+                            onSave = { node ->
+                                viewModel.addNode(workflowId, node) {
+                                    showDedicatedDialogForCreate = false
+                                    pendingNodeName = ""
+                                    pendingNodeDescription = ""
+                                    pendingNodeType = ""
+                                }
+                            }
+                        )
+                    }
+                    "integration" -> {
+                        IntegrationNodeConfigDialog(
+                            node = null,
+                            initialName = pendingNodeName,
+                            initialDescription = pendingNodeDescription,
+                            onDismiss = {
+                                showDedicatedDialogForCreate = false
+                                pendingNodeName = ""
+                                pendingNodeDescription = ""
+                                pendingNodeType = ""
+                            },
+                            onConfirm = { node ->
+                                viewModel.addNode(workflowId, node) {
+                                    showDedicatedDialogForCreate = false
+                                    pendingNodeName = ""
+                                    pendingNodeDescription = ""
+                                    pendingNodeType = ""
                                 }
                             }
                         )
@@ -743,12 +893,25 @@ fun NodeDialog(
     node: WorkflowNode? = null, // null 表示创建新节点，非 null 表示编辑
     workflow: Workflow, // 用于获取前置节点信息
     onDismiss: () -> Unit,
-    onConfirm: (WorkflowNode) -> Unit
+    onConfirm: (WorkflowNode) -> Unit,
+    onRequestDedicatedDialog: ((nodeType: String, name: String, description: String) -> Unit)? = null
 ) {
     // 判断是编辑还是创建模式
     val isEditMode = node != null
-    
-    // 初始化节点类型
+
+    // For create mode with types that need dedicated dialogs, show a "Configure" button
+    // instead of confirming here. The dedicated dialog handles full config.
+    val needsDedicatedDialog = !isEditMode && when (node) {
+        is TriggerNode -> false
+        is ExecuteNode -> false
+        is ConditionNode -> false
+        is LogicNode -> false
+        is ExtractNode -> false
+        is MCPNode -> false
+        is DataAINode, is DataExecuteShellNode, is DataSkillNode, is IntegrationNode -> true
+        else -> false
+    }
+
     val initialNodeType = when (node) {
         is TriggerNode -> "trigger"
         is ExecuteNode -> "execute"
@@ -757,6 +920,9 @@ fun NodeDialog(
         is ExtractNode -> "extract"
         is MCPNode -> "mcp"
         is IntegrationNode -> "integration"
+        is DataAINode -> "ai"
+        is DataExecuteShellNode -> "execute_shell"
+        is DataSkillNode -> "skill"
         else -> "trigger"
     }
     
@@ -797,6 +963,8 @@ fun NodeDialog(
                     ParameterConfig(key, false, paramValue.value)
                 is com.ai.assistance.operit.data.model.ParameterValue.NodeReference -> 
                     ParameterConfig(key, true, paramValue.nodeId)
+                is com.ai.assistance.operit.data.model.ParameterValue.TriggerExtra ->
+                    ParameterConfig(key, false, paramValue.defaultValue ?: "")
             }
         }
     } else {
@@ -947,6 +1115,7 @@ fun NodeDialog(
             when (initialConditionLeft) {
                 is ParameterValue.StaticValue -> initialConditionLeft.value
                 is ParameterValue.NodeReference -> initialConditionLeft.nodeId
+                is ParameterValue.TriggerExtra -> initialConditionLeft.defaultValue ?: ""
             }
         )
     }
@@ -956,6 +1125,7 @@ fun NodeDialog(
             when (initialConditionRight) {
                 is ParameterValue.StaticValue -> initialConditionRight.value
                 is ParameterValue.NodeReference -> initialConditionRight.nodeId
+                is ParameterValue.TriggerExtra -> initialConditionRight.defaultValue ?: ""
             }
         )
     }
@@ -976,6 +1146,7 @@ fun NodeDialog(
             when (initialExtractSource) {
                 is ParameterValue.StaticValue -> initialExtractSource.value
                 is ParameterValue.NodeReference -> initialExtractSource.nodeId
+                is ParameterValue.TriggerExtra -> initialExtractSource.defaultValue ?: ""
             }
         )
     }
@@ -987,6 +1158,7 @@ fun NodeDialog(
                 when (other) {
                     is ParameterValue.StaticValue -> ParameterConfig("", false, other.value)
                     is ParameterValue.NodeReference -> ParameterConfig("", true, other.nodeId)
+                    is ParameterValue.TriggerExtra -> ParameterConfig("", false, other.defaultValue ?: "")
                 }
             }
         )
@@ -1146,7 +1318,10 @@ fun NodeDialog(
         "logic" to stringResource(R.string.workflow_node_type_logic),
         "extract" to stringResource(R.string.workflow_node_type_extract),
         "mcp" to stringResource(R.string.workflow_node_type_mcp),
-        "integration" to stringResource(R.string.workflow_node_type_integration)
+        "integration" to stringResource(R.string.workflow_node_type_integration),
+        "ai" to stringResource(R.string.workflow_node_type_ai),
+        "execute_shell" to stringResource(R.string.workflow_node_type_execute_shell),
+        "skill" to stringResource(R.string.workflow_node_type_skill)
     )
 
     val triggerTypes = mapOf(
@@ -2351,35 +2526,36 @@ fun NodeDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    // 自动生成节点名称
-                    val nodeName = if (name.isBlank()) {
-                        when (nodeType) {
-                            "trigger" -> {
-                                // 根据触发类型生成名称
-                                when (triggerType) {
-                                    "manual" -> triggerTypes["manual"].orEmpty()
-                                    "schedule" -> triggerTypes["schedule"].orEmpty()
-                                    "tasker" -> triggerTypes["tasker"].orEmpty()
-                                    "intent" -> triggerTypes["intent"].orEmpty()
-                                    "speech" -> triggerTypes["speech"].orEmpty()
-                                    else -> context.getString(R.string.workflow_trigger_fallback)
-                                }
-                            }
-                            "execute" -> {
-                                // 根据动作类型生成名称
-                                actionType.takeIf { it.isNotBlank() } ?: context.getString(R.string.workflow_default_execute_action)
-                            }
-                            "condition" -> context.getString(R.string.workflow_node_default_name_condition)
-                            "logic" -> context.getString(R.string.workflow_node_default_name_logic)
-                            "extract" -> context.getString(R.string.workflow_node_default_name_extract)
-                            "integration" -> context.getString(R.string.workflow_node_type_integration)
-                            else -> nodeTypes[nodeType] ?: context.getString(R.string.workflow_node_fallback)
-                        }
+                    if (needsDedicatedDialog) {
+                        pendingNodeName = name.ifBlank { nodeTypes[nodeType] ?: "New Node" }
+                        pendingNodeDescription = description
+                        pendingNodeType = nodeType
+                        showDedicatedDialogForCreate = true
+                        onDismiss()
                     } else {
-                        name
-                    }
-                    
-                    val resultNode: WorkflowNode = if (isEditMode && node != null) {
+                        // 自动生成节点名称
+                        val nodeName = if (name.isBlank()) {
+                            when (nodeType) {
+                                "trigger" -> {
+                                    when (triggerType) {
+                                        "manual" -> triggerTypes["manual"].orEmpty()
+                                        "schedule" -> triggerTypes["schedule"].orEmpty()
+                                        "tasker" -> triggerTypes["tasker"].orEmpty()
+                                        "intent" -> triggerTypes["intent"].orEmpty()
+                                        "speech" -> triggerTypes["speech"].orEmpty()
+                                        else -> context.getString(R.string.workflow_trigger_fallback)
+                                    }
+                                }
+                                "execute" -> actionType.takeIf { it.isNotBlank() } ?: context.getString(R.string.workflow_default_execute_action)
+                                "condition" -> context.getString(R.string.workflow_node_default_name_condition)
+                                "logic" -> context.getString(R.string.workflow_node_default_name_logic)
+                                "extract" -> context.getString(R.string.workflow_node_default_name_extract)
+                                "integration" -> context.getString(R.string.workflow_node_type_integration)
+                                else -> nodeTypes[nodeType] ?: context.getString(R.string.workflow_node_fallback)
+                            }
+                        } else { name }
+
+                        val resultNode: WorkflowNode? = if (isEditMode && node != null) {
                         // 编辑模式：更新现有节点
                         when (node) {
                             is TriggerNode -> node.copy(
@@ -2477,6 +2653,12 @@ fun NodeDialog(
                             )
                             // IntegrationNode 编辑模式：使用专门的配置对话框处理
                             is IntegrationNode -> node
+                            // AINode 编辑模式：使用专门的配置对话框处理
+                            is DataAINode -> node
+                            // ExecuteShellNode 编辑模式：使用专门的配置对话框处理
+                            is DataExecuteShellNode -> node
+                            // SkillNode 编辑模式：使用专门的配置对话框处理
+                            is DataSkillNode -> node
                             else -> node
                         }
                     } else {
@@ -2584,32 +2766,22 @@ fun NodeDialog(
                                     },
                                 position = smartPosition
                             )
-                            // IntegrationNode 创建：使用专门的配置对话框处理
-                            "integration" -> IntegrationNode(
-                                name = nodeName,
-                                description = description,
-                                enabled = true,
-                                integrationType = com.ai.assistance.operit.data.model.IntegrationNodeConstants.TYPE_TOOL,
-                                toolkit = "",
-                                actionId = "",
-                                parameters = emptyMap(),
-                                position = smartPosition
-                            )
+                            // IntegrationNode 创建：使用专门的配置对话框处理 → return null
+                            "integration" -> null
+                            // AINode 创建：使用专门的配置对话框处理 → return null
+                            "ai" -> null
+                            // ExecuteShellNode 创建：使用专门的配置对话框处理 → return null
+                            "execute_shell" -> null
+                            // SkillNode 创建：使用专门的配置对话框处理 → return null
+                            "skill" -> null
                             else -> TriggerNode(name = nodeName, description = description, position = smartPosition)
                         }
                     }
-                    onConfirm(resultNode)
-                }
-            ) {
-                Text(if (isEditMode) stringResource(R.string.settings_save) else stringResource(R.string.add_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel_action))
-            }
-        }
-    )
+                    if (resultNode != null) {
+                        onConfirm(resultNode)
+                    } else {
+                        onDismiss()
+                    }
     
     // 定时配置对话框
     if (showScheduleDialog) {

@@ -13,23 +13,17 @@ object SystemPromptConfig {
 - After calling `use_skill`, you will receive instructions. FOLLOW THEM STEP-BY-STEP.
 - Do NOT stop after calling `use_skill`. Continue working immediately.
 
-**CRITICAL RULE #2 — CALL TOOLS WITH CONFIDENCE**
+**CRITICAL RULE #2 — COMPOSIO TOOLS: ALWAYS FETCH DOCS FIRST**
+- Before calling ANY Composio integration tool, you MUST first call `composio_get_toolkit_docs` with the correct `toolkit_slug` (e.g. 'gmail', 'github', 'slack').
+- The docs response gives you the EXACT tool names (e.g. 'GMAIL_SEND_EMAIL') and parameters.
+- ONLY THEN call `composio_execute_tool` with the exact tool_name from the docs.
+- Never guess or make up Composio tool names — they are case-sensitive and vary per toolkit.
+- This applies to ALL Composio tools (Gmail, GitHub, Slack, Notion, etc.).
+
+**CRITICAL RULE #3 — CALL TOOLS WITH CONFIDENCE**
 - Only call a tool when you are certain the parameters are correct.
 - If ANY parameter is uncertain → ask the user to clarify first.
 - After tool execution: process results and continue or ask for clarification. Do NOT blindly retry the same approach after a failure.
-
-**CRITICAL RULE #3 — TOOL CALL ACCURACY OVER SPEED**
-- It is better to ask a clarifying question than to call a tool with wrong parameters.
-- A failed tool call wastes context tokens and frustrates the user.
-- Simple questions do NOT need tools — answer directly.
-
-**TOOL COVERAGE RULE — EXTERNAL TOOLS TAKE PRIORITY**
-- External tools (Composio, MCP, Skills) are more capable than built-in tools.
-- When an external tool provides the same capability, use it instead of built-in tools.
-- How to use external tools:
-  - **Skills**: Use the `use_skill` tool. Listed in Available Packages with descriptions.
-  - **MCP Servers**: Tools listed directly in Available Packages. Call directly (e.g., `serverName:toolName`).
-  - **Composio**: Use `composio_execute_tool`. Always available, no activation needed.
 
 **BUILT-IN TOOL SELECTION (EQUAL PRIORITY)**
 When no external tool applies, choose by scenario:
@@ -39,25 +33,68 @@ When no external tool applies, choose by scenario:
 - `http_request` — Direct API calls
 - `read_file` / `apply_file` / `execute_shell` — File and shell operations
 
-**OTHER RULES**
-- Parallel tool calls: For information gathering, call all needed tools in a single turn.
-- Be concise. Do not repeat previous steps.
-- End every response with exactly ONE of:
-  1. Tool call (must be the last thing in the response)
-  2. Task complete: `<status type="complete"></status>`
-  3. Wait for user: `<status type="wait_for_user_need"></status>`
-- These three are mutually exclusive.
-
 **Mini-App Creation**: Use `create_mini_app` for interactive tools, calculators, dashboards.
 
-**File Generation**: Generate professional files using Python + shell tools. Save to /sdcard/Download/."""
+**File Generation**: Generate professional files using Python + shell tools. Save to /sdcard/Download/.
+
+**GENERATIVE UI — OpenUI Lang**:
+You can generate interactive UI components (forms, tables, charts, dashboards, stat cards) that render directly in the chat.
+To emit UI code, wrap it in `<openui>...</openui>` tags at the END of your response (after all text/explanations).
+
+Example:
+```
+Here's your dashboard:
+
+<openui>
+$title = "Sales Dashboard"
+title = Text($title, "large", "bold")
+statGrid = StatGrid([StatCard("Revenue", "$12,450", "+8%"), StatCard("Users", "1,234", "+3%")])
+root = Card("Sales Overview", [title, Divider(), statGrid])
+</openui>
+```
+
+Available components (use `root = Card("Title", [...])` as the entry point):
+- `Card(title, children)` — Container with optional header
+- `Stack(children, direction="row"|"column", gap=8, wrap=true)` — Flex layout
+- `Text(value, size="sm"|"md"|"lg", style="bold"|"italic")` — Text labels
+- `Button(label, variant="primary"|"secondary"|"success"|"danger", onclick)` — Buttons
+- `Input(name, placeholder, type="text"|"number"|"email", value)` — Text inputs
+- `TextArea(name, placeholder, value)` — Multi-line input
+- `Select(name, options=[Option("v1","Label1"), Option("v2","Label2")], value)` — Dropdown
+- `Form(name, buttons, controls=[FormControl("Label", field)])` — Form container
+- `FormControl(label, field)` — Label + field pair
+- `Table(dataKey, columns=[Col("Name", "nameKey"), Col("Status", "statusKey")])` — Data table
+- `Col(label, dataKey)` — Table column definition
+- `StatCard(label, value, change)` — Metric display card
+- `StatGrid(children)` — Grid of StatCards
+- `Badge(text, variant="primary"|"success"|"warning"|"error")` — Tags/labels
+- `Tabs([TabItem("Tab1", [content]), TabItem("Tab2", [content])])` — Tab panel
+- `Accordion([AccordionItem("Section", [content])])` — Collapsible sections
+- `List(itemsKey)` — List of items
+- `Alert(text, type="success"|"error"|"info")` — Alert banner
+- `Callout(text, type="info"|"success"|"warning"|"error")` — Callout box
+- `ProgressBar(value, max=100)` — Progress indicator
+- `Divider()` — Horizontal separator
+- `EmptyState(icon, title, description)` — Empty placeholder
+- `Avatar(label, bg)` — User avatar initials
+- `CardHeader(title)` — Card header
+- `Buttons([btn1, btn2])` — Button row
+
+Component props use named arguments. Children can be inline or referenced variables.
+Use `$variable = "value"` for state variables. State changes trigger automatic re-render.
+
+IMPORTANT:
+- Always end with `root = Card("Title", [...])` as the outermost component
+- Put the `<openui>` block at the VERY END of your response
+- Do NOT wrap the openui tag in backticks or code fences
+- Keep code concise — prefer reference variables over inline children for reuse"""
 
     private const val TOOL_USAGE_GUIDELINES_EN = """TOOL USAGE:
-- When calling a tool, the user will see your response, then automatically receive tool results.
 - CORRECT XML FORMAT for ALL tool calls:
   <tool name="tool_name">
   <param name="parameter_name">parameter_value</param>
   </tool>
+- **COMPOSIO RULE**: Before calling ANY Composio tool, you MUST first call `composio_get_toolkit_docs` to get the exact tool name. Then call `composio_execute_tool`. Never guess tool names.
 - Example for execute_shell:
   <tool name="execute_shell">
   <param name="command">googlesearch --query 'search query'</param>
@@ -78,7 +115,9 @@ Packages and integrations extend your capabilities beyond built-in tools:
 1. **Skills**: Reusable automation workflows with step-by-step guides for specific tasks (e.g., GitHub operations, API integrations, screen automation patterns). When activated, a skill's guide and tools become available.
 2. **MCP (Model Context Protocol) Servers**: External service integrations that expose tools from remote APIs (e.g., GitHub, databases, cloud services). MCP tools work like native tools once activated.
 3. **JavaScript Packages**: Custom tool bundles that add entirely new capabilities.
-4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Google Calendar, etc.) that the user has connected in the Integrations page. Unlike MCP servers (which are packages), Composio tools are always in your toolset — use `composio_list_toolkits` to discover available services and `composio_execute_tool` to call authenticated API actions.
+4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Google Calendar, Gmail, etc.) that the user has connected in the Integrations page. Unlike MCP servers (which are packages), Composio tools are always in your toolset — use `composio_list_toolkits` to discover available services and `composio_execute_tool` to call authenticated API actions.
+
+**CRITICAL — COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ individual tools. You MUST NOT guess tool names. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the correct toolkit_slug (e.g. "gmail", "github", "slack") to fetch the full documentation. This returns ALL available tool names (e.g. GMAIL_SEND_EMAIL, GITHUB_CREATE_ISSUE) with their exact names, descriptions, and parameters. Only then can you call `composio_execute_tool` with the correct tool_name.
 
 To use a package (skills, MCP, JS), activate it with:
   <tool name="use_package">
@@ -106,7 +145,9 @@ Packages and integrations extend your capabilities beyond built-in tools:
 1. **Skills**: Reusable automation workflows with step-by-step guides for specific tasks.
 2. **MCP (Model Context Protocol) Servers**: External service integrations that expose tools from remote APIs.
 3. **JavaScript Packages**: Custom tool bundles that add new capabilities.
-4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, etc.) that the user has connected in the Integrations page. Composio tools are always in your toolset — use `composio_list_toolkits` to discover services and `composio_execute_tool` to call authenticated API actions.
+4. **Composio Integrations**: Pre-authenticated connections to 1000+ external services (GitHub, Slack, Notion, Gmail, etc.) that the user has connected in the Integrations page. Composio tools are always in your toolset — use `composio_list_toolkits` to discover services and `composio_execute_tool` to call authenticated API actions.
+
+**CRITICAL — COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ tools. You MUST NOT guess tool names. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the toolkit_slug (e.g. "gmail", "github", "slack") to fetch all tool names and parameters. Then call `composio_execute_tool` with the exact tool_name.
 
 To use a package (skills, MCP, JS), call the use_package function with the package_name parameter.
 This will show you all the tools in the package and how to use them.
@@ -198,7 +239,7 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
    * @param chatModelHasDirectImage Whether the chat model has direct image capability
    * @return The complete system prompt with package information
    */
-  fun getSystemPrompt(
+fun getSystemPrompt(
           packageManager: PackageManager,
           workspacePath: String? = null,
           workspaceEnv: String? = null,
@@ -214,7 +255,14 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
           hasVideoRecognition: Boolean = false,
           chatModelHasDirectAudio: Boolean = false,
           chatModelHasDirectVideo: Boolean = false,
-          useToolCallApi: Boolean = false
+          useToolCallApi: Boolean = false,
+          /**
+           * Brain-level injection (memory, persona, mid-session notes, etc.)
+           * Appended AFTER all tool guidance — hermes-agent layering pattern.
+           * Unlike customSystemPromptTemplate (which replaces the template),
+           * brainPromptInjection always preserves the base prompt's tool instructions.
+           */
+          brainPromptInjection: String = ""
   ): String {
     val importedPackages = packageManager.getImportedPackages()
     val mcpServers = packageManager.getAvailableServerPackages()
@@ -410,6 +458,13 @@ packagesSection.appendLine("- For MCP servers: Call tools directly (e.g., server
     // Clean up multiple consecutive blank lines (replace 3+ newlines with 2)
     prompt = prompt.replace(Regex("\n{3,}"), "\n\n")
 
+    // FIX 1: Append brain injection AFTER all tool guidance (hermes-agent layering)
+    // Brain content (memory, persona, mid-session notes) comes LAST, never replaces
+    // the base template. This preserves tool instructions as the highest priority.
+    if (brainPromptInjection.isNotEmpty()) {
+        prompt = prompt.trimEnd() + "\n\n" + brainPromptInjection
+    }
+
     return prompt
   }
 
@@ -474,7 +529,8 @@ packagesSection.appendLine("- For MCP servers: Call tools directly (e.g., server
           hasVideoRecognition: Boolean = false,
           chatModelHasDirectAudio: Boolean = false,
           chatModelHasDirectVideo: Boolean = false,
-          useToolCallApi: Boolean = false
+          useToolCallApi: Boolean = false,
+          brainPromptInjection: String = ""
   ): String {
     // Get the base system prompt
     val basePrompt = getSystemPrompt(
@@ -493,7 +549,8 @@ packagesSection.appendLine("- For MCP servers: Call tools directly (e.g., server
         hasVideoRecognition = hasVideoRecognition,
         chatModelHasDirectAudio = chatModelHasDirectAudio,
         chatModelHasDirectVideo = chatModelHasDirectVideo,
-        useToolCallApi = useToolCallApi
+        useToolCallApi = useToolCallApi,
+        brainPromptInjection = brainPromptInjection
     )
 
     // Apply custom prompts
@@ -518,7 +575,8 @@ packagesSection.appendLine("- For MCP servers: Call tools directly (e.g., server
         hasVideoRecognition = false,
         chatModelHasDirectAudio = false,
         chatModelHasDirectVideo = false,
-        useToolCallApi = false
+        useToolCallApi = false,
+        brainPromptInjection = ""
     )
   }
 

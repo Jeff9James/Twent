@@ -17,6 +17,7 @@ import com.ai.assistance.operit.data.preferences.ApiPreferences
 import com.ai.assistance.operit.data.preferences.CharacterCardManager
 import com.ai.assistance.operit.data.preferences.WaifuPreferences
 import com.ai.assistance.operit.data.preferences.FunctionalConfigManager
+import com.ai.assistance.operit.util.OpenUiRegex
 import com.ai.assistance.operit.data.preferences.ModelConfigManager
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.services.FloatingChatService
@@ -35,6 +36,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import com.ai.assistance.operit.core.tools.ToolProgressBus
 import java.util.concurrent.ConcurrentHashMap
@@ -98,6 +101,7 @@ class MessageProcessingDelegate(
         var responseStream: SharedStream<String>? = null,
         var streamCollectionJob: Job? = null,
         var stateCollectionJob: Job? = null,
+        var currentAiMessage: ChatMessage? = null, // Track the active aiMessage for the current turn
         val isLoading: MutableStateFlow<Boolean> = MutableStateFlow(false)
     )
 
@@ -240,9 +244,10 @@ class MessageProcessingDelegate(
             enableWorkspaceAttachment: Boolean = false, // 新增工作区附着参数
             maxTokens: Int,
             tokenUsageThreshold: Double,
-            replyToMessage: ChatMessage? = null, // 新增回复消息参数
+replyToMessage: ChatMessage? = null, // 新增回复消息参数
             isAutoContinuation: Boolean = false, // 标识是否为自动续写
-            enableSummary: Boolean = true
+            enableSummary: Boolean = true,
+            isTwentAgent: Boolean = false // 标识是否为Twent AI Chat agent（启用brain）
     ) {
         val rawMessageText = messageTextOverride ?: _userMessage.value.text
         if (rawMessageText.isBlank() && attachments.isEmpty() && !isAutoContinuation) return
@@ -418,11 +423,27 @@ class MessageProcessingDelegate(
                 // 根据enableSummary控制Token阈值检查和Token超限回调
                 val effectiveMaxTokens = if (enableSummary) maxTokens else 0
                 val effectiveTokenUsageThreshold = if (enableSummary) tokenUsageThreshold else Double.POSITIVE_INFINITY
-                val effectiveOnTokenLimitExceeded = if (enableSummary) {
+val effectiveOnTokenLimitExceeded = if (enableSummary) {
                     suspend { onTokenLimitExceeded(activeChatId) }
                 } else {
                     null
                 }
+
+                // Twent AI Agent Brain: build enhanced system prompt if this is a Twent agent chat
+                val brainSystemPrompt = if (isTwentAgent) {
+                    try {
+                        val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+                        val brainClass = Class.forName("com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain")
+                        val getInstanceMethod = brainClass.getMethod("getInstance", Context::class.java,
+                            Class.forName("com.ai.assistance.operit.core.tools.AIToolHandler"))
+                        val brain = getInstanceMethod.invoke(null, context, handler)
+                        val buildMethod = brain.javaClass.getMethod("buildEnhancedSystemPrompt", String::class.java, List::class.java)
+                        @Suppress("UNCHECKED_CAST")
+                        buildMethod.invoke(brain, activeChatId, chatHistory) as String?
+                    } catch (e: Exception) {
+                        null
+                    }
+                } else null
 
                 // 2. 使用 AIMessageManager 发送消息
                 val responseStream = AIMessageManager.sendMessage(
@@ -450,7 +471,8 @@ class MessageProcessingDelegate(
                     characterName = characterName,
                     avatarUri = avatarUri,
                     roleCardId = effectiveRoleCardId,
-                    proxySenderName = proxySenderNameOverride
+                    proxySenderName = proxySenderNameOverride,
+                    brainSystemPrompt = brainSystemPrompt
                 )
 
                 // 将字符串流共享，以便多个收集器可以使用
@@ -514,6 +536,13 @@ class MessageProcessingDelegate(
                     }
                 }
 
+                // CRITICAL FIX: Cancel the previous turn's stream collection job to prevent
+                // race conditions where both jobs write to the same aiMessage.content.
+                // This prevents response content from vanishing when tool calls complete
+                // and trigger a new AI turn.
+                chatRuntime.streamCollectionJob?.cancel()
+                chatRuntime.currentAiMessage = aiMessage
+
                 // 启动一个独立的协程来收集流内容并持续更新数据库
                 chatRuntime.streamCollectionJob =
                     coroutineScope.launch(Dispatchers.IO) {
@@ -564,6 +593,7 @@ class MessageProcessingDelegate(
                         }
 
                         sharedCharStream.collect { chunk ->
+                            if (!currentCoroutineContext().isActive) return@collect // Skip if this job was cancelled (new turn started)
                             contentBuilder.append(chunk)
                             val content = contentBuilder.toString()
                             val updatedMessage = aiMessage.copy(content = content)
@@ -572,13 +602,13 @@ class MessageProcessingDelegate(
 
                             // 只有在非waifu模式下才显示流式更新
                             if (!isWaifuModeEnabled) {
+
                                 if (chatId != null) {
                                     addMessageToChat(chatId, updatedMessage)
                                 }
                                 tryEmitScrollToBottomThrottled(chatId)
                             }
                         }
-
                         autoReadJob.join()
 
                         if (getIsAutoReadEnabled() && !isWaifuModeEnabled) {
@@ -649,6 +679,13 @@ class MessageProcessingDelegate(
             val aiMessage = aiMessageProvider()
             val finalContent = aiMessage.content
 
+            // Extract OpenUI Lang code from the completed AI response
+            // AI wraps OpenUI code in <openui>...</openui> tags
+            val extractedOpenUiCode = OpenUiRegex.extractFirstOpenUiCode(finalContent)
+            if (extractedOpenUiCode != null) {
+                AppLogger.d(TAG, "Extracted OpenUI code, length=${extractedOpenUiCode.length}")
+            }
+
             var deferTurnCompleteToAsyncJob = false
             withContext(Dispatchers.IO) {
                 val waifuPreferences = WaifuPreferences.getInstance(context)
@@ -709,6 +746,8 @@ class MessageProcessingDelegate(
                             AppLogger.d(TAG, "创建第${index + 1}个独立消息: $sentence")
 
                             // 创建独立的AI消息（使用外层已获取的provider和modelName）
+                            // Attach OpenUI code only to the last sentence message
+                            val isLastSentence = index == sentences.lastIndex
                             val sentenceMessage = ChatMessage(
                                 sender = "ai",
                                 content = sentence,
@@ -716,7 +755,8 @@ class MessageProcessingDelegate(
                                 timestamp = System.currentTimeMillis() + index * 10,
                                 roleName = currentRoleName,
                                 provider = provider,
-                                modelName = modelName
+                                modelName = modelName,
+                                generatedUiCode = if (isLastSentence) extractedOpenUiCode else null
                             )
 
                             withContext(Dispatchers.Main) {
@@ -746,7 +786,11 @@ class MessageProcessingDelegate(
                     }
                 } else {
                     // 普通模式，直接清理流
-                    val finalMessage = aiMessage.copy(content = finalContent, contentStream = null)
+                    val finalMessage = aiMessage.copy(
+                        content = finalContent,
+                        contentStream = null,
+                        generatedUiCode = extractedOpenUiCode
+                    )
                     withContext(Dispatchers.Main) {
                         if (chatId != null) {
                             addMessageToChat(chatId, finalMessage)

@@ -160,7 +160,8 @@ class ComposioApiService(private val context: Context) {
         category: String? = null,
         search: String? = null,
         limit: Int = 50,
-        offset: Int = 0
+        offset: Int = 0,
+        nextCursor: String? = null
     ): Result<List<ToolkitDefinition>> = withContext(Dispatchers.IO) {
         try {
             if (!isConfigured()) {
@@ -169,7 +170,13 @@ class ComposioApiService(private val context: Context) {
             
             val urlBuilder = buildUrl(ENDPOINT_TOOLKITS).toHttpUrlOrNull()?.newBuilder()
                 ?.addQueryParameter("limit", limit.toString())
-                ?.addQueryParameter("offset", offset.toString())
+            
+            // Use cursor-based pagination if nextCursor is provided, otherwise use offset
+            if (nextCursor != null) {
+                urlBuilder?.addQueryParameter("next_cursor", nextCursor)
+            } else {
+                urlBuilder?.addQueryParameter("offset", offset.toString())
+            }
             
             category?.let { urlBuilder?.addQueryParameter("category", it) }
             search?.let { urlBuilder?.addQueryParameter("search", it) }
@@ -193,6 +200,45 @@ class ComposioApiService(private val context: Context) {
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to list toolkits", e)
             Result.failure(e)
+        }
+    }
+    
+    /**
+     * Raw toolkits request that returns both items and next_cursor.
+     * Use this for pagination — returns null body on failure.
+     */
+    suspend fun fetchToolkitsRaw(
+        limit: Int = 50,
+        nextCursor: String? = null
+    ): String? = withContext(Dispatchers.IO) {
+        try {
+            if (!isConfigured()) {
+                AppLogger.e(TAG, "COMPOSIO_API_KEY not configured")
+                return@withContext null
+            }
+            
+            val urlBuilder = buildUrl(ENDPOINT_TOOLKITS).toHttpUrlOrNull()?.newBuilder()
+                ?.addQueryParameter("limit", limit.toString())
+            
+            if (nextCursor != null) {
+                urlBuilder?.addQueryParameter("next_cursor", nextCursor)
+            }
+            
+            val url = urlBuilder?.build()?.toString()
+                ?: return@withContext null
+            
+            val request = createAuthenticatedRequest(url)
+            val response = client.newCall(request).execute()
+            
+            if (response.isSuccessful) {
+                response.body?.string()
+            } else {
+                AppLogger.e(TAG, "Failed to fetch toolkits: HTTP ${response.code}")
+                null
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Failed to fetch toolkits raw", e)
+            null
         }
     }
     
@@ -225,6 +271,109 @@ class ComposioApiService(private val context: Context) {
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to get toolkit: $toolkitName", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Public markdown base URL — no API key needed, these docs are freely accessible.
+     * Format: https://composio.dev/toolkits/{slug}.md
+     * Contains full tool names, descriptions, parameters, and usage examples for the entire toolkit.
+     * CRITICAL: Call this FIRST before using any Composio tool from a specific toolkit.
+     * Example: composio.dev/toolkits/gmail.md contains GMAIL_SEND_EMAIL, GMAIL_CREATE_EMAIL_DRAFT, etc.
+     */
+    private val COMPOSIO_PUBLIC_MARKDOWN_BASE = "https://composio.dev/toolkits"
+
+    /**
+     * Fetch the full markdown documentation for a specific Composio toolkit.
+     * This returns ALL tool names, descriptions, parameters, and usage guidance for that toolkit.
+     * Use this to discover the exact tool_name before calling composio_execute_tool.
+     *
+     * @param toolkitSlug The toolkit slug (e.g., "gmail", "github", "slack", "notion")
+     * @return Result containing the full markdown documentation string
+     */
+    suspend fun fetchToolkitMarkdown(toolkitSlug: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            if (toolkitSlug.isBlank()) {
+                return@withContext Result.failure(Exception("Toolkit slug cannot be empty"))
+            }
+
+            // The public markdown URL follows the pattern: https://composio.dev/toolkits/{slug}.md
+            // This is a publicly accessible endpoint — no API key needed.
+            val markdownUrl = "$COMPOSIO_PUBLIC_MARKDOWN_BASE/${toolkitSlug.lowercase().trim()}.md"
+            AppLogger.d(TAG, "Fetching toolkit markdown from: $markdownUrl")
+
+            val client = OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .build()
+
+            val request = okhttp3.Request.Builder()
+                .url(markdownUrl)
+                .header("User-Agent", USER_AGENT)
+                .build()
+
+            val response = client.newCall(request).execute()
+            val responseBody = response.body?.string()
+
+            if (response.isSuccessful && responseBody != null) {
+                AppLogger.d(TAG, "Fetched ${responseBody.length} chars of markdown for toolkit: $toolkitSlug")
+                Result.success(responseBody)
+            } else {
+                val errorMsg = "HTTP ${response.code}: ${response.message} for URL: $markdownUrl"
+                AppLogger.e(TAG, errorMsg)
+                // Fallback: try the API endpoint to get markdown_url field
+                val fallbackResult = fetchToolkitMarkdownViaApi(toolkitSlug)
+                if (fallbackResult.isFailure) {
+                    Result.failure(Exception("Failed to fetch toolkit docs for '$toolkitSlug': HTTP ${response.code}. " +
+                        "Try using composio_list_toolkits to find the correct toolkit slug."))
+                } else {
+                    fallbackResult
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Failed to fetch toolkit markdown for: $toolkitSlug", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Fallback: fetch toolkit details via API to get the markdown_url field,
+     * then fetch the markdown from that URL.
+     */
+    private suspend fun fetchToolkitMarkdownViaApi(toolkitSlug: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val toolkitResult = getToolkit(toolkitSlug)
+            toolkitResult.fold(
+                onSuccess = { _ ->
+                    // Toolkit exists — the markdown_url from the API JSON is always:
+                    // https://composio.dev/toolkits/{slug}.md
+                    val markdownUrl = "$COMPOSIO_PUBLIC_MARKDOWN_BASE/${toolkitSlug.lowercase()}.md"
+
+                    val client = OkHttpClient.Builder()
+                        .connectTimeout(15, TimeUnit.SECONDS)
+                        .readTimeout(30, TimeUnit.SECONDS)
+                        .build()
+
+                    val request = okhttp3.Request.Builder()
+                        .url(markdownUrl)
+                        .header("User-Agent", USER_AGENT)
+                        .build()
+
+                    val response = client.newCall(request).execute()
+                    val responseBody = response.body?.string()
+
+                    if (response.isSuccessful && responseBody != null) {
+                        Result.success(responseBody)
+                    } else {
+                        Result.failure(Exception("Failed to fetch markdown via fallback: HTTP ${response.code}"))
+                    }
+                },
+                onFailure = { e ->
+                    Result.failure(Exception("Toolkit '$toolkitSlug' not found. Error: ${e.message}"))
+                }
+            )
+        } catch (e: Exception) {
             Result.failure(e)
         }
     }
@@ -267,7 +416,8 @@ class ComposioApiService(private val context: Context) {
     suspend fun executeTool(
         toolName: String,
         parameters: Map<String, Any>,
-        accountId: String? = null
+        accountId: String? = null,
+        entityId: String = ""
     ): Result<ToolExecutionResponse> = withContext(Dispatchers.IO) {
         try {
             if (!isConfigured()) {
@@ -277,11 +427,11 @@ class ComposioApiService(private val context: Context) {
             val url = buildUrl(String.format(ENDPOINT_TOOL_EXECUTE, toolName))
             
             // Build request body
-            val requestBody = buildToolExecutionBody(parameters, accountId)
+            val requestBody = buildToolExecutionBody(parameters, accountId, text = null, entityId = entityId)
             val jsonBody = requestBody.toString()
-            
+
             AppLogger.d(TAG, "Executing tool: $toolName with params: $jsonBody")
-            
+
             val request = createAuthenticatedRequest(
                 url = url,
                 method = "POST",
@@ -327,7 +477,7 @@ class ComposioApiService(private val context: Context) {
             
             val url = buildUrl(String.format(ENDPOINT_TOOL_EXECUTE, toolName) + "?async=true")
             
-            val requestBody = buildToolExecutionBody(parameters, accountId)
+            val requestBody = buildToolExecutionBody(parameters, accountId, text = null)
             val jsonBody = requestBody.toString()
 
             val request = createAuthenticatedRequest(
@@ -682,7 +832,12 @@ class ComposioApiService(private val context: Context) {
             }
             
             val urlBuilder = buildUrl(ENDPOINT_CONNECTED_ACCOUNTS).toHttpUrlOrNull()?.newBuilder()
-            toolkit?.let { urlBuilder?.addQueryParameter("toolkit_slugs", it) }
+            // NOTE: We intentionally do NOT filter by toolkit_slugs[] here.
+            // Composio internally stores some toolkits with "composio_" prefix (e.g. "composio_gmail").
+            // Filtering by "gmail" at the API level can silently return 0 results.
+            // Instead, fetch all ACTIVE connections and do client-side toolkit matching below.
+            // This is more reliable and catches all connection variants.
+            urlBuilder?.addQueryParameter("statuses[]", "ACTIVE")
             
             val url = urlBuilder?.build()?.toString()
                 ?: return@withContext Result.failure(Exception("Failed to build URL"))
@@ -706,6 +861,83 @@ class ComposioApiService(private val context: Context) {
         }
     }
     
+    /**
+     * Get details of a single connected account, including user_id.
+     * Used when the list response doesn't include user_id — individual GET
+     * often has more fields including the user_id.
+     */
+    suspend fun getConnectionDetails(connectionId: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            if (!isConfigured()) {
+                return@withContext Result.failure(Exception("COMPOSIO_API_KEY not configured"))
+            }
+
+            val url = buildUrl("$ENDPOINT_CONNECTED_ACCOUNTS/$connectionId")
+            val request = createAuthenticatedRequest(url)
+            val response = client.newCall(request).execute()
+            val responseBody = response.body?.string()
+
+            if (response.isSuccessful && responseBody != null) {
+                AppLogger.d(TAG, "Connection details response: $responseBody")
+                val jsonElement = json.parseToJsonElement(responseBody)
+                val obj = jsonElement.jsonObject
+                val userId = extractUserId(obj)
+                if (userId != null) {
+                    Result.success(userId)
+                } else {
+                    Result.failure(Exception("No user_id in connection details"))
+                }
+            } else {
+                Result.failure(Exception("HTTP ${response.code}: ${response.message}"))
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Failed to get connection details: $connectionId", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * List connected accounts WITHOUT filtering by status.
+     * Used by ComposioToolExecutor when finding the best account for a toolkit —
+     * we want to match regardless of ACTIVE/EXPIRED/REVOKED status, because even
+     * a stale connection tells us the accountId + entityId needed to attempt execution.
+     */
+    suspend fun listConnectionsAllStatuses(
+        toolkit: String? = null
+    ): Result<List<ConnectionInfo>> = withContext(Dispatchers.IO) {
+        try {
+            if (!isConfigured()) {
+                return@withContext Result.failure(Exception("COMPOSIO_API_KEY not configured"))
+            }
+
+            val urlBuilder = buildUrl(ENDPOINT_CONNECTED_ACCOUNTS).toHttpUrlOrNull()?.newBuilder()
+            // NOTE: intentionally NO status filter — fetch everything
+            if (toolkit != null) {
+                urlBuilder?.addQueryParameter("toolkit_slug", toolkit)
+            }
+
+            val url = urlBuilder?.build()?.toString()
+                ?: return@withContext Result.failure(Exception("Failed to build URL"))
+
+            val request = createAuthenticatedRequest(url)
+            val response = client.newCall(request).execute()
+            val responseBody = response.body?.string()
+
+            if (response.isSuccessful && responseBody != null) {
+                AppLogger.d(TAG, "All-Statuses connections response: $responseBody")
+                val connections = parseConnectionsResponse(responseBody)
+                Result.success(connections)
+            } else {
+                val errorMsg = "HTTP ${response.code}: ${response.message}. Response: $responseBody"
+                AppLogger.e(TAG, errorMsg)
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Failed to list all-status connections", e)
+            Result.failure(e)
+        }
+    }
+
     /**
      * Disconnect a connected account
      * 
@@ -806,6 +1038,32 @@ class ComposioApiService(private val context: Context) {
         }
     }
     
+    /**
+     * Get the next_cursor value from a toolkits response.
+     * Returns null if no more pages exist.
+     */
+    fun getToolkitsNextCursor(responseBody: String): String? {
+        return try {
+            val jsonElement = json.parseToJsonElement(responseBody)
+            val cursorElement = jsonElement.jsonObject["next_cursor"]
+            // If the field is absent or JsonNull, return null (no more pages).
+            // Otherwise extract the string value, stripping surrounding quotes.
+            if (cursorElement == null || cursorElement is kotlinx.serialization.json.JsonNull) {
+                return null
+            }
+            cursorElement.toString().replace("\"", "").takeIf { it.isNotBlank() && it != "null" }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Failed to parse next_cursor from toolkits response", e)
+            null
+        }
+    }
+    
+    /**
+     * Parse toolkits from raw JSON response.
+     * Public so IntegrationsScreen can use it with fetchToolkitsRaw().
+     */
+    fun parseToolkits(responseBody: String): List<ToolkitDefinition> = parseToolkitsResponse(responseBody)
+    
     private fun parseToolkitResponse(responseBody: String): ToolkitDefinition {
         return try {
             val jsonElement = json.parseToJsonElement(responseBody)
@@ -825,14 +1083,42 @@ class ComposioApiService(private val context: Context) {
         }
     }
     
+    /**
+     * Build the request body for tool execution.
+     *
+     * Composio v3 API: Only ONE of 'text' or 'arguments' may be provided —
+     * never both. 'text' is a raw string for LLM-based tools.
+     * 'arguments' is a flat dict for structured parameter tools.
+     *
+     * Also: top-level fields only — NO nested "parameters" wrapper.
+     * The API expects flat "arguments" key, not "parameters".
+     *
+     * Our AI agent always sends structured parameters (never natural language text),
+     * so we always use 'arguments' and NEVER send 'text'. This avoids the
+     * 400 error: "Only one of 'text' or 'arguments' must be provided".
+     */
     private fun buildToolExecutionBody(
         parameters: Map<String, Any>,
-        accountId: String?
+        accountId: String?,
+        text: String? = null,
+        entityId: String = ""
     ): JsonObject {
-        val body = mutableMapOf<String, JsonElement>(
-            "parameters" to buildJsonObject(parameters)
-        )
+        val body = mutableMapOf<String, JsonElement>()
+
+        // STRICTLY MUTUALLY EXCLUSIVE: text OR arguments — never both.
+        // We ALWAYS send arguments (structured params from AI agent).
+        // 'text' field is NEVER sent — it's only for LLM-based natural language tools.
+        if (!parameters.isEmpty()) {
+            body["arguments"] = buildJsonObject(parameters)
+        }
+
         accountId?.let { body["account_id"] = JsonPrimitive(it) }
+
+        // entity_id is required when a connected account is provided (identifies the user)
+        if (entityId.isNotBlank()) {
+            body["entity_id"] = JsonPrimitive(entityId)
+        }
+
         return JsonObject(body)
     }
     
@@ -949,17 +1235,36 @@ class ComposioApiService(private val context: Context) {
         return try {
             val jsonElement = json.parseToJsonElement(responseBody)
             val itemsArray = jsonElement.jsonObject["items"]
-            
+
             if (itemsArray is kotlinx.serialization.json.JsonArray) {
                 itemsArray.mapNotNull { element ->
                     try {
                         val obj = element.jsonObject
+                        val id = obj["id"]?.toString()?.replace("\"", "") ?: ""
+                        val toolkitRaw = obj["toolkit"]
+                        val toolkit = toolkitRaw?.let {
+                            when (it) {
+                                is JsonObject -> it["slug"]?.toString()?.replace("\"", "") ?: ""
+                                is JsonPrimitive -> it.content
+                                else -> it.toString().replace("\"", "")
+                            }
+                        } ?: ""
+
+                        // user_id: try top-level first, then nested under "metadata" or
+                        // "additional_data" (Composio sometimes stores it there)
+                        val userId = extractUserId(obj)
+
+                        if (id.isNotBlank()) {
+                            AppLogger.d(TAG, "Parsed connection: id=$id toolkit=$toolkit status=${obj["status"]} userId=$userId")
+                        }
+
                         ConnectionInfo(
-                            id = obj["id"]?.toString()?.replace("\"", "") ?: "",
-                            toolkit = obj["toolkit"]?.jsonObject?.get("slug")?.toString()?.replace("\"", "") ?: "",
+                            id = id,
+                            toolkit = toolkit,
                             accountName = obj["name"]?.toString()?.replace("\"", "") ?: "",
                             status = obj["status"]?.toString()?.replace("\"", "") ?: "ACTIVE",
-                            connectedAt = 0L
+                            connectedAt = 0L,
+                            userId = userId
                         )
                     } catch (e: Exception) {
                         AppLogger.e(TAG, "Failed to parse connection item", e)
@@ -967,12 +1272,51 @@ class ComposioApiService(private val context: Context) {
                     }
                 }
             } else {
+                AppLogger.w(TAG, "No 'items' array in connections response: $responseBody")
                 emptyList()
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to parse connections response", e)
             emptyList()
         }
+    }
+
+    /**
+     * Extract user_id from a connection object, checking multiple possible locations.
+     * Composio doesn't always put it at the top level — sometimes it's nested.
+     */
+    private fun extractUserId(obj: kotlinx.serialization.json.JsonObject): String? {
+        // 1. Top-level "user_id"
+        obj["user_id"]?.let { v ->
+            val s = v.toString().replace("\"", "").takeIf { it.isNotBlank() && it != "null" }
+            if (s != null) return s
+        }
+
+        // 2. "metadata" -> "user_id"
+        (obj["metadata"] as? JsonObject)?.let { meta ->
+            meta["user_id"]?.let { v ->
+                val s = v.toString().replace("\"", "").takeIf { it.isNotBlank() && it != "null" }
+                if (s != null) return s
+            }
+        }
+
+        // 3. "additional_data" -> "user_id"
+        (obj["additional_data"] as? JsonObject)?.let { add ->
+            add["user_id"]?.let { v ->
+                val s = v.toString().replace("\"", "").takeIf { it.isNotBlank() && it != "null" }
+                if (s != null) return s
+            }
+        }
+
+        // 4. "account" -> "user_id" (some toolkits nest it here)
+        (obj["account"] as? JsonObject)?.let { acct ->
+            acct["user_id"]?.let { v ->
+                val s = v.toString().replace("\"", "").takeIf { it.isNotBlank() && it != "null" }
+                if (s != null) return s
+            }
+        }
+
+        return null
     }
 }
 
@@ -1038,5 +1382,6 @@ data class ConnectionInfo(
     val toolkit: String,
     val accountName: String,
     val status: String,
-    val connectedAt: Long
+    val connectedAt: Long,
+    val userId: String? = null  // Composio's user_id used for entity_id in tool execution
 )
