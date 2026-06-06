@@ -445,7 +445,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         roleCardId: String? = null,
         proxySenderName: String? = null,
         onToolInvocation: (suspend (String) -> Unit)? = null,
-        stream: Boolean = true
+        stream: Boolean = true,
+        brainSystemPrompt: String? = null
     ): Stream<String> {
         AppLogger.d(
                 TAG,
@@ -498,9 +499,19 @@ class EnhancedAIService private constructor(private val context: Context) {
                     val tAfterPrepareHistory = System.currentTimeMillis()
                     AppLogger.d(TAG, "sendMessage本地耗时: prepareConversationHistory=${tAfterPrepareHistory - tAfterProcessInput}ms")
 
+                    // Inject brain system prompt as a system message if provided
+                    // (Twent AI Agent Brain enhanced prompt with memory, persona, bios, toggles)
+                    val finalHistory = if (brainSystemPrompt != null) {
+                        mutableListOf("system" to brainSystemPrompt).apply {
+                            addAll(preparedHistory)
+                        }
+                    } else {
+                        preparedHistory
+                    }
+
                     // 关键修复：用准备好的历史记录（包含了系统提示）去同步更新内部的 conversationHistory 状态
                     execContext.conversationHistory.clear()
-                    execContext.conversationHistory.addAll(preparedHistory)
+                    execContext.conversationHistory.addAll(finalHistory)
 
                     // Update UI state to connecting
                     if (!isSubTask) {

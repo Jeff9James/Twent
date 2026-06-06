@@ -353,7 +353,8 @@ object AIMessageManager {
                 avatarUri = avatarUri,
                 roleCardId = roleCardId,
                 proxySenderName = proxySenderName,
-                stream = enableStream
+                stream = enableStream,
+                brainSystemPrompt = brainSystemPrompt
             ).share(
                 scope = scope,
                 onComplete = {

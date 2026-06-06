@@ -432,14 +432,21 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                 val brainSystemPrompt = if (isTwentAgent) {
                     try {
                         val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
-                        val brainClass = Class.forName("com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain")
-                        val getInstanceMethod = brainClass.getMethod("getInstance", Context::class.java,
-                            Class.forName("com.ai.assistance.operit.core.tools.AIToolHandler"))
-                        val brain = getInstanceMethod.invoke(null, context, handler)
-                        val buildMethod = brain.javaClass.getMethod("buildEnhancedSystemPrompt", String::class.java, List::class.java)
-                        @Suppress("UNCHECKED_CAST")
-                        buildMethod.invoke(brain, activeChatId, chatHistory) as String?
+                        val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                            context, handler, activeChatId
+                        )
+                        // Initialise brain if needed (safe to call multiple times)
+                        kotlinx.coroutines.runBlocking {
+                            brain.initialize(activeChatId)
+                        }
+                        // Build enhanced prompt: pass the last user message as the query
+                        val userQuery = chatHistory.lastOrNull { it.role == "user" }?.content ?: activeChatId
+                        // Use runBlocking since the sendMessage() context is non-suspend here
+                        kotlinx.coroutines.runBlocking {
+                            brain.buildEnhancedSystemPrompt(userQuery = userQuery, basePrompt = null)
+                        }
                     } catch (e: Exception) {
+                        com.ai.assistance.operit.util.AppLogger.w("TwBrain", "Brain system prompt bridge failed", e)
                         null
                     }
                 } else null

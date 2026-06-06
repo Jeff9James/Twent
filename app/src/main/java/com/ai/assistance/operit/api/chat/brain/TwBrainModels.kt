@@ -142,6 +142,82 @@ data class TwAgentMode(
     val highEffortReasoning: Boolean = false // Use max reasoning effort
 )
 
+// ─── AUXILIARY MODEL ROUTING ────────────────────────────────────────────────
+
+/**
+ * Task types that can be routed to different models.
+ * hermes-agent's auxiliary model routing equivalent.
+ */
+enum class TwAuxiliaryTaskType {
+    /** Main conversation brain — reasoning, tool calls */
+    MAIN_BRAIN,
+    /** Context compression — summarizing old messages to fit context window */
+    COMPRESSION,
+    /** Session summarization — generating session titles and summaries */
+    SUMMARIZATION,
+    /** Vision — image analysis and understanding */
+    VISION,
+    /** Memory — extracting and storing structured memories from chat */
+    MEMORY_EXTRACTION,
+    /** Title generation — generating chat/session titles */
+    TITLE_GENERATION
+}
+
+/**
+ * Configuration for routing specific task types to different models.
+ * hermes-agent: Opus 4.7 for main brain, Haiku 4.5 for compression, tiny model for titles.
+ */
+data class TwModelRouter(
+    /** Provider name for main brain (e.g. "anthropic", "openai", "openrouter") */
+    val mainProvider: String = "",
+    /** Model ID for main brain (e.g. "claude-opus-4-7") */
+    val mainModel: String = "",
+    /** Provider for compression tasks (falls back to main if empty) */
+    val compressionProvider: String = "",
+    /** Model for compression tasks */
+    val compressionModel: String = "",
+    /** Provider for summarization */
+    val summarizationProvider: String = "",
+    /** Model for summarization */
+    val summarizationModel: String = "",
+    /** Provider for vision tasks */
+    val visionProvider: String = "",
+    /** Model for vision tasks */
+    val visionModel: String = "",
+    /** Provider for memory extraction */
+    val memoryProvider: String = "",
+    /** Model for memory extraction */
+    val memoryModel: String = "",
+    /** Provider for title generation */
+    val titleProvider: String = "",
+    /** Model for title generation */
+    val titleModel: String = ""
+) {
+    /**
+     * Get the effective provider for a task type.
+     */
+    fun getProvider(taskType: TwAuxiliaryTaskType): String = when (taskType) {
+        TwAuxiliaryTaskType.MAIN_BRAIN -> mainProvider
+        TwAuxiliaryTaskType.COMPRESSION -> compressionProvider.ifEmpty { mainProvider }
+        TwAuxiliaryTaskType.SUMMARIZATION -> summarizationProvider.ifEmpty { mainProvider }
+        TwAuxiliaryTaskType.VISION -> visionProvider.ifEmpty { mainProvider }
+        TwAuxiliaryTaskType.MEMORY_EXTRACTION -> memoryProvider.ifEmpty { mainProvider }
+        TwAuxiliaryTaskType.TITLE_GENERATION -> titleProvider.ifEmpty { mainProvider }
+    }
+
+    /**
+     * Get the effective model for a task type.
+     */
+    fun getModel(taskType: TwAuxiliaryTaskType): String = when (taskType) {
+        TwAuxiliaryTaskType.MAIN_BRAIN -> mainModel
+        TwAuxiliaryTaskType.COMPRESSION -> compressionModel.ifEmpty { mainModel }
+        TwAuxiliaryTaskType.SUMMARIZATION -> summarizationModel.ifEmpty { mainModel }
+        TwAuxiliaryTaskType.VISION -> visionModel.ifEmpty { mainModel }
+        TwAuxiliaryTaskType.MEMORY_EXTRACTION -> memoryModel.ifEmpty { mainModel }
+        TwAuxiliaryTaskType.TITLE_GENERATION -> titleModel.ifEmpty { mainModel }
+    }
+}
+
 // ─── USER PROFILE (USER.md equivalent) ───────────────────────────────────────
 
 /**
@@ -189,7 +265,12 @@ data class TwBrainState(
     val maxContextTokens: Int = 160_000, // Conservative for mobile
     val sessionStartedAt: Date = Date(),
     /** hermes-agent-style: skills loaded via /slash-command. Persists for the session. */
-    val loadedSkills: MutableList<TwLoadedSkill> = mutableListOf()
+    val loadedSkills: MutableList<TwLoadedSkill> = mutableListOf(),
+    /** Recent conversation history (role -> content pairs) for snapshot/branch capture.
+     *  Populated by ChatViewModel each turn so brain tools can snapshot it. */
+    var conversationHistory: List<Pair<String, String>> = emptyList(),
+    /** Auxiliary model routing config — route different task types to different models. */
+    val modelRouter: TwModelRouter = TwModelRouter()
 ) {
     /**
      * Inject memory-relevant context for the current prompt.
@@ -255,7 +336,34 @@ data class TwBrainState(
             }
         }
 
+        // Queued next-turn instructions (/queue)
+        val queuedNotes = midSessionNotes.filter { it.type == NoteType.QUEUED_TURN }
+        if (queuedNotes.isNotEmpty()) {
+            val queueLines = buildString {
+                for (note in queuedNotes) {
+                    val line = "  next: ${note.content.take(200)}"
+                    if (sb.length + length + line.length > MEMORY_CAP) break
+                    appendLine(line)
+                }
+            }
+            if (queueLines.isNotEmpty() && sb.length + queueLines.length <= MEMORY_CAP) {
+                sb.appendLine("\n[QUEUE]")
+                sb.append(queueLines)
+            }
+        }
+
         return sb.toString()
+    }
+
+    /**
+     * Consume the first queued turn and return its content.
+     * Call this at the start of each user-message send to pop queued instructions.
+     */
+    fun consumeQueuedTurn(): String? {
+        val idx = midSessionNotes.indexOfFirst { it.type == NoteType.QUEUED_TURN }
+        if (idx < 0) return null
+        val turn = midSessionNotes.removeAt(idx)
+        return turn.content.removePrefix("QUEUED: ")
     }
 
     /**

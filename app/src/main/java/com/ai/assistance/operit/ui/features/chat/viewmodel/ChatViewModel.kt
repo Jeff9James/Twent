@@ -1196,10 +1196,99 @@ class ChatViewModel(private val context: Context) : ViewModel() {
     }
 
 fun sendUserMessage(
-        promptFunctionType: PromptFunctionType = PromptFunctionType.CHAT,
-        isTwentAgent: Boolean = false
-    ) {
-        messageCoordinationDelegate.sendUserMessage(promptFunctionType, isTwentAgent = isTwentAgent)
+    promptFunctionType: PromptFunctionType = PromptFunctionType.CHAT,
+    isTwentAgent: Boolean = false
+) {
+    // If this is a Twent agent chat, set conversation history on the brain
+    // so snapshot/branch can capture the actual conversation
+    if (isTwentAgent) {
+        val brainChatId = chatHistoryDelegate.currentChatId.value
+        if (brainChatId != null) {
+            try {
+                val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+                val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                    context, handler, brainChatId
+                )
+                // Build conversation history from current chat messages
+                val history = (chatHistoryDelegate.chatHistory.value).mapNotNull { msg ->
+                    val role = when (msg.sender) {
+                        "user", "me" -> "user"
+                        else -> "assistant"
+                    }
+                    if (msg.content.isNotBlank()) role to msg.content else null
+                }
+                if (history.isNotEmpty()) {
+                    brain.setConversationHistory(history)
+                }
+            } catch (_: Exception) { }
+        }
+
+        // Consume any queued turn (/queue) and prepend it to the message
+        val queuedPrefix = try {
+            val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+            val qChatId = chatHistoryDelegate.currentChatId.value ?: ""
+            val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                context, handler, qChatId
+            )
+            brain.consumeQueuedTurn()?.let { "[Queued: $it]\n" } ?: ""
+        } catch (_: Exception) { "" }
+
+        val currentText = queuedPrefix + userMessage.value.text.trim()
+        if (currentText.startsWith("/")) {
+            val chatId = brainChatId
+            if (chatId != null) {
+                try {
+                    val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+                    val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                        context, handler, chatId
+                    )
+                    val result = brain.processSlashCommand(currentText, chatId)
+                    if (result.wasSlashCommand) {
+                        // Clear the input
+                        messageProcessingDelegate.clearUserMessage()
+                        // Add result as an assistant message
+                        CoroutineScope(Dispatchers.Main).launch {
+                            chatHistoryDelegate.addChatHistory(
+                                chatId = chatId,
+                                com.ai.assistance.operit.data.model.ChatMessage(
+                                    sender = "assistant_brain",
+                                    content = result.displayMessage,
+                                    timestamp = System.currentTimeMillis()
+                                )
+                            )
+                        }
+                        return
+                    }
+                    // wasSlashCommand = false: unknown command, send to AI normally
+                    // If there's a displayMessage, show it as a hint
+                    if (result.displayMessage.isNotBlank()) {
+                        android.util.Log.d("TwAgentChatBrain", "Slash not handled: $currentText - ${result.displayMessage}")
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("TwAgentChatBrain", "Error processing slash command", e)
+                }
+            }
+        }
+    }
+    messageCoordinationDelegate.sendUserMessage(promptFunctionType, isTwentAgent = isTwentAgent)
+}
+
+    // ─── SLASH COMMAND AUTOCOMPLETE ──────────────────────────────────────────
+
+    /**
+     * Get slash command suggestions for autocomplete.
+     * Called by AIChatScreen when user types "/".
+     */
+    fun getSlashCommandSuggestions(filter: String = ""): List<com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.SlashSuggestion> {
+        return try {
+            val chatId = chatHistoryDelegate.currentChatId.value ?: return emptyList()
+            val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+            val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(context, handler, chatId)
+            brain.getSlashSuggestions(filter)
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "Error getting slash suggestions", e)
+            emptyList()
+        }
     }
     
     fun startUIAutomation(task: String) {

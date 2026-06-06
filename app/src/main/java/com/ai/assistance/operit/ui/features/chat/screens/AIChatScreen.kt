@@ -194,7 +194,28 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val isConfigured by actualViewModel.isConfigured.collectAsState()
     val chatHistory by actualViewModel.chatHistory.collectAsState()
     val userMessage by actualViewModel.userMessage.collectAsState()
-    // 仅对当前会话显示处理中状态（影响“停止/发送”按钮）
+
+    // Slash command autocomplete state
+    var showSlashAutocomplete by remember(userMessage.text) {
+        mutableStateOf(userMessage.text.startsWith("/"))
+    }
+    var slashSuggestions by remember(userMessage.text, showSlashAutocomplete) {
+        mutableStateOf<List<Pair<String, String>>(
+            if (showSlashAutocomplete) {
+                actualViewModel.getSlashCommandSuggestions(userMessage.text)
+                    .map { it.command to it.description }
+            } else emptyList()
+        )
+    }
+    // Update suggestions when show state changes
+    LaunchedEffect(showSlashAutocomplete) {
+        if (showSlashAutocomplete) {
+            slashSuggestions = actualViewModel.getSlashCommandSuggestions(userMessage.text)
+                .map { it.command to it.description }
+        }
+    }
+
+    // 仅对当前会话显示处理中状态（影响"停止/发送"按钮）
     val isLoading by actualViewModel.currentChatIsLoading.collectAsState()
     val errorMessage by actualViewModel.errorMessage.collectAsState()
     // 按会话隔离的输入处理状态（用于进度条文案）
@@ -546,7 +567,17 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     enableTools = enableTools,
                                     replyToMessage = replyToMessage,
                                     onClearReply = { actualViewModel.clearReplyToMessage() },
-                                    isWorkspaceOpen = isWorkspaceOpen
+                                    isWorkspaceOpen = isWorkspaceOpen,
+                                    // Slash command autocomplete
+                                    showSlashAutocomplete = showSlashAutocomplete,
+                                    slashSuggestions = slashSuggestions,
+                                    onSlashCommandSelected = { command ->
+                                        // Replace the current text with the selected command
+                                        actualViewModel.updateUserMessage(
+                                            androidx.compose.ui.text.input.TextFieldValue(text = command)
+                                        )
+                                        showSlashAutocomplete = false
+                                    }
                             )
                         }
                     }

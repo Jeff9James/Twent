@@ -82,7 +82,10 @@ fun ChatInputSection(
     enableTools: Boolean = true,
     replyToMessage: ChatMessage? = null, // 回复目标消息
     onClearReply: (() -> Unit)? = null, // 清除回复状态的回调
-    isWorkspaceOpen: Boolean = false
+    isWorkspaceOpen: Boolean = false,
+    showSlashAutocomplete: Boolean = false, // 是否显示斜杠命令自动补全
+    slashSuggestions: List<Pair<String, String>> = emptyList(), // 建议列表 (command, description)
+    onSlashCommandSelected: (String) -> Unit = {} // 选中斜杠命令
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
@@ -329,6 +332,48 @@ fun ChatInputSection(
                 )
             }
 
+
+            // Slash Command Autocomplete UI
+            if (showSlashAutocomplete && slashSuggestions.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    shadowElevation = 4.dp,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        slashSuggestions.take(6).forEach { (command, description) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSlashCommandSelected(command) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = command,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(0.4f)
+                                )
+                                Text(
+                                    text = description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(0.6f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             Row(
                 modifier =

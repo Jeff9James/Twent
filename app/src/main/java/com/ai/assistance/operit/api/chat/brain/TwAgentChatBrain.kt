@@ -254,7 +254,7 @@ class TwAgentChatBrain private constructor(
                         displayMessage = "Usage: /unload <skill-name>\nLoaded: ${state.loadedSkills.joinToString { it.displayName }}"
                     )
                 }
-                val toUnload = args.joinToString("-").lowercase()
+                val toUnload = args.joinToString(" ").lowercase()
                 val removed = state.loadedSkills.removeAll {
                     it.id.lowercase() == toUnload || it.displayName.lowercase() == toUnload
                 }
@@ -275,35 +275,172 @@ class TwAgentChatBrain private constructor(
                     displayMessage = "Active skills:\n${state.loadedSkills.joinToString("\n") { "• ${it.displayName} (${it.category})" }}"
                 )
             }
+            "yolo" -> {
+                val enable = args.firstOrNull()
+                val result = runBlocking {
+                    conversationLoop.handleYoloFromSlash(enable ?: "", state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "fast" -> {
+                val enable = args.firstOrNull()
+                val result = runBlocking {
+                    conversationLoop.handleFastFromSlash(enable ?: "", state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "reasoning" -> {
+                val enable = args.firstOrNull()
+                val result = runBlocking {
+                    conversationLoop.handleReasoningFromSlash(enable ?: "", state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "btw" -> {
+                val note = args.joinToString(" ")
+                if (note.isBlank()) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /btw <your note> — saves an ephemeral side note for this session.")
+                }
+                val result = runBlocking { conversationLoop.handleBtwFromSlash(note, state) }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "steer" -> {
+                val directive = args.joinToString(" ")
+                if (directive.isBlank()) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /steer <directive> — sets a mid-flight steering directive.")
+                }
+                val result = runBlocking { conversationLoop.handleSteerFromSlash(directive, state) }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "queue" -> {
+                val turn = args.joinToString(" ")
+                if (turn.isBlank()) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /queue <instruction> — queues the next turn.")
+                }
+                val result = runBlocking { conversationLoop.handleQueueFromSlash(turn, state) }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "snapshot" -> {
+                val name = args.joinToString(" ").ifBlank { "snapshot-${java.util.Date().time}" }
+                val result = runBlocking {
+                    conversationLoop.handleSnapshotFromSlash(name, state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "rollback" -> {
+                val id = args.firstOrNull()
+                if (id == null) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /rollback <snapshot-id>\nAvailable snapshots: ${state.activeBranches.joinToString { "${it.id} (${it.name})" }}")
+                }
+                val result = runBlocking {
+                    conversationLoop.handleRollbackFromSlash(id, state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "branch" -> {
+                val name = args.joinToString(" ").ifBlank { "branch-${state.activeBranches.size + 1}" }
+                val result = runBlocking {
+                    conversationLoop.handleBranchFromSlash(name, state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "persona", "personality" -> {
+                val action = args.firstOrNull() ?: ""
+                val result = runBlocking {
+                    conversationLoop.handlePersonaFromSlash(action, state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "remember" -> {
+                val input = args.joinToString(" ")
+                val pipeIdx = input.indexOf('|')
+                if (pipeIdx < 0) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /remember <title>|<content> — saves a memory with a title and content separated by a pipe.")
+                }
+                val title = input.substring(0, pipeIdx).trim()
+                val content = input.substring(pipeIdx + 1).trim()
+                if (title.isBlank() || content.isBlank()) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /remember <title>|<content> — both title and content are required.")
+                }
+                val result = runBlocking {
+                    conversationLoop.handleRememberFromSlash(
+                        title = title, content = content, category = "chat",
+                        importance = 0.5f, tags = emptyList(), state = state
+                    )
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "recall" -> {
+                val query = args.joinToString(" ")
+                if (query.isBlank()) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /recall <query> — searches memories by keyword.")
+                }
+                val result = runBlocking {
+                    conversationLoop.handleRecallFromSlash(query, state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "forget" -> {
+                val title = args.joinToString(" ")
+                if (title.isBlank()) {
+                    return TwSlashResult(wasSlashCommand = true,
+                        displayMessage = "Usage: /forget <title> — deletes a memory by title.")
+                }
+                val result = runBlocking { conversationLoop.handleForgetFromSlash(title, state) }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
+            "insights" -> {
+                val result = runBlocking {
+                    conversationLoop.handleInsightsFromSlash(state)
+                }
+                return TwSlashResult(wasSlashCommand = true, displayMessage = result)
+            }
             "help", "?" -> {
                 return TwSlashResult(
                     wasSlashCommand = true,
                     displayMessage = """
-                        |Twent Skills (/slash-commands):
+                        |Twent Skills & Commands:
                         |
                         |Skill Management:
-                        |  /skills         — List all available skills
-                        |  /<skill-name>   — Load a skill (e.g. /android-development)
-                        |  /loaded         — Show active skills
-                        |  /unload <name>  — Unload a skill
+                        |  /skills          — List all available skills
+                        |  /<skill-name>    — Load a skill (e.g. /android-development)
+                        |  /loaded          — Show active skills
+                        |  /unload <name>   — Unload a skill
                         |
-                        |Brain Controls:
+                        |Memory:
                         |  /remember <title>|<content> — Save a memory
                         |  /recall <query>              — Search memories
-                        |  /insights                      — View session analytics
+                        |  /forget <title>              — Delete a memory
+                        |  /insights                    — View session analytics
+                        |
+                        |Session Control:
                         |  /snapshot [name]              — Save conversation state
                         |  /rollback <id>                — Restore a snapshot
-                        |  /persona [name]               — Switch persona
+                        |  /branch [name]                — Branch the conversation
                         |  /btw <note>                   — Ephemeral side note
+                        |  /steer <directive>            — Mid-flight steering directive
+                        |  /queue <instruction>          — Queue next turn
+                        |
+                        |Modes:
                         |  /yolo [on|off]                — Skip danger confirmations
                         |  /fast [on|off]                — Fast/cheap model mode
                         |  /reasoning [on|off]           — Deep reasoning mode
+                        |
+                        |Persona:
+                        |  /persona [list|switch <id>]   — Manage personas
                     """.trimMargin()
                 )
             }
         }
 
-        // Try to load as a skill
+        // Try to load as a skill (if not a built-in command)
         val catalog = getSkillsCatalog()
         val match = catalog.find {
             it.name.lowercase() == skillName ||
@@ -380,6 +517,78 @@ class TwAgentChatBrain private constructor(
      */
     fun getLoadedSkills(): List<TwLoadedSkill> {
         return _brainState.value?.loadedSkills?.toList() ?: emptyList()
+    }
+
+    /**
+     * Set conversation history for snapshot/branch capture.
+     * Called by ChatViewModel before sending a user message.
+     */
+    fun setConversationHistory(history: List<Pair<String, String>>) {
+        _brainState.value?.let { state ->
+            state.conversationHistory = history
+        }
+    }
+
+    /**
+     * Consume the next queued turn (/queue) and return its content.
+     * Called by ChatViewModel at the start of each user message send.
+     */
+    fun consumeQueuedTurn(): String? {
+        return _brainState.value?.consumeQueuedTurn()
+    }
+
+    /**
+     * Get the configured provider for a specific auxiliary task type.
+     * Falls back to main provider if no auxiliary routing is configured.
+     */
+    fun getRoutedProvider(taskType: TwAuxiliaryTaskType): String {
+        return _brainState.value?.modelRouter?.getProvider(taskType) ?: ""
+    }
+
+    /**
+     * Get the configured model for a specific auxiliary task type.
+     * Falls back to main model if no auxiliary routing is configured.
+     */
+    fun getRoutedModel(taskType: TwAuxiliaryTaskType): String {
+        return _brainState.value?.modelRouter?.getModel(taskType) ?: ""
+    }
+
+    /**
+     * Set the model router configuration for this session.
+     * Allows configuring different models for different task types.
+     */
+    fun setModelRouter(router: TwModelRouter) {
+        _brainState.value?.let { state ->
+            _brainState.value = state.copy(modelRouter = router)
+        }
+    }
+
+    // ─── FILESYSTEM ROLLBACK
+
+    /**
+     * Snapshot a file before the AI modifies it.
+     * Call this from the ChatViewModel before file writes.
+     */
+    suspend fun snapshotFileBeforeWrite(filePath: String, currentContent: String) {
+        val state = _brainState.value ?: return
+        conversationLoop.snapshotFileBeforeWrite(filePath, currentContent, state)
+    }
+
+    /**
+     * Get the original content of a file before the AI modified it.
+     * Returns null if no snapshot exists for this file.
+     */
+    suspend fun getFileSnapshot(filePath: String): String? {
+        val state = _brainState.value ?: return null
+        return conversationLoop.restoreFileFromSnapshot(filePath, state)
+    }
+
+    /**
+     * Get all tracked file snapshots (path -> original content).
+     */
+    suspend fun getAllFileSnapshots(): List<Pair<String, String>> {
+        val state = _brainState.value ?: return emptyList()
+        return conversationLoop.rollbackAllFiles(state)
     }
 
     // ─── PERSONA MANAGEMENT ────────────────────────────────────────────────
@@ -537,5 +746,82 @@ class TwAgentChatBrain private constructor(
             "tw_learn_user" -> "Learn a user preference. Parameters: fact (str), category (str, optional)."
             else -> "Unknown brain tool: $name"
         }
+    }
+
+    // ─── SLASH COMMAND AUTOCOMPLETE ─────────────────────────────────────────────
+
+    /**
+     * A suggestion for slash command autocomplete.
+     */
+    data class SlashSuggestion(
+        val command: String,       // e.g., "/android-development" or "/persona switch"
+        val description: String,   // e.g., "Android/Kotlin development guides"
+        val type: SuggestionType
+    )
+
+    enum class SuggestionType {
+        BUILTIN,    // /help, /snapshot, etc.
+        SKILL,      // /android-development
+        PERSONA     // /persona switch
+    }
+
+    /**
+     * Get all available slash command suggestions for autocomplete.
+     * Returns built-in commands + skills. Personas are loaded via callback for async.
+     *
+     * @param filter Text to filter suggestions (case-insensitive, matches command or description)
+     * @param onPersonasLoaded Callback to load personas asynchronously (optional)
+     */
+    fun getSlashSuggestions(filter: String = "", onPersonasLoaded: ((List<SlashSuggestion>) -> Unit)? = null): List<SlashSuggestion> {
+        val suggestions = mutableListOf<SlashSuggestion>()
+        val filterLower = filter.lowercase().removePrefix("/")
+
+        // Built-in commands
+        val builtins = listOf(
+            SlashSuggestion("/help", "Show available commands", SuggestionType.BUILTIN),
+            SlashSuggestion("/skills", "List all available skills", SuggestionType.BUILTIN),
+            SlashSuggestion("/snapshot", "Save conversation snapshot", SuggestionType.BUILTIN),
+            SlashSuggestion("/rollback", "Restore a snapshot", SuggestionType.BUILTIN),
+            SlashSuggestion("/branch", "Fork conversation branch", SuggestionType.BUILTIN),
+            SlashSuggestion("/btw", "Add ephemeral side note", SuggestionType.BUILTIN),
+            SlashSuggestion("/steer", "Mid-flight steering directive", SuggestionType.BUILTIN),
+            SlashSuggestion("/queue", "Queue next turn", SuggestionType.BUILTIN),
+            SlashSuggestion("/yolo", "Skip dangerous command approval", SuggestionType.BUILTIN),
+            SlashSuggestion("/fast", "Toggle fast mode", SuggestionType.BUILTIN),
+            SlashSuggestion("/reasoning", "Toggle reasoning effort", SuggestionType.BUILTIN),
+            SlashSuggestion("/persona switch", "Switch AI persona", SuggestionType.PERSONA),
+            SlashSuggestion("/persona list", "List available personas", SuggestionType.PERSONA),
+            SlashSuggestion("/loaded", "Show loaded skills", SuggestionType.BUILTIN),
+            SlashSuggestion("/unload", "Unload a skill", SuggestionType.BUILTIN),
+            SlashSuggestion("/remember", "Save memory", SuggestionType.BUILTIN),
+            SlashSuggestion("/recall", "Search memories", SuggestionType.BUILTIN),
+            SlashSuggestion("/forget", "Delete memory", SuggestionType.BUILTIN),
+            SlashSuggestion("/insights", "View usage analytics", SuggestionType.BUILTIN)
+        )
+
+        // Filter built-ins
+        suggestions.addAll(builtins.filter {
+            it.command.lowercase().contains(filterLower) ||
+            it.description.lowercase().contains(filterLower)
+        })
+
+        // Add skills as /skill-name
+        val skills = getSkillsCatalog()
+        suggestions.addAll(skills.map { skill ->
+            SlashSuggestion(
+                command = "/${skill.name}",
+                description = skill.description,
+                type = SuggestionType.SKILL
+            )
+        }.filter {
+            it.command.lowercase().contains(filterLower) ||
+            it.description.lowercase().contains(filterLower)
+        })
+
+        // Sort: builtins first, then skills, then personas
+        return suggestions.sortedWith(compareBy(
+            { it.type.ordinal },
+            { it.command }
+        ))
     }
 }

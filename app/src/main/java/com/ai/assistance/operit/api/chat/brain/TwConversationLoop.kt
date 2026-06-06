@@ -326,11 +326,20 @@ class TwConversationLoop(private val context: Context) {
     private suspend fun handleSnapshot(params: Map<String, String>, state: TwBrainState): String {
         val name = params["name"] ?: "snapshot-${Date().time}"
 
+        // Build conversation snapshot from params or state
+        val conversation: List<Pair<String, String>> = params["conversation"]?.let { raw ->
+            raw.lines().mapNotNull { line ->
+                val colon = line.indexOf(": ")
+                if (colon > 0) line.substring(0, colon) to line.substring(colon + 2)
+                else null
+            }
+        } ?: state.conversationHistory.ifEmpty { null } ?: emptyList()
+
         val snapshotId = UUID.randomUUID().toString().take(8)
         val branch = TwSessionBranch(
             id = snapshotId,
             name = name,
-            conversationSnapshot = emptyList(),
+            conversationSnapshot = conversation,
             memorySnapshot = state.memory.copy(memories = state.memory.memories.toMutableList())
         )
 
@@ -366,7 +375,16 @@ class TwConversationLoop(private val context: Context) {
         val name = params["name"]
             ?: "branch-${state.activeBranches.size + 1}"
 
-        val branch = state.createBranch(name, emptyList())
+        // Build conversation snapshot from params or state
+        val conversation: List<Pair<String, String>> = params["conversation"]?.let { raw ->
+            raw.lines().mapNotNull { line ->
+                val colon = line.indexOf(": ")
+                if (colon > 0) line.substring(0, colon) to line.substring(colon + 2)
+                else null
+            }
+        } ?: state.conversationHistory.ifEmpty { null } ?: emptyList()
+
+        val branch = state.createBranch(name, conversation)
 
         return "🔀 Branch created: **${branch.name}**\n\n" +
             "**Branch ID:** ${branch.id}\n" +
@@ -558,6 +576,210 @@ class TwConversationLoop(private val context: Context) {
             AppLogger.w(TAG, "Iteration budget EXHAUSTED after $toolName (was on iteration $brainState.currentIteration/$brainState.iterationBudget). " +
                     "Consider increasing budget for complex tasks or improving tool error messages.")
         }
+    }
+
+    // ─── FILESYSTEM ROLLBACK ───────────────────────────────────────────
+
+    /**
+     * Snapshot a file's content BEFORE the AI writes to it.
+     * Only snapshots once per session (first write per path).
+     * Call this from the ChatViewModel before file writes.
+     *
+     * hermes-agent equivalent: automatic file tracking before writes.
+     */
+    suspend fun snapshotFileBeforeWrite(
+        filePath: String,
+        currentContent: String,
+        state: TwBrainState
+    ) {
+        // Only snapshot if we haven't already tracked this file
+        if (filePath !in state.fileSnapshots) {
+            state.fileSnapshots[filePath] = TwFileSnapshot(
+                filePath = filePath,
+                content = currentContent
+            )
+            AppLogger.d(TAG, "📁 Snapshot saved for: $filePath")
+        }
+    }
+
+    /**
+     * Restore a file from its latest snapshot.
+     * Returns the original content if found, null if not found.
+     *
+     * hermes-agent equivalent: /rollback for filesystem.
+     */
+    suspend fun restoreFileFromSnapshot(
+        filePath: String,
+        state: TwBrainState
+    ): String? {
+        return state.fileSnapshots[filePath]?.content
+    }
+
+    /**
+     * Restore all tracked files and return a summary.
+     * Call this when the user requests a full rollback.
+     */
+    suspend fun rollbackAllFiles(
+        state: TwBrainState
+    ): List<Pair<String, String>> {
+        return state.fileSnapshots.map { (path, snapshot) ->
+            path to snapshot.content
+        }
+    }
+
+    // ─── "FROM SLASH" WRAPPERS ─────────────────────────────────────────────
+    // These are public wrappers that parse simple string args from slash commands
+    // and call the corresponding private brain tool handlers.
+    // Each mimics the Map<String,String> parameter that the private handler expects.
+
+    /**
+     * Handle /yolo from a slash command.
+     */
+    suspend fun handleYoloFromSlash(arg: String, state: TwBrainState): String {
+        val params = mutableMapOf<String, String>()
+        val trimmed = arg.trim().lowercase()
+        if (trimmed.isNotBlank()) {
+            when (trimmed) {
+                "on", "true", "1", "enable" -> params["enable"] = "true"
+                "off", "false", "0", "disable" -> params["enable"] = "false"
+            }
+        }
+        return handleYolo(params, state)
+    }
+
+    /**
+     * Handle /fast from a slash command.
+     */
+    suspend fun handleFastFromSlash(arg: String, state: TwBrainState): String {
+        val params = mutableMapOf<String, String>()
+        val trimmed = arg.trim().lowercase()
+        if (trimmed.isNotBlank()) {
+            when (trimmed) {
+                "on", "true", "1", "enable" -> params["enable"] = "true"
+                "off", "false", "0", "disable" -> params["enable"] = "false"
+            }
+        }
+        return handleFast(params, state)
+    }
+
+    /**
+     * Handle /reasoning from a slash command.
+     */
+    suspend fun handleReasoningFromSlash(arg: String, state: TwBrainState): String {
+        val params = mutableMapOf<String, String>()
+        val trimmed = arg.trim().lowercase()
+        if (trimmed.isNotBlank()) {
+            when (trimmed) {
+                "on", "true", "1", "enable" -> params["enable"] = "true"
+                "off", "false", "0", "disable" -> params["enable"] = "false"
+            }
+        }
+        return handleReasoning(params, state)
+    }
+
+    /**
+     * Handle /btw from a slash command.
+     */
+    suspend fun handleBtwFromSlash(note: String, state: TwBrainState): String {
+        return handleBtw(mapOf("note" to note), state)
+    }
+
+    /**
+     * Handle /steer from a slash command.
+     */
+    suspend fun handleSteerFromSlash(directive: String, state: TwBrainState): String {
+        return handleSteer(mapOf("directive" to directive), state)
+    }
+
+    /**
+     * Handle /queue from a slash command.
+     */
+    suspend fun handleQueueFromSlash(turn: String, state: TwBrainState): String {
+        return handleQueue(mapOf("turn" to turn), state)
+    }
+
+    /**
+     * Handle /snapshot from a slash command.
+     */
+    suspend fun handleSnapshotFromSlash(name: String, state: TwBrainState): String {
+        val params = mutableMapOf("name" to name)
+        if (state.conversationHistory.isNotEmpty()) {
+            params["conversation"] = state.conversationHistory.joinToString("\n") { (r, c) -> "$r: $c" }
+        }
+        return handleSnapshot(params, state)
+    }
+
+    /**
+     * Handle /rollback from a slash command.
+     */
+    suspend fun handleRollbackFromSlash(id: String, state: TwBrainState): String {
+        return handleRollback(mapOf("id" to id), state)
+    }
+
+    /**
+     * Handle /branch from a slash command.
+     */
+    suspend fun handleBranchFromSlash(name: String, state: TwBrainState): String {
+        val params = mutableMapOf("name" to name)
+        if (state.conversationHistory.isNotEmpty()) {
+            params["conversation"] = state.conversationHistory.joinToString("\n") { (r, c) -> "$r: $c" }
+        }
+        return handleBranch(params, state)
+    }
+
+    /**
+     * Handle /persona slash command.
+     * Accepts: "list", "switch <id>", or just the persona id directly.
+     */
+    suspend fun handlePersonaFromSlash(arg: String, state: TwBrainState): String {
+        val parts = arg.trim().split(Regex("\\s+"), limit = 2)
+        val action = parts[0].lowercase()
+        return when (action) {
+            "", "list" -> handlePersona(mapOf("action" to "list"), state)
+            "switch" -> {
+                val id = parts.getOrNull(1) ?: return "Usage: /persona switch <id>"
+                handlePersona(mapOf("action" to "switch", "id" to id), state)
+            }
+            else -> {
+                // Try as a persona id directly
+                handlePersona(mapOf("action" to "switch", "id" to action), state)
+            }
+        }
+    }
+
+    /**
+     * Handle /remember from a slash command.
+     */
+    suspend fun handleRememberFromSlash(
+        title: String, content: String, category: String, importance: Float,
+        tags: List<String>, state: TwBrainState
+    ): String {
+        return handleRemember(mapOf(
+            "title" to title, "content" to content,
+            "category" to category, "importance" to importance.toString(),
+            "tags" to tags.joinToString(",")
+        ), state)
+    }
+
+    /**
+     * Handle /recall from a slash command.
+     */
+    suspend fun handleRecallFromSlash(query: String, state: TwBrainState): String {
+        return handleRecall(mapOf("query" to query), state)
+    }
+
+    /**
+     * Handle /forget from a slash command.
+     */
+    suspend fun handleForgetFromSlash(title: String, state: TwBrainState): String {
+        return handleForget(mapOf("title" to title), state)
+    }
+
+    /**
+     * Handle /insights from a slash command.
+     */
+    suspend fun handleInsightsFromSlash(state: TwBrainState): String {
+        return handleInsights(emptyMap(), state)
     }
 
     /**

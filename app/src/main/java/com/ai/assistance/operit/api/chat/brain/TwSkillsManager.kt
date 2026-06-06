@@ -422,14 +422,30 @@ object TwSkillsManager {
         val alreadyLoaded = loadedSkills.map { it.name.lowercase() }.toSet()
         val lowerMsg = userMessage.lowercase()
 
-        return loadedSkills
-            .filter { skill ->
-                skill.triggerKeywords.any { kw ->
-                    kw.isNotBlank() && lowerMsg.contains(kw.lowercase())
+        // Get all available skills from the skill manager to scan their frontmatter
+        val sm = skillManager ?: return emptyList()
+        val available = sm.getAvailableSkills()
+
+        return available.entries
+            .filter { (name, _) ->
+                val lower = name.lowercase()
+                // Skip already-loaded skills
+                if (lower in alreadyLoaded) return@filter false
+                // Read skill content and parse frontmatter for trigger keywords
+                try {
+                    val pkg = available[name] ?: return@filter false
+                    val content = sm.readSkillContent(name) ?: return@filter false
+                    val meta = parseSkillMeta(pkg.skillFile, content)
+                    val triggers = meta.keywords + meta.triggersOn
+                    triggers.any { kw ->
+                        kw.isNotBlank() && lowerMsg.contains(kw.lowercase())
+                    }
+                } catch (_: Exception) {
+                    false
                 }
             }
-            .map { it.name }
-            .filter { it.lowercase() !in alreadyLoaded }
+            .map { it.key }
+            .take(3) // Auto-load at most 3 skills per message to avoid spam
     }
 
     private fun stripFrontmatter(content: String): String {
