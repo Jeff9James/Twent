@@ -359,7 +359,7 @@ fun getSystemPrompt(
     // Determine the available tools string (English only)
     val availableToolsEn = if (useToolCallApi) "" else (
         if (enableMemoryQuery) {
-            MEMORY_TOOLS_EN +
+            BRAIN_TOOLS_EN +
                 getAvailableToolsEn(
                     hasImageRecognition = hasImageRecognition,
                     chatModelHasDirectImage = chatModelHasDirectImage,
@@ -401,7 +401,7 @@ fun getSystemPrompt(
             prompt = prompt
                 .replace("TOOL_USAGE_GUIDELINES_SECTION", TOOL_USAGE_GUIDELINES_EN)
                 .replace("PACKAGE_SYSTEM_GUIDELINES_SECTION", "")
-                .replace("AVAILABLE_TOOLS_SECTION", MEMORY_TOOLS_EN)
+                .replace("AVAILABLE_TOOLS_SECTION", BRAIN_TOOLS_EN)
         } else {
             // Remove all guidance sections when tools and memory are disabled
             prompt = prompt
@@ -567,6 +567,26 @@ fun getSystemPrompt(
         )
     }
 
-    private val MEMORY_TOOLS_EN: String
-        get() = SystemToolPrompts.memoryTools.toString()
+    private val BRAIN_TOOLS_EN: String
+        get() = """Brain Agentic Memory Tools — Full CRUD + lifecycle management:
+|- tw_remember(title, content, category?, importance?, tags?): Save a new memory. All memories persist across sessions with decay scoring.
+|- tw_recall(query): Search all memories using BM25 keyword scoring × decay score × entity graph traversal. Returns top matches with relevance.
+|- tw_forget(title): Delete a memory by its title.
+|- tw_insights(): Show cross-session analytics: memory count, topic frequency, top tools, key facts learned.
+|- tw_snapshot(title?): Save current conversation state for later rollback.
+|- tw_rollback(id): Restore a previously saved snapshot by ID.
+|- tw_branch(): Branch the conversation — try a different approach while keeping current context.
+|- tw_persona(action, id?): Manage AI personas. Actions: list, switch, create.
+|- tw_btw(note): Add an ephemeral side-note visible on the next turn.
+|- tw_steer(directive): Set a mid-conversation steering directive for the next response.
+|- tw_queue(turn): Queue a message to send on the user's next interaction.
+|- tw_yolo(enable?): Toggle YOLO mode — skip dangerous-command approvals.
+|- tw_fast(enable?): Toggle fast mode — minimal reasoning, direct responses.
+|- tw_reasoning(enable?): Toggle deep chain-of-thought reasoning.
+|- tw_forget_user(key): Remove a previously learned user fact.
+|- tw_learn_user(fact): Learn a persistent fact about the user (preferences, traits, context).
+|- tw_export_soul(): Export the entire brain state (memories + profile + insights) as a portable .soul.zip file.
+|- tw_import_soul(path): Import a .soul.zip file to restore memories and user profile.
+|- tw_maintain(): Force-run memory maintenance — recompute decay scores, consolidate stale entries into INSIGHTS.json, compact storage.
+""".trimMargin()
 }

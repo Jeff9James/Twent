@@ -698,7 +698,8 @@ class TwAgentChatBrain private constructor(
             "tw_remember", "tw_recall", "tw_forget", "tw_insights",
             "tw_snapshot", "tw_rollback", "tw_branch", "tw_persona",
             "tw_btw", "tw_steer", "tw_queue", "tw_yolo",
-            "tw_fast", "tw_reasoning", "tw_forget_user", "tw_learn_user"
+            "tw_fast", "tw_reasoning", "tw_forget_user", "tw_learn_user",
+            "tw_export_soul", "tw_import_soul", "tw_maintain"
         )
         brainToolNames.forEach { name ->
             handler.registerTool(
@@ -743,7 +744,10 @@ class TwAgentChatBrain private constructor(
             "tw_fast" -> "Toggle fast mode - prioritize speed. Parameters: enable (bool, optional)."
             "tw_reasoning" -> "Toggle high-effort reasoning for complex problems. Parameters: enable (bool, optional)."
             "tw_forget_user" -> "Remove user knowledge. Parameters: key (str) - the fact to remove."
-            "tw_learn_user" -> "Learn a user preference. Parameters: fact (str), category (str, optional)."
+            "tw_learn_user" -> "Learn a fact about the user. Parameters: fact (str) - what to remember."
+            "tw_export_soul" -> "Export entire brain state as a portable .soul.zip file (memories, user profile, preferences). No parameters needed. Saves to app downloads."
+            "tw_import_soul" -> "Import brain state from a .soul.zip file. Parameters: path (str) - path to the .soul.zip file. Replaces current memories and user profile."
+            "tw_maintain" -> "Force-run memory maintenance: recompute decay scores, consolidate stale entries into insights, compact storage. No parameters needed."
             else -> "Unknown brain tool: $name"
         }
     }

@@ -219,17 +219,20 @@ class TwPromptBuilder(private val context: Context) {
             |IMPORTANT: Use these JSON formats EXACTLY as shown. The nodes array needs valid JSON with proper escaping.
             |For Composio toolkits, you MUST first call composio_get_toolkit_docs to get exact actionId names.
             |
-            |Brain features available to you:
-            |- `tw_remember`: Store important information in persistent memory
-            |- `tw_recall`: Search your persistent memory for relevant information
-            |- `tw_forget`: Remove a memory entry by title
-            |- `tw_insights`: View cross-session analytics
-            |- `tw_snapshot`: Save current conversation state for rollback
-            |- `tw_rollback`: Restore from a saved snapshot
-            |- `tw_branch`: Create a branch of the conversation to try an alternative approach
-            |- `tw_persona`: Switch between agent personas
-            |- `tw_btw`: Add a quick ephemeral note for the current session
-            |- `tw_steer`: Give the agent a mid-session directive
+            |BRAIN CONTEXT — Active agentic memory state:
+            |You have access to 19 brain tools (tw_remember, tw_recall, tw_forget, tw_insights,
+            |tw_snapshot, tw_rollback, tw_branch, tw_persona, tw_btw, tw_steer, tw_queue,
+            |tw_yolo, tw_fast, tw_reasoning, tw_forget_user, tw_learn_user, tw_export_soul,
+            |tw_import_soul, tw_maintain) for full CRUD + lifecycle of your persistent memory.
+            |
+            |Key capabilities of your brain memory system:
+            |- **BM25 search**: `tw_recall` uses native BM25 keyword scoring, not embeddings.
+            |- **Temporal decay**: Memories fade gradually. Older/unaccessed memories score lower.
+            |- **Entity graph**: Memories are linked via entities for multi-hop recall.
+            |- **Conflict resolution**: When new info contradicts old, old is superseded (tracked via supersededBy field), not deleted.
+            |- **Auto-maintenance**: MemoryMaintenanceWorker runs daily via WorkManager: recomputes decay scores, consolidates stale entries (decayScore < 0.2) into INSIGHTS.json, deletes fragments.
+            |- **Portable soul**: `tw_export_soul` zips the entire brain; `tw_import_soul` restores it. Full portability, no cloud.
+            |- **Skills system**: Skills are reusable automation guides. Use /skill to view or load them.
         """.trimMargin())
 
         val finalPrompt = sb.toString()
