@@ -200,11 +200,11 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         mutableStateOf(userMessage.text.startsWith("/"))
     }
     val slashSuggestions = remember(userMessage.text, showSlashAutocomplete.value) {
-        mutableStateOf<List<Pair<String, String>>(
+        mutableStateOf(
             if (showSlashAutocomplete.value) {
                 actualViewModel.getSlashCommandSuggestions(userMessage.text)
                     .map { it.command to it.description }
-            } else emptyList()
+            } else emptyList<Pair<String, String>>()
         )
     }
     // Update suggestions when show state changes
