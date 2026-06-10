@@ -106,7 +106,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
 
     // 工具权限系统
     private val toolPermissionSystem = ToolPermissionSystem.getInstance(context)
-    
+
     // 终端管理器（用于执行工作区命令）
     @RequiresApi(Build.VERSION_CODES.O)
     private val terminal: Terminal? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -114,7 +114,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
     } else {
         null
     }
-    
+
     // 工作区终端会话映射表：workspacePath -> sessionId
     private val workspaceTerminalSessions = mutableMapOf<String, String>()
 
@@ -285,7 +285,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
 
     private val _autoSwitchCharacterCard = MutableStateFlow(false)
     val autoSwitchCharacterCard: StateFlow<Boolean> = _autoSwitchCharacterCard.asStateFlow()
-    
+
     // 总结状态
     val isSummarizing: StateFlow<Boolean> by lazy {
         if (::messageCoordinationDelegate.isInitialized) {
@@ -478,7 +478,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                                 tokenStatsDelegate.getCumulativeTokenCounts(chatId)
                             val windowSize = tokenStatsDelegate.getLastCurrentWindowSize(chatId)
                             chatHistoryDelegate.saveCurrentChat(inputTokens, outputTokens, windowSize, chatIdOverride = chatId)
-                            
+
                             // 如果悬浮窗正在运行，通知其重新加载消息
                             if (isFloatingMode.value) {
                                 viewModelScope.launch {
@@ -495,7 +495,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                 )
 
         // Initialize message coordination delegate
-        messageCoordinationDelegate = 
+        messageCoordinationDelegate =
                 MessageCoordinationDelegate(
                         context = context,
                         coroutineScope = viewModelScope,
@@ -574,7 +574,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                     if (::messageProcessingDelegate.isInitialized && messageProcessingDelegate.isLoading.value) {
                         return@collect
                     }
-                    if (state is InputProcessingState.Completed && 
+                    if (state is InputProcessingState.Completed &&
                         ::messageCoordinationDelegate.isInitialized &&
                         (messageCoordinationDelegate.isSummarizing.value ||
                          messageCoordinationDelegate.isSendTriggeredSummarizing.value)
@@ -761,23 +761,23 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                     uiStateDelegate.showToast(context.getString(R.string.chat_no_active_conversation))
                     return@launch
                 }
-                
+
                 // 设置输入处理状态（按chatId隔离）
                 messageProcessingDelegate.setInputProcessingStateForChat(
                     currentChatId,
                     InputProcessingState.Summarizing(context.getString(R.string.chat_summarizing_generating))
                 )
-                
+
                 // 获取当前聊天历史
                 val currentHistory = chatHistoryDelegate.chatHistory.value
-                
+
                 // 确定插入位置：用户消息插入在上面（index），AI消息插入在下面（index+1）
                 val insertPosition = if (message.sender == "user") {
                     index
                 } else {
                     index + 1
                 }
-                
+
                 // 获取要总结的消息：从开始到插入位置的消息
                 val historyForSummary = currentHistory.subList(0, insertPosition)
 
@@ -792,23 +792,23 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                     messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
                     return@launch
                 }
-                
+
                 // 显示生成中提示
                 uiStateDelegate.showToast(context.getString(R.string.chat_summarizing_generating))
-                
+
                 // 调用AI生成总结
                 if (enhancedAiService == null) {
                     uiStateDelegate.showToast(context.getString(R.string.chat_ai_service_not_initialized))
                     messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
                     return@launch
                 }
-                
+
                 val summaryMessage = AIMessageManager.summarizeMemory(
                     enhancedAiService!!,
                     historyForSummary,
                     autoContinue = false
                 )
-                
+
                 if (summaryMessage != null) {
                     // 插入总结消息
                     chatHistoryDelegate.addSummaryMessage(summaryMessage, insertPosition)
@@ -826,7 +826,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                 } else {
                     uiStateDelegate.showToast(context.getString(R.string.chat_summary_generation_failed))
                 }
-                
+
                 // 清除输入处理状态
                 messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
             } catch (e: Exception) {
@@ -894,21 +894,21 @@ class ChatViewModel(private val context: Context) : ViewModel() {
         viewModelScope.launch {
             try {
                 AppLogger.d(TAG, "开始生成分享图片，消息索引: $messageIndices")
-                
+
                 // 获取当前聊天历史
                 val currentHistory = chatHistoryDelegate.chatHistory.value
-                
+
                 // 验证索引有效性
                 if (messageIndices.any { it < 0 || it >= currentHistory.size }) {
                     onError(context.getString(R.string.chat_invalid_message_index))
                     return@launch
                 }
-                
+
                 // 获取选中的消息
                 val selectedMessages = messageIndices.sorted().map { currentHistory[it] }
-                
+
                 AppLogger.d(TAG, "准备生成图片，选中消息数量: ${selectedMessages.size}")
-                
+
                 // 生成图片（内部会自动处理线程切换）
                 val imageFile = MessageImageGenerator
                     .generateMessageImage(
@@ -924,20 +924,20 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                         thinkingTextColor = thinkingTextColor,
                         chatStyle = chatStyle
                     )
-                
+
                 AppLogger.d(TAG, "图片文件生成成功: ${imageFile.absolutePath}, 大小: ${imageFile.length()} bytes")
-                
+
                 // 使用 FileProvider 获取 Uri
                 val uri = FileProvider.getUriForFile(
                     context,
                     "${context.packageName}.fileprovider",
                     imageFile
                 )
-                
+
                 AppLogger.d(TAG, "Uri 获取成功: $uri")
-                
+
                 onSuccess(uri)
-                
+
             } catch (e: Exception) {
                 AppLogger.e(TAG, "生成分享图片失败", e)
                 onError(context.getString(R.string.chat_generate_share_image_failed, e.message ?: ""))
@@ -1055,7 +1055,7 @@ class ChatViewModel(private val context: Context) : ViewModel() {
 
                 // 截取到指定消息的历史记录（不包含该消息本身）
                 val rewindHistory = currentHistory.subList(0, index)
-                
+
                 // 获取要删除的第一条消息的时间戳
                 val timestampOfFirstDeletedMessage = currentHistory[index].timestamp
 
@@ -1245,23 +1245,13 @@ fun sendUserMessage(
                     val result = brain.processSlashCommand(currentText, chatId)
                     if (result.wasSlashCommand) {
                         // Clear the input
-                        messageProcessingDelegate.clearUserMessage()
-                        // Add result as an assistant message
-                        CoroutineScope(Dispatchers.Main).launch {
-                            chatHistoryDelegate.addChatHistory(
-                                chatId = chatId,
-                                com.ai.assistance.operit.data.model.ChatMessage(
-                                    sender = "assistant_brain",
-                                    content = result.displayMessage,
-                                    timestamp = System.currentTimeMillis()
-                                )
-                            )
-                        }
+                        messageProcessingDelegate.updateUserMessage("")
+                        // Result display message handled by UI (toast/snackbar)
                         return
                     }
                     // wasSlashCommand = false: unknown command, send to AI normally
                     // If there's a displayMessage, show it as a hint
-                    if (result.displayMessage.isNotBlank()) {
+                    if (result.displayMessage?.isNotBlank() == true) {
                         android.util.Log.d("TwAgentChatBrain", "Slash not handled: $currentText - ${result.displayMessage}")
                     }
                 } catch (e: Exception) {
@@ -1290,7 +1280,7 @@ fun sendUserMessage(
             emptyList()
         }
     }
-    
+
     fun startUIAutomation(task: String) {
         viewModelScope.launch {
             val controller = com.ai.assistance.operit.services.automation.AutomationController.getInstance(context)
@@ -1397,7 +1387,7 @@ fun sendUserMessage(
                 // 获取当前会话ID并绑定
                 val currentChatId = chatHistoryDelegate.currentChatId.value
                 if (currentChatId == null) return@launch
-                
+
                 // 显示附件处理进度
                 messageProcessingDelegate.setInputProcessingStateForChat(
                     currentChatId,
@@ -1450,11 +1440,11 @@ fun sendUserMessage(
         viewModelScope.launch {
             try {
                 messageProcessingDelegate.updateUserMessage(TextFieldValue(""))
-                
+
                 // 获取当前会话ID并绑定
                 val currentChatId = chatHistoryDelegate.currentChatId.value
                 if (currentChatId == null) return@launch
-                
+
                 // 显示屏幕内容获取进度
                 messageProcessingDelegate.setInputProcessingStateForChat(
                     currentChatId,
@@ -1483,11 +1473,11 @@ fun sendUserMessage(
         viewModelScope.launch {
             try {
                 messageProcessingDelegate.updateUserMessage(TextFieldValue(""))
-                
+
                 // 获取当前会话ID并绑定
                 val currentChatId = chatHistoryDelegate.currentChatId.value
                 if (currentChatId == null) return@launch
-                
+
                 // 显示通知获取进度
                 messageProcessingDelegate.setInputProcessingStateForChat(
                     currentChatId,
@@ -1516,11 +1506,11 @@ fun sendUserMessage(
         viewModelScope.launch {
             try {
                 messageProcessingDelegate.updateUserMessage(TextFieldValue(""))
-                
+
                 // 获取当前会话ID并绑定
                 val currentChatId = chatHistoryDelegate.currentChatId.value
                 if (currentChatId == null) return@launch
-                
+
                 // 显示位置获取进度
                 messageProcessingDelegate.setInputProcessingStateForChat(
                     currentChatId,
@@ -1530,7 +1520,7 @@ fun sendUserMessage(
 
                 // 直接委托给attachmentDelegate执行
                 attachmentDelegate.captureLocation()
-                
+
                 // 隐藏进度状态
                 messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
             } catch (e: Exception) {
@@ -1592,28 +1582,28 @@ fun sendUserMessage(
         uris.forEachIndexed { index, uri ->
             AppLogger.d(TAG, "  [$index] URI: $uri")
         }
-        
+
         viewModelScope.launch {
             try {
                 AppLogger.d(TAG, "Creating new chat for shared files...")
                 // Create a new chat for the shared file(s)
                 createNewChat()
-                
+
                 // Wait for chat to be created
                 var waitCount = 0
                 while (currentChatId.value == null && waitCount < 20) {
                     delay(50)
                     waitCount++
                 }
-                
+
                 if (currentChatId.value == null) {
                     AppLogger.e(TAG, "Failed to create chat after waiting")
                     uiStateDelegate.showErrorMessage(context.getString(R.string.chat_create_failed))
                     return@launch
                 }
-                
+
                 AppLogger.d(TAG, "Chat created successfully: ${currentChatId.value}")
-                
+
                 // Show processing state
                 val chatId = currentChatId.value
                 if (chatId != null) {
@@ -1622,7 +1612,7 @@ fun sendUserMessage(
                         InputProcessingState.Processing(context.getString(R.string.chat_processing_shared_files))
                     )
                 }
-                
+
                 // Attach each file
                 AppLogger.d(TAG, "Starting to attach ${uris.size} file(s)...")
                 uris.forEachIndexed { index, uri ->
@@ -1632,7 +1622,7 @@ fun sendUserMessage(
                     delay(100) // Small delay between files
                 }
                 AppLogger.d(TAG, "All files attached successfully")
-                
+
                 // Set the pre-filled message
                 AppLogger.d(TAG, "Setting pre-filled message")
                 messageProcessingDelegate.updateUserMessage(TextFieldValue(context.getString(R.string.chat_prefill_check_file)))
@@ -1642,7 +1632,7 @@ fun sendUserMessage(
                 if (chatIdForClear != null) {
                     messageProcessingDelegate.setInputProcessingStateForChat(chatIdForClear, InputProcessingState.Idle)
                 }
-                
+
                 AppLogger.d(TAG, "Successfully processed shared files")
                 uiStateDelegate.showToast(context.getString(R.string.chat_added_files_count, uris.size))
             } catch (e: Exception) {
@@ -1705,7 +1695,7 @@ fun sendUserMessage(
             _showAiComputer.value = false
             AppLogger.d(TAG, "AI电脑已关闭（由于打开工作区）")
         }
-        
+
         // 如果要显示WebView，确保本地Web服务器已启动
         if (!_showWebView.value) {
             // Get the WORKSPACE server instance and ensure it's running
@@ -1803,7 +1793,7 @@ fun sendUserMessage(
             for (id in configIds) {
                 val config = modelConfigManager.getModelConfigFlow(id).first()
                 // 不对Kilo Gateway显示配置对话框（默认已激活）
-                if (config.apiKey== ApiPreferences.DEFAULT_API_KEY && 
+                if (config.apiKey== ApiPreferences.DEFAULT_API_KEY &&
                     config.apiProviderType != ApiProviderType.KILO_GATEWAY) {
                     hasDefaultKey = true
                     break
@@ -1813,7 +1803,7 @@ fun sendUserMessage(
 
         _shouldShowConfigDialog.value = hasDefaultKey
     }
-    
+
     // 用于启动文件选择器并处理结果
     fun startFileChooserForResult(intent: Intent, callback: (Int, Intent?) -> Unit) {
         fileChooserCallback = callback
@@ -1839,7 +1829,7 @@ fun sendUserMessage(
     ) {
         floatingWindowDelegate.launchInMode(mode, colorScheme, typography)
     }
-    
+
     /**
      * 从Widget启动悬浮窗到指定模式（使用默认主题）
      */
@@ -1903,7 +1893,7 @@ fun sendUserMessage(
         super.onCleared()
         // 清理悬浮窗资源
         floatingWindowDelegate.cleanup()
-        
+
         // 清理语音服务资源
         viewModelScope.launch {
             voiceService?.shutdown()
@@ -1992,10 +1982,10 @@ fun sendUserMessage(
         viewModelScope.launch {
             try {
                 AppLogger.d(TAG, "Executing workspace command: ${command.command} in $workspacePath")
-                
+
                 val sessionId: String
                 val workspaceDir = File(workspacePath)
-                
+
                 if (command.usesDedicatedSession) {
                     // 为长时间运行的命令创建独立会话
                     val sessionTitle = command.sessionTitle ?: command.label
@@ -2007,20 +1997,20 @@ fun sendUserMessage(
                         )
                         return@launch
                     }
-                    
+
                     // 切换到工作区目录
                     terminal.executeCommand(dedicatedSessionId, "cd \"${workspaceDir.absolutePath}\"")
                     sessionId = dedicatedSessionId
-                    
+
                     AppLogger.d(TAG, "Created dedicated terminal session $sessionId for command: ${command.label}")
                 } else {
                     // 使用工作区的共享会话
                     var sharedSessionId = workspaceTerminalSessions[workspacePath]
-                    
+
                     // 如果会话不存在或已关闭，创建新会话
                     if (sharedSessionId == null || terminal.terminalState.value.sessions.none { it.id == sharedSessionId }) {
                         val workspaceName = workspaceDir.name.take(4) // 只取前4位
-                        
+
                         sharedSessionId = terminal.createSessionAndWait("Workspace: $workspaceName")
                         if (sharedSessionId == null) {
                             AppLogger.e(TAG, "Failed to create workspace terminal session")
@@ -2029,24 +2019,24 @@ fun sendUserMessage(
                             )
                             return@launch
                         }
-                        
+
                         // 保存会话 ID
                         workspaceTerminalSessions[workspacePath] = sharedSessionId
-                        
+
                         // 切换到工作区目录
                         terminal.executeCommand(sharedSessionId, "cd \"${workspaceDir.absolutePath}\"")
                         AppLogger.d(TAG, "Created new workspace terminal session $sharedSessionId for $workspacePath")
                     }
-                    
+
                     sessionId = sharedSessionId
                 }
-                
+
                 // 切换到该会话
                 terminal.switchToSession(sessionId)
-                
+
                 // 执行命令（用户可以立即看到输出）
                 terminal.executeCommand(sessionId, command.command)
-                
+
                 AppLogger.d(TAG, "Switched to computer view and executing command in session $sessionId")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to execute workspace command", e)
@@ -2098,10 +2088,10 @@ fun sendUserMessage(
                 _showWebView.value = false
                 AppLogger.d(TAG, "工作区已关闭（由于打开AI电脑）")
             }
-            
+
             val newShowState = !_showAiComputer.value
             _showAiComputer.value = newShowState
-            
+
             if (newShowState) {
                 // 初始化AI电脑管理器
                 try {
@@ -2133,13 +2123,13 @@ fun sendUserMessage(
             }.collect { (type, config) ->
                 try {
                     AppLogger.d(TAG, "TTS配置变化，重新初始化语音服务: type=$type")
-                    
+
                     // 停止当前播放
                     voiceService?.stop()
-                    
+
                     // 重置工厂单例，强制重新创建
                     VoiceServiceFactory.resetInstance()
-                    
+
                     // 重新获取服务实例
                     voiceService = VoiceServiceFactory.getInstance(context)
                     val initialized = voiceService?.initialize() ?: false
@@ -2147,7 +2137,7 @@ fun sendUserMessage(
                         AppLogger.w(TAG, "语音服务初始化失败")
                     } else {
                         AppLogger.i(TAG, "语音服务初始化成功")
-                        
+
                         // 初始化成功后，重新监听播放状态
                         viewModelScope.launch {
                             voiceService?.speakingStateFlow?.collect { isSpeaking ->

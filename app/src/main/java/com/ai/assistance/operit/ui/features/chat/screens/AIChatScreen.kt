@@ -196,21 +196,21 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val userMessage by actualViewModel.userMessage.collectAsState()
 
     // Slash command autocomplete state
-    var showSlashAutocomplete by remember(userMessage.text) {
+    val showSlashAutocomplete = remember(userMessage.text) {
         mutableStateOf(userMessage.text.startsWith("/"))
     }
-    var slashSuggestions by remember(userMessage.text, showSlashAutocomplete) {
+    val slashSuggestions = remember(userMessage.text, showSlashAutocomplete.value) {
         mutableStateOf<List<Pair<String, String>>(
-            if (showSlashAutocomplete) {
+            if (showSlashAutocomplete.value) {
                 actualViewModel.getSlashCommandSuggestions(userMessage.text)
                     .map { it.command to it.description }
             } else emptyList()
         )
     }
     // Update suggestions when show state changes
-    LaunchedEffect(showSlashAutocomplete) {
-        if (showSlashAutocomplete) {
-            slashSuggestions = actualViewModel.getSlashCommandSuggestions(userMessage.text)
+    LaunchedEffect(showSlashAutocomplete.value) {
+        if (showSlashAutocomplete.value) {
+            slashSuggestions.value = actualViewModel.getSlashCommandSuggestions(userMessage.text)
                 .map { it.command to it.description }
         }
     }
@@ -248,7 +248,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
 
     // 添加模型建议对话框状态
     var showModelSuggestionDialog by remember { mutableStateOf(false) }
-    
+
     // 添加记忆文件夹选择对话框状态
     var showMemoryFolderDialog by remember { mutableStateOf(false) }
 
@@ -279,7 +279,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         // 新增：重置状态以重新显示配置界面
                         ConfigurationStateHolder.hasConfirmedDefaultInSession = false
                         actualViewModel.showConfigurationScreen()
-                        
+
                     }) {
                         Text(stringResource(R.string.change_model))
                     }
@@ -309,7 +309,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val historyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
-    
+
 
 
     // 确保每次应用启动时正确处理配置界面的显示逻辑
@@ -569,14 +569,14 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     onClearReply = { actualViewModel.clearReplyToMessage() },
                                     isWorkspaceOpen = isWorkspaceOpen,
                                     // Slash command autocomplete
-                                    showSlashAutocomplete = showSlashAutocomplete,
-                                    slashSuggestions = slashSuggestions,
+                                    showSlashAutocomplete = showSlashAutocomplete.value,
+                                    slashSuggestions = slashSuggestions.value,
                                     onSlashCommandSelected = { command ->
                                         // Replace the current text with the selected command
                                         actualViewModel.updateUserMessage(
                                             androidx.compose.ui.text.input.TextFieldValue(text = command)
                                         )
-                                        showSlashAutocomplete = false
+                                        showSlashAutocomplete.value = false
                                     }
                             )
                         }
@@ -1011,7 +1011,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     .show()
         }
     }
-    
+
     // 记忆文件夹选择对话框
     MemoryFolderSelectionDialog(
         visible = showMemoryFolderDialog,

@@ -440,7 +440,7 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                             brain.initialize(activeChatId)
                         }
                         // Build enhanced prompt: pass the last user message as the query
-                        val userQuery = chatHistory.lastOrNull { it.role == "user" }?.content ?: activeChatId
+                        val userQuery = chatHistory.lastOrNull { it.sender == "user" }?.content ?: activeChatId
                         // Use runBlocking since the sendMessage() context is non-suspend here
                         kotlinx.coroutines.runBlocking {
                             brain.buildEnhancedSystemPrompt(userQuery = userQuery, basePrompt = null)
