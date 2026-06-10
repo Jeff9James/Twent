@@ -1,6 +1,5 @@
 package com.ai.assistance.operit.api.chat.brain
 
-import java.util.Date
 import java.util.UUID
 
 /**
@@ -52,12 +51,16 @@ data class TwMemoryEntry(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val content: String,
-    val category: String = "general", // e.g. "project", "user_pref", "fact", "insight"
-    val importance: Float = 0.5f, // 0.0–1.0
-    val source: String = "chat", // "chat", "user_input", "summary", "skill"
+    val category: String = "general",
+    val importance: Int = 5, // 1–10 Likert scale (LoCoMo-compatible)
+    val source: String = "chat",
     val tags: List<String> = emptyList(),
-    val createdAt: Date = Date(),
-    val lastAccessedAt: Date = Date(),
+    // Temporal fields for LoCoMo reasoning
+    val createdAt: Long = System.currentTimeMillis(), // epoch millis
+    val lastAccessedAt: Long = System.currentTimeMillis(), // epoch millis
+    val decayScore: Float = 1.0f, // 0.0–1.0 — degrades over time via computeDecayScore()
+    val supersededBy: String? = null, // ID of newer memory when superseded (conflict resolution)
+    val entities: List<String> = emptyList(), // extracted names/projects for multi-hop graph
     val accessCount: Int = 0
 )
 
@@ -255,7 +258,7 @@ data class TwFileSnapshot(
 data class TwBrainState(
     val chatId: String,
     var memory: TwBrainMemory = TwBrainMemory(),
-    val userProfile: TwUserProfile = TwUserProfile(),
+    var userProfile: TwUserProfile = TwUserProfile(),
     val midSessionNotes: MutableList<TwMidSessionNote> = mutableListOf(),
     var mode: TwAgentMode = TwAgentMode(),
     val activeBranches: MutableList<TwSessionBranch> = mutableListOf(),
@@ -387,7 +390,7 @@ data class TwBrainState(
         val entry = memory.memories.find { it.id == memoryId } ?: return
         val index = memory.memories.indexOf(entry)
         memory.memories[index] = entry.copy(
-            lastAccessedAt = Date(),
+            lastAccessedAt = System.currentTimeMillis(),
             accessCount = entry.accessCount + 1
         )
     }

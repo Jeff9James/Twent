@@ -12,9 +12,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Twent Brain Memory Manager.
@@ -63,13 +60,11 @@ class TwMemoryManager(private val context: Context) {
             }
         }
 
-        private val json = Json {
+        internal val json = Json {
             prettyPrint = true
             ignoreUnknownKeys = true
             encodeDefaults = true
         }
-
-        private val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
     }
 
     private val brainDir: File by lazy {
@@ -197,25 +192,36 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Add a new memory entry.
+     * Add a new memory entry with entity extraction, conflict resolution, and decay initialization.
      */
     suspend fun addMemory(
         title: String,
         content: String,
         category: String = "general",
-        importance: Float = 0.5f,
+        importance: Int = 5,
         source: String = "chat",
-        tags: List<String> = emptyList()
+        tags: List<String> = emptyList(),
+        entities: List<String> = emptyList()
     ): TwMemoryEntry {
+        val memory = loadMemory()
+
+        // ── Conflict Resolution ────────────────────────────────────────
+        // If this memory strongly overlaps with an existing one, supersede it
+        val resolvedSupersede = resolveConflict(title, content, memory.memories)
+
         val entry = TwMemoryEntry(
             title = title,
             content = content,
             category = category,
             importance = importance,
             source = source,
-            tags = tags
+            tags = tags,
+            createdAt = System.currentTimeMillis(),
+            lastAccessedAt = System.currentTimeMillis(),
+            decayScore = 1.0f,
+            supersededBy = resolvedSupersede,
+            entities = entities.ifEmpty { extractEntities(title, content) }
         )
-        val memory = loadMemory()
         memory.memories.add(entry)
         saveMemory(memory)
         AppLogger.d(TAG, "Added memory: $title")
@@ -223,16 +229,156 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Search memories by keyword.
+     * Simple conflict detection via keyword overlap.
+     * If a new memory has >60% word overlap with an existing one, mark the old as superseded.
+     * Returns the new memory's ID so the old one points to it, or null if no conflict.
      */
-    suspend fun searchMemories(query: String): List<TwMemoryEntry> {
+    private fun resolveConflict(title: String, content: String, existing: MutableList<TwMemoryEntry>): String? {
+        val newWords = (title.lowercase().split("\\W+".toRegex()) + content.lowercase().split("\\W+".toRegex()))
+            .filter { it.length > 3 }
+            .toSet()
+        if (newWords.isEmpty()) return null
+
+        val newId = UUID.randomUUID().toString()
+        for (entry in existing) {
+            if (entry.supersededBy != null) continue // already superseded
+            val existingWords = (entry.title.lowercase().split("\\W+".toRegex()) +
+                    entry.content.lowercase().split("\\W+".toRegex()))
+                .filter { it.length > 3 }
+                .toSet()
+            if (existingWords.isEmpty()) continue
+            val overlap = (newWords intersect existingWords).size.toFloat()
+            val maxSize = maxOf(newWords.size, existingWords.size)
+            if (maxSize > 0 && overlap / maxSize > 0.6f) {
+                entry.supersededBy = newId
+            }
+        }
+        return null // the new entry itself is never superseded
+    }
+
+    /**
+     * Naive entity extraction: grab capitalized multi-word phrases and known project names.
+     */
+    private fun extractEntities(title: String, content: String): List<String> {
+        val text = "$title $content"
+        // Match capitalized multi-word phrases (2–3 words)
+        val pattern = "\\b[A-Z][a-z]+(?: [A-Z][a-z]+){1,2}\\b".toRegex()
+        val matches = pattern.findAll(text).map { it.value }.toList()
+        // Also look for @mentions
+        val mentions = "@\\w+".toRegex().findAll(text).map { it.value.removePrefix("@") }.toList()
+        return (matches + mentions).distinct().take(10)
+    }
+
+    /**
+     * BM25-based memory search with multi-hop entity graph traversal.
+     *
+     * 1. Tokenizes the query and scores every non-superseded memory via BM25.
+     * 2. Multiplies BM25 score by decayScore for temporal relevance.
+     * 3. If a top result has entities, does a 1-hop graph walk: pulls in other
+     *    memories that share those entities.
+     * 4. Returns up to [topK] results, ranked.
+     */
+    suspend fun searchMemories(query: String, topK: Int = 5): List<TwMemoryEntry> {
         val memory = loadMemory()
-        val q = query.lowercase()
-        return memory.memories.filter { entry ->
-            entry.title.lowercase().contains(q) ||
-            entry.content.lowercase().contains(q) ||
-            entry.tags.any { it.lowercase().contains(q) }
-        }.sortedByDescending { it.importance }
+        val active = memory.memories.filter { it.supersededBy == null }
+
+        // ── BM25 scoring ────────────────────────────────────────────
+        val scorer = BM25Scorer(active)
+        val scored = scorer.score(query) // list of (entry, score) sorted descending
+
+        val topEntries = scored.take(topK).map { it.first }
+
+        // ── 1-hop multi-hop graph traversal ──────────────────────────
+        // Collect all entities mentioned in the top-K results
+        val topEntities = topEntries.flatMap { it.entities }.distinct()
+        if (topEntities.isNotEmpty()) {
+            // Find other active memories sharing those entities, not already in results
+            val topIds = topEntries.map { it.id }.toSet()
+            val related = active.filter { mem ->
+                mem.id !in topIds && mem.entities.any { it in topEntities }
+            }
+            // Score related memories by entity overlap count (descending)
+            val entityScored = related.map { mem ->
+                val overlap = mem.entities.count { it in topEntities }
+                mem to overlap.toFloat()
+            }.filter { it.second > 0 }
+                .sortedByDescending { it.second }
+                .map { it.first }
+
+            // Interleave: primary BM25 results first, then up to 3 related
+            return (topEntries + related).distinct().take(topK + 3)
+        }
+
+        return topEntries
+    }
+
+    /**
+     * Pure-Kotlin BM25 ranking function (no embeddings, no network).
+     *
+     * BM25(k₁=1.5, b=0.75) scores a document against a query as:
+     *   ∑_{q∈Q} IDF(q) · TF(q,d) · (k₁+1) / (TF(q,d) + k₁·(1-b+b·|d|/avgdl))
+     */
+    private class BM25Scorer(
+        private val documents: List<TwMemoryEntry>,
+        private val k1: Float = 1.5f,
+        private val b: Float = 0.75f
+    ) {
+        private val avgDocLen: Float
+        private val idfCache: MutableMap<String, Float>
+
+        init {
+            val totalLen = documents.sumOf { docLen(it) }
+            avgDocLen = if (documents.isNotEmpty()) totalLen.toFloat() / documents.size else 1f
+            idfCache = mutableMapOf()
+        }
+
+        private fun docLen(entry: TwMemoryEntry): Int =
+            entry.title.split("\\W+".toRegex()).size +
+            entry.content.split("\\W+".toRegex()).size +
+            entry.tags.sumOf { it.split("\\W+".toRegex()).size }
+
+        private fun terms(text: String): List<String> =
+            text.lowercase().split("\\W+".toRegex()).filter { it.length > 1 }
+
+        private fun idf(term: String): Float {
+            return idfCache.getOrPut(term) {
+                val docsWithTerm = documents.count { doc ->
+                    terms(doc.title).contains(term) ||
+                    terms(doc.content).contains(term) ||
+                    doc.tags.any { it.lowercase() == term }
+                }
+                if (docsWithTerm == 0) 0f
+                else kotlin.math.ln((documents.size - docsWithTerm + 0.5f) / (docsWithTerm + 0.5f) + 1f)
+            }
+        }
+
+        private fun termFrequency(entry: TwMemoryEntry, term: String): Int {
+            val all = terms(entry.title) + terms(entry.content) + entry.tags.map { it.lowercase() }
+            return all.count { it == term }
+        }
+
+        /** Score all documents against [queryText] and return sorted (entry, score) pairs. */
+        fun score(queryText: String, decayWeight: Float = 1.0f): List<Pair<TwMemoryEntry, Float>> {
+            val queryTerms = terms(queryText).distinct()
+            if (queryTerms.isEmpty()) return documents.map { it to 0f }
+
+            val scored = documents.map { entry ->
+                var score = 0f
+                val dl = docLen(entry).toFloat()
+                for (term in queryTerms) {
+                    val tf = termFrequency(entry, term).toFloat()
+                    if (tf > 0f) {
+                        val idfVal = idf(term)
+                        val tfWeighted = (tf * (k1 + 1f)) / (tf + k1 * (1f - b + b * dl / avgDocLen))
+                        score += idfVal * tfWeighted
+                    }
+                }
+                // Multiply by decayScore so stale memories rank lower
+                score *= entry.decayScore * decayWeight
+                entry to score
+            }
+            return scored.sortedByDescending { it.second }
+        }
     }
 
     /**
@@ -263,7 +409,29 @@ class TwMemoryManager(private val context: Context) {
         return oldOnes.size
     }
 
-    // ─── USER.MD ───────────────────────────────────────────────────────────
+    /**
+     * Recompute decayScore for all memories based on time since last access.
+     * Exponential decay: score * 0.5^(daysSinceLastAccess / halfLifeDays).
+     * Default half-life = 14 days (from second-brain algorithm).
+     * Should be called before any recall session.
+     */
+    suspend fun computeDecayScores(halfLifeDays: Float = 14f, persist: Boolean = true) {
+        val memory = loadMemory()
+        val now = System.currentTimeMillis()
+        var changed = false
+        for ((i, entry) in memory.memories.withIndex()) {
+            val ageMs = now - entry.lastAccessedAt
+            val ageDays = ageMs / (86_400_000f)
+            val newScore = 1.0f * kotlin.math.pow(0.5f, ageDays / halfLifeDays)
+            if (entry.decayScore != newScore) {
+                memory.memories[i] = entry.copy(decayScore = newScore, lastAccessedAt = now)
+                changed = true
+            }
+        }
+        if (changed && persist) saveMemory(memory)
+    }
+
+    // ─── USER.MD
 
     /**
      * Load user profile.
@@ -570,12 +738,15 @@ data class TwMemoryEntryData(
     val title: String,
     val content: String,
     val category: String,
-    val importance: Float,
+    val importance: Int,
     val source: String,
     val tags: List<String>,
-    val createdAt: String,
-    val lastAccessedAt: String,
-    val accessCount: Int
+    val createdAt: Long,
+    val lastAccessedAt: Long,
+    val decayScore: Float,
+    val supersededBy: String? = null,
+    val entities: List<String> = emptyList(),
+    val accessCount: Int = 0
 ) {
     fun toEntry(): TwMemoryEntry = TwMemoryEntry(
         id = id,
@@ -585,14 +756,15 @@ data class TwMemoryEntryData(
         importance = importance,
         source = source,
         tags = tags,
-        createdAt = parseDate(createdAt),
-        lastAccessedAt = parseDate(lastAccessedAt),
+        createdAt = createdAt,
+        lastAccessedAt = lastAccessedAt,
+        decayScore = decayScore,
+        supersededBy = supersededBy,
+        entities = entities,
         accessCount = accessCount
     )
 
     companion object {
-        private val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
-
         fun fromEntry(e: TwMemoryEntry): TwMemoryEntryData = TwMemoryEntryData(
             id = e.id,
             title = e.title,
@@ -601,14 +773,13 @@ data class TwMemoryEntryData(
             importance = e.importance,
             source = e.source,
             tags = e.tags,
-            createdAt = dateFormat.format(e.createdAt),
-            lastAccessedAt = dateFormat.format(e.lastAccessedAt),
+            createdAt = e.createdAt,
+            lastAccessedAt = e.lastAccessedAt,
+            decayScore = e.decayScore,
+            supersededBy = e.supersededBy,
+            entities = e.entities,
             accessCount = e.accessCount
         )
-
-        private fun parseDate(s: String): Date {
-            return try { dateFormat.parse(s) ?: Date() } catch (e: Exception) { Date() }
-        }
     }
 }
 

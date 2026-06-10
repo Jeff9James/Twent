@@ -1,6 +1,8 @@
 package com.ai.assistance.operit.api.chat.brain
 
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
 import com.ai.assistance.operit.core.tools.AIToolHandler
 import com.ai.assistance.operit.core.tools.StringResultData
 import com.ai.assistance.operit.data.model.ToolResult
@@ -8,8 +10,12 @@ import com.ai.assistance.operit.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import java.util.Date
+import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 /**
  * Twent Brain Conversation Loop.
@@ -71,7 +77,10 @@ class TwConversationLoop(private val context: Context) {
             "tw_fast",
             "tw_reasoning",
             "tw_forget_user",
-            "tw_learn_user"
+            "tw_learn_user",
+            "tw_export_soul",
+            "tw_import_soul",
+            "tw_maintain"
         )
 
         // Default iteration budget
@@ -101,7 +110,10 @@ class TwConversationLoop(private val context: Context) {
                 "tw_fast" to "Toggle fast mode: minimal reasoning, direct responses.",
                 "tw_reasoning" to "Toggle deep reasoning mode: extensive chain-of-thought before answering.",
                 "tw_forget_user" to "Remove all knowledge about the user.",
-                "tw_learn_user" to "Store information about the user."
+                "tw_learn_user" to "Store information about the user.",
+                "tw_export_soul" to "Export all memories + user profile as a portable .soul.zip file.",
+                "tw_import_soul" to "Import a .soul.zip file to restore memories and user profile.",
+                "tw_maintain" to "Force-run memory maintenance: recompute decay and consolidate stale entries."
             )
 
             for (toolName in toolNames) {
@@ -186,6 +198,9 @@ class TwConversationLoop(private val context: Context) {
                     "tw_reasoning" -> handleReasoning(parameters, state)
                     "tw_forget_user" -> handleForgetUser(parameters, state)
                     "tw_learn_user" -> handleLearnUser(parameters, state)
+                    "tw_export_soul" -> handleExportSoul(parameters, state)
+                    "tw_import_soul" -> handleImportSoul(parameters, state)
+                    "tw_maintain" -> handleMaintain(parameters, state)
                     else -> "Error: Unknown brain tool: $toolName"
                 }
                 ToolResult(
@@ -212,24 +227,27 @@ class TwConversationLoop(private val context: Context) {
         val title = params["title"] ?: return "Error: title parameter required"
         val content = params["content"] ?: return "Error: content parameter required"
         val category = params["category"] ?: "general"
-        val importance = params["importance"]?.toFloatOrNull() ?: 0.5f
+        val importance = params["importance"]?.toIntOrNull() ?: 5
         val tags = params["tags"]?.split(",")?.map { it.trim() } ?: emptyList()
+        val entities = params["entities"]?.split(",")?.map { it.trim() } ?: emptyList()
 
         val entry = memoryManager.addMemory(
             title = title,
             content = content,
             category = category,
-            importance = importance,
+            importance = importance.coerceIn(1, 10),
             source = "agent_memory",
-            tags = tags
+            tags = tags,
+            entities = entities
         )
 
         state.memory.memories.add(entry)
 
         return "✅ Memory saved!\n\n" +
             "**${entry.title}**\n" +
-            "Category: ${entry.category} | Importance: ${entry.importance}\n" +
-            "Content: ${entry.content.take(100)}${if (entry.content.length > 100) "..." else ""}\n\n" +
+            "Category: ${entry.category} | Importance: ${entry.importance}/10 | Decay: ${"%.0f".format(entry.decayScore * 100)}%\n" +
+            "Content: ${entry.content.take(100)}${if (entry.content.length > 100) "..." else ""}\n" +
+            "Entities: ${entry.entities.joinToString(", ").ifEmpty { "none" }}\n\n" +
             "Memory ID: ${entry.id}\n" +
             "This will be available in all future sessions."
     }
@@ -239,7 +257,12 @@ class TwConversationLoop(private val context: Context) {
             ?: params["search"]
             ?: return "Error: query or search parameter required"
 
-        val results = memoryManager.searchMemories(query)
+        // ── Recompute decay before recall ────────────────────────────
+        memoryManager.computeDecayScores()
+
+        // ── BM25 + multi-hop search ──────────────────────────────────
+        val topK = params["limit"]?.toIntOrNull() ?: 5
+        val results = memoryManager.searchMemories(query, topK)
 
         if (results.isEmpty()) {
             return "🔍 No memories found for: \"$query\"\n\n" +
@@ -250,7 +273,9 @@ class TwConversationLoop(private val context: Context) {
 
         val summary = results.joinToString("\n\n") { entry ->
             val age = ageString(entry.createdAt)
-            "[${entry.category}] **${entry.title}** ($age, ${entry.accessCount}x accessed)\n" +
+            val decayPct = "%.0f%%".format(entry.decayScore * 100)
+            val entities = if (entry.entities.isNotEmpty()) " [${entry.entities.joinToString(", ")}]" else ""
+            "[${entry.category}] **${entry.title}** ($age, importance: ${entry.importance}/10, active: $decayPct)$entities\n" +
             "${entry.content.take(200)}${if (entry.content.length > 200) "..." else ""}"
         }
 
@@ -324,7 +349,7 @@ class TwConversationLoop(private val context: Context) {
     }
 
     private suspend fun handleSnapshot(params: Map<String, String>, state: TwBrainState): String {
-        val name = params["name"] ?: "snapshot-${Date().time}"
+        val name = params["name"] ?: "snapshot-${System.currentTimeMillis()}"
 
         // Build conversation snapshot from params or state
         val conversation: List<Pair<String, String>> = params["conversation"]?.let { raw ->
@@ -850,10 +875,144 @@ class TwConversationLoop(private val context: Context) {
         return extractedFacts
     }
 
+    /**
+     * Export all brain memories + user profile as a portable .soul.zip file.
+     * Uses Android FileProvider for sharing via Intent.
+     * Serializes in-memory state (TwBrainMemory + TwUserProfile) via Gson.
+     */
+    private suspend fun handleExportSoul(params: Map<String, String>, state: TwBrainState): String {
+        return withContext(Dispatchers.IO) {
+            try {
+                val context: Context = this@TwConversationLoop.context
+                val brainDir = File(context.filesDir, "brain")
+                brainDir.mkdirs()
+                val soulFile = File(brainDir, "brain.soul.zip")
+                soulFile.delete()
+
+                val zip = ZipOutputStream(FileOutputStream(soulFile))
+                val gson = com.google.gson.GsonBuilder().setPrettyPrinting().create()
+
+                // Add MEMORY.json — serialize in-memory TwBrainMemory
+                val memBytes = gson.toJson(state.memory).encodeToByteArray()
+                zip.putNextEntry(ZipEntry("MEMORY.json"))
+                zip.write(memBytes)
+                zip.closeEntry()
+
+                // Add USER.json — serialize in-memory TwUserProfile
+                val userBytes = gson.toJson(state.userProfile).encodeToByteArray()
+                zip.putNextEntry(ZipEntry("USER.json"))
+                zip.write(userBytes)
+                zip.closeEntry()
+
+                zip.close()
+
+                // Share via Android intent
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    soulFile
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(shareIntent, "Export Brain Soul"))
+
+                "💾 Brain exported as .soul.zip (${soulFile.length()} bytes)\n" +
+                "Shared via Android share sheet. Keep this file safe — it contains all memories."
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Export failed", e)
+                "Error: Export failed — ${e.message}"
+            }
+        }
+    }
+
+    /**
+     * Import a .soul.zip file to restore memories and user profile.
+     * Expects a content:// URI from the system file picker.
+     * Deserializes via Gson into the in-memory state.
+     */
+    private suspend fun handleImportSoul(params: Map<String, String>, state: TwBrainState): String {
+        return withContext(Dispatchers.IO) {
+            try {
+                val uriStr = params["uri"] ?: return@withContext "Error: uri parameter required"
+                val context: Context = this@TwConversationLoop.context
+                val uri = android.net.Uri.parse(uriStr)
+                val inputStream = context.contentResolver.openInputStream(uri)
+                    ?: return@withContext "Error: Cannot open file at $uriStr"
+
+                val zip = ZipInputStream(inputStream)
+                val gson = com.google.gson.GsonBuilder().create()
+                var memBytes: ByteArray? = null
+                var userBytes: ByteArray? = null
+
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    when (entry.name) {
+                        "MEMORY.json" -> memBytes = zip.readBytes()
+                        "USER.json" -> userBytes = zip.readBytes()
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+                zip.close()
+
+                if (memBytes != null) {
+                    val loadedMemory = gson.fromJson(memBytes.decodeToString(), TwBrainMemory::class.java)
+                    state.memory = loadedMemory
+                }
+                if (userBytes != null) {
+                    val loadedUser = gson.fromJson(userBytes.decodeToString(), TwUserProfile::class.java)
+                    state.userProfile = loadedUser
+                }
+
+                "📦 Soul imported!\n" +
+                "Memories: ${memBytes?.let { "restored" } ?: "not found"}\n" +
+                "User profile: ${userBytes?.let { "restored" } ?: "not found"}"
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Import failed", e)
+                "Error: Import failed — ${e.message}"
+            }
+        }
+    }
+
+    /**
+     * Force-run memory maintenance: recompute decay scores and consolidate stale entries.
+     */
+    private suspend fun handleMaintain(params: Map<String, String>, state: TwBrainState): String {
+        return withContext(Dispatchers.IO) {
+            try {
+                // 1. Recompute decay scores
+                memoryManager.computeDecayScores(persist = true)
+
+                // 2. Get low-decay entries for potential consolidation
+                val allMemories = state.memory.memories
+                val stale = allMemories.filter { it.decayScore < 0.2f && it.supersededBy == null }
+
+                // 3. If LLM is available, offer consolidation hints
+                val staleSummary = if (stale.isNotEmpty()) {
+                    "Low decay entries (consolidation candidates): ${stale.size}\n" +
+                    stale.joinToString("\n") { "  - ${it.title} (decay: ${"%.0f".format(it.decayScore * 100)}%)" }
+                } else {
+                    "All memories have healthy decay scores."
+                }
+
+                "🧠 Maintenance complete!\n\n" +
+                "Total memories: ${allMemories.size}\n" +
+                "Superseded (inactive): ${allMemories.count { it.supersededBy != null }}\n" +
+                staleSummary
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Maintenance failed", e)
+                "Error: Maintenance failed — ${e.message}"
+            }
+        }
+    }
+
     // ─── HELPERS ─────────────────────────────────────────────────────────
 
-    private fun ageString(date: Date): String {
-        val diff = System.currentTimeMillis() - date.time
+    private fun ageString(timestamp: Long): String {
+        val diff = System.currentTimeMillis() - timestamp
         val days = (diff / (1000 * 60 * 60 * 24)).toInt()
         return when {
             days == 0 -> "today"

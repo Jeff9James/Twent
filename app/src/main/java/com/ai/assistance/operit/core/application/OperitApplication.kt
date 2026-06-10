@@ -286,6 +286,16 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             }
         }
 
+        // Schedule periodic memory maintenance (decay score recomputation + auto-compression)
+        applicationScope.launch {
+            try {
+                MemoryMaintenanceScheduler.ensureScheduled(applicationContext)
+                AppLogger.d(TAG, "Memory maintenance scheduler initialized")
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Memory maintenance schedule init failed", e)
+            }
+        }
+
         val totalTime = System.currentTimeMillis() - startTime
         AppLogger.d(TAG, "【启动计时】应用启动全部完成 - 总耗时: ${totalTime}ms")
     }
