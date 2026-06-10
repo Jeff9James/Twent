@@ -354,7 +354,7 @@ class TwMemoryManager(private val context: Context) {
                     doc.tags.any { it.lowercase() == term }
                 }
                 if (docsWithTerm == 0) 0f
-                else kotlin.math.ln((documents.size - docsWithTerm + 0.5f) / (docsWithTerm + 0.5f) + 1f)
+                else Math.log(((documents.size - docsWithTerm + 0.5) / (docsWithTerm + 0.5) + 1.0)).toFloat()
             }
         }
 
@@ -428,7 +428,7 @@ class TwMemoryManager(private val context: Context) {
         for ((i, entry) in memory.memories.withIndex()) {
             val ageMs = now - entry.lastAccessedAt
             val ageDays = ageMs / (86_400_000f)
-            val newScore = kotlin.math.pow(0.5, (ageDays / halfLifeDays).toDouble()).toFloat()
+            val newScore = Math.pow(0.5, (ageDays / halfLifeDays).toDouble()).toFloat()
             if (entry.decayScore != newScore) {
                 memory.memories[i] = entry.copy(decayScore = newScore, lastAccessedAt = now)
                 changed = true
