@@ -6,18 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ai.assistance.operit.api.chat.brain.TwMemoryManager
-import com.ai.assistance.operit.data.model.Memory
-import com.ai.assistance.operit.data.model.MemoryLink
 import com.ai.assistance.operit.data.model.DocumentChunk
-import com.ai.assistance.operit.data.repository.MemoryRepository
+import com.ai.assistance.operit.data.model.Memory
 import com.ai.assistance.operit.ui.features.memory.screens.graph.model.Edge
 import com.ai.assistance.operit.ui.features.memory.screens.graph.model.Graph
 import com.ai.assistance.operit.ui.features.memory.screens.graph.model.Node
-import com.ai.assistance.operit.core.tools.AIToolHandler
-import com.ai.assistance.operit.data.model.AITool
-import com.ai.assistance.operit.data.model.ToolParameter
 import com.ai.assistance.operit.R
-import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,45 +22,42 @@ import kotlinx.coroutines.withContext
 
 /** Memory UI State Represents the current state of the Memory screen. */
 data class MemoryUiState(
-        val memories: List<Memory> = emptyList(), // Keep for potential list view
+        val memories: List<Memory> = emptyList(),
         val graph: Graph = Graph(emptyList(), emptyList()),
         val selectedMemory: Memory? = null,
         val selectedNodeId: String? = null,
         val isLoading: Boolean = false,
         val searchQuery: String = "",
         val error: String? = null,
-        val editingMemory: Memory? = null, // 新增：用于编辑/新建
-        val isEditing: Boolean = false, // 新增：是否处于编辑/新建状态
-        val isLinkingMode: Boolean = false, // 是否处于连接模式
-        val linkingNodeIds: List<String> = emptyList(), // 已选择的连接节点
+        val editingMemory: Memory? = null,
+        val isEditing: Boolean = false,
+        val isLinkingMode: Boolean = false,
+        val linkingNodeIds: List<String> = emptyList(),
         val selectedEdge: Edge? = null,
         val editingEdge: Edge? = null,
         val isEditingEdge: Boolean = false,
-        val isBoxSelectionMode: Boolean = false, // 新增：是否处于框选模式
-        val boxSelectedNodeIds: Set<String> = emptySet(), // 新增：框选中的节点ID
-        val showBatchDeleteConfirm: Boolean = false, // 新增：是否显示批量删除确认对话框
+        val isBoxSelectionMode: Boolean = false,
+        val boxSelectedNodeIds: Set<String> = emptySet(),
+        val showBatchDeleteConfirm: Boolean = false,
 
-        // --- 新增：文档相关状态 ---
+        // Dead fields (kept for MemoryScreen backward compat — never true with TwBrain)
         val selectedDocumentChunks: List<DocumentChunk> = emptyList(),
         val documentSearchQuery: String = "",
         val isDocumentViewOpen: Boolean = false,
-
-        // --- 新增：工具测试相关状态 ---
         val isToolTestDialogVisible: Boolean = false,
         val toolTestResult: String = "",
         val isToolTestLoading: Boolean = false,
 
-        // --- 新增：文件夹相关状态 ---
-        val folderPaths: List<String> = emptyList(), // 所有文件夹路径
-        val selectedFolderPath: String = "" // 当前选中的文件夹路径，空字符串表示显示全部
+        // --- 文件夹相关状态 ---
+        val folderPaths: List<String> = emptyList(),
+        val selectedFolderPath: String = ""
 )
 
 /**
- * ViewModel for the Memory/Memory Library screen. It handles the business logic for interacting
- * with the MemoryRepository.
+ * ViewModel for the Memory/Memory Library screen.
+ * Reads from and writes to TwBrain only — ObjectBox legacy has been removed entirely.
  */
-class MemoryViewModel(private val repository: MemoryRepository,
-                       private val twMemoryManager: TwMemoryManager,
+class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
                        private val context: Context) : ViewModel() {
 
     companion object {
@@ -83,20 +74,17 @@ class MemoryViewModel(private val repository: MemoryRepository,
 
     private suspend fun refreshGraph(): Graph {
         val selectedFolder = _uiState.value.selectedFolderPath
-        // Load memories from TwBrain (primary source) instead of ObjectBox
         val allMemories = if (selectedFolder.isEmpty()) {
             twMemoryManager.getAllMemoriesAsUiModel()
         } else {
             val all = twMemoryManager.getAllMemoriesAsUiModel()
-            all.filter { it.folderPath == selectedFolder }
+            all.filter { it.folderPath == selectedFolder || (it.folderPath == null && selectedFolder == "uncategorized") }
         }
-        // Build a graph from TwBrain memories (nodes only, no edges since TwBrain
-        // uses an entity graph instead of link edges)
         val nodes = allMemories.map { Node.fromMemory(it) }
         return Graph(nodes, emptyList())
     }
 
-    /** Loads the entire memory graph from the repository. */
+    /** Loads the entire memory graph from TwBrain. */
     fun loadMemoryGraph() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -111,10 +99,7 @@ class MemoryViewModel(private val repository: MemoryRepository,
         }
     }
 
-    /**
-     * Searches memories and updates the graph with the results. If the query is empty, it reloads
-     * the full graph.
-     */
+    /** Searches memories using TwBrain BM25 and updates the graph with the results. */
     fun searchMemories() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -124,7 +109,6 @@ class MemoryViewModel(private val repository: MemoryRepository,
                     if (query.isBlank()) {
                         twMemoryManager.getAllMemoriesAsUiModel()
                     } else {
-                        // Search from TwBrain (BM25-based)
                         val results = twMemoryManager.searchMemories(query, topK = 50)
                         results.map { twMemoryManager.convertToUiMemory(it) }
                     }
@@ -146,23 +130,15 @@ class MemoryViewModel(private val repository: MemoryRepository,
 
     // --- 文件夹相关方法 ---
 
-    /** 加载所有文件夹路径列表 */
+    /** 加载所有文件夹路径列表 (categories from TwBrain) */
     fun loadFolderPaths() {
         viewModelScope.launch {
             try {
-                val objectBoxFolders = repository.getAllFolderPaths()
-                val twBrainFolders = withContext(Dispatchers.IO) {
+                val folders = withContext(Dispatchers.IO) {
                     twMemoryManager.getAllCategories()
                 }
-                // Merge both sources, deduplicate, sort
-                val folders = (objectBoxFolders + twBrainFolders).distinct().sorted()
-                com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "Loaded ${folders.size} folders: $folders")
+                AppLogger.d(TAG, "Loaded ${folders.size} folders from TwBrain: $folders")
                 _uiState.update { it.copy(folderPaths = folders) }
-                
-                // 如果还没有选中文件夹，自动选择第一个（通常是"未分类"）
-                if (_uiState.value.selectedFolderPath.isEmpty() && folders.isNotEmpty()) {
-                    selectFolder(folders.first())
-                }
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = context.getString(R.string.memory_error_load_folders, e.message ?: "Unknown error")) }
             }
@@ -171,15 +147,7 @@ class MemoryViewModel(private val repository: MemoryRepository,
 
     /** 手动刷新文件夹列表 */
     fun refreshFolderList() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                val folders = repository.getAllFolderPaths()
-                _uiState.update { it.copy(folderPaths = folders, isLoading = false) }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(error = context.getString(R.string.memory_error_refresh_folders, e.message ?: "Unknown error"), isLoading = false) }
-            }
-        }
+        loadFolderPaths()
     }
 
     /** 选择文件夹并加载该文件夹的图谱 */
@@ -197,33 +165,32 @@ class MemoryViewModel(private val repository: MemoryRepository,
         }
     }
 
-    /** 移动选中的记忆到目标文件夹 */
+    /** 移动框选中的记忆到目标文件夹 (updates category in TwBrain) */
     fun moveSelectedMemoriesToFolder(targetFolderPath: String) {
         viewModelScope.launch {
             val selectedIds = _uiState.value.boxSelectedNodeIds
             if (selectedIds.isEmpty()) return@launch
-            
+
             _uiState.update { it.copy(isLoading = true) }
             try {
-                // 将UUID转换为Memory ID
-                val memoryIds = selectedIds.mapNotNull { uuid ->
-                    repository.findMemoryByUuid(uuid)?.id
-                }
-                
-                val success = repository.moveMemoriesToFolder(memoryIds, targetFolderPath)
-                if (success) {
-                    loadFolderPaths()
-                    val graphData = refreshGraph()
-                    _uiState.update {
-                        it.copy(
-                            graph = graphData,
-                            isLoading = false,
-                            boxSelectedNodeIds = emptySet(),
-                            isBoxSelectionMode = false
-                        )
+                val allMemories = twMemoryManager.getAllEntries()
+                var moved = 0
+                for (entry in allMemories) {
+                    if (entry.id in selectedIds) {
+                        twMemoryManager.updateMemoryCategory(entry.id, targetFolderPath)
+                        moved++
                     }
-                } else {
-                    _uiState.update { it.copy(isLoading = false, error = context.getString(R.string.memory_error_move_memories)) }
+                }
+                AppLogger.d(TAG, "Moved $moved memories to folder '$targetFolderPath'")
+                loadFolderPaths()
+                val graphData = refreshGraph()
+                _uiState.update {
+                    it.copy(
+                        graph = graphData,
+                        isLoading = false,
+                        boxSelectedNodeIds = emptySet(),
+                        isBoxSelectionMode = false
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, error = context.getString(R.string.memory_error_move_memories_detail, e.message ?: "Unknown error")) }
@@ -236,18 +203,16 @@ class MemoryViewModel(private val repository: MemoryRepository,
         _uiState.update { it.copy(selectedMemory = memory) }
     }
 
-    /** Selects a node in the graph. Fetches the full memory details for the selected node. */
+    /** Selects a node in the graph. Loads the full memory details from TwBrain. */
     fun selectNode(node: Node) {
         viewModelScope.launch {
             if (_uiState.value.isLinkingMode) {
-                // 连接模式
                 val currentLinkingIds = _uiState.value.linkingNodeIds.toMutableList()
                 if (node.id !in currentLinkingIds) {
                     currentLinkingIds.add(node.id)
                 }
                 _uiState.update { it.copy(linkingNodeIds = currentLinkingIds) }
             } else if (_uiState.value.isBoxSelectionMode) {
-                // 框选模式
                 val currentSelectedIds = _uiState.value.boxSelectedNodeIds.toMutableSet()
                 if (node.id in currentSelectedIds) {
                     currentSelectedIds.remove(node.id)
@@ -256,32 +221,13 @@ class MemoryViewModel(private val repository: MemoryRepository,
                 }
                 _uiState.update { it.copy(boxSelectedNodeIds = currentSelectedIds) }
             } else {
-                // 普通模式
-                val memory = repository.getMemoryByUuid(node.id)
-                if (memory?.isDocumentNode == true) {
-                    // 如果是文档节点，检查是否有全局搜索词
-                    val globalQuery = _uiState.value.searchQuery
-
-                    val chunks = if (globalQuery.isNotBlank()) {
-                        com.ai.assistance.operit.util.AppLogger.d("MemoryVM", "Node click on doc, searching with global query: '$globalQuery'")
-                        repository.searchChunksInDocument(memory.id, globalQuery)
-                    } else {
-                        com.ai.assistance.operit.util.AppLogger.d("MemoryVM", "Node click on doc, no global query. Getting all chunks.")
-                        repository.getChunksForMemory(memory.id)
-                    }
-
-                    _uiState.update {
-                        it.copy(
-                            selectedNodeId = node.id,
-                            selectedMemory = memory,
-                            selectedEdge = null,
-                            isDocumentViewOpen = true,
-                            selectedDocumentChunks = chunks,
-                            documentSearchQuery = globalQuery // 预填内部搜索框
-                        )
-                    }
+                val memory = withContext(Dispatchers.IO) {
+                    twMemoryManager.getMemoryByUuidAsUiModel(node.id)
+                }
+                if (memory != null) {
+                    _uiState.update { it.copy(selectedNodeId = node.id, selectedMemory = memory, selectedEdge = null) }
                 } else {
-                    _uiState.update { it.copy(selectedNodeId = node.id, selectedMemory = memory, selectedEdge = null, isDocumentViewOpen = false) }
+                    AppLogger.w(TAG, "Node clicked but no TwBrain memory found for uuid=${node.id}")
                 }
             }
         }
@@ -297,124 +243,16 @@ class MemoryViewModel(private val repository: MemoryRepository,
         _uiState.update { it.copy(selectedMemory = null, selectedNodeId = null, selectedEdge = null) }
     }
 
-    /** 关闭文档视图 */
-    fun closeDocumentView() {
-        _uiState.update { it.copy(isDocumentViewOpen = false, documentSearchQuery = "", selectedDocumentChunks = emptyList(), selectedMemory = null, selectedNodeId = null) }
-    }
-
-    /** 更新文档内搜索的查询词 */
-    fun onDocumentSearchQueryChange(query: String) {
-        _uiState.update { it.copy(documentSearchQuery = query) }
-    }
-
-    /** 在选定文档中执行搜索 */
-    fun performSearchInDocument() {
-        val query = _uiState.value.documentSearchQuery
-        // 如果查询为空，则显示所有块
-        if (query.isBlank()) {
-            val memoryId = _uiState.value.selectedMemory?.id ?: return
-            viewModelScope.launch {
-                val chunks = repository.getChunksForMemory(memoryId)
-                _uiState.update { it.copy(selectedDocumentChunks = chunks) }
-            }
-            return
-        }
-
-        val memoryId = _uiState.value.selectedMemory?.id ?: return
-        viewModelScope.launch {
-            val chunks = repository.searchChunksInDocument(memoryId, query)
-            _uiState.update { it.copy(selectedDocumentChunks = chunks) }
-        }
-    }
-
-    /**
-     * 显示或隐藏工具测试对话框
-     */
-    fun showToolTestDialog(visible: Boolean) {
-        _uiState.update { it.copy(isToolTestDialogVisible = visible, toolTestResult = "") } // 打开时清空上次结果
-    }
-
-    /**
-     * 执行记忆查询工具的测试
-     */
-    fun testQueryTool(query: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isToolTestLoading = true, toolTestResult = "") }
-            try {
-                val aiToolHandler = AIToolHandler.getInstance(context)
-                // 确保工具已注册
-                if (aiToolHandler.getToolExecutor("query_memory") == null) {
-                    aiToolHandler.registerDefaultTools()
-                }
-
-                val tool = AITool(
-                    name = "query_memory",
-                    parameters = listOf(ToolParameter("query", query))
-                )
-
-                val result = aiToolHandler.executeTool(tool)
-
-                val resultString = if (result.success) {
-                    // 使用Gson进行格式化输出，更美观
-                    Gson().newBuilder().setPrettyPrinting().create().toJson(result.result)
-                } else {
-                    "Error: ${result.error}"
-                }
-                _uiState.update { it.copy(isToolTestLoading = false, toolTestResult = resultString) }
-
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isToolTestLoading = false, toolTestResult = "An unexpected error occurred: ${e.message}") }
-            }
-        }
-    }
-
-    /**
-     * 更新文档区块的内容。
-     * @param chunkId 要更新的区块ID。
-     * @param newContent 新内容。
-     */
-    fun updateChunkContent(chunkId: Long, newContent: String) {
-        viewModelScope.launch {
-            repository.updateChunk(chunkId, newContent)
-            // 可选：更新后刷新当前文档的区块列表
-            val memoryId = _uiState.value.selectedMemory?.id ?: return@launch
-            val chunks = repository.getChunksForMemory(memoryId)
-            _uiState.update { it.copy(selectedDocumentChunks = chunks) }
-        }
-    }
-
-    /** 从外部文件导入记忆 */
-    fun importDocument(title: String, filePath: String, fileContent: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                val currentFolder = _uiState.value.selectedFolderPath
-                repository.createMemoryFromDocument(title, filePath, fileContent, currentFolder)
-                // 刷新图谱和文件夹列表
-                val updatedGraph = refreshGraph()
-                loadFolderPaths()
-                _uiState.update { it.copy(graph = updatedGraph, isLoading = false) }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(isLoading = false, error = context.getString(R.string.memory_error_import_document, e.message ?: "Unknown error"))
-                }
-            }
-        }
-    }
-
-    /** 新建记忆 */
+    /** 新建记忆 — writes to TwBrain only */
     fun createMemory(title: String, content: String, contentType: String = "text/plain") {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
                 val currentFolder = _uiState.value.selectedFolderPath
-                // Write to ObjectBox (backward compat)
-                val created = repository.createMemory(title, content, contentType, folderPath = currentFolder)
-                // ALSO write to TwBrain
                 twMemoryManager.addMemory(
                     title = title,
                     content = content,
-                    category = currentFolder.ifBlank { "general" },
+                    category = if (currentFolder.isBlank()) "general" else currentFolder,
                     source = "user"
                 )
                 val updatedGraph = refreshGraph()
@@ -429,7 +267,8 @@ class MemoryViewModel(private val repository: MemoryRepository,
             }
         }
     }
-    /** 编辑记忆 */
+
+    /** 编辑记忆 — writes to TwBrain only */
     fun updateMemory(
         memory: Memory,
         newTitle: String,
@@ -444,32 +283,17 @@ class MemoryViewModel(private val repository: MemoryRepository,
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                // 文档节点的内容不允许自由编辑，保持固定格式
-                val contentToUpdate = if (memory.isDocumentNode) memory.content else newContent
-                repository.updateMemory(
-                    memory = memory,
-                    newTitle = newTitle,
-                    newContent = contentToUpdate,
-                    newContentType = newContentType,
-                    newSource = newSource,
-                    newCredibility = newCredibility,
-                    newImportance = newImportance,
-                    newFolderPath = newFolderPath.ifBlank { null }, // 空字符串视为未分类
-                    newTags = newTags
-                )
-                // ALSO update in TwBrain
                 twMemoryManager.updateMemoryFromUi(
                     uiMemory = memory,
                     newTitle = newTitle,
-                    newContent = contentToUpdate,
+                    newContent = newContent,
                     newImportance = newImportance,
-                    newFolderPath = newFolderPath.ifBlank { null }
+                    newFolderPath = if (newFolderPath.isBlank()) null else newFolderPath
                 )
                 val updatedGraph = refreshGraph()
-                // 刷新文件夹列表（如果记忆移动到新文件夹或从文件夹移出）
                 loadFolderPaths()
                 _uiState.update {
-                    it.copy(isLoading = false, isEditing = false, editingMemory = null, graph = updatedGraph, isDocumentViewOpen = false)
+                    it.copy(isLoading = false, isEditing = false, editingMemory = null, graph = updatedGraph)
                 }
             } catch (e: Exception) {
                 _uiState.update {
@@ -478,31 +302,20 @@ class MemoryViewModel(private val repository: MemoryRepository,
             }
         }
     }
-    /** 删除记忆 */
+
+    /** 删除记忆 — from TwBrain only */
     fun deleteMemory(memoryId: Long) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                // The primary source is now TwBrain — find the UUID from selectedMemory
-                // (which is a TwBrain-derived Memory object)
-                val selMemory = _uiState.value.selectedMemory
-                val uuid = selMemory?.uuid
-
-                // Delete from ObjectBox (legacy, may not find by Long ID — that's OK)
-                try {
-                    repository.deleteMemoryAndIndex(memoryId)
-                } catch (_: Exception) {
-                    // ObjectBox delete is best-effort; may fail if the Long ID doesn't match
-                }
-                // Primary delete from TwBrain
+                val uuid = _uiState.value.selectedMemory?.uuid
                 if (uuid != null) {
                     twMemoryManager.deleteMemoryFromUi(uuid)
                 }
                 val updatedGraph = refreshGraph()
-                // 刷新文件夹列表（删除记忆可能导致文件夹变空）
                 loadFolderPaths()
                 _uiState.update {
-                    it.copy(isLoading = false, selectedMemory = null, selectedNodeId = null, graph = updatedGraph, isDocumentViewOpen = false)
+                    it.copy(isLoading = false, selectedMemory = null, selectedNodeId = null, graph = updatedGraph)
                 }
             } catch (e: Exception) {
                 _uiState.update {
@@ -516,7 +329,7 @@ class MemoryViewModel(private val repository: MemoryRepository,
     fun showBatchDeleteConfirm() {
         val selectedIds = _uiState.value.boxSelectedNodeIds
         if (selectedIds.isEmpty()) {
-            com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "No nodes selected, aborting delete.")
+            AppLogger.d("MemoryViewModel", "No nodes selected, aborting delete.")
             return
         }
         _uiState.update { it.copy(showBatchDeleteConfirm = true) }
@@ -527,29 +340,25 @@ class MemoryViewModel(private val repository: MemoryRepository,
         _uiState.update { it.copy(showBatchDeleteConfirm = false) }
     }
 
-    /** 批量删除框选中的记忆（确认后执行） */
+    /** 批量删除框选中的记忆（确认后执行）— from TwBrain only */
     fun deleteSelectedNodes() {
         viewModelScope.launch {
             val selectedIds = _uiState.value.boxSelectedNodeIds
-            com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "deleteSelectedNodes called with ${selectedIds.size} nodes.")
+            AppLogger.d("MemoryViewModel", "deleteSelectedNodes called with ${selectedIds.size} nodes.")
             if (selectedIds.isEmpty()) {
-                com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "No nodes selected, aborting delete.")
+                AppLogger.d("MemoryViewModel", "No nodes selected, aborting delete.")
                 return@launch
             }
 
             _uiState.update { it.copy(isLoading = true, showBatchDeleteConfirm = false) }
             try {
-                com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "Calling repository.deleteMemoriesByUuids with IDs: $selectedIds")
-                repository.deleteMemoriesByUuids(selectedIds)
-                // ALSO delete from TwBrain
                 withContext(Dispatchers.IO) {
                     selectedIds.forEach { uuid ->
                         twMemoryManager.deleteMemoryFromUi(uuid)
                     }
                 }
                 val updatedGraph = refreshGraph()
-                com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "Graph refreshed after deletion.")
-                // 刷新文件夹列表（批量删除可能导致文件夹变空）
+                AppLogger.d("MemoryViewModel", "Graph refreshed after deletion.")
                 loadFolderPaths()
                 _uiState.update {
                     it.copy(
@@ -560,7 +369,7 @@ class MemoryViewModel(private val repository: MemoryRepository,
                     )
                 }
             } catch (e: Exception) {
-                com.ai.assistance.operit.util.AppLogger.e("MemoryViewModel", "Failed to delete selected memories", e)
+                AppLogger.e("MemoryViewModel", "Failed to delete selected memories", e)
                 _uiState.update {
                     it.copy(isLoading = false, error = context.getString(R.string.memory_error_delete_selected, e.message ?: "Unknown error"))
                 }
@@ -584,7 +393,7 @@ class MemoryViewModel(private val repository: MemoryRepository,
         _uiState.update { it.copy(isEditing = false, editingMemory = null) }
     }
 
-    /** 进入/退出边的编辑状态 */
+    /** 进入/退出边的编辑状态 (no-op — TwBrain has no edges) */
     fun startEditingEdge(edge: Edge) {
         _uiState.update { it.copy(isEditingEdge = true, editingEdge = edge) }
     }
@@ -592,44 +401,19 @@ class MemoryViewModel(private val repository: MemoryRepository,
         _uiState.update { it.copy(isEditingEdge = false, editingEdge = null) }
     }
 
-    /** 更新边的信息 */
+    /** 更新边的信息 (no-op — TwBrain has no edges) */
     fun updateEdge(edge: Edge, type: String, weight: Float, description: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, isEditingEdge = false, editingEdge = null) }
-            try {
-                repository.updateLink(edge.id, type, weight, description)
-                val updatedGraph = refreshGraph()
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        selectedEdge = null, // 彻底清空选中状态
-                        graph = updatedGraph
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = context.getString(R.string.memory_error_update_link, e.message ?: "Unknown error")) }
-            }
-        }
+        _uiState.update { it.copy(isLoading = false, editingEdge = null, selectedEdge = null) }
     }
 
-    /** 删除边 */
+    /** 删除边 (no-op — TwBrain has no edges) */
     fun deleteEdge(edgeId: Long) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                repository.deleteLink(edgeId)
-                val updatedGraph = refreshGraph()
-                _uiState.update { it.copy(isLoading = false, selectedEdge = null, graph = updatedGraph) }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = context.getString(R.string.memory_error_delete_link, e.message ?: "Unknown error")) }
-            }
-        }
+        _uiState.update { it.copy(selectedEdge = null) }
     }
 
     /** 切换连接模式 */
     fun toggleLinkingMode(enabled: Boolean) {
         if (enabled) {
-            // 进入连接模式，确保退出其他模式，并清理状态
             _uiState.update {
                 it.copy(
                     isLinkingMode = true,
@@ -639,7 +423,6 @@ class MemoryViewModel(private val repository: MemoryRepository,
                 )
             }
         } else {
-            // 退出连接模式
             _uiState.update {
                 it.copy(isLinkingMode = false, linkingNodeIds = emptyList())
             }
@@ -649,7 +432,6 @@ class MemoryViewModel(private val repository: MemoryRepository,
     /** 切换框选模式 */
     fun toggleBoxSelectionMode(enabled: Boolean) {
         if (enabled) {
-            // 进入框选模式，确保退出其他模式，并清理状态
             _uiState.update {
                 it.copy(
                     isBoxSelectionMode = true,
@@ -659,14 +441,13 @@ class MemoryViewModel(private val repository: MemoryRepository,
                 )
             }
         } else {
-            // 退出框选模式
             _uiState.update {
                 it.copy(isBoxSelectionMode = false, boxSelectedNodeIds = emptySet())
             }
         }
     }
 
-    /** 创建两个记忆之间的连接 */
+    /** 创建两个记忆之间的连接 (no-op — TwBrain entity graph handles relationships) */
     fun linkMemories(
             sourceUuid: String,
             targetUuid: String,
@@ -675,41 +456,33 @@ class MemoryViewModel(private val repository: MemoryRepository,
             description: String = ""
     ) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                val source = repository.findMemoryByUuid(sourceUuid)
-                val target = repository.findMemoryByUuid(targetUuid)
-                if (source != null && target != null) {
-                    repository.linkMemories(source, target, type, weight, description)
-                    val updatedGraph = refreshGraph()
-                    _uiState.update { it.copy(isLoading = false, isLinkingMode = false, linkingNodeIds = emptyList(), graph = updatedGraph) }
-                } else {
-                    _uiState.update { it.copy(isLoading = false) }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(isLoading = false, error = context.getString(R.string.memory_error_link_memories, e.message ?: "Unknown error"))
-                }
-            }
+            _uiState.update { it.copy(isLoading = false, isLinkingMode = false, linkingNodeIds = emptyList()) }
         }
     }
 
-    /**
-     * 创建新文件夹
-     */
+    /** 从外部文件导入 (no-op — ObjectBox legacy, no documents in TwBrain) */
+    fun importDocument(title: String, filePath: String, fileContent: String) {}
+
+    // ─── Dead methods (kept for MemoryScreen backward compat) ─────────────
+    fun showToolTestDialog(visible: Boolean) {}
+    fun testQueryTool(query: String) {}
+    fun onDocumentSearchQueryChange(query: String) {}
+    fun performSearchInDocument() {}
+    fun closeDocumentView() {}
+    fun updateChunkContent(chunkId: Long, newContent: String) {}
+    // ──────────────────────────────────────────────────────────────────────
+
+    /** 创建新文件夹 — creates a placeholder memory in TwBrain to establish the category. */
     fun createFolder(folderPath: String) {
         viewModelScope.launch {
             try {
-                // 创建一个空的占位记忆，确保文件夹路径存在
-                repository.createMemory(
+                twMemoryManager.addMemory(
                     title = ".folder_placeholder",
                     content = context.getString(R.string.memory_folder_placeholder),
-                    contentType = "text",
-                    folderPath = folderPath
+                    category = folderPath,
+                    source = "system"
                 )
-                // 重新加载文件夹列表
                 loadFolderPaths()
-                // 自动选择新创建的文件夹
                 selectFolder(folderPath)
             } catch (e: Exception) {
                 _uiState.update {
@@ -719,17 +492,18 @@ class MemoryViewModel(private val repository: MemoryRepository,
         }
     }
 
-    /**
-     * 重命名文件夹
-     */
+    /** 重命名文件夹 — updates the category of all memories in the old folder. */
     fun renameFolder(oldPath: String, newPath: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                repository.renameFolder(oldPath, newPath)
-                // 重新加载文件夹列表
+                val all = twMemoryManager.getAllEntries()
+                for (entry in all) {
+                    if (entry.category == oldPath) {
+                        twMemoryManager.updateMemoryCategory(entry.id, newPath)
+                    }
+                }
                 loadFolderPaths()
-                // 如果当前选中的就是被重命名的文件夹，更新选中状态
                 if (_uiState.value.selectedFolderPath == oldPath) {
                     selectFolder(newPath)
                 } else {
@@ -743,26 +517,27 @@ class MemoryViewModel(private val repository: MemoryRepository,
         }
     }
 
-    /**
-     * 删除文件夹
-     */
+    /** 删除文件夹 — deletes all memories in the folder from TwBrain. */
     fun deleteFolder(folderPath: String) {
         viewModelScope.launch {
-            AppLogger.d(TAG, "deleteFolder() 开始删除文件夹: $folderPath")
+            AppLogger.d(TAG, "deleteFolder() starting deletion of folder: $folderPath")
             _uiState.update { it.copy(isLoading = true) }
             try {
-                repository.deleteFolder(folderPath)
-                AppLogger.d(TAG, "deleteFolder() 文件夹删除成功: $folderPath")
-                // 重新加载文件夹列表
+                val all = twMemoryManager.getAllEntries()
+                for (entry in all) {
+                    if (entry.category == folderPath) {
+                        twMemoryManager.deleteMemoryFromUi(entry.id)
+                    }
+                }
+                AppLogger.d(TAG, "deleteFolder() folder deleted: $folderPath")
                 loadFolderPaths()
-                // 如果当前选中的就是被删除的文件夹，切换到"所有记忆"
                 if (_uiState.value.selectedFolderPath == folderPath) {
                     selectFolder("")
                 } else {
                     _uiState.update { it.copy(isLoading = false) }
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "deleteFolder() 删除文件夹失败: $folderPath", e)
+                AppLogger.e(TAG, "deleteFolder() failed: $folderPath", e)
                 _uiState.update {
                     it.copy(isLoading = false, error = context.getString(R.string.memory_error_delete_folder, e.message ?: "Unknown error"))
                 }
@@ -777,9 +552,8 @@ class MemoryViewModelFactory(private val context: Context, private val profileId
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MemoryViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            val repository = MemoryRepository(context, profileId)
             val twMemoryManager = TwMemoryManager.getInstance(context)
-            return MemoryViewModel(repository, twMemoryManager, context.applicationContext) as T
+            return MemoryViewModel(twMemoryManager, context.applicationContext) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

@@ -808,6 +808,36 @@ class TwMemoryManager(private val context: Context) {
             .distinct()
             .sorted()
     }
+
+    /**
+     * Get ALL non-superseded TwMemoryEntry objects for bulk operations.
+     */
+    suspend fun getAllEntries(): List<TwMemoryEntry> {
+        val brain = loadMemory()
+        return brain.memories.filter { it.supersededBy == null }
+    }
+
+    /**
+     * Update the category (folder path) of a specific memory.
+     */
+    suspend fun updateMemoryCategory(id: String, newCategory: String) {
+        val brain = loadMemory()
+        val idx = brain.memories.indexOfFirst { it.id == id }
+        if (idx >= 0) {
+            brain.memories[idx] = brain.memories[idx].copy(category = newCategory)
+            saveMemory(brain)
+        }
+    }
+
+    /**
+     * Get a single memory by UUID as the old [Memory] model for the Knowledge Base UI.
+     */
+    suspend fun getMemoryByUuidAsUiModel(uuid: String): Memory? {
+        val brain = loadMemory()
+        val entry = brain.memories.find { it.id == uuid && it.supersededBy == null }
+            ?: return null
+        return entry.toUiMemory()
+    }
 }
 
 // ─── SERIALIZABLE DATA CLASSES ────────────────────────────────────────────────
