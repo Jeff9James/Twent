@@ -80,7 +80,18 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
             val all = twMemoryManager.getAllMemoriesAsUiModel()
             all.filter { it.folderPath == selectedFolder || (it.folderPath == null && selectedFolder == "uncategorized") }
         }
-        val nodes = allMemories.map { Node.fromMemory(it) }
+        val nodes = allMemories.map { memory ->
+            Node(
+                id = memory.uuid,
+                label = memory.title,
+                metadata = mapOf(
+                    "content" to memory.content.take(200),
+                    "folderPath" to (memory.folderPath ?: ""),
+                    "importance" to memory.importance.toString(),
+                    "source" to (memory.source ?: "user")
+                )
+            )
+        }
         return Graph(nodes, emptyList())
     }
 
@@ -112,7 +123,18 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
                         val results = twMemoryManager.searchMemories(query, topK = 50)
                         results.map { twMemoryManager.convertToUiMemory(it) }
                     }
-                val nodes = memories.map { Node.fromMemory(it) }
+                val nodes = memories.map { memory ->
+                    Node(
+                        id = memory.uuid,
+                        label = memory.title,
+                        metadata = mapOf(
+                            "content" to memory.content.take(200),
+                            "folderPath" to (memory.folderPath ?: ""),
+                            "importance" to memory.importance.toString(),
+                            "source" to (memory.source ?: "user")
+                        )
+                    )
+                }
                 val graphData = Graph(nodes, emptyList())
                 _uiState.update { it.copy(graph = graphData, isLoading = false) }
             } catch (e: Exception) {
