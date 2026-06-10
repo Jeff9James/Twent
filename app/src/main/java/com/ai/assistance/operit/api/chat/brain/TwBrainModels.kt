@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.api.chat.brain
 
+import java.util.Date
 import java.util.UUID
 
 /**

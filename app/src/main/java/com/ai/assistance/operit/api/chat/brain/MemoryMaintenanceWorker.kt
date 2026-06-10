@@ -46,10 +46,10 @@ class MemoryMaintenanceWorker(
             // 3. Auto-compress if memory count is high
             var compressed = 0
             if (totalCount > 200) {
-                compressed = memoryManager.compressMemories(keepCount = 150)
+                compressed = memoryManager.compressMemories(maxEntries = 150)
                 AppLogger.i(TAG, "Auto-compression: removed $compressed old memories")
             } else if (totalCount > 100 && staleCount > 20) {
-                compressed = memoryManager.compressMemories(keepCount = 80)
+                compressed = memoryManager.compressMemories(maxEntries = 80)
                 AppLogger.i(TAG, "Light compression: removed $compressed stale memories")
             }
 

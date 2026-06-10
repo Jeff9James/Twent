@@ -12,6 +12,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Twent Brain Memory Manager.
@@ -65,6 +68,8 @@ class TwMemoryManager(private val context: Context) {
             ignoreUnknownKeys = true
             encodeDefaults = true
         }
+
+        private val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
     }
 
     private val brainDir: File by lazy {
@@ -166,7 +171,7 @@ class TwMemoryManager(private val context: Context) {
                             appendLine("### ${entry.title}")
                             appendLine("Category: ${entry.category} | Importance: ${entry.importance} | Source: ${entry.source}")
                             appendLine("Tags: ${entry.tags.joinToString(", ")}")
-                            appendLine("Created: ${dateFormat.format(entry.createdAt)} | Accessed: ${dateFormat.format(entry.lastAccessedAt)} (${entry.accessCount}x)")
+                            appendLine("Created: ${dateFormat.format(Date(entry.createdAt))} | Accessed: ${dateFormat.format(Date(entry.lastAccessedAt))} (${entry.accessCount}x)")
                             appendLine()
                             appendLine(entry.content)
                             appendLine()
@@ -422,7 +427,7 @@ class TwMemoryManager(private val context: Context) {
         for ((i, entry) in memory.memories.withIndex()) {
             val ageMs = now - entry.lastAccessedAt
             val ageDays = ageMs / (86_400_000f)
-            val newScore = 1.0f * kotlin.math.pow(0.5f, ageDays / halfLifeDays)
+            val newScore = kotlin.math.pow(0.5, (ageDays / halfLifeDays).toDouble()).toFloat()
             if (entry.decayScore != newScore) {
                 memory.memories[i] = entry.copy(decayScore = newScore, lastAccessedAt = now)
                 changed = true
@@ -518,7 +523,7 @@ class TwMemoryManager(private val context: Context) {
             title = "User: $category",
             content = fact,
             category = "user_knowledge",
-            importance = 0.7f,
+            importance = 7,
             source = "conversation",
             tags = listOf("user", category)
         )

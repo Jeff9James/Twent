@@ -264,7 +264,7 @@ class TwGlobalBrain private constructor(private val context: Context) {
         title: String,
         content: String,
         category: String = "general",
-        importance: Float = 0.5f,
+        importance: Int = 5,
         source: String = "agent",
         tags: List<String> = emptyList()
     ): TwMemoryEntry {
@@ -381,7 +381,7 @@ class TwGlobalBrain private constructor(private val context: Context) {
         val title = params["title"] ?: "Untitled"
         val content = params["content"] ?: params["query"] ?: ""
         val category = params["category"] ?: "general"
-        val importance = params["importance"]?.toFloatOrNull() ?: 0.5f
+        val importance = params["importance"]?.toIntOrNull() ?: 5
         val tags = params["tags"]?.split(",")?.map { it.trim() } ?: emptyList()
 
         val entry = runBlocking {

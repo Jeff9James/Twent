@@ -776,7 +776,7 @@ class TwConversationLoop(private val context: Context) {
      * Handle /remember from a slash command.
      */
     suspend fun handleRememberFromSlash(
-        title: String, content: String, category: String, importance: Float,
+        title: String, content: String, category: String, importance: Int,
         tags: List<String>, state: TwBrainState
     ): String {
         return handleRemember(mapOf(

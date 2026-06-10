@@ -20,6 +20,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import com.ai.assistance.operit.BuildConfig
 import com.ai.assistance.operit.R
+import com.ai.assistance.operit.api.chat.brain.MemoryMaintenanceScheduler
 import com.ai.assistance.operit.core.chat.AIMessageManager
 import com.ai.assistance.operit.api.chat.AIForegroundService
 import com.ai.assistance.operit.core.config.SystemPromptConfig

@@ -371,7 +371,7 @@ class TwAgentChatBrain private constructor(
                 val result = runBlocking {
                     conversationLoop.handleRememberFromSlash(
                         title = title, content = content, category = "chat",
-                        importance = 0.5f, tags = emptyList(), state = state
+                        importance = 5, tags = emptyList(), state = state
                     )
                 }
                 return TwSlashResult(wasSlashCommand = true, displayMessage = result)
