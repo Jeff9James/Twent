@@ -39,6 +39,7 @@ class TwPromptBuilder(private val context: Context) {
      * @param userQuery The user's current query (for relevance scoring)
      * @param persona Optional active persona
      * @param loadedSkills Skills loaded via /slash-command (from TwBrainState.loadedSkills)
+     * @param autoRecallContext Auto-recalled memory context (from TwAgentChatBrain's auto-recall hook)
      * @return The assembled system prompt string
      */
     fun buildEnhancedPrompt(
@@ -46,9 +47,19 @@ class TwPromptBuilder(private val context: Context) {
         brainState: TwBrainState,
         userQuery: String,
         persona: TwPersona? = null,
-        loadedSkills: List<TwLoadedSkill> = emptyList()
+        loadedSkills: List<TwLoadedSkill> = emptyList(),
+        autoRecallContext: String? = null
     ): String {
         val sb = StringBuilder()
+
+        // 0. Auto-recall context injection FIRST (subconscious memory)
+        // These are BM25-scored memories relevant to the current user query,
+        // retrieved programmatically before the AI responds.
+        // The same LLM reasons over them naturally as part of its context.
+        if (autoRecallContext != null) {
+            sb.appendLine(autoRecallContext)
+            sb.appendLine()
+        }
 
         // 1. The active persona's voice/instructions FIRST
         // hermes-agent's SOUL.md = voice of the agent

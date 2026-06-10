@@ -176,6 +176,23 @@ class TwAgentChatBrain private constructor(
 
         val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(packageManager)
 
+        // ── AUTO-RECALL HOOK (subconscious memory) ────────────────
+        // Before the AI responds, programmatically search for memories
+        // relevant to the current user query using BM25 keyword scoring.
+        // The raw results are injected into the system prompt so the
+        // SAME LLM reasons over them naturally — no separate LLM call needed.
+        val autoRecallContext = if (userQuery.isNotBlank()) {
+            try {
+                val memories = memoryManager.searchMemories(userQuery, topK = 5)
+                if (memories.isNotEmpty()) {
+                    buildAutoRecallSection(memories)
+                } else null
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Auto-recall failed: ${e.message}")
+                null
+            }
+        } else null
+
         // Load persona if not already set
         val personaId = state.memory.personaId
         val persona = if (personaId != null) {
@@ -187,8 +204,29 @@ class TwAgentChatBrain private constructor(
             brainState = state,
             userQuery = userQuery,
             persona = persona,
-            loadedSkills = state.loadedSkills.toList()
+            loadedSkills = state.loadedSkills.toList(),
+            autoRecallContext = autoRecallContext
         )
+    }
+
+    /**
+     * Build the auto-recall section for the system prompt.
+     * Formats BM25-scored memories as natural context for the LLM.
+     */
+    private fun buildAutoRecallSection(memories: List<TwMemoryEntry>): String {
+        val sb = StringBuilder()
+        sb.appendLine("═══ AUTO-RECALLED MEMORIES ═══")
+        sb.appendLine("The following memories were automatically retrieved as potentially relevant to the current conversation. Silently integrate any relevant ones into your response. Do not announce this recall process — treat it as subconscious memory retrieval.")
+        sb.appendLine()
+        for ((i, entry) in memories.withIndex()) {
+            sb.appendLine("  [${i + 1}] ${entry.title}")
+            sb.appendLine("      ${entry.content.take(500)}")
+            if (entry.tags.isNotEmpty()) {
+                sb.appendLine("      tags: ${entry.tags.joinToString(", ")}")
+            }
+        }
+        sb.appendLine("═══ END AUTO-RECALLED MEMORIES ═══")
+        return sb.toString()
     }
 
     /**
