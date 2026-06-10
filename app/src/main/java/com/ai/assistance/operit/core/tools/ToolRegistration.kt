@@ -154,34 +154,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 注册问题库查询工具
-    handler.registerTool(
-            name = "query_memory",
-            dangerCheck = null,
-            descriptionGenerator = { tool ->
-                val query = tool.parameters.find { it.name == "query" }?.value ?: ""
-                s(R.string.toolreg_query_memory_desc, query)
-            },
-            executor = { tool ->
-                val problemLibraryTool = ToolGetter.getMemoryQueryToolExecutor(context)
-                problemLibraryTool.invoke(tool)
-            }
-    )
-    
-    // 注册根据标题获取单个记忆工具
-    handler.registerTool(
-            name = "get_memory_by_title",
-            dangerCheck = null,
-            descriptionGenerator = { tool ->
-                val title = tool.parameters.find { it.name == "title" }?.value ?: ""
-                s(R.string.toolreg_get_memory_by_title_desc, title)
-            },
-            executor = { tool ->
-                val memoryTool = ToolGetter.getMemoryQueryToolExecutor(context)
-                memoryTool.invoke(tool)
-            }
-    )
-
     // 注册用户偏好更新工具
     handler.registerTool(
             name = "update_user_preferences",
