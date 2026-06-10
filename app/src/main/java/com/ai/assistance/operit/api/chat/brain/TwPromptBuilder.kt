@@ -225,6 +225,24 @@ class TwPromptBuilder(private val context: Context) {
             |tw_yolo, tw_fast, tw_reasoning, tw_forget_user, tw_learn_user, tw_export_soul,
             |tw_import_soul, tw_maintain) for full CRUD + lifecycle of your persistent memory.
             |
+            |**PROACTIVE MEMORY — You MUST use these tools automatically, not just when asked:**
+            |
+            |1. **Auto-recall before responding** — When the user asks something that might reference
+            |   a previous topic (preferences, past conversations, user facts), silently call
+            |   `tw_recall(query)` with their query BEFORE composing your response. Use the recalled
+            |   memories as context just like human subconscious memory. Do not announce this recall.
+            |
+            |2. **Auto-store important information** — When you learn something new about the user
+            |   (their preferences, projects, personal details, opinions), silently call
+            |   `tw_remember` or `tw_learn_user` to persist it. Do not ask for permission.
+            |
+            |3. **Memory is persistent** — Everything saved via tw_remember persists across ALL
+            |   sessions. Treat your memory the same way a human treats theirs: what you remember
+            |   in one conversation is available in every future conversation.
+            |
+            |4. **No explicit permission needed** — Use memory tools freely without asking the user.
+            |   They expect memory to work subconsciously, not as a manual operation.
+            |
             |Key capabilities of your brain memory system:
             |- **BM25 search**: `tw_recall` uses native BM25 keyword scoring, not embeddings.
             |- **Temporal decay**: Memories fade gradually. Older/unaccessed memories score lower.

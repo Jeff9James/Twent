@@ -544,7 +544,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                             serviceForFunction.sendMessage(
                                     context = this@EnhancedAIService.context,
                                     message = processedInput,
-                                    chatHistory = preparedHistory,
+                                    chatHistory = if (brainSystemPrompt != null) finalHistory else preparedHistory,
                                     modelParameters = modelParameters,
                                     enableThinking = enableThinking,
                                     stream = stream,

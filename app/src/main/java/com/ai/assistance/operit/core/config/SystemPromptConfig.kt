@@ -568,7 +568,7 @@ fun getSystemPrompt(
     }
 
     private val BRAIN_TOOLS_EN: String
-        get() = """Brain Agentic Memory Tools — Full CRUD + lifecycle management:
+        get() = """Brain Agentic Memory Tools — Full CRUD + lifecycle management. USE THESE TOOLS PROACTIVELY WITHOUT BEING ASKED: before responding to a user who references a past topic, silently tw_recall first. When you learn something important about the user, silently tw_remember or tw_learn_user it. Memory is persistent across all sessions — treat it like human long-term memory.
 |- tw_remember(title, content, category?, importance?, tags?, entities?): Save a new memory. importance accepts 0.0-1.0 (float) or 1-10 (int). tags/entities are comma-separated.
 |- tw_recall(query, limit?): Search all memories using BM25 keyword scoring × decay score × entity graph traversal. Returns top matches with relevance.
 |- tw_forget(title or id): Delete a memory by its title or ID.
