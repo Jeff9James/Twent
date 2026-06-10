@@ -5,6 +5,7 @@ import com.ai.assistance.operit.util.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ai.assistance.operit.api.chat.brain.TwMemoryManager
 import com.ai.assistance.operit.data.model.Memory
 import com.ai.assistance.operit.data.model.MemoryLink
 import com.ai.assistance.operit.data.model.DocumentChunk
@@ -17,11 +18,13 @@ import com.ai.assistance.operit.data.model.AITool
 import com.ai.assistance.operit.data.model.ToolParameter
 import com.ai.assistance.operit.R
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Memory UI State Represents the current state of the Memory screen. */
 data class MemoryUiState(
@@ -62,7 +65,9 @@ data class MemoryUiState(
  * ViewModel for the Memory/Memory Library screen. It handles the business logic for interacting
  * with the MemoryRepository.
  */
-class MemoryViewModel(private val repository: MemoryRepository, private val context: Context) : ViewModel() {
+class MemoryViewModel(private val repository: MemoryRepository,
+                       private val twMemoryManager: TwMemoryManager,
+                       private val context: Context) : ViewModel() {
 
     companion object {
         private const val TAG = "MemoryViewModel"
@@ -72,18 +77,32 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
     val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
 
     init {
-        // Initially load the graph
-        loadMemoryGraph()
-        loadFolderPaths()
+        viewModelScope.launch {
+            // One-time migration: import ObjectBox memories into TwBrain
+            val imported = withContext(Dispatchers.IO) {
+                twMemoryManager.importFromObjectBox(repository)
+            }
+            if (imported > 0) {
+                AppLogger.d(TAG, "Migrated $imported memories from ObjectBox to TwBrain")
+            }
+            loadMemoryGraph()
+            loadFolderPaths()
+        }
     }
 
     private suspend fun refreshGraph(): Graph {
         val selectedFolder = _uiState.value.selectedFolderPath
-        return if (selectedFolder.isEmpty()) {
-            repository.getMemoryGraph()
+        // Load memories from TwBrain (primary source) instead of ObjectBox
+        val allMemories = if (selectedFolder.isEmpty()) {
+            twMemoryManager.getAllMemoriesAsUiModel()
         } else {
-            repository.getGraphForFolder(selectedFolder)
+            val all = twMemoryManager.getAllMemoriesAsUiModel()
+            all.filter { it.folderPath == selectedFolder }
         }
+        // Build a graph from TwBrain memories (nodes only, no edges since TwBrain
+        // uses an entity graph instead of link edges)
+        val nodes = allMemories.map { Node.fromMemory(it) }
+        return Graph(nodes, emptyList())
     }
 
     /** Loads the entire memory graph from the repository. */
@@ -112,11 +131,14 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
                 val query = _uiState.value.searchQuery
                 val memories =
                     if (query.isBlank()) {
-                        repository.searchMemories("") // Get all
+                        twMemoryManager.getAllMemoriesAsUiModel()
                     } else {
-                        repository.searchMemories(query)
+                        // Search from TwBrain (BM25-based)
+                        val results = twMemoryManager.searchMemories(query, topK = 50)
+                        results.map { twMemoryManager.convertToUiMemory(it) }
                     }
-                val graphData = repository.getGraphForMemories(memories)
+                val nodes = memories.map { Node.fromMemory(it) }
+                val graphData = Graph(nodes, emptyList())
                 _uiState.update { it.copy(graph = graphData, isLoading = false) }
             } catch (e: Exception) {
                 _uiState.update {
@@ -137,7 +159,12 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
     fun loadFolderPaths() {
         viewModelScope.launch {
             try {
-                val folders = repository.getAllFolderPaths()
+                val objectBoxFolders = repository.getAllFolderPaths()
+                val twBrainFolders = withContext(Dispatchers.IO) {
+                    twMemoryManager.getAllCategories()
+                }
+                // Merge both sources, deduplicate, sort
+                val folders = (objectBoxFolders + twBrainFolders).distinct().sorted()
                 com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "Loaded ${folders.size} folders: $folders")
                 _uiState.update { it.copy(folderPaths = folders) }
                 
@@ -390,7 +417,15 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
             _uiState.update { it.copy(isLoading = true) }
             try {
                 val currentFolder = _uiState.value.selectedFolderPath
-                repository.createMemory(title, content, contentType, folderPath = currentFolder)
+                // Write to ObjectBox (backward compat)
+                val created = repository.createMemory(title, content, contentType, folderPath = currentFolder)
+                // ALSO write to TwBrain
+                twMemoryManager.addMemory(
+                    title = title,
+                    content = content,
+                    category = currentFolder.ifBlank { "general" },
+                    source = "user"
+                )
                 val updatedGraph = refreshGraph()
                 loadFolderPaths()
                 _uiState.update {
@@ -431,6 +466,14 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
                     newFolderPath = newFolderPath.ifBlank { null }, // 空字符串视为未分类
                     newTags = newTags
                 )
+                // ALSO update in TwBrain
+                twMemoryManager.updateMemoryFromUi(
+                    uiMemory = memory,
+                    newTitle = newTitle,
+                    newContent = contentToUpdate,
+                    newImportance = newImportance,
+                    newFolderPath = newFolderPath.ifBlank { null }
+                )
                 val updatedGraph = refreshGraph()
                 // 刷新文件夹列表（如果记忆移动到新文件夹或从文件夹移出）
                 loadFolderPaths()
@@ -449,7 +492,21 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                repository.deleteMemoryAndIndex(memoryId)
+                // The primary source is now TwBrain — find the UUID from selectedMemory
+                // (which is a TwBrain-derived Memory object)
+                val selMemory = _uiState.value.selectedMemory
+                val uuid = selMemory?.uuid
+
+                // Delete from ObjectBox (legacy, may not find by Long ID — that's OK)
+                try {
+                    repository.deleteMemoryAndIndex(memoryId)
+                } catch (_: Exception) {
+                    // ObjectBox delete is best-effort; may fail if the Long ID doesn't match
+                }
+                // Primary delete from TwBrain
+                if (uuid != null) {
+                    twMemoryManager.deleteMemoryFromUi(uuid)
+                }
                 val updatedGraph = refreshGraph()
                 // 刷新文件夹列表（删除记忆可能导致文件夹变空）
                 loadFolderPaths()
@@ -493,6 +550,12 @@ class MemoryViewModel(private val repository: MemoryRepository, private val cont
             try {
                 com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "Calling repository.deleteMemoriesByUuids with IDs: $selectedIds")
                 repository.deleteMemoriesByUuids(selectedIds)
+                // ALSO delete from TwBrain
+                withContext(Dispatchers.IO) {
+                    selectedIds.forEach { uuid ->
+                        twMemoryManager.deleteMemoryFromUi(uuid)
+                    }
+                }
                 val updatedGraph = refreshGraph()
                 com.ai.assistance.operit.util.AppLogger.d("MemoryViewModel", "Graph refreshed after deletion.")
                 // 刷新文件夹列表（批量删除可能导致文件夹变空）
@@ -722,8 +785,10 @@ class MemoryViewModelFactory(private val context: Context, private val profileId
         ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MemoryViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST") val repository = MemoryRepository(context, profileId)
-            return MemoryViewModel(repository, context.applicationContext) as T
+            @Suppress("UNCHECKED_CAST")
+            val repository = MemoryRepository(context, profileId)
+            val twMemoryManager = TwMemoryManager.getInstance(context)
+            return MemoryViewModel(repository, twMemoryManager, context.applicationContext) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

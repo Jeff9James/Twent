@@ -710,6 +710,143 @@ class TwMemoryManager(private val context: Context) {
 
         return entries
     }
+
+    // ─── Knowledge Base Sync Bridge ───────────────────────────────────────
+    // These methods let the Knowledge Base (MemoryScreen) use TwBrain as its data
+    // source, converting between TwMemoryEntry and the old Memory (ObjectBox) model.
+
+    /**
+     * Get ALL non-superseded TwBrain memory entries as old [Memory] model objects for the UI.
+     */
+    suspend fun getAllMemoriesAsUiModel(): List<Memory> {
+        val brain = loadMemory()
+        return brain.memories
+            .filter { it.supersededBy == null }
+            .sortedByDescending { it.createdAt }
+            .map { it.toUiMemory() }
+    }
+
+    /**
+     * Convert a [TwMemoryEntry] to the old [Memory] model for the Knowledge Base UI.
+     */
+    private fun TwMemoryEntry.toUiMemory(): Memory {
+        return Memory(
+            id = id.hashCode().let { h -> if (h == Int.MIN_VALUE) 0L else kotlin.math.abs(h).toLong() },
+            uuid = id,
+            title = title,
+            content = content,
+            contentType = "text/plain",
+            source = source,
+            credibility = importance.coerceIn(1, 10).toFloat() / 10f,
+            importance = importance.coerceIn(1, 10).toFloat() / 10f,
+            documentPath = null,
+            isDocumentNode = false,
+            chunkIndexFilePath = null,
+            folderPath = if (category == "general") null else category,
+            createdAt = Date(createdAt),
+            updatedAt = Date(lastAccessedAt),
+            lastAccessedAt = Date(lastAccessedAt)
+        )
+    }
+
+    /**
+     * Create a memory in TwBrain from the Knowledge Base UI.
+     */
+    suspend fun createMemoryFromUi(uiMemory: Memory): String {
+        return addMemory(
+            title = uiMemory.title,
+            content = uiMemory.content,
+            category = uiMemory.folderPath ?: "general",
+            importance = (uiMemory.importance * 10).toInt().coerceIn(1, 10),
+            source = uiMemory.source,
+            tags = emptyList() // tags not passed through addMemory's param list easily
+        ).id
+    }
+
+    /**
+     * Update an existing memory in TwBrain from the Knowledge Base UI.
+     */
+    suspend fun updateMemoryFromUi(uiMemory: Memory, newTitle: String, newContent: String,
+                                    newImportance: Float, newFolderPath: String?): Boolean {
+        val brain = loadMemory()
+        val idx = brain.memories.indexOfFirst { it.id == uiMemory.uuid }
+        if (idx < 0) return false
+        val updated = brain.memories[idx].copy(
+            title = newTitle,
+            content = newContent,
+            importance = (newImportance * 10).toInt().coerceIn(1, 10),
+            category = newFolderPath ?: "general",
+            lastAccessedAt = System.currentTimeMillis()
+        )
+        brain.memories[idx] = updated
+        saveMemory(brain)
+        return true
+    }
+
+    /**
+     * Delete a memory from TwBrain by its UUID (= TwMemoryEntry.id).
+     */
+    suspend fun deleteMemoryFromUi(uuid: String): Boolean {
+        return deleteMemory(uuid)
+    }
+
+    /**
+     * Convert a single [TwMemoryEntry] to the old [Memory] model (public version).
+     */
+    suspend fun convertToUiMemory(entry: TwMemoryEntry): Memory {
+        return entry.toUiMemory()
+    }
+
+    /**
+     * Get all unique categories (folder paths) from TwBrain memories.
+     */
+    suspend fun getAllCategories(): List<String> {
+        val brain = loadMemory()
+        return brain.memories
+            .filter { it.supersededBy == null && it.category != "general" }
+            .map { it.category }
+            .distinct()
+            .sorted()
+    }
+
+    /**
+     * One-time migration: import all existing ObjectBox memories into TwBrain.
+     * Uses a marker file to avoid re-importing.
+     */
+    suspend fun importFromObjectBox(repository: MemoryRepository): Int {
+        val marker = File(brainDir, ".objectbox_imported")
+        if (marker.exists()) return 0
+
+        val allMemories = withContext(Dispatchers.IO) { repository.searchMemories("") }
+        if (allMemories.isEmpty()) {
+            marker.createNewFile()
+            return 0
+        }
+
+        val brain = loadMemory()
+        var imported = 0
+        for (old in allMemories) {
+            if (brain.memories.any { it.id == old.uuid }) continue
+            val entry = TwMemoryEntry(
+                id = old.uuid,
+                title = old.title,
+                content = old.content,
+                category = old.folderPath ?: "general",
+                importance = (old.importance * 10).toInt().coerceIn(1, 10),
+                source = old.source,
+                tags = old.tags.map { it.name },
+                createdAt = old.createdAt.time,
+                lastAccessedAt = old.lastAccessedAt.time,
+                decayScore = old.credibility
+            )
+            brain.memories.add(entry)
+            imported++
+        }
+        if (imported > 0) saveMemory(brain)
+        marker.createNewFile()
+        AppLogger.d(TAG, "Imported $imported memories from ObjectBox into TwBrain")
+        return imported
+    }
 }
 
 // ─── SERIALIZABLE DATA CLASSES ────────────────────────────────────────────────
