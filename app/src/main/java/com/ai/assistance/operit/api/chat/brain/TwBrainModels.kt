@@ -60,11 +60,10 @@ data class TwMemoryEntry(
     val createdAt: Long = System.currentTimeMillis(), // epoch millis
     val lastAccessedAt: Long = System.currentTimeMillis(), // epoch millis
     val decayScore: Float = 1.0f, // 0.0–1.0 — degrades over time via computeDecayScore()
-    val supersededBy: String? = null, // ID of newer memory when superseded (conflict resolution)
     val entities: List<String> = emptyList(), // extracted names/projects for multi-hop graph
-    val accessCount: Int = 0
+    val accessCount: Int = 0,
+    var supersededBy: String? = null, // ID of newer memory when superseded (conflict resolution)
 )
-
 /**
  * Full brain memory state — serializable to MEMORY.md format.
  */
