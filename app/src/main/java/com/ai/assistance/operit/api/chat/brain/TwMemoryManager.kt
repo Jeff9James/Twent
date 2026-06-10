@@ -808,45 +808,6 @@ class TwMemoryManager(private val context: Context) {
             .distinct()
             .sorted()
     }
-
-    /**
-     * One-time migration: import all existing ObjectBox memories into TwBrain.
-     * Uses a marker file to avoid re-importing.
-     */
-    suspend fun importFromObjectBox(repository: MemoryRepository): Int {
-        val marker = File(brainDir, ".objectbox_imported")
-        if (marker.exists()) return 0
-
-        val allMemories = withContext(Dispatchers.IO) { repository.searchMemories("") }
-        if (allMemories.isEmpty()) {
-            marker.createNewFile()
-            return 0
-        }
-
-        val brain = loadMemory()
-        var imported = 0
-        for (old in allMemories) {
-            if (brain.memories.any { it.id == old.uuid }) continue
-            val entry = TwMemoryEntry(
-                id = old.uuid,
-                title = old.title,
-                content = old.content,
-                category = old.folderPath ?: "general",
-                importance = (old.importance * 10).toInt().coerceIn(1, 10),
-                source = old.source,
-                tags = old.tags.map { it.name },
-                createdAt = old.createdAt.time,
-                lastAccessedAt = old.lastAccessedAt.time,
-                decayScore = old.credibility
-            )
-            brain.memories.add(entry)
-            imported++
-        }
-        if (imported > 0) saveMemory(brain)
-        marker.createNewFile()
-        AppLogger.d(TAG, "Imported $imported memories from ObjectBox into TwBrain")
-        return imported
-    }
 }
 
 // ─── SERIALIZABLE DATA CLASSES ────────────────────────────────────────────────

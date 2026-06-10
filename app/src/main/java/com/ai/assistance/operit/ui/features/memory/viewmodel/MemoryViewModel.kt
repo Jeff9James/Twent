@@ -77,17 +77,8 @@ class MemoryViewModel(private val repository: MemoryRepository,
     val uiState: StateFlow<MemoryUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            // One-time migration: import ObjectBox memories into TwBrain
-            val imported = withContext(Dispatchers.IO) {
-                twMemoryManager.importFromObjectBox(repository)
-            }
-            if (imported > 0) {
-                AppLogger.d(TAG, "Migrated $imported memories from ObjectBox to TwBrain")
-            }
-            loadMemoryGraph()
-            loadFolderPaths()
-        }
+        loadMemoryGraph()
+        loadFolderPaths()
     }
 
     private suspend fun refreshGraph(): Graph {
