@@ -569,9 +569,9 @@ fun getSystemPrompt(
 
     private val BRAIN_TOOLS_EN: String
         get() = """Brain Agentic Memory Tools — Full CRUD + lifecycle management:
-|- tw_remember(title, content, category?, importance?, tags?): Save a new memory. All memories persist across sessions with decay scoring.
-|- tw_recall(query): Search all memories using BM25 keyword scoring × decay score × entity graph traversal. Returns top matches with relevance.
-|- tw_forget(title): Delete a memory by its title.
+|- tw_remember(title, content, category?, importance?, tags?, entities?): Save a new memory. importance accepts 0.0-1.0 (float) or 1-10 (int). tags/entities are comma-separated.
+|- tw_recall(query, limit?): Search all memories using BM25 keyword scoring × decay score × entity graph traversal. Returns top matches with relevance.
+|- tw_forget(title or id): Delete a memory by its title or ID.
 |- tw_insights(): Show cross-session analytics: memory count, topic frequency, top tools, key facts learned.
 |- tw_snapshot(title?): Save current conversation state for later rollback.
 |- tw_rollback(id): Restore a previously saved snapshot by ID.
@@ -586,7 +586,7 @@ fun getSystemPrompt(
 |- tw_forget_user(key): Remove a previously learned user fact.
 |- tw_learn_user(fact): Learn a persistent fact about the user (preferences, traits, context).
 |- tw_export_soul(): Export the entire brain state (memories + profile + insights) as a portable .soul.zip file.
-|- tw_import_soul(path): Import a .soul.zip file to restore memories and user profile.
+|- tw_import_soul(path or uri): Import a .soul.zip file to restore memories and user profile.
 |- tw_maintain(): Force-run memory maintenance — recompute decay scores, consolidate stale entries into INSIGHTS.json, compact storage.
 """.trimMargin()
 }

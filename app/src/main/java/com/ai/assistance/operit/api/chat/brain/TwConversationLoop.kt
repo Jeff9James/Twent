@@ -227,7 +227,12 @@ class TwConversationLoop(private val context: Context) {
         val title = params["title"] ?: return "Error: title parameter required"
         val content = params["content"] ?: return "Error: content parameter required"
         val category = params["category"] ?: "general"
-        val importance = params["importance"]?.toIntOrNull() ?: 5
+        val importance = params["importance"]?.let { raw ->
+            // Accept both float (0.0-1.0) and int (1-10) formats
+            val asFloat = raw.toFloatOrNull()
+            if (asFloat != null && asFloat <= 1.0f) (asFloat * 10).toInt().coerceIn(1, 10)
+            else raw.toIntOrNull()?.coerceIn(1, 10) ?: 5
+        } ?: 5
         val tags = params["tags"]?.split(",")?.map { it.trim() } ?: emptyList()
         val entities = params["entities"]?.split(",")?.map { it.trim() } ?: emptyList()
 
@@ -286,11 +291,12 @@ class TwConversationLoop(private val context: Context) {
 
     private suspend fun handleForget(params: Map<String, String>, state: TwBrainState): String {
         val title = params["title"]
-            ?: params["id"]
-            ?: return "Error: title or id parameter required"
+        val id = params["id"]
 
-        val removed = if (params["id"] != null) {
-            memoryManager.deleteMemory(title)
+        if (title == null && id == null) return "Error: title or id parameter required"
+
+        val removed = if (id != null) {
+            memoryManager.deleteMemory(id)
         } else {
             state.memory.memories.removeAll { it.title.equals(title, ignoreCase = true) }.also {
                 memoryManager.saveMemory(state.memory)
@@ -298,9 +304,9 @@ class TwConversationLoop(private val context: Context) {
         }
 
         return if (removed) {
-            "🗑️ Forgotten: \"$title\"\n\nThis memory has been removed from persistent storage."
+            "🗑️ Forgotten: \"${id ?: title}\"\n\nThis memory has been removed from persistent storage."
         } else {
-            "⚠️ Memory not found: \"$title\"\n\nNo matching memory to forget."
+            "⚠️ Memory not found: \"${id ?: title}\"\n\nNo matching memory to forget."
         }
     }
 
@@ -936,7 +942,9 @@ class TwConversationLoop(private val context: Context) {
     private suspend fun handleImportSoul(params: Map<String, String>, state: TwBrainState): String {
         return withContext(Dispatchers.IO) {
             try {
-                val uriStr = params["uri"] ?: return@withContext "Error: uri parameter required"
+                val uriStr = params["uri"]
+                    ?: params["path"]
+                    ?: return@withContext "Error: uri or path parameter required"
                 val context: Context = this@TwConversationLoop.context
                 val uri = android.net.Uri.parse(uriStr)
                 val inputStream = context.contentResolver.openInputStream(uri)

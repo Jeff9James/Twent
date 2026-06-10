@@ -729,8 +729,8 @@ class TwAgentChatBrain private constructor(
 
     private fun getBrainToolDescription(name: String): String {
         return when (name) {
-            "tw_remember" -> "Save a memory for the AI to recall in future sessions. Parameters: title (str), content (str), category (str, optional), importance (float, optional 0-1)."
-            "tw_recall" -> "Search and recall memories from previous sessions. Parameters: query (str) - what to search for."
+            "tw_remember" -> "Save a memory for the AI to recall in future sessions. Parameters: title (str, required), content (str, required), category (str, optional, default: general), importance (float 0.0-1.0 or int 1-10, optional, default: 5), tags (str, comma-separated, optional), entities (str, comma-separated, optional)."
+            "tw_recall" -> "Search and recall memories from previous sessions. Parameters: query (str, required) - what to search for, limit (int, optional, default: 5) - max results."
             "tw_forget" -> "Delete a memory. Parameters: title (str) or id (str) of the memory to forget."
             "tw_insights" -> "View cross-session analytics: tokens used, tools called, stalled sessions, top tools."
             "tw_snapshot" -> "Save a snapshot of the current conversation state. Parameters: name (str, optional)."
@@ -746,7 +746,7 @@ class TwAgentChatBrain private constructor(
             "tw_forget_user" -> "Remove user knowledge. Parameters: key (str) - the fact to remove."
             "tw_learn_user" -> "Learn a fact about the user. Parameters: fact (str) - what to remember."
             "tw_export_soul" -> "Export entire brain state as a portable .soul.zip file (memories, user profile, preferences). No parameters needed. Saves to app downloads."
-            "tw_import_soul" -> "Import brain state from a .soul.zip file. Parameters: path (str) - path to the .soul.zip file. Replaces current memories and user profile."
+            "tw_import_soul" -> "Import brain state from a .soul.zip file. Parameters: path (str) or uri (str) - path or content URI to the .soul.zip file. Replaces current memories and user profile."
             "tw_maintain" -> "Force-run memory maintenance: recompute decay scores, consolidate stale entries into insights, compact storage. No parameters needed."
             else -> "Unknown brain tool: $name"
         }
