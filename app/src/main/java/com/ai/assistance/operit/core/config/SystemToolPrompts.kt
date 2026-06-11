@@ -236,6 +236,7 @@ object SystemToolPrompts {
                     ToolParameterSchema(name = "key", type = "string", description = "required, the key of the fact to remove", required = true)
                 )
             ),
+        ),
             categoryFooter = "\nNote: The memory library and user personality profile are automatically updated by a separate system after you output the task completion marker. However, if you need to manage memories immediately or update user preferences, use the appropriate tools directly."
     )
 
