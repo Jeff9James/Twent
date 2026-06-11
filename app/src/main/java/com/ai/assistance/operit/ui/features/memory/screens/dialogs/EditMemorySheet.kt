@@ -49,9 +49,17 @@ fun EditMemorySheet(
     val tags = remember { mutableStateListOf<String>() }
     
     LaunchedEffect(memory) {
-        memory?.tags?.let {
+        if (memory != null) {
+            val tagNames = try {
+                // TwBrain bridge: tags stored as plain list first
+                if (memory.userTagNames.isNotEmpty()) memory.userTagNames
+                else memory.tags?.map { it.name } ?: emptyList()
+            } catch (_: io.objectbox.exception.DbDetachedException) {
+                // Memory created via TwBrain bridge — not attached to ObjectBox
+                memory.userTagNames.ifEmpty { emptyList() }
+            }
             tags.clear()
-            tags.addAll(it.map { tag -> tag.name })
+            tags.addAll(tagNames)
         }
     }
 

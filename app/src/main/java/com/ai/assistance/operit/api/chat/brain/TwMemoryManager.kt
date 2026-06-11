@@ -747,7 +747,7 @@ class TwMemoryManager(private val context: Context) {
             createdAt = Date(createdAt),
             updatedAt = Date(lastAccessedAt),
             lastAccessedAt = Date(lastAccessedAt)
-        )
+        ).also { it.userTagNames = tags }
     }
 
     /**

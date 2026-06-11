@@ -52,6 +52,9 @@ data class Memory(
 ) {
     // 使用 ToMany 关联多个标签
     lateinit var tags: ToMany<MemoryTag>
+    
+    // TwBrain bridge: holds tags as plain strings (non-ObjectBox entities)
+    var userTagNames: List<String> = emptyList()
 
     // 存储与该记忆相关的任意键值对属性
     lateinit var properties: ToMany<MemoryProperty>
