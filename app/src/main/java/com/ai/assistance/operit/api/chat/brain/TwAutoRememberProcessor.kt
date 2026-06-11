@@ -239,7 +239,7 @@ object TwAutoRememberProcessor {
                     availableTools = null, // No tools — pure memory extraction
                     onTokensUpdated = { _, _, _ -> },
                     onNonFatalError = { e ->
-                        AppLogger.w(TAG, "Non-fatal error during auto-remember: ${e.message}")
+                        AppLogger.w(TAG, "Non-fatal error during auto-remember: $e")
                     }
                 )
 
