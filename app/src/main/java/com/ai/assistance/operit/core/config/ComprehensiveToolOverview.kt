@@ -83,16 +83,17 @@ Here's a complete overview of what you can do:
  • manage_cookies - Manage browser cookies
 
 ════════════════════════════════════════════════════════════════════════
-### 4. MEMORY & KNOWLEDGE TOOLS
+### 4. MEMORY & KNOWLEDGE TOOLS (Brain Agentic Memory System)
 ════════════════════════════════════════════════════════════════════════
 
-• query_memory - Search memory library with hybrid search (keyword + semantic)
-• get_memory_by_title - Retrieve specific memory by exact title
-• create_memory - Create new memory nodes for future reference
-• update_memory - Update existing memory content/metadata
-• delete_memory - Delete memory nodes
-• link_memories - Create semantic links between memories (knowledge graph)
-• update_user_preferences - Update user profile information
+Only the `tw_*` tools below exist. DO NOT fabricate other tool names.
+• tw_remember(title, content, category?, importance?, tags?, entities?) — Save a new memory. Memories persist across ALL sessions.
+• tw_recall(query, limit?) — Search all memories using BM25 keyword scoring × decay score × entity graph. Returns top matches with relevance.
+• tw_forget(title or id) — Delete a memory by its title or ID.
+• tw_insights() — Show cross-session analytics: memory count, topic frequency, top tools, key facts learned.
+• tw_forget_user(key) — Remove a previously learned user fact.
+• tw_learn_user(fact) — Learn a persistent fact about the user (preferences, traits, context).
+• tw_maintain() — Force-run memory maintenance: recompute decay scores, consolidate stale entries into insights.
 
 ════════════════════════════════════════════════════════════════════════
 ### 5. SHELL & TERMINAL TOOLS
@@ -395,7 +396,7 @@ SEARCHING THE WEB:
   • mcp_tool(server="ddg-search", tool="search", params={"query": "query", "max_results": 10})
 
 SEARCHING MEMORY:
-  • query_memory(query="keywords", folder_path="/optional/folder")
+  • tw_recall(query="keywords")
 
 GETTING HELP:
   • For any tool, you can infer the parameters from this overview

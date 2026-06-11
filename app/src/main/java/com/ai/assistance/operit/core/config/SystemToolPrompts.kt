@@ -190,34 +190,53 @@ object SystemToolPrompts {
         )
     )
 
-    // ==================== Memory Tools ====================
-    val memoryTools = SystemToolPromptCategory(
-        categoryName = "Memory and Memory Library Tools",
+    // ==================== Brain Memory Tools ====================
+    val brainMemoryTools = SystemToolPromptCategory(
+        categoryName = "Brain Memory Tools",
         tools = listOf(
             ToolPrompt(
-                name = "query_memory",
-                description = "Searches the memory library for relevant memories using hybrid search (keyword matching + semantic understanding). Use when you need to recall past knowledge, look up specific information, or require context. Keywords can be separated by '|' or spaces. Use \"*\" as query to return all memories (optionally filtered by folder_path). Filter by creation time using start_time/end_time (Unix milliseconds). When the user attaches a memory folder, use the folder_path parameter to restrict the search. IMPORTANT: For document nodes (uploaded files), this tool uses vector search to return ONLY the most relevant chunks matching your query, NOT the entire document. Results show \"Document: [name], Chunk X/Y: [content]\" format. Use get_memory_by_title to read the complete document or specific parts. NOTE: When limit > 20, results show only titles and truncated content to save tokens.",
+                name = "tw_recall",
+                description = "Search all agentic memories using BM25 keyword scoring × decay score × entity graph traversal. Use this when you need to recall past knowledge, user preferences, or session context from the persistent brain memory. Returns top matches with relevance, access count, and age. Keywords are space-separated.",
                 parametersStructured = listOf(
-                    ToolParameterSchema(name = "query", type = "string", description = "the keyword or question to search for, or \"*\" to return all memories", required = true),
-                    ToolParameterSchema(name = "folder_path", type = "string", description = "optional, the specific folder path to search within", required = false),
-                    ToolParameterSchema(name = "start_time", type = "integer", description = "optional, Unix timestamp in milliseconds. Filters memories by createdAt >= start_time", required = false),
-                    ToolParameterSchema(name = "end_time", type = "integer", description = "optional, Unix timestamp in milliseconds. Filters memories by createdAt <= end_time", required = false),
-                    ToolParameterSchema(name = "threshold", type = "number", description = "optional, float 0.0-1.0, semantic similarity threshold, lower values return more results, default 0.25", required = false, default = "0.25"),
-                    ToolParameterSchema(name = "limit", type = "integer", description = "optional, int >= 1, maximum number of results. When > 20, only titles and truncated content are returned, default 5", required = false, default = "5")
+                    ToolParameterSchema(name = "query", type = "string", description = "the keyword or question to search for. Space-separated keywords for AND search.", required = true),
+                    ToolParameterSchema(name = "limit", type = "integer", description = "optional, maximum number of results, default 5", required = false, default = "5")
                 )
             ),
             ToolPrompt(
-                name = "get_memory_by_title",
-                description = "Retrieves a memory by exact title. For regular memories, returns full content. For document nodes (uploaded files): read entire document (no params), read specific chunk(s) via chunk_index or chunk_range, or search within via query. Use when query_memory returns partial results and you need more complete content.",
+                name = "tw_remember",
+                description = "Save a new memory that persists across ALL sessions. Use when you learn something important about the user, their preferences, projects, or any information worth recalling later. Memories automatically decay over time if not accessed.",
                 parametersStructured = listOf(
-                    ToolParameterSchema(name = "title", type = "string", description = "required, the exact title of the memory", required = true),
-                    ToolParameterSchema(name = "chunk_index", type = "integer", description = "optional, read a specific chunk by its number, e.g. 3 for the 3rd chunk", required = false),
-                    ToolParameterSchema(name = "chunk_range", type = "string", description = "optional, read a range of chunks in start-end format, e.g. 3-7 for chunks 3 through 7", required = false),
-                    ToolParameterSchema(name = "query", type = "string", description = "optional, search for matching chunks within the document using keywords or semantic search", required = false)
+                    ToolParameterSchema(name = "title", type = "string", description = "required, a concise title for the memory", required = true),
+                    ToolParameterSchema(name = "content", type = "string", description = "required, the content/details of the memory", required = true),
+                    ToolParameterSchema(name = "category", type = "string", description = "optional, category (general, user_pref, project, technical, personal, etc.)", required = false),
+                    ToolParameterSchema(name = "importance", type = "string", description = "optional, 0.0-1.0 (float) or 1-10 (int). Higher = more persistent.", required = false),
+                    ToolParameterSchema(name = "tags", type = "string", description = "optional, comma-separated tags", required = false),
+                    ToolParameterSchema(name = "entities", type = "string", description = "optional, comma-separated entities (people, places, concepts) for entity graph linking", required = false)
                 )
-            )
-        ),
-        categoryFooter = "\nNote: The memory library and user personality profile are automatically updated by a separate system after you output the task completion marker. However, if you need to manage memories immediately or update user preferences, use the appropriate tools directly."
+            ),
+            ToolPrompt(
+                name = "tw_forget",
+                description = "Delete a memory by its title or ID.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "title", type = "string", description = "the title of the memory to delete (alternative to id)", required = false),
+                    ToolParameterSchema(name = "id", type = "string", description = "the ID of the memory to delete (alternative to title)", required = false)
+                )
+            ),
+            ToolPrompt(
+                name = "tw_learn_user",
+                description = "Learn a persistent fact about the user (preferences, traits, context). Use this when the user shares personal information about themselves.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "fact", type = "string", description = "required, the fact to learn about the user", required = true)
+                )
+            ),
+            ToolPrompt(
+                name = "tw_forget_user",
+                description = "Remove a previously learned user fact.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "key", type = "string", description = "required, the key of the fact to remove", required = true)
+                )
+            ),
+            categoryFooter = "\nNote: The memory library and user personality profile are automatically updated by a separate system after you output the task completion marker. However, if you need to manage memories immediately or update user preferences, use the appropriate tools directly."
     )
 
     // ==================== Mini-App Tools ====================
@@ -372,7 +391,7 @@ object SystemToolPrompts {
             basicTools,
             adjustedFileSystemTools,
             httpTools,
-            memoryTools,
+            brainMemoryTools,
             miniAppTools,
             composioToolsEn,
             mcpToolsEn
@@ -435,7 +454,7 @@ object SystemToolPrompts {
                 chatModelHasDirectVideo = chatModelHasDirectVideo,
                 safBookmarkNames = safBookmarkNames
             )
-                .filter { it.categoryName != "Memory and Memory Library Tools" }
+                .filter { it.categoryName != "Brain Memory Tools" }
         }
 
         return categories.joinToString("\n\n") { it.toString() }

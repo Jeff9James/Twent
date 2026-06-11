@@ -231,10 +231,9 @@ class TwPromptBuilder(private val context: Context) {
             |For Composio toolkits, you MUST first call composio_get_toolkit_docs to get exact actionId names.
             |
             |BRAIN CONTEXT — Active agentic memory state:
-            |You have access to 19 brain tools (tw_remember, tw_recall, tw_forget, tw_insights,
-            |tw_snapshot, tw_rollback, tw_branch, tw_persona, tw_btw, tw_steer, tw_queue,
-            |tw_yolo, tw_fast, tw_reasoning, tw_forget_user, tw_learn_user, tw_export_soul,
-            |tw_import_soul, tw_maintain) for full CRUD + lifecycle of your persistent memory.
+            |You have access to 7 brain tools (tw_remember, tw_recall, tw_forget, tw_insights,
+            |tw_forget_user, tw_learn_user,
+            |tw_maintain) for full CRUD + lifecycle of your persistent memory.
             |
             |**PROACTIVE MEMORY — You MUST use these tools automatically, not just when asked:**
             |
@@ -260,7 +259,6 @@ class TwPromptBuilder(private val context: Context) {
             |- **Entity graph**: Memories are linked via entities for multi-hop recall.
             |- **Conflict resolution**: When new info contradicts old, old is superseded (tracked via supersededBy field), not deleted.
             |- **Auto-maintenance**: MemoryMaintenanceWorker runs daily via WorkManager: recomputes decay scores, consolidates stale entries (decayScore < 0.2) into INSIGHTS.json, deletes fragments.
-            |- **Portable soul**: `tw_export_soul` zips the entire brain; `tw_import_soul` restores it. Full portability, no cloud.
             |- **Skills system**: Skills are reusable automation guides. Use /skill to view or load them.
         """.trimMargin())
 

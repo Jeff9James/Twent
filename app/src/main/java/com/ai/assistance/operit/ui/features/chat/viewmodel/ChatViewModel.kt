@@ -1899,9 +1899,25 @@ fun sendUserMessage(
             voiceService?.shutdown()
         }
 
-        // 不再在这里停止Web服务器，因为使用的是单例模式
-        // 服务器应在应用退出时由Application类或专门的服务管理类关闭
-        // 这样可以在界面切换时保持服务器的连续运行
+        // ── AUTO-REMEMBER: trigger brain's onConversationEnd ──────────────
+        // When the chat session ends (ViewModel destroyed), we call the brain
+        // which makes a FRESH LLM API call (same model as CHAT config, but
+        // a completely new context) to extract structured memories from the
+        // conversation and save them to the agent's permanent memory.
+        viewModelScope.launch {
+            try {
+                val chatId = chatHistoryDelegate.currentChatId.value
+                if (chatId != null) {
+                    val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+                    val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                        context, handler, chatId
+                    )
+                    brain.onConversationEnd()
+                }
+            } catch (e: Exception) {
+                com.ai.assistance.operit.util.AppLogger.e("ChatViewModel", "Auto-remember on end failed", e)
+            }
+        }
     }
 
     /** 更新指定聊天的标题 */

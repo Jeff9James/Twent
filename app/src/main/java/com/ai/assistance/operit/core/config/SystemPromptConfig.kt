@@ -573,20 +573,8 @@ fun getSystemPrompt(
 |- tw_recall(query, limit?): Search all memories using BM25 keyword scoring × decay score × entity graph traversal. Returns top matches with relevance.
 |- tw_forget(title or id): Delete a memory by its title or ID.
 |- tw_insights(): Show cross-session analytics: memory count, topic frequency, top tools, key facts learned.
-|- tw_snapshot(title?): Save current conversation state for later rollback.
-|- tw_rollback(id): Restore a previously saved snapshot by ID.
-|- tw_branch(): Branch the conversation — try a different approach while keeping current context.
-|- tw_persona(action, id?): Manage AI personas. Actions: list, switch, create.
-|- tw_btw(note): Add an ephemeral side-note visible on the next turn.
-|- tw_steer(directive): Set a mid-conversation steering directive for the next response.
-|- tw_queue(turn): Queue a message to send on the user's next interaction.
-|- tw_yolo(enable?): Toggle YOLO mode — skip dangerous-command approvals.
-|- tw_fast(enable?): Toggle fast mode — minimal reasoning, direct responses.
-|- tw_reasoning(enable?): Toggle deep chain-of-thought reasoning.
 |- tw_forget_user(key): Remove a previously learned user fact.
 |- tw_learn_user(fact): Learn a persistent fact about the user (preferences, traits, context).
-|- tw_export_soul(): Export the entire brain state (memories + profile + insights) as a portable .soul.zip file.
-|- tw_import_soul(path or uri): Import a .soul.zip file to restore memories and user profile.
 |- tw_maintain(): Force-run memory maintenance — recompute decay scores, consolidate stale entries into INSIGHTS.json, compact storage.
 """.trimMargin()
 }

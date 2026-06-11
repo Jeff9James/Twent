@@ -66,20 +66,8 @@ class TwConversationLoop(private val context: Context) {
             "tw_recall",
             "tw_forget",
             "tw_insights",
-            "tw_snapshot",
-            "tw_rollback",
-            "tw_branch",
-            "tw_persona",
-            "tw_btw",
-            "tw_steer",
-            "tw_queue",
-            "tw_yolo",
-            "tw_fast",
-            "tw_reasoning",
             "tw_forget_user",
             "tw_learn_user",
-            "tw_export_soul",
-            "tw_import_soul",
             "tw_maintain"
         )
 
@@ -99,20 +87,8 @@ class TwConversationLoop(private val context: Context) {
                 "tw_recall" to "Search memories: query parameter. Returns relevant memories with access count and age.",
                 "tw_forget" to "Delete a memory by title or id.",
                 "tw_insights" to "Show conversation insights: memory count, topic frequency, key facts learned.",
-                "tw_snapshot" to "Save mid-session state: title, optional description. Useful to bookmark a moment.",
-                "tw_rollback" to "Restore a previous snapshot by id.",
-                "tw_branch" to "Branch conversation: new topic/tone while keeping current context.",
-                "tw_persona" to "Switch between personas: list, switch, or create personas.",
-                "tw_btw" to "Add a side note to the conversation that gets revealed at the next turn.",
-                "tw_steer" to "Change topic direction mid-conversation.",
-                "tw_queue" to "Queue user messages for later: queue items to be sent when user is ready.",
-                "tw_yolo" to "Toggle YOLO mode: agent acts without tool calls or excessive explanation.",
-                "tw_fast" to "Toggle fast mode: minimal reasoning, direct responses.",
-                "tw_reasoning" to "Toggle deep reasoning mode: extensive chain-of-thought before answering.",
                 "tw_forget_user" to "Remove all knowledge about the user.",
                 "tw_learn_user" to "Store information about the user.",
-                "tw_export_soul" to "Export all memories + user profile as a portable .soul.zip file.",
-                "tw_import_soul" to "Import a .soul.zip file to restore memories and user profile.",
                 "tw_maintain" to "Force-run memory maintenance: recompute decay and consolidate stale entries."
             )
 
@@ -814,14 +790,17 @@ class TwConversationLoop(private val context: Context) {
     }
 
     /**
-     * Called after conversation ends. Auto-save session insights.
+     * Called after conversation ends. Auto-save session insights,
+     * then run auto-remember to extract structured memories from the
+     * conversation using a fresh LLM call with the same model config
+     * as the CHAT function.
      */
     suspend fun onConversationEnd(
         brainState: TwBrainState,
         totalTokens: Long = 0
     ) {
         try {
-            // Record session
+            // ── 1. Record session ──────────────────────────────────────────
             memoryManager.recordSession(
                 tokens = totalTokens,
                 toolCalls = brainState.memory.insights.totalToolCalls
@@ -834,6 +813,27 @@ class TwConversationLoop(private val context: Context) {
             memoryManager.saveUserProfile(brainState.userProfile)
 
             AppLogger.d(TAG, "Conversation end: saved ${brainState.memory.memories.size} memories")
+
+            // ── 2. Run auto-remember (fresh LLM call) ──────────────────────
+            // Uses the EXACT SAME underlying model the user configured for CHAT,
+            // but makes a FRESH API call with no chat session context.
+            // The conversation history is passed as data to analyze.
+            val history = brainState.conversationHistory
+            if (history.isNotEmpty()) {
+                AppLogger.d(TAG, "Starting auto-remember with ${history.size} conversation entries...")
+                val result = TwAutoRememberProcessor.process(
+                    context = context,
+                    conversationHistory = history,
+                    memoryManager = memoryManager
+                )
+                if (result.created > 0 || result.updated > 0 || result.deleted > 0 || result.errors.isNotEmpty()) {
+                    AppLogger.d(TAG, "Auto-remember: created=${result.created}, " +
+                            "updated=${result.updated}, deleted=${result.deleted}, " +
+                            "errors=${result.errors.size}")
+                }
+            } else {
+                AppLogger.d(TAG, "Skipping auto-remember: no conversation history set")
+            }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to save on conversation end", e)
         }

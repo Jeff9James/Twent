@@ -568,6 +568,22 @@ class TwAgentChatBrain private constructor(
     }
 
     /**
+     * Called when the chat session ends.
+     *
+     * Triggers:
+     * 1. Save session insights (tokens, tool calls, session count)
+     * 2. AUTO-REMEMBER: makes a FRESH LLM API call (same model as CHAT config,
+     *    but a completely new context) to extract structured memories from the
+     *    conversation and save them to the agent's permanent memory.
+     *
+     * Call this from ChatViewModel.onCleared() or whenever the chat closes.
+     */
+    suspend fun onConversationEnd() {
+        val state = _brainState.value ?: return
+        conversationLoop.onConversationEnd(state)
+    }
+
+    /**
      * Consume the next queued turn (/queue) and return its content.
      * Called by ChatViewModel at the start of each user message send.
      */
@@ -734,10 +750,8 @@ class TwAgentChatBrain private constructor(
         // to avoid ToolExecutor interface type inference issues
         val brainToolNames = listOf(
             "tw_remember", "tw_recall", "tw_forget", "tw_insights",
-            "tw_snapshot", "tw_rollback", "tw_branch", "tw_persona",
-            "tw_btw", "tw_steer", "tw_queue", "tw_yolo",
-            "tw_fast", "tw_reasoning", "tw_forget_user", "tw_learn_user",
-            "tw_export_soul", "tw_import_soul", "tw_maintain"
+            "tw_forget_user", "tw_learn_user",
+            "tw_maintain"
         )
         brainToolNames.forEach { name ->
             handler.registerTool(
@@ -771,20 +785,8 @@ class TwAgentChatBrain private constructor(
             "tw_recall" -> "Search and recall memories from previous sessions. Parameters: query (str, required) - what to search for, limit (int, optional, default: 5) - max results."
             "tw_forget" -> "Delete a memory. Parameters: title (str) or id (str) of the memory to forget."
             "tw_insights" -> "View cross-session analytics: tokens used, tools called, stalled sessions, top tools."
-            "tw_snapshot" -> "Save a snapshot of the current conversation state. Parameters: name (str, optional)."
-            "tw_rollback" -> "Rollback to a previous snapshot. Parameters: id (str) - the snapshot ID."
-            "tw_branch" -> "Create a conversation branch to try different approaches without losing context."
-            "tw_persona" -> "Manage AI personas. Actions: list (default), switch. Parameters: action (str), id (str)."
-            "tw_btw" -> "Add an ephemeral side note for this session only. Parameters: note (str) - the note content."
-            "tw_steer" -> "Set a mid-flight steering directive for the next tool call. Parameters: directive (str)."
-            "tw_queue" -> "Queue the next turn without interrupting current flow. Parameters: turn (str)."
-            "tw_yolo" -> "Toggle YOLO mode - skip dangerous command approvals. Parameters: enable (bool, optional)."
-            "tw_fast" -> "Toggle fast mode - prioritize speed. Parameters: enable (bool, optional)."
-            "tw_reasoning" -> "Toggle high-effort reasoning for complex problems. Parameters: enable (bool, optional)."
             "tw_forget_user" -> "Remove user knowledge. Parameters: key (str) - the fact to remove."
             "tw_learn_user" -> "Learn a fact about the user. Parameters: fact (str) - what to remember."
-            "tw_export_soul" -> "Export entire brain state as a portable .soul.zip file (memories, user profile, preferences). No parameters needed. Saves to app downloads."
-            "tw_import_soul" -> "Import brain state from a .soul.zip file. Parameters: path (str) or uri (str) - path or content URI to the .soul.zip file. Replaces current memories and user profile."
             "tw_maintain" -> "Force-run memory maintenance: recompute decay scores, consolidate stale entries into insights, compact storage. No parameters needed."
             else -> "Unknown brain tool: $name"
         }
