@@ -5,7 +5,6 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import com.ai.assistance.operit.voice.v2.actions.ActionExecutor
-import com.ai.assistance.operit.voice.v2.fs.FileSystem
 import com.ai.assistance.operit.voice.v2.llm.AgentLlmAdapter
 import com.ai.assistance.operit.voice.v2.llm.GeminiMessage
 import com.ai.assistance.operit.voice.v2.message_manager.MemoryManager
@@ -35,7 +34,6 @@ class Agent(
     private val perception: Perception,
     private val llmAdapter: AgentLlmAdapter,
     private val actionExecutor: ActionExecutor,
-    private val fileSystem: FileSystem,
     private val context: Context
 ) {
     // The agent's internal state, which is updated at each step.
@@ -226,7 +224,7 @@ class Agent(
                 )
 
                 val result = try {
-                    actionExecutor.execute(action, screenState, context, fileSystem)
+                    actionExecutor.execute(action, screenState, context)
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Exception executing action '${action::class.simpleName}': ${e.message}", e)
                     ActionResult(error = "Exception during execution: ${e.message}")

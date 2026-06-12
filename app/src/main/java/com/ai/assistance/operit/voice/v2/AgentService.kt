@@ -150,7 +150,6 @@ class AgentService : Service() {
             perception,
             llmAdapter,
             actionExecutor,
-            fileSystem,
             this
         )
     }
