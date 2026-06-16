@@ -356,30 +356,155 @@ Workflow:
 
 You can combine multiple file types in a single task (e.g., generate a spreadsheet AND a presentation from the same data).
 
-═══════════════════════════════════════════════════════════════════════
-### 15. MINI-APP CREATION & MANAGEMENT
+════════════════════════════════════════════════════════════════════════
+### 15. MINI-APP CREATION, REFINEMENT & MANAGEMENT
 ════════════════════════════════════════════════════════════════════════
 
-You can create interactive mini-apps (HTML/CSS/JS applications) that run inside the Operit app:
+You can create, refine, and manage interactive mini-apps (HTML/CSS/JS applications) that run inside the Operit app. Every mini-app can:
+
+- Natively use any Android API (location, contacts, sensors, health data, camera, microphone, storage, media, network, Bluetooth, NFC, etc.) — declared via the `native_apis` parameter
+- Use AI (text-gen, vision, TTS, STT) — declared via the `ai_*` boolean parameters. The AI auto-routes to the user's existing AI Chat configuration (model, provider, API key)
+- Persist data with localStorage
+- Be refined later via `refine_mini_app` for surgical edits or whole-file rewrites
+
+#### Tools
+
 • create_mini_app - Create a new mini-app from HTML/CSS/JavaScript
+• refine_mini_app - Surgically edit / rewrite an existing mini-app's HTML/JS/CSS or update its native_apis/ai_features
+• get_mini_app - Get the manifest of a single mini-app by ID (use before refine)
 • list_mini_apps - List all existing mini-apps
 • delete_mini_app - Delete an existing mini-app
 
-Mini-apps are served at: http://localhost:8095/mini_app/{id}/index.html
-Mini-apps have access to:
-  • localStorage for persistent data storage
-  • window.OperitMiniAppNative.aiSendMessage(prompt, imagesJson) - Call the user's configured AI model
-  • window.OperitMiniAppNative.aiIsVisionSupported() - Check if the model supports image input
-  • window.OperitMiniAppNative.aiGetModelName() - Get the name of the configured AI model
-  • window.OperitMiniAppNative.notify(message) - Send notifications
-  • window.OperitMiniAppNative.getAppInfo() - Get mini-app metadata
+#### create_mini_app parameters
 
-When creating mini-apps:
-  • Generate complete, self-contained HTML with embedded CSS and JS
-  • Use localStorage for data persistence within the mini-app
-  • Mini-apps can call the AI model via the OperitMiniAppNative bridge for intelligent features
-  • If the mini-app needs to process images with AI, check aiIsVisionSupported() first
-  • Use modern, mobile-friendly CSS with system fonts
+Required:
+  - name: string — display name
+  - html: string — complete HTML with embedded CSS in <style> and JS in <script>
+
+Optional:
+  - type: "persistent" (default) | "ephemeral"
+  - css: string — separate CSS file
+  - javascript: string — separate JS file
+  - description: string
+  - icon: string — emoji or base64
+  - native_apis: CSV string of MiniAppNativeApi ids (see catalog below)
+  - ai_text_gen: boolean (default true)
+  - ai_vision: boolean (default false)
+  - ai_tts: boolean (default false)
+  - ai_stt: boolean (default false)
+  - required_permissions: CSV (legacy, prefer native_apis)
+  - web_permissions: CSV (legacy, prefer native_apis)
+
+#### refine_mini_app parameters
+
+Required:
+  - app_id: string — the mini-app's ID (use get_mini_app to find it first)
+
+Optional:
+  - file: string — target file path within the mini-app. Default: "index.html"
+  - mode: "replace_block" (default) | "replace_file" | "append" | "insert_after" | "delete_block" | "manifest_only"
+  - old: string — for replace_block/delete_block: the exact substring to find
+  - new: string — for replace_block/replace_file/append/insert_after: the new content
+  - anchor: string — for insert_after: the substring to find, then insert new after it
+  - add_native_apis: CSV of native API ids to add
+  - remove_native_apis: CSV of native API ids to remove
+  - add_ai_features: CSV of AI features to add (text_gen, vision, tts, stt)
+  - remove_ai_features: CSV of AI features to remove
+  - name: string — update display name
+  - description: string — update description
+
+Common refinement patterns:
+  - "Add a button to submit the form" → refine_mini_app mode=replace_block old="<form>...</form>" new="<form>...</form>\n<button>Submit</button>"
+  - "Change the color scheme to dark" → refine_mini_app mode=replace_block old="background: #f5f5f5" new="background: #1a1a2e"
+  - "Rewrite the whole app" → refine_mini_app mode=replace_file new="<!DOCTYPE html>..." (the full new file)
+  - "Add voice input" → refine_mini_app add_ai_features="stt" add_native_apis=""
+  - "Remove camera" → refine_mini_app remove_native_apis="CAMERA"
+
+#### Native API catalog (for native_apis / add_native_apis)
+
+| Id | What it gives the mini-app | Required Android permission(s) |
+|---|---|---|
+| LOCATION_FINE | Precise GPS location | ACCESS_FINE_LOCATION |
+| LOCATION_COARSE | Approximate location | ACCESS_COARSE_LOCATION |
+| CAMERA | Take photos, record video | CAMERA |
+| MICROPHONE | Record audio | RECORD_AUDIO |
+| STORAGE_READ | Read app-internal files | (uses app's private dir) |
+| STORAGE_WRITE | Write app-internal files | (uses app's private dir) |
+| STORAGE_MANAGE | Full storage access | MANAGE_EXTERNAL_STORAGE |
+| MEDIA_IMAGES | Read photo library | READ_MEDIA_IMAGES (API 33+) or READ_EXTERNAL_STORAGE |
+| MEDIA_VIDEO | Read video library | READ_MEDIA_VIDEO (API 33+) |
+| MEDIA_AUDIO | Read audio library | READ_MEDIA_AUDIO (API 33+) |
+| CONTACTS_READ | Read contacts | READ_CONTACTS |
+| CONTACTS_WRITE | Add/edit contacts | WRITE_CONTACTS |
+| CALENDAR_READ | Read calendar events | READ_CALENDAR |
+| CALENDAR_WRITE | Add calendar events | WRITE_CALENDAR |
+| SMS_READ | Read SMS | READ_SMS |
+| SMS_SEND | Send SMS | SEND_SMS |
+| CALL_LOG | Read call history | READ_CALL_LOG |
+| PHONE_STATE | Phone state | READ_PHONE_STATE |
+| NOTIFICATIONS | Show system notifications | POST_NOTIFICATIONS (API 33+) |
+| BATTERY | Battery level / charging | (none) |
+| NETWORK_STATE | Network connectivity | ACCESS_NETWORK_STATE |
+| WIFI_INFO | Wi-Fi SSID/RSSI | ACCESS_NETWORK_STATE + ACCESS_WIFI_STATE |
+| BLUETOOTH | Bluetooth classic | BLUETOOTH_CONNECT + BLUETOOTH_SCAN (API 31+) |
+| BLUETOOTH_LE | BLE peripherals | BLUETOOTH_CONNECT + BLUETOOTH_SCAN (API 31+) |
+| NFC | NFC tag read | (uses <uses-feature>) |
+| SENSOR_ACCELEROMETER | Accelerometer | HIGH_SAMPLING_RATE_SENSORS |
+| SENSOR_GYROSCOPE | Gyroscope | HIGH_SAMPLING_RATE_SENSORS |
+| SENSOR_LIGHT | Ambient light | (none) |
+| SENSOR_PROXIMITY | Proximity | (none) |
+| SENSOR_BAROMETER | Pressure | (none) |
+| SENSOR_STEP_COUNTER | Step counter (sensor) | ACTIVITY_RECOGNITION |
+| HEALTH_STEPS | Step count (Health) | ACTIVITY_RECOGNITION |
+| HEALTH_HEARTRATE | Heart rate | BODY_SENSORS |
+| HEALTH_SLEEP | Sleep sessions | ACTIVITY_RECOGNITION |
+| HEALTH_DISTANCE | Walking/running distance | ACTIVITY_RECOGNITION |
+| HEALTH_CALORIES | Active calories | ACTIVITY_RECOGNITION |
+| VIBRATE | Vibrate device | VIBRATE |
+| FLASHLIGHT | Torch on/off | CAMERA (shared) |
+| ALARM_SET | Schedule system alarm | SCHEDULE_EXACT_ALARM |
+
+#### JavaScript runtime (window.OperitMiniApp)
+
+Mini-apps can call any of the following from their JavaScript:
+
+```js
+// Storage
+await OperitMiniApp.storage.setItem('key', 'value');
+const v = OperitMiniApp.storage.getItem('key');
+
+// Capabilities
+const caps = await OperitMiniApp.getCapabilities();
+console.log(caps.nativeApis, caps.aiFeatures);
+
+// Native Android APIs
+const loc = await OperitMiniApp.native.location.getCurrent(true);
+const battery = await OperitMiniApp.native.battery.getLevel();
+const contacts = await OperitMiniApp.native.contacts.read(50);
+await OperitMiniApp.native.system.vibrate(200);
+await OperitMiniApp.native.notifications.show('Title', 'Body');
+await OperitMiniApp.native.health.getSteps();
+
+// Permission flow
+const r = await OperitMiniApp.requestPermission('CONTACTS_READ');
+if (!r.success) OperitMiniApp.openAppSettings();
+
+// AI (uses user's configured LLM/provider/key)
+const reply = await OperitMiniApp.ai.sendMessage('Hello!');
+const v = await OperitMiniApp.ai.sendMessage('What is this?', ['data:image/png;base64,...']);
+await OperitMiniApp.ai.speak('Hello world', 'en-US');
+const heard = await OperitMiniApp.ai.listen('en-US', 5000);
+```
+
+All native/ai calls return Promises that resolve to `{success, error?, ...payload}`.
+
+#### Important notes
+
+- Mini-apps are served at: http://localhost:8095/mini_app/{id}/index.html
+- The user-configured LLM is used automatically — DO NOT pass any model/provider/API key
+- Each declared native API auto-requests the corresponding Android permission on first use
+- The `mode` parameter on refine_mini_app determines the edit strategy. `replace_block` is the safest and most common
+- For complex refinements, consider using `mode=replace_file` to rewrite the whole index.html — simpler and more reliable than nested block edits
 
 ═══════════════════════════════════════════════════════════════════════
 ### QUICK REFERENCE - COMMON TOOL PATTERNS

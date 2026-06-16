@@ -157,6 +157,8 @@ object TwToolsetProvider {
         "text_to_speech",
         "speech_to_text",
         "create_mini_app",
+        "refine_mini_app",
+        "get_mini_app",
         "list_mini_apps",
         "delete_mini_app",
         // Composio — pre-auth tool integrations (NOT messaging bots)

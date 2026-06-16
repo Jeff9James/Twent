@@ -246,14 +246,49 @@ object SystemToolPrompts {
         tools = listOf(
             ToolPrompt(
                 name = "create_mini_app",
-                description = "Create an interactive mini-app (HTML/CSS/JS application) that the user can launch from the app. Mini-apps support localStorage for data persistence and can call the AI model via window.OperitMiniAppNative.aiSendMessage(). Generate complete, self-contained HTML with embedded CSS and JS.",
+                description = "Create an interactive mini-app (HTML/CSS/JS application) that the user can launch from the app. Mini-apps support localStorage for data persistence and can call the user's configured AI model and native Android APIs via window.OperitMiniApp (OperitMiniAppNative JS bridge). Generate complete, self-contained HTML with embedded CSS and JS. Use native_apis (CSV) to declare which Android APIs the mini-app will use; use the ai_* booleans to declare which AI features it will use. The LLM model/provider/API key are NOT configured here — the system auto-routes to the user's existing AI Chat configuration.",
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "name", type = "string", description = "Name of the mini-app", required = true),
                     ToolParameterSchema(name = "html", type = "string", description = "Complete HTML content with embedded CSS in <style> and JS in <script> tags", required = true),
                     ToolParameterSchema(name = "type", type = "string", description = "optional, App type: persistent (default) or ephemeral", required = false, default = "persistent"),
                     ToolParameterSchema(name = "css", type = "string", description = "optional, separate CSS content", required = false),
                     ToolParameterSchema(name = "javascript", type = "string", description = "optional, separate JavaScript content", required = false),
-                    ToolParameterSchema(name = "description", type = "string", description = "optional, brief description of the mini-app", required = false)
+                    ToolParameterSchema(name = "description", type = "string", description = "optional, brief description of the mini-app", required = false),
+                    ToolParameterSchema(
+                        name = "native_apis",
+                        type = "string",
+                        description = "optional, CSV of native Android API ids the mini-app will use. Valid ids: LOCATION_FINE, LOCATION_COARSE, CAMERA, MICROPHONE, STORAGE_READ, STORAGE_WRITE, STORAGE_MANAGE, MEDIA_IMAGES, MEDIA_VIDEO, MEDIA_AUDIO, CONTACTS_READ, CONTACTS_WRITE, CALENDAR_READ, CALENDAR_WRITE, SMS_READ, SMS_SEND, CALL_LOG, PHONE_STATE, NOTIFICATIONS, BATTERY, NETWORK_STATE, WIFI_INFO, BLUETOOTH, BLUETOOTH_LE, NFC, SENSOR_ACCELEROMETER, SENSOR_GYROSCOPE, SENSOR_LIGHT, SENSOR_PROXIMITY, SENSOR_BAROMETER, SENSOR_STEP_COUNTER, HEALTH_STEPS, HEALTH_HEARTRATE, HEALTH_SLEEP, HEALTH_DISTANCE, HEALTH_CALORIES, VIBRATE, FLASHLIGHT, ALARM_SET. Each id auto-requests the corresponding Android permissions.",
+                        required = false
+                    ),
+                    ToolParameterSchema(name = "ai_text_gen", type = "boolean", description = "optional, enable text-gen AI (window.OperitMiniApp.ai.sendMessage). Default true.", required = false, default = "true"),
+                    ToolParameterSchema(name = "ai_vision", type = "boolean", description = "optional, enable vision AI (sendMessage with images). Default false. Requires the user's configured model to support vision.", required = false, default = "false"),
+                    ToolParameterSchema(name = "ai_tts", type = "boolean", description = "optional, enable text-to-speech (window.OperitMiniApp.ai.speak). Uses Android's built-in TTS engine. Default false.", required = false, default = "false"),
+                    ToolParameterSchema(name = "ai_stt", type = "boolean", description = "optional, enable speech-to-text (window.OperitMiniApp.ai.listen). Uses Android's built-in SpeechRecognizer. Default false.", required = false, default = "false")
+                )
+            ),
+            ToolPrompt(
+                name = "refine_mini_app",
+                description = "Surgically edit an existing mini-app's HTML/CSS/JS or add/remove native APIs and AI features. Use this when the user asks to refine, modify, fix, or extend an existing mini-app. Modes: replace_block (surgical find-replace — the most common), replace_file/rewrite (overwrite the whole file), append (add to end), insert_after (insert after an anchor), delete_block (remove a block), manifest_only (change only native_apis/ai_features/name/description, no file edits). Returns the updated mini-app manifest.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "app_id", type = "string", description = "The ID of the mini-app to refine. Use get_mini_app to look it up first.", required = true),
+                    ToolParameterSchema(name = "file", type = "string", description = "optional, target file within the mini-app (e.g. 'index.html', 'style.css', 'app.js'). Default 'index.html'.", required = false, default = "index.html"),
+                    ToolParameterSchema(name = "mode", type = "string", description = "optional, edit mode: replace_block (default, surgical find-replace) | replace_file (overwrite whole file) | append (add to end) | insert_after (insert after anchor) | delete_block (remove block) | manifest_only (no file edits, only update native_apis/ai_features/name/description).", required = false, default = "replace_block"),
+                    ToolParameterSchema(name = "old", type = "string", description = "required for replace_block and delete_block: the exact substring in `file` to find. Whitespace must match exactly.", required = false),
+                    ToolParameterSchema(name = "new", type = "string", description = "required for replace_block/replace_file/append/insert_after: the new content to insert.", required = false),
+                    ToolParameterSchema(name = "anchor", type = "string", description = "required for insert_after: the substring to find, then insert `new` immediately after it.", required = false),
+                    ToolParameterSchema(name = "add_native_apis", type = "string", description = "optional, CSV of native API ids to add. Same valid ids as create_mini_app.native_apis.", required = false),
+                    ToolParameterSchema(name = "remove_native_apis", type = "string", description = "optional, CSV of native API ids to remove.", required = false),
+                    ToolParameterSchema(name = "add_ai_features", type = "string", description = "optional, CSV of AI features to add. Valid: text_gen, vision, tts, stt.", required = false),
+                    ToolParameterSchema(name = "remove_ai_features", type = "string", description = "optional, CSV of AI features to remove (e.g. '-tts' to remove tts, or just 'tts' as a remove entry).", required = false),
+                    ToolParameterSchema(name = "name", type = "string", description = "optional, update the mini-app's display name.", required = false),
+                    ToolParameterSchema(name = "description", type = "string", description = "optional, update the mini-app's description.", required = false)
+                )
+            ),
+            ToolPrompt(
+                name = "get_mini_app",
+                description = "Get the manifest of a single mini-app by ID — name, type, entry file, native_apis, AI features, required Android permissions, and file list. Use this before refine_mini_app to understand the current state of the app.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "app_id", type = "string", description = "The ID of the mini-app to look up.", required = true)
                 )
             ),
             ToolPrompt(
@@ -269,7 +304,32 @@ object SystemToolPrompts {
                 )
             )
         ),
-        categoryFooter = "\nMini-apps are served at: http://localhost:8095/mini_app/{id}/index.html"
+        categoryFooter = "\nMini-apps are served at: http://localhost:8095/mini_app/{id}/index.html\n\n" +
+            "The mini-app's JavaScript runtime exposes the following namespaces via window.OperitMiniApp:\n" +
+            "  - storage: localStorage wrapper with backup notification\n" +
+            "  - notify(msg): surface a notification to the host UI\n" +
+            "  - getAppInfo(): {id, type}\n" +
+            "  - getCapabilities(): {nativeApis: [...], aiFeatures: {textGen, vision, tts, stt}, ttsSupported, sttSupported}\n" +
+            "  - requestPermission(apiId): trigger runtime permission flow for a native API\n" +
+            "  - openAppSettings(): open the app's settings page\n" +
+            "  - isApiEnabled(apiId): check if a specific native API was declared\n" +
+            "  - native.location.getCurrent(highAccuracy?): get device location\n" +
+            "  - native.battery.getLevel() / isCharging(): battery state\n" +
+            "  - native.network.getInfo() / getWifi(): network info\n" +
+            "  - native.contacts.read(limit?): read contacts\n" +
+            "  - native.calendar.read(beginMs?, endMs?, limit?): read calendar events\n" +
+            "  - native.media.listImages(limit?): list photos\n" +
+            "  - native.notifications.show(title, body, channelId?): show system notification\n" +
+            "  - native.system.vibrate(ms) / setFlashlight(on) / setAlarm(triggerAt, label?)\n" +
+            "  - native.communication.sendSms(to, body) / dial(number)\n" +
+            "  - native.sensors.getReading(sensor, timeoutMs?): light/proximity/pressure/step_counter/accelerometer/gyroscope\n" +
+            "  - native.health.getSteps(): step count\n" +
+            "  - native.bluetooth.getInfo() / native.nfc.isAvailable()\n" +
+            "  - native.storage.read(fileName) / write(fileName, contentBase64, mime?)\n" +
+            "  - ai.sendMessage(prompt, images?) / isVisionSupported() / getModelName()\n" +
+            "  - ai.speak(text, languageCode?) / listen(languageCode?, maxDurationMs?)\n" +
+            "  - ai.isTtsSupported() / isSttSupported() / capabilities()\n" +
+            "\nAll native/ai calls return Promises that resolve to {success, error?, ...payload} objects."
     )
 
     // ==================== Composio Tools ====================

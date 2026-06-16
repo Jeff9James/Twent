@@ -480,7 +480,6 @@ fun MiniAppViewer(
 ) {
     val context = LocalContext.current
     val url = MiniAppManager.getInstance(context).getMiniAppUrl(miniApp)
-    val aiBridge = remember { MiniAppAiBridge(context) }
 
     // Log the URL for debugging
     LaunchedEffect(miniApp.id) {
@@ -492,6 +491,15 @@ fun MiniAppViewer(
     var webViewLoaded by remember { mutableStateOf(false) }
     var webViewError by remember { mutableStateOf<String?>(null) }
 
+    // Construct the AI bridge (with the mini-app's declared AI features) and
+    // the native bridge (with the mini-app's declared native APIs). Both
+    // bridges are passed to createMiniAppWebView so the WebView can route
+    // JS calls into the right Kotlin handlers.
+    val aiBridge = remember(miniApp.id) { MiniAppAiBridge(context, aiFeatures = miniApp.aiFeatures) }
+    val nativeBridge = remember(miniApp.id) {
+        MiniAppNativeBridge(context, enabledApis = miniApp.nativeApis)
+    }
+
     // Use a Box that fills the entire available space
     Box(modifier = Modifier.fillMaxSize()) {
         // WebView
@@ -500,6 +508,7 @@ fun MiniAppViewer(
                 val webView = createMiniAppWebView(
                     context = ctx,
                     aiBridge = aiBridge,
+                    nativeBridge = nativeBridge,
                     onPermissionGranted = { resources ->
                         AppLogger.d("MiniAppViewer", "Permissions granted: ${resources.joinToString()}")
                     },

@@ -4053,6 +4053,8 @@
 <string name="toolreg_sleep_desc">Toolreg Sleep Desc</string>
 <string name="toolreg_speech_to_text_desc">Toolreg Speech To Text Desc</string>
 <string name="toolreg_create_mini_app_desc">Create mini-app: {0} ({1})</string>
+<string name="toolreg_refine_mini_app_desc">Refine mini-app: {0} ({1} in {2})</string>
+<string name="toolreg_get_mini_app_desc">Get mini-app details: {0}</string>
 <string name="toolreg_list_mini_apps_desc">列出所有可用的Mini-App</string>
 <string name="toolreg_delete_mini_app_desc">删除Mini-App: {0}</string>
 <string name="toolreg_ssh_exit_desc">Toolreg Ssh Exit Desc</string>

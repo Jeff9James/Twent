@@ -5,6 +5,20 @@ import com.ai.assistance.operit.data.model.MiniAppType
 /**
  * Defines how a mini-app should be generated.
  * Used as input when the AI agent creates a mini-app.
+ *
+ * All three variants now accept:
+ * - [nativeApis] — the structured list of native Android APIs the mini-app
+ *   can call (see [MiniAppNativeApi]). Each id maps to a catalog entry that
+ *   defines the required Android permissions and the JS bridge method.
+ * - [aiFeatures] — which AI capabilities the mini-app uses
+ *   (text_gen, vision, tts, stt). The LLM agent does NOT pass any LLM
+ *   config — the system auto-routes to the user's configured provider.
+ *
+ * The legacy [requiredPermissions] / [webPermissions] fields are still
+ * supported for backward compat: when the AI agent passes the legacy
+ * `required_permissions` / `web_permissions` CSV params on `create_mini_app`,
+ * the system records them as-is, then ALSO computes the equivalent
+ * [nativeApis] set so the JS bridge knows which methods to expose.
  */
 sealed class MiniAppScaffold {
 
@@ -17,7 +31,9 @@ sealed class MiniAppScaffold {
         val name: String,
         val type: MiniAppType = MiniAppType.PERSISTENT,
         val description: String? = null,
-        val suggestedPermissions: Set<String> = emptySet()
+        val suggestedPermissions: Set<String> = emptySet(),
+        val nativeApis: Set<String> = emptySet(),
+        val aiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT
     ) : MiniAppScaffold()
 
     /**
@@ -28,7 +44,9 @@ sealed class MiniAppScaffold {
         val name: String? = null, // Override template name
         val type: MiniAppType = MiniAppType.PERSISTENT,
         val description: String? = null,
-        val customPermissions: Set<String>? = null
+        val customPermissions: Set<String>? = null,
+        val nativeApis: Set<String> = emptySet(),
+        val aiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT
     ) : MiniAppScaffold()
 
     /**
@@ -43,6 +61,8 @@ sealed class MiniAppScaffold {
         val entryFile: String = "index.html",
         val requiredPermissions: Set<String> = emptySet(),
         val webPermissions: Set<String> = emptySet(),
+        val nativeApis: Set<String> = emptySet(),
+        val aiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT,
         val metadata: Map<String, String> = emptyMap()
     ) : MiniAppScaffold()
 }
@@ -59,7 +79,9 @@ data class MiniAppTemplate(
     val javascript: String = "",
     val icon: String? = null,
     val suggestedPermissions: Set<String> = emptySet(),
-    val suggestedWebPermissions: Set<String> = emptySet()
+    val suggestedWebPermissions: Set<String> = emptySet(),
+    val suggestedNativeApis: Set<String> = emptySet(),
+    val suggestedAiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT
 )
 
 /**

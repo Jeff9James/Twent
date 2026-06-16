@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.data.model
 
+import com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -7,6 +8,25 @@ import java.util.UUID
  * Represents a mini-app that can be created by the AI agent or user.
  * Mini-apps are HTML/CSS/JS applications stored in the app's files directory
  * and served via the local web server inside a WebView.
+ *
+ * ## Permission model
+ *
+ * - [requiredPermissions] / [webPermissions] are the **legacy** Android + WebView
+ *   permission sets. They are kept for backward compat with the original
+ *   `create_mini_app` tool and with mini-apps created before native APIs were
+ *   first-class.
+ * - [nativeApis] is the **canonical, structured** list of native APIs the
+ *   mini-app can call. The LLM agent declares this via the `native_apis`
+ *   parameter on `create_mini_app` and `refine_mini_app`. Each id maps to a
+ *   [com.ai.assistance.operit.data.miniapp.MiniAppNativeApi] entry.
+ * - [aiFeatures] is the structured list of AI features the mini-app uses
+ *   (text_gen, vision, tts, stt). Declared via the `ai_*` booleans on
+ *   `create_mini_app` / `refine_mini_app`.
+ *
+ * When the AI agent creates a mini-app with `native_apis=[...]`, the system
+ * auto-populates [requiredPermissions] and [webPermissions] from the catalog.
+ * When it refines a mini-app to add/remove APIs, both [nativeApis] AND the
+ * underlying permission sets are updated in sync.
  */
 @Serializable
 data class MiniApp(
@@ -18,8 +38,31 @@ data class MiniApp(
     val entryFile: String = "index.html",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val requiredPermissions: Set<String> = emptySet(), // Android permissions (e.g. "CAMERA")
-    val webPermissions: Set<String> = emptySet(), // WebView/web permissions (e.g. "microphone", "geolocation")
+    /**
+     * Legacy Android permission constants (e.g. "android.permission.CAMERA").
+     * Auto-derived from [nativeApis] when the AI agent declares native APIs,
+     * but can also be set directly for backward compat with the original
+     * `create_mini_app` tool which used a `required_permissions` CSV param.
+     */
+    val requiredPermissions: Set<String> = emptySet(),
+    /**
+     * Legacy WebView/web permission names (e.g. "camera", "microphone",
+     * "geolocation"). Auto-derived from [nativeApis] for entries that have a
+     * web-side mapping.
+     */
+    val webPermissions: Set<String> = emptySet(),
+    /**
+     * Structured list of native Android APIs the mini-app can use. Each value
+     * is a `MiniAppNativeApi.id` (e.g. "LOCATION_FINE", "HEALTH_STEPS",
+     * "BATTERY", "NOTIFICATIONS").
+     */
+    val nativeApis: Set<String> = emptySet(),
+    /**
+     * AI features the mini-app uses. Auto-routed to the user's configured
+     * LLM/provider/key — the AI agent does NOT pass any LLM config when
+     * creating a mini-app.
+     */
+    val aiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT,
     val metadata: Map<String, String> = emptyMap() // AI prompt, tags, generation info, etc.
 )
 
@@ -37,6 +80,11 @@ enum class MiniAppType {
 /**
  * Represents a permission that a mini-app may require.
  * Used for documentation, UI hints, and permission checking.
+ *
+ * NOTE: This is the LEGACY enum. New code should use
+ * [com.ai.assistance.operit.data.miniapp.MiniAppNativeApi] for the
+ * structured, LLM-facing API catalog. The enum is kept for backward
+ * compat with anything that referenced it before the native-api refactor.
  */
 @Serializable
 enum class MiniAppPermission(

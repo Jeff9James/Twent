@@ -4713,6 +4713,8 @@
     <string name="toolreg_text_to_speech_desc">Speak text: %1$s</string>
     <string name="toolreg_speech_to_text_desc">Speech recognition (language: %1$s)</string>
     <string name="toolreg_create_mini_app_desc">Create mini-app: %1$s (%2$s)</string>
+    <string name="toolreg_refine_mini_app_desc">Refine mini-app: %1$s (%2$s in %3$s)</string>
+    <string name="toolreg_get_mini_app_desc">Get mini-app details: %1$s</string>
     <string name="toolreg_list_mini_apps_desc">List all available mini-apps</string>
     <string name="toolreg_delete_mini_app_desc">Delete mini-app: %1$s</string>
     <!-- Skill Market -->

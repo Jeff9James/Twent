@@ -1512,6 +1512,8 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     )
 
     // Mini-App creation tool - creates a mini-app from AI-generated HTML/CSS/JS
+    // Supports both the legacy `required_permissions` / `web_permissions` CSV params
+    // and the new `native_apis` (CSV of MiniAppNativeApi.id) and AI feature booleans.
     handler.registerTool(
             name = "create_mini_app",
             dangerCheck = { false },
@@ -1527,8 +1529,20 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 val css = tool.parameters.find { it.name == "css" }?.value ?: ""
                 val javascript = tool.parameters.find { it.name == "javascript" }?.value ?: ""
                 val description = tool.parameters.find { it.name == "description" }?.value
+                // Legacy permission params (kept for backward compat)
                 val requiredPermissions = tool.parameters.find { it.name == "required_permissions" }?.value ?: ""
                 val webPermissions = tool.parameters.find { it.name == "web_permissions" }?.value ?: ""
+                // New structured params
+                val nativeApisCsv = tool.parameters.find { it.name == "native_apis" }?.value ?: ""
+                val aiTextGen = (tool.parameters.find { it.name == "ai_text_gen" }?.value ?: "true")
+                    .toBooleanStrictOrNull() ?: true
+                val aiVision = (tool.parameters.find { it.name == "ai_vision" }?.value ?: "false")
+                    .toBooleanStrictOrNull() ?: false
+                val aiTts = (tool.parameters.find { it.name == "ai_tts" }?.value ?: "false")
+                    .toBooleanStrictOrNull() ?: false
+                val aiStt = (tool.parameters.find { it.name == "ai_stt" }?.value ?: "false")
+                    .toBooleanStrictOrNull() ?: false
+                val icon = tool.parameters.find { it.name == "icon" }?.value
 
                 if (html.isBlank()) {
                     ToolResult(
@@ -1550,21 +1564,43 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                         if (css.isNotBlank()) files["style.css"] = css
                         if (javascript.isNotBlank()) files["app.js"] = javascript
 
-                        val androidPerms = if (requiredPermissions.isNotBlank()) {
+                        // Parse legacy CSV permission params (kept for backward compat)
+                        val legacyAndroidPerms = if (requiredPermissions.isNotBlank()) {
                             requiredPermissions.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                         } else emptySet()
-                        val webPerms = if (webPermissions.isNotBlank()) {
+                        val legacyWebPerms = if (webPermissions.isNotBlank()) {
                             webPermissions.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                         } else emptySet()
+
+                        // Parse the new native_apis param (CSV of MiniAppNativeApi.id)
+                        val nativeApis = com.ai.assistance.operit.data.miniapp.MiniAppNativeApi
+                            .fromCsv(nativeApisCsv)
+                            .map { it.id }
+                            .toSet()
+                        val apiEntries = com.ai.assistance.operit.data.miniapp.MiniAppNativeApi
+                            .fromCsv(nativeApisCsv)
+                        val autoAndroidPerms = com.ai.assistance.operit.data.miniapp.MiniAppNativeApi
+                            .resolveAndroidPermissions(apiEntries)
+                        val autoWebPerms = apiEntries.mapNotNull { it.webPermission }.toSet()
+
+                        val finalRequiredPerms = legacyAndroidPerms + autoAndroidPerms
+                        val finalWebPerms = legacyWebPerms + autoWebPerms
+
+                        val aiFeatures = com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures.fromBooleans(
+                            textGen = aiTextGen, vision = aiVision, tts = aiTts, stt = aiStt
+                        )
 
                         val scaffold = com.ai.assistance.operit.data.miniapp.MiniAppScaffold.FromFiles(
                                 files = files,
                                 name = name,
                                 type = miniAppType,
                                 description = description,
+                                icon = icon,
                                 entryFile = "index.html",
-                                requiredPermissions = androidPerms,
-                                webPermissions = webPerms,
+                                requiredPermissions = finalRequiredPerms,
+                                webPermissions = finalWebPerms,
+                                nativeApis = nativeApis,
+                                aiFeatures = aiFeatures,
                                 metadata = mapOf("created_by" to "ai_tool")
                         )
 
@@ -1576,6 +1612,8 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                         result.fold(
                                 onSuccess = { miniApp ->
                                     val url = manager.getMiniAppUrl(miniApp)
+                                    val apisSummary = if (miniApp.nativeApis.isNotEmpty()) miniApp.nativeApis.joinToString(", ") else "(none)"
+                                    val aiSummary = "textGen=${miniApp.aiFeatures.textGen}, vision=${miniApp.aiFeatures.vision}, tts=${miniApp.aiFeatures.tts}, stt=${miniApp.aiFeatures.stt}"
                                     ToolResult(
                                             toolName = tool.name,
                                             success = true,
@@ -1584,8 +1622,11 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                                             "Name: $ensureName\n" +
                                                             "ID: ${miniApp.id}\n" +
                                                             "Type: ${miniAppType.name.lowercase()}\n" +
+                                                            "Native APIs: $apisSummary\n" +
+                                                            "AI features: $aiSummary\n" +
                                                             "URL: $url\n" +
-                                                            "Open with: open_mini_app?id=${miniApp.id}"
+                                                            "Open with: open_mini_app?id=${miniApp.id}\n" +
+                                                            "Refine later with: refine_mini_app app_id=${miniApp.id}"
                                             )
                                     )
                                 },
@@ -1605,6 +1646,170 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                 result = StringResultData(""),
                                 error = "Error creating mini-app: ${e.message}"
                         )
+                    }
+                }
+            }
+    )
+
+    // Mini-App refinement tool - surgically edit / rewrite an existing mini-app's HTML/JS/CSS
+    // and/or add/remove native APIs and AI features.
+    handler.registerTool(
+            name = "refine_mini_app",
+            dangerCheck = { true }, // mutates user data
+            descriptionGenerator = { tool ->
+                val appId = tool.parameters.find { it.name == "app_id" }?.value ?: ""
+                val mode = tool.parameters.find { it.name == "mode" }?.value ?: "replace_block"
+                val file = tool.parameters.find { it.name == "file" }?.value ?: "index.html"
+                s(R.string.toolreg_refine_mini_app_desc, appId, mode, file)
+            },
+            executor = { tool ->
+                val appId = tool.parameters.find { it.name == "app_id" }?.value ?: ""
+                val mode = (tool.parameters.find { it.name == "mode" }?.value ?: "replace_block").lowercase()
+                val file = tool.parameters.find { it.name == "file" }?.value ?: "index.html"
+                val old = tool.parameters.find { it.name == "old" }?.value ?: ""
+                val anchor = tool.parameters.find { it.name == "anchor" }?.value ?: ""
+                val new = tool.parameters.find { it.name == "new" }?.value ?: ""
+                val addNativeApis = tool.parameters.find { it.name == "add_native_apis" }?.value ?: ""
+                val removeNativeApis = tool.parameters.find { it.name == "remove_native_apis" }?.value ?: ""
+                val addAiFeatures = tool.parameters.find { it.name == "add_ai_features" }?.value ?: ""
+                val removeAiFeatures = tool.parameters.find { it.name == "remove_ai_features" }?.value ?: ""
+                val name = tool.parameters.find { it.name == "name" }?.value
+                val description = tool.parameters.find { it.name == "description" }?.value
+                val icon = tool.parameters.find { it.name == "icon" }?.value
+
+                if (appId.isBlank()) {
+                    ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = "app_id is required")
+                } else {
+                    try {
+                        val manager = com.ai.assistance.operit.data.miniapp.MiniAppManager.getInstance(context)
+
+                        // Build the file edit (if any)
+                        val fileEdits = mutableListOf<com.ai.assistance.operit.data.miniapp.MiniAppFileEdit>()
+                        if (mode != "manifest_only") {
+                            val parsedMode = when (mode) {
+                                "replace_block" -> com.ai.assistance.operit.data.miniapp.FileEditMode.REPLACE_BLOCK
+                                "replace_file", "rewrite" -> com.ai.assistance.operit.data.miniapp.FileEditMode.REPLACE_FILE
+                                "append" -> com.ai.assistance.operit.data.miniapp.FileEditMode.APPEND
+                                "insert_after" -> com.ai.assistance.operit.data.miniapp.FileEditMode.INSERT_AFTER
+                                "delete_block", "delete" -> com.ai.assistance.operit.data.miniapp.FileEditMode.DELETE_BLOCK
+                                else -> com.ai.assistance.operit.data.miniapp.FileEditMode.REPLACE_BLOCK
+                            }
+                            // For REPLACE_FILE / APPEND, only `new` is required; for INSERT_AFTER, `anchor`+`new`; for REPLACE_BLOCK/DELETE_BLOCK, `old` is required.
+                            val hasMeaningfulEdit = when (parsedMode) {
+                                com.ai.assistance.operit.data.miniapp.FileEditMode.REPLACE_FILE,
+                                com.ai.assistance.operit.data.miniapp.FileEditMode.APPEND -> new.isNotBlank()
+                                com.ai.assistance.operit.data.miniapp.FileEditMode.INSERT_AFTER -> anchor.isNotBlank() && new.isNotBlank()
+                                com.ai.assistance.operit.data.miniapp.FileEditMode.REPLACE_BLOCK,
+                                com.ai.assistance.operit.data.miniapp.FileEditMode.DELETE_BLOCK -> old.isNotBlank()
+                            }
+                            if (hasMeaningfulEdit) {
+                                fileEdits += com.ai.assistance.operit.data.miniapp.MiniAppFileEdit(
+                                    fileName = file,
+                                    mode = parsedMode,
+                                    oldContent = old,
+                                    anchor = anchor,
+                                    newContent = new
+                                )
+                            }
+                        }
+
+                        val refinement = com.ai.assistance.operit.data.miniapp.MiniAppRefinement(
+                            fileEdits = fileEdits,
+                            newFiles = emptyMap(),
+                            name = name,
+                            description = description,
+                            icon = icon,
+                            addNativeApis = com.ai.assistance.operit.data.miniapp.MiniAppNativeApi
+                                .fromCsv(addNativeApis).map { it.id }.toSet(),
+                            removeNativeApis = com.ai.assistance.operit.data.miniapp.MiniAppNativeApi
+                                .fromCsv(removeNativeApis).map { it.id }.toSet(),
+                            addAiFeaturesCsv = addAiFeatures.takeIf { it.isNotBlank() },
+                            removeAiFeaturesCsv = removeAiFeatures.takeIf { it.isNotBlank() }
+                        )
+
+                        val result = runBlocking { manager.refineMiniApp(appId, refinement) }
+                        result.fold(
+                            onSuccess = { miniApp ->
+                                val apisSummary = if (miniApp.nativeApis.isNotEmpty()) miniApp.nativeApis.joinToString(", ") else "(none)"
+                                val aiSummary = "textGen=${miniApp.aiFeatures.textGen}, vision=${miniApp.aiFeatures.vision}, tts=${miniApp.aiFeatures.tts}, stt=${miniApp.aiFeatures.stt}"
+                                ToolResult(
+                                    toolName = tool.name,
+                                    success = true,
+                                    result = StringResultData(
+                                        "Mini-app refined successfully!\n" +
+                                            "ID: ${miniApp.id}\n" +
+                                            "Name: ${miniApp.name}\n" +
+                                            "File edits applied: ${fileEdits.size}\n" +
+                                            "Native APIs: $apisSummary\n" +
+                                            "AI features: $aiSummary\n" +
+                                            "Updated at: ${java.util.Date(miniApp.updatedAt)}"
+                                    )
+                                )
+                            },
+                            onFailure = { e ->
+                                ToolResult(
+                                    toolName = tool.name,
+                                    success = false,
+                                    result = StringResultData(""),
+                                    error = "Failed to refine mini-app: ${e.message}"
+                                )
+                            }
+                        )
+                    } catch (e: Exception) {
+                        ToolResult(
+                            toolName = tool.name,
+                            success = false,
+                            result = StringResultData(""),
+                            error = "Error refining mini-app: ${e.message}"
+                        )
+                    }
+                }
+            }
+    )
+
+    // Mini-App get tool - returns the manifest of a single mini-app by ID
+    handler.registerTool(
+            name = "get_mini_app",
+            dangerCheck = { false },
+            descriptionGenerator = { tool ->
+                val appId = tool.parameters.find { it.name == "app_id" }?.value ?: ""
+                s(R.string.toolreg_get_mini_app_desc, appId)
+            },
+            executor = { tool ->
+                val appId = tool.parameters.find { it.name == "app_id" }?.value ?: ""
+                if (appId.isBlank()) {
+                    ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = "app_id is required")
+                } else {
+                    try {
+                        val manager = com.ai.assistance.operit.data.miniapp.MiniAppManager.getInstance(context)
+                        val result = runBlocking { manager.getMiniApp(appId) }
+                        result.fold(
+                            onSuccess = { app ->
+                                if (app == null) {
+                                    ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = "Mini-app not found: $appId")
+                                } else {
+                                    val filesResult = runBlocking { manager.listFiles(app) }
+                                    val filesList = filesResult.getOrDefault(emptyList())
+                                    val sb = StringBuilder()
+                                    sb.appendLine("Mini-app: ${app.name} (${app.id})")
+                                    sb.appendLine("Type: ${app.type.name.lowercase()}")
+                                    sb.appendLine("Description: ${app.description ?: "(none)"}")
+                                    sb.appendLine("Entry file: ${app.entryFile}")
+                                    sb.appendLine("Native APIs: ${if (app.nativeApis.isNotEmpty()) app.nativeApis.joinToString(", ") else "(none)"}")
+                                    sb.appendLine("AI features: textGen=${app.aiFeatures.textGen}, vision=${app.aiFeatures.vision}, tts=${app.aiFeatures.tts}, stt=${app.aiFeatures.stt}")
+                                    sb.appendLine("Required Android permissions: ${if (app.requiredPermissions.isNotEmpty()) app.requiredPermissions.joinToString(", ") else "(none)"}")
+                                    sb.appendLine("Web permissions: ${if (app.webPermissions.isNotEmpty()) app.webPermissions.joinToString(", ") else "(none)"}")
+                                    sb.appendLine("Files:")
+                                    filesList.forEach { sb.appendLine("  - $it") }
+                                    ToolResult(toolName = tool.name, success = true, result = StringResultData(sb.toString()))
+                                }
+                            },
+                            onFailure = { e ->
+                                ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = "Failed to get mini-app: ${e.message}")
+                            }
+                        )
+                    } catch (e: Exception) {
+                        ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = "Error getting mini-app: ${e.message}")
                     }
                 }
             }

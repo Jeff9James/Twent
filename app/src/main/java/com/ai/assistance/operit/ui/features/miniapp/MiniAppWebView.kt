@@ -1,6 +1,11 @@
 package com.ai.assistance.operit.ui.features.miniapp
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -8,22 +13,36 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures
+import com.ai.assistance.operit.data.miniapp.MiniAppNativeApi
 import com.ai.assistance.operit.data.miniapp.PermissionMapper
 import com.ai.assistance.operit.util.AppLogger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
 /**
  * JavaScript interface exposed to mini-app WebViews.
- * Provides APIs that mini-apps can use to interact with the native Operit app.
+ *
+ * The interface is split across three Kotlin classes, all of which are
+ * registered under the same JS namespace `OperitMiniAppNative`:
+ *
+ * - [MiniAppJsInterface]  — this class. Storage, notify, appInfo, getCapabilities,
+ *                           requestPermission (single), openAppSettings
+ * - [MiniAppAiBridge]     — `ai.*` namespace (sendMessage, speak, listen, ...)
+ * - [MiniAppNativeBridge] — `native.*` namespace (location, contacts, battery, ...)
+ *
+ * To avoid the WebView-AndroidObject field count limit, the AI and Native
+ * bridges are exposed under sub-namespaces of the JS bridge object.
  */
 class MiniAppJsInterface(
     private val context: Context,
     private val aiBridge: MiniAppAiBridge,
-    private val onNotify: (String) -> Unit = {}
+    private val nativeBridge: MiniAppNativeBridge,
+    private val hostActivity: Activity? = null,
+    private val onNotify: (String) -> Unit = {},
+    private val onPermissionRequest: ((permissions: Array<String>, requestCode: Int) -> Unit)? = null
 ) {
     @JavascriptInterface
     fun getItem(key: String): String? {
@@ -43,10 +62,91 @@ class MiniAppJsInterface(
 
     @JavascriptInterface
     fun getAppInfo(): String {
-        return """{"platform":"operit_android","type":"mini_app"}"""
+        return JSONObject(mapOf(
+            "platform" to "operit_android",
+            "type" to "mini_app"
+        )).toString()
     }
 
-    // ========== AI Bridge Methods ==========
+    /**
+     * Return a JSON object describing what this mini-app can do — its native
+     * API list, AI features, device capabilities. JS code can read this on
+     * page load to enable/disable UI affordances.
+     */
+    @JavascriptInterface
+    fun getCapabilitiesJson(): String {
+        val apis = nativeBridge.listEnabledApis()
+        val ai = aiBridge
+        // We can't easily `suspend` from a sync JS interface, so return the
+        // synchronous parts. The JS side can call individual `isVisionSupported()`
+        // etc. async methods to layer on top.
+        val obj = JSONObject()
+        obj.put("platform", "operit_android")
+        obj.put("type", "mini_app")
+        obj.put("nativeApis", JSONObject(apis).getJSONArray("apis"))
+        obj.put("aiFeatures", JSONObject(mapOf(
+            "textGen" to aiBridge.aiFeatures.textGen,
+            "vision" to aiBridge.aiFeatures.vision,
+            "tts" to aiBridge.aiFeatures.tts,
+            "stt" to aiBridge.aiFeatures.stt
+        )))
+        obj.put("ttsSupported", ai.isTtsSupported())
+        obj.put("sttSupported", ai.isSttSupported())
+        return obj.toString()
+    }
+
+    /**
+     * Trigger the runtime permission flow for a single native API id. The
+     * host activity receives the request via [onPermissionRequest] and is
+     * expected to call `ActivityCompat.requestPermissions(...)`. Once the
+     * user responds, the mini-app can retry the API call.
+     */
+    @JavascriptInterface
+    fun requestApiPermission(apiId: String): String {
+        val api = MiniAppNativeApi.BY_ID[apiId.trim().uppercase()]
+            ?: return MiniAppNativeBridge.errJson("UNKNOWN_API", "apiId" to apiId)
+        if (api.androidPermissions.isEmpty()) {
+            return MiniAppNativeBridge.okJson("apiId" to apiId, "note" to "no runtime permissions required")
+        }
+        val activity = hostActivity
+            ?: return MiniAppNativeBridge.errJson("NO_HOST_ACTIVITY", "note" to "host activity is not registered; permission request cannot be initiated from JS")
+        val missing = api.androidPermissions.filter {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            return MiniAppNativeBridge.okJson("apiId" to apiId, "note" to "already granted")
+        }
+        val requestCode = ("miniapp_$apiId").hashCode()
+        try {
+            ActivityCompat.requestPermissions(activity, missing.toTypedArray(), requestCode)
+            onPermissionRequest?.invoke(missing.toTypedArray(), requestCode)
+        } catch (e: Throwable) {
+            AppLogger.e(TAG, "requestApiPermission failed", e)
+            return MiniAppNativeBridge.errJson("REQUEST_FAILED", "note" to (e.message ?: e.javaClass.simpleName))
+        }
+        return MiniAppNativeBridge.okJson("apiId" to apiId, "requiredPermissions" to org.json.JSONArray(missing), "requestCode" to requestCode)
+    }
+
+    /**
+     * Open the app's settings page so the user can manually grant denied
+     * permissions. Useful as a fallback when the user has selected "Don't
+     * ask again" on a permission dialog.
+     */
+    @JavascriptInterface
+    fun openAppSettings(): String {
+        return try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            MiniAppNativeBridge.okJson("opened" to "settings")
+        } catch (e: Throwable) {
+            MiniAppNativeBridge.errJson("OPEN_SETTINGS_FAILED", "note" to (e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    // ========== AI Bridge delegation (re-expose for convenience) ==========
 
     @JavascriptInterface
     fun aiSendMessage(prompt: String, imagesJson: String): String {
@@ -88,6 +188,37 @@ class MiniAppJsInterface(
     fun aiGetModelName(): String {
         return runBlocking { aiBridge.getModelName() }
     }
+
+    @JavascriptInterface
+    fun aiSpeak(text: String, languageCode: String?): String {
+        return runBlocking { aiBridge.speak(text, languageCode).let { res ->
+            JSONObject().apply {
+                put("success", res.success)
+                put("utteranceId", res.content)
+                put("error", res.error ?: "")
+            }.toString()
+        } }
+    }
+
+    @JavascriptInterface
+    fun aiListen(languageCode: String?, maxDurationMs: Int): String {
+        return runBlocking { aiBridge.listen(languageCode, maxDurationMs.toLong()).let { res ->
+            JSONObject().apply {
+                put("success", res.success)
+                put("text", res.content)
+                put("error", res.error ?: "")
+            }.toString()
+        } }
+    }
+
+    @JavascriptInterface
+    fun aiIsTtsSupported(): Boolean = aiBridge.isTtsSupported()
+
+    @JavascriptInterface
+    fun aiIsSttSupported(): Boolean = aiBridge.isSttSupported()
+
+    @JavascriptInterface
+    fun aiCapabilities(): String = runBlocking { aiBridge.capabilitiesJson() }
 }
 
 /**
@@ -119,12 +250,18 @@ private const val TAG = "MiniAppWebView"
  * - Permission requests (camera, microphone, geolocation) via WebChromeClient
  * - JS bridge injection (OperitMiniApp)
  * - CORS/mixed content for localhost
+ *
+ * The native API list and AI features are passed in as `enabledApis` and
+ * `aiFeatures` — the bridge will short-circuit calls to APIs not in the list.
  */
 fun createMiniAppWebView(
     context: Context,
     aiBridge: MiniAppAiBridge,
+    nativeBridge: MiniAppNativeBridge,
+    hostActivity: Activity? = null,
     onPermissionGranted: (resources: Array<String>) -> Unit = {},
     onPermissionDenied: (resources: Array<String>) -> Unit = {},
+    onPermissionRequest: ((permissions: Array<String>, requestCode: Int) -> Unit)? = null,
     onNotify: (String) -> Unit = {}
 ): WebView {
     val webView = WebView(context).apply {
@@ -153,7 +290,17 @@ fun createMiniAppWebView(
     }
 
     // Inject JS bridge
-    webView.addJavascriptInterface(MiniAppJsInterface(context, aiBridge, onNotify), "OperitMiniAppNative")
+    webView.addJavascriptInterface(
+        MiniAppJsInterface(
+            context = context,
+            aiBridge = aiBridge,
+            nativeBridge = nativeBridge,
+            hostActivity = hostActivity,
+            onNotify = onNotify,
+            onPermissionRequest = onPermissionRequest
+        ),
+        "OperitMiniAppNative"
+    )
 
     webView.webViewClient = WebViewClient()
 
@@ -169,7 +316,8 @@ fun createMiniAppWebView(
                 val androidPermission = when (resource) {
                     PermissionRequest.RESOURCE_VIDEO_CAPTURE -> android.Manifest.permission.CAMERA
                     PermissionRequest.RESOURCE_AUDIO_CAPTURE -> android.Manifest.permission.RECORD_AUDIO
-                    PermissionRequest.RESOURCE_MIDI_SYSEX -> null // No direct mapping
+                    PermissionRequest.RESOURCE_MIDI_SYSEX -> null
+                    PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> null
                     else -> null
                 }
 

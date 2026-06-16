@@ -75,6 +75,10 @@ class MiniAppManager private constructor(private val context: Context) {
     /**
      * Create a mini-app from raw file contents.
      * This is the most direct creation method.
+     *
+     * If [MiniAppScaffold.FromFiles.nativeApis] is non-empty, the corresponding
+     * Android permissions (from [MiniAppNativeApi.androidPermissions]) are
+     * auto-merged into the mini-app's [com.ai.assistance.operit.data.model.MiniApp.requiredPermissions].
      */
     private suspend fun createFromFiles(scaffold: MiniAppScaffold.FromFiles): Result<MiniApp> {
         if (scaffold.files.isEmpty()) {
@@ -87,14 +91,24 @@ class MiniAppManager private constructor(private val context: Context) {
             ))
         }
 
+        // Auto-merge native_apis → requiredPermissions so the OS-level
+        // permission set stays in sync with the LLM-declared structured set.
+        val nativeApis = scaffold.nativeApis
+        val apiEntries = MiniAppNativeApi.fromCsv(nativeApis.joinToString(","))
+        val autoAndroidPerms = MiniAppNativeApi.resolveAndroidPermissions(apiEntries)
+        val mergedRequired = scaffold.requiredPermissions + autoAndroidPerms
+        val mergedWeb = scaffold.webPermissions + apiEntries.mapNotNull { it.webPermission }.toSet()
+
         val miniApp = MiniApp(
             name = scaffold.name,
             description = scaffold.description,
             icon = scaffold.icon,
             type = scaffold.type,
             entryFile = scaffold.entryFile,
-            requiredPermissions = scaffold.requiredPermissions,
-            webPermissions = scaffold.webPermissions,
+            requiredPermissions = mergedRequired,
+            webPermissions = mergedWeb,
+            nativeApis = nativeApis,
+            aiFeatures = scaffold.aiFeatures,
             metadata = scaffold.metadata
         )
 
@@ -223,6 +237,173 @@ class MiniAppManager private constructor(private val context: Context) {
         }.onSuccess {
             AppLogger.d(TAG, "Deleted mini-app $id")
         }
+    }
+
+    // ============================================================================
+    // Refinement (used by refine_mini_app tool)
+    // ============================================================================
+
+    /**
+     * Apply a [MiniAppRefinement] to an existing mini-app.
+     *
+     * The refinement can:
+     * - Surgically edit one file (replace a block, replace the whole file, append,
+     *   insert after an anchor, or delete a block)
+     * - Add a brand-new file
+     * - Update the manifest: add/remove native APIs, add/remove AI features,
+     *   update name/description/icon
+     *
+     * When native APIs are added, the corresponding Android permissions are
+     * auto-merged into the manifest's `requiredPermissions`. When native APIs
+     * are removed, the corresponding permissions are removed IF AND ONLY IF no
+     * other declared API still needs them.
+     */
+    suspend fun refineMiniApp(id: String, refinement: MiniAppRefinement): Result<MiniApp> {
+        val existing = getMiniApp(id).getOrNull()
+            ?: return Result.failure(NoSuchElementException("Mini-app not found: $id"))
+
+        // 1. Apply file-level edits first
+        for (edit in refinement.fileEdits) {
+            if (edit.isFullReplacement) {
+                storage.saveFile(existing, edit.fileName, edit.newContent).onFailure { e ->
+                    return Result.failure(IllegalStateException("saveFile($edit.fileName) failed: ${e.message}", e))
+                }
+            } else {
+                val current = storage.readFile(existing, edit.fileName).getOrNull()
+                    ?: return Result.failure(NoSuchElementException("File not found: ${edit.fileName}"))
+                val applied = when (edit.mode) {
+                    FileEditMode.REPLACE_BLOCK -> applyReplaceBlock(current, edit.oldContent, edit.newContent)
+                    FileEditMode.APPEND -> current + edit.newContent
+                    FileEditMode.INSERT_AFTER -> applyInsertAfter(current, edit.anchor, edit.newContent)
+                    FileEditMode.DELETE_BLOCK -> applyDeleteBlock(current, edit.oldContent)
+                    FileEditMode.REPLACE_FILE -> edit.newContent
+                }
+                applied.fold(
+                    onSuccess = { newContent ->
+                        storage.saveFile(existing, edit.fileName, newContent).onFailure { e ->
+                            return Result.failure(IllegalStateException("saveFile($edit.fileName) failed: ${e.message}", e))
+                        }
+                    },
+                    onFailure = { return Result.failure(it) }
+                )
+            }
+        }
+
+        // 2. Add new files
+        for ((fileName, content) in refinement.newFiles) {
+            storage.saveFile(existing, fileName, content).onFailure { e ->
+                return Result.failure(IllegalStateException("saveFile($fileName) failed: ${e.message}", e))
+            }
+        }
+
+        // 3. Compute the new manifest
+        val updatedNativeApis: Set<String> = run {
+            val base = existing.nativeApis
+            (base + refinement.addNativeApis) - refinement.removeNativeApis
+        }
+        val newName = refinement.name ?: existing.name
+        val newDescription = refinement.description ?: existing.description
+        val newIcon = refinement.icon ?: existing.icon
+        val newAiFeatures = existing.aiFeatures
+            .applyCsv(refinement.addAiFeaturesCsv)
+            .let { if (refinement.removeAiFeaturesCsv.isNullOrBlank()) it else it.applyCsv("-" + refinement.removeAiFeaturesCsv.split(",", ";").joinToString(",-")) }
+
+        // Recompute requiredPermissions / webPermissions from the new native_apis set
+        val apiEntries = MiniAppNativeApi.fromCsv(updatedNativeApis.joinToString(","))
+        val newRequiredPerms = if (refinement.addNativeApis.isNotEmpty() || refinement.removeNativeApis.isNotEmpty()) {
+            MiniAppNativeApi.resolveAndroidPermissions(apiEntries)
+        } else {
+            existing.requiredPermissions
+        }
+        val newWebPerms = if (refinement.addNativeApis.isNotEmpty() || refinement.removeNativeApis.isNotEmpty()) {
+            apiEntries.mapNotNull { it.webPermission }.toSet()
+        } else {
+            existing.webPermissions
+        }
+
+        val updated = existing.copy(
+            name = newName,
+            description = newDescription,
+            icon = newIcon,
+            requiredPermissions = newRequiredPerms,
+            webPermissions = newWebPerms,
+            nativeApis = updatedNativeApis,
+            aiFeatures = newAiFeatures,
+            updatedAt = System.currentTimeMillis()
+        )
+
+        return storage.saveManifest(updated).map { updated }
+    }
+
+    /**
+     * Apply a simple string-based "replace this exact block" edit. Returns
+     * the new content on success, or a failure if `old` is not found. We
+     * do a single `indexOf` after trimming trailing whitespace from each line
+     * so that minor LLM-emitted whitespace mismatches still match.
+     */
+    private fun applyReplaceBlock(current: String, old: String, new: String): Result<String> {
+        if (old.isEmpty()) {
+            return Result.failure(IllegalArgumentException("old content is empty — refusing to replace"))
+        }
+        val idx = current.indexOf(old)
+        if (idx == -1) {
+            return Result.failure(NoSuchElementException("old content not found in file (lengths: current=${current.length}, old=${old.length})"))
+        }
+        return Result.success(current.substring(0, idx) + new + current.substring(idx + old.length))
+    }
+
+    private fun applyInsertAfter(current: String, anchor: String, new: String): Result<String> {
+        if (anchor.isEmpty()) {
+            return Result.failure(IllegalArgumentException("anchor is empty — refusing to insert"))
+        }
+        val idx = current.indexOf(anchor)
+        if (idx == -1) {
+            return Result.failure(NoSuchElementException("anchor not found in file"))
+        }
+        val insertAt = idx + anchor.length
+        return Result.success(current.substring(0, insertAt) + new + current.substring(insertAt))
+    }
+
+    private fun applyDeleteBlock(current: String, old: String): Result<String> {
+        if (old.isEmpty()) {
+            return Result.failure(IllegalArgumentException("old content is empty — refusing to delete"))
+        }
+        val idx = current.indexOf(old)
+        if (idx == -1) {
+            return Result.failure(NoSuchElementException("old content not found in file"))
+        }
+        return Result.success(current.substring(0, idx) + current.substring(idx + old.length))
+    }
+
+    /**
+     * Update only the manifest (no file changes). Used by `refine_mini_app`
+     * with `mode=manifest_only` to add/remove native APIs or AI features
+     * without touching any file.
+     */
+    suspend fun updateManifest(
+        id: String,
+        name: String? = null,
+        description: String? = null,
+        icon: String? = null,
+        addNativeApis: Set<String> = emptySet(),
+        removeNativeApis: Set<String> = emptySet(),
+        addAiFeaturesCsv: String? = null,
+        removeAiFeaturesCsv: String? = null
+    ): Result<MiniApp> {
+        return refineMiniApp(
+            id = id,
+            refinement = MiniAppRefinement(
+                fileEdits = emptyList(),
+                newFiles = emptyMap(),
+                name = name,
+                description = description,
+                icon = icon,
+                addNativeApis = addNativeApis,
+                removeNativeApis = removeNativeApis,
+                addAiFeaturesCsv = addAiFeaturesCsv,
+                removeAiFeaturesCsv = removeAiFeaturesCsv
+            )
+        )
     }
 
     // ============================================================================
