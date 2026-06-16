@@ -278,35 +278,38 @@ fun createMiniAppWebView(
         allowFileAccess = false
         allowContentAccess = false
         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-        loadWithOverviewMode = false
+        // Honor the page's `<meta name="viewport">` and let the page
+        // render at the WebView's actual width. CRITICAL: do NOT set
+        // `layoutAlgorithm = TEXT_AUTOSIZING` here — that breaks click
+        // and text-input event delivery on the WebView. The viewport
+        // meta tag injected by `LocalWebServer.injectMiniAppScripts`
+        // is sufficient for vh/vw/% to scale to the actual size.
         useWideViewPort = true
+        loadWithOverviewMode = false
         setSupportZoom(true)
         builtInZoomControls = true
         displayZoomControls = false
         defaultTextEncodingName = "UTF-8"
-        // Use TEXT_AUTOSIZING so that mini-apps using vh/vw/% units scale
-        // correctly to the WebView's actual size (not the default 980px
-        // desktop width). This is the most important fix for "cropped"
-        // mini-app content: without this, the WebView renders the page at
-        // a synthetic desktop width and the user can only see the
-        // top-left corner of the content.
-        layoutAlgorithm = WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING
         // Don't apply OS-level text zoom on top of the page's own sizing
         textZoom = 100
-        // Enable smooth scrolling
+        // Enable smooth scrolling for content that's taller than the viewport
         setEnableSmoothTransition(true)
-        // Ensure nested scrolling (e.g. overflow: scroll inside the page)
-        // works smoothly
+        // Don't auto-focus on load — the mini-app can focus its own inputs
         setNeedInitialFocus(false)
         // Disable file scheme access for security
         allowUniversalAccessFromFileURLs = false
         allowFileAccessFromFileURLs = false
-        // Allow the WebView to scale content to fit the WebView's width
-        // when the page's viewport meta tag is `width=device-width`.
-        // This is the default for useWideViewPort = true but explicit here
-        // for clarity.
-        loadWithOverviewMode = false
     }
+
+    // CRITICAL: make the WebView focusable so text inputs can receive
+    // soft-keyboard focus. By default `View.isFocusable` is false, which
+    // means the user can SEE a text input but tapping it does nothing.
+    webView.isFocusable = true
+    webView.isFocusableInTouchMode = true
+    // Request focus on the main thread (delay 100ms to let layout settle)
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+        webView.requestFocus()
+    }, 100)
 
     // Inject JS bridge
     webView.addJavascriptInterface(
