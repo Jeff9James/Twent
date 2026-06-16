@@ -129,6 +129,27 @@ object ChatMarkupRegex {
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
     )
 
+    val genuiTag = Regex(
+        "<genui\\b[\\s\\S]*?</genui>",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    )
+
+    val genuiSelfClosingTag = Regex(
+        "<genui\\b[^>]*/>",
+        RegexOption.IGNORE_CASE
+    )
+
+    /**
+     * Matches an OPENED `<genui>` tag whose `</genui>` never arrived.
+     * Captures: 1 = the raw `<genui ...>` open tag (with attrs), 2 = body
+     * after the open tag up to the cursor. Use this to detect LLM
+     * responses that were cut off before the closing tag.
+     */
+    val genuiOpenTag = Regex(
+        "<genui\\b([^>]*)>([\\s\\S]*)",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    )
+
     val proxySenderTag = Regex(
         "<proxy_sender\\s+name=\"([^\"]+)\"\\s*/>",
         RegexOption.IGNORE_CASE

@@ -2,6 +2,7 @@ package com.ai.assistance.operit.api.chat.brain
 
 import android.content.Context
 import com.ai.assistance.operit.core.config.SystemPromptConfig
+import com.ai.assistance.operit.ui.features.agents.genui.GenUiPrompt
 import com.ai.assistance.operit.util.AppLogger
 import java.io.File
 
@@ -261,6 +262,13 @@ class TwPromptBuilder(private val context: Context) {
             |- **Auto-maintenance**: MemoryMaintenanceWorker runs daily via WorkManager: recomputes decay scores, consolidates stale entries (decayScore < 0.2) into INSIGHTS.json, deletes fragments.
             |- **Skills system**: Skills are reusable automation guides. Use /skill to view or load them.
         """.trimMargin())
+
+        // 8. GenUI: structured UI language the agent can emit inline.
+        // Default ON. Flip GenUiPrompt.enabled to false to disable.
+        if (GenUiPrompt.enabled) {
+            sb.appendLine()
+            sb.appendLine(GenUiPrompt.section())
+        }
 
         val finalPrompt = sb.toString()
         AppLogger.d(TAG, "Built enhanced prompt: ${finalPrompt.length} chars")

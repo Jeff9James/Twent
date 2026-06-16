@@ -32,6 +32,7 @@ import com.ai.assistance.operit.ui.common.animations.SimpleAnimatedVisibility
 import com.ai.assistance.operit.ui.common.markdown.DefaultXmlRenderer
 import com.ai.assistance.operit.ui.common.markdown.XmlContentRenderer
 import com.ai.assistance.operit.ui.common.rememberLocal
+import com.ai.assistance.operit.ui.features.agents.genui.GenUiRenderer
 import com.ai.assistance.operit.util.ChatMarkupRegex
 
 /** 支持多种 XML 标签的自定义渲染器 包含高效的前缀检测，直接解析标签类型 */
@@ -43,7 +44,7 @@ class CustomXmlRenderer(
 ) : XmlContentRenderer {
     // 定义渲染器能够处理的内置标签集合
     private val builtInTags =
-            setOf("think", "thinking", "search", "tool", "status", "tool_result", "html", "mood", "font", "details", "detail")
+            setOf("think", "thinking", "search", "tool", "status", "tool_result", "html", "mood", "font", "details", "detail", "genui")
 
     @Composable
     override fun RenderXmlContent(xmlContent: String, modifier: Modifier, textColor: Color) {
@@ -61,6 +62,7 @@ class CustomXmlRenderer(
             "mood" -> stringResource(R.string.mood_tag_block)
             "font" -> stringResource(R.string.xml_block)
             "details", "detail" -> stringResource(R.string.xml_block)
+            "genui" -> stringResource(R.string.xml_block)
             else -> stringResource(R.string.tool_call_block)
         }
         
@@ -124,6 +126,7 @@ class CustomXmlRenderer(
             "mood" -> renderMoodTag(trimmedContent, Modifier, textColor)
             "font" -> FontTagRenderer.Render(trimmedContent, Modifier, textColor)
             "details", "detail" -> DetailsTagRenderer.Render(trimmedContent, Modifier, textColor)
+            "genui" -> renderGenUi(trimmedContent, Modifier, textColor)
             else -> fallback.RenderXmlContent(trimmedContent, Modifier, textColor)
         }
     }
@@ -1033,5 +1036,23 @@ class CustomXmlRenderer(
         // mood标签不显示任何内容
         // 它只是作为一个标记存在于文本中，供虚拟形象系统解析
         // 实际的情感触发由 AvatarEmotionManager.analyzeEmotion() 处理
+    }
+
+    /**
+     * 渲染 <genui> 标签内容 — GenUI Lang v0.5 streaming renderer.
+     *
+     * The block content is the raw GenUI Lang source. The parser handles
+     * incomplete/streaming input gracefully (drops invalid lines). The
+     * renderer re-parses on every recomposition; per-line cost is microseconds.
+     */
+    @Composable
+    private fun renderGenUi(content: String, modifier: Modifier, _textColor: Color) {
+        val startTag = "<genui>"
+        val endTag = "</genui>"
+        val startIndex = content.indexOf(startTag).let { if (it < 0) 0 else it + startTag.length }
+        val endIndex = content.lastIndexOf(endTag).let { if (it < 0) content.length else it }
+        val source = content.substring(startIndex, endIndex)
+        val isStreaming = !isXmlFullyClosed(content)
+        GenUiRenderer(source = source, isStreaming = isStreaming, modifier = modifier.fillMaxWidth())
     }
 }
