@@ -304,32 +304,165 @@ object SystemToolPrompts {
                 )
             )
         ),
-        categoryFooter = "\nMini-apps are served at: http://localhost:8095/mini_app/{id}/index.html\n\n" +
-            "The mini-app's JavaScript runtime exposes the following namespaces via window.OperitMiniApp:\n" +
-            "  - storage: localStorage wrapper with backup notification\n" +
-            "  - notify(msg): surface a notification to the host UI\n" +
-            "  - getAppInfo(): {id, type}\n" +
-            "  - getCapabilities(): {nativeApis: [...], aiFeatures: {textGen, vision, tts, stt}, ttsSupported, sttSupported}\n" +
-            "  - requestPermission(apiId): trigger runtime permission flow for a native API\n" +
-            "  - openAppSettings(): open the app's settings page\n" +
-            "  - isApiEnabled(apiId): check if a specific native API was declared\n" +
-            "  - native.location.getCurrent(highAccuracy?): get device location\n" +
-            "  - native.battery.getLevel() / isCharging(): battery state\n" +
-            "  - native.network.getInfo() / getWifi(): network info\n" +
-            "  - native.contacts.read(limit?): read contacts\n" +
-            "  - native.calendar.read(beginMs?, endMs?, limit?): read calendar events\n" +
-            "  - native.media.listImages(limit?): list photos\n" +
-            "  - native.notifications.show(title, body, channelId?): show system notification\n" +
-            "  - native.system.vibrate(ms) / setFlashlight(on) / setAlarm(triggerAt, label?)\n" +
-            "  - native.communication.sendSms(to, body) / dial(number)\n" +
-            "  - native.sensors.getReading(sensor, timeoutMs?): light/proximity/pressure/step_counter/accelerometer/gyroscope\n" +
-            "  - native.health.getSteps(): step count\n" +
-            "  - native.bluetooth.getInfo() / native.nfc.isAvailable()\n" +
-            "  - native.storage.read(fileName) / write(fileName, contentBase64, mime?)\n" +
-            "  - ai.sendMessage(prompt, images?) / isVisionSupported() / getModelName()\n" +
-            "  - ai.speak(text, languageCode?) / listen(languageCode?, maxDurationMs?)\n" +
-            "  - ai.isTtsSupported() / isSttSupported() / capabilities()\n" +
-            "\nAll native/ai calls return Promises that resolve to {success, error?, ...payload} objects."
+        categoryFooter = "\n" +
+            "## Mini-App Architecture\n\n" +
+            "Mini-apps are full HTML/CSS/JS applications served in an in-app WebView at http://localhost:8095/mini_app/{id}/index.html. The host injects a `window.OperitMiniApp` JavaScript namespace into the page; everything else is plain HTML/CSS/JS that the LLM controls completely.\n\n" +
+            "## What you can do in a mini-app\n\n" +
+            "Anything that runs in Chrome runs in a mini-app. There are NO constraints on HTML/CSS/JS:\n" +
+            "  - Full HTML5: <canvas>, <svg>, <video>, <audio>, <iframe>, <form>, <input type=\"*\">, drag-and-drop, file inputs, web components\n" +
+            "  - Full CSS: animations, transitions, grid, flexbox, custom fonts via @font-face, CSS variables, media queries for responsive layout\n" +
+            "  - Full JS: ES2020+, async/await, Promises, IndexedDB, WebSocket, fetch, Service Workers, Web Animations API, Web Audio API\n" +
+            "  - External libraries: <script src=\"https://cdn.jsdelivr.net/...\">, <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/...\"> — anything that works in a browser works here\n" +
+            "  - Storage: localStorage (auto-backed-up to app's private dir) + sessionStorage\n" +
+            "  - Native Android APIs: declared via `native_apis`, accessible via `window.OperitMiniApp.native.*`\n" +
+            "  - AI features: declared via `ai_*` booleans, accessible via `window.OperitMiniApp.ai.*` — auto-routes to the user's configured AI Chat LLM (same model, same provider, same API key as the chat agent). DO NOT pass any model/provider/key in the mini-app — the system uses whatever the user has configured.\n\n" +
+            "## create_mini_app parameters\n\n" +
+            "Required:\n" +
+            "  - name: string — display name of the app\n" +
+            "  - html: string — complete HTML (everything goes inside <html><body>...</body></html>; the host wraps it for you). <style> and <script> tags can be inline or external via src=\"\".\n\n" +
+            "Optional:\n" +
+            "  - type: \"persistent\" (default, survives app restart) | \"ephemeral\" (cleared on app restart)\n" +
+            "  - css: string — saved as style.css. Use when the CSS is large or you want it separate.\n" +
+            "  - javascript: string — saved as app.js. Use when the JS is large or you want it separate.\n" +
+            "  - description: string — shown in the mini-app list\n" +
+            "  - icon: string — emoji (\"📍\") or base64 PNG\n" +
+            "  - native_apis: CSV of ids from the catalog below (each auto-requests the matching Android permission on first use)\n" +
+            "  - ai_text_gen: boolean (default true) — enables window.OperitMiniApp.ai.sendMessage\n" +
+            "  - ai_vision: boolean (default false) — enables sendMessage with images (requires the user's model to support vision)\n" +
+            "  - ai_tts: boolean (default false) — enables window.OperitMiniApp.ai.speak (Android built-in TTS)\n" +
+            "  - ai_stt: boolean (default false) — enables window.OperitMiniApp.ai.listen (Android built-in SpeechRecognizer)\n\n" +
+            "## Complete example (single HTML, no build step, all features)\n\n" +
+            "```html\n" +
+            "<!DOCTYPE html>\n" +
+            "<html>\n" +
+            "<head>\n" +
+            "  <meta charset=\"utf-8\">\n" +
+            "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\">\n" +
+            "  <title>Step Counter</title>\n" +
+            "  <script src=\"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\"></script>\n" +
+            "  <style>\n" +
+            "    body { font-family: -apple-system, sans-serif; padding: 16px; background: #0e0e10; color: #fff; }\n" +
+            "    .kpi { font-size: 48px; font-weight: 700; }\n" +
+            "    button { padding: 12px 24px; background: #7c3aed; color: #fff; border: 0; border-radius: 8px; }\n" +
+            "  </style>\n" +
+            "</head>\n" +
+            "<body>\n" +
+            "  <h1>Steps today</h1>\n" +
+            "  <div id=\"count\" class=\"kpi\">—</div>\n" +
+            "  <button onclick=\"loadSteps()\">Refresh</button>\n" +
+            "  <canvas id=\"chart\" style=\"margin-top:24px\"></canvas>\n" +
+            "  <script>\n" +
+            "    async function loadSteps() {\n" +
+            "      // Native API call (declared via native_apis=\"HEALTH_STEPS\")\n" +
+            "      const r = await OperitMiniApp.native.health.getSteps();\n" +
+            "      if (r.success) document.getElementById('count').textContent = r.count;\n" +
+            "      else alert('Error: ' + r.error);\n" +
+            "    }\n" +
+            "    async function ask() {\n" +
+            "      // AI call (declared via ai_text_gen=true). Uses user's chat LLM.\n" +
+            "      const r = await OperitMiniApp.ai.sendMessage('Give me a 1-sentence step goal.');\n" +
+            "      if (r.success) alert(r.content);\n" +
+            "    }\n" +
+            "    loadSteps();\n" +
+            "  </script>\n" +
+            "</body>\n" +
+            "</html>\n" +
+            "```\n\n" +
+            "## Native Android API catalog (for native_apis CSV)\n\n" +
+            "Each id auto-requests the matching Android permission on first use.\n\n" +
+            "Location & motion:\n" +
+            "  LOCATION_FINE — precise GPS; ACCESS_FINE_LOCATION\n" +
+            "  LOCATION_COARSE — approximate; ACCESS_COARSE_LOCATION\n" +
+            "  SENSOR_ACCELEROMETER / SENSOR_GYROSCOPE / SENSOR_BAROMETER / SENSOR_LIGHT / SENSOR_PROXIMITY\n" +
+            "  SENSOR_STEP_COUNTER — ACTIVITY_RECOGNITION\n\n" +
+            "Media capture:\n" +
+            "  CAMERA — take photo/video; CAMERA\n" +
+            "  MICROPHONE — record audio; RECORD_AUDIO\n" +
+            "  MEDIA_IMAGES / MEDIA_VIDEO / MEDIA_AUDIO — media library access\n\n" +
+            "Storage:\n" +
+            "  STORAGE_READ / STORAGE_WRITE — app's private files (no permission needed on modern Android)\n" +
+            "  STORAGE_MANAGE — full storage; MANAGE_EXTERNAL_STORAGE\n\n" +
+            "Personal data:\n" +
+            "  CONTACTS_READ / CONTACTS_WRITE — READ_CONTACTS / WRITE_CONTACTS\n" +
+            "  CALENDAR_READ / CALENDAR_WRITE — READ_CALENDAR / WRITE_CALENDAR\n" +
+            "  SMS_READ / SMS_SEND — READ_SMS / SEND_SMS\n" +
+            "  CALL_LOG — READ_CALL_LOG\n" +
+            "  PHONE_STATE — READ_PHONE_STATE\n\n" +
+            "Health (Health Connect / sensors):\n" +
+            "  HEALTH_STEPS / HEALTH_DISTANCE / HEALTH_CALORIES — ACTIVITY_RECOGNITION\n" +
+            "  HEALTH_HEARTRATE — BODY_SENSORS\n" +
+            "  HEALTH_SLEEP — ACTIVITY_RECOGNITION\n\n" +
+            "Device & connectivity:\n" +
+            "  BATTERY — level + isCharging; no permission\n" +
+            "  NETWORK_STATE / WIFI_INFO — connectivity info\n" +
+            "  BLUETOOTH / BLUETOOTH_LE — BLUETOOTH_CONNECT + BLUETOOTH_SCAN (API 31+)\n" +
+            "  NFC — NFC tag read\n" +
+            "  NOTIFICATIONS — POST_NOTIFICATIONS (API 33+)\n" +
+            "  VIBRATE / FLASHLIGHT / ALARM_SET — system controls\n\n" +
+            "## JS runtime — window.OperitMiniApp\n\n" +
+            "Storage:\n" +
+            "  await OperitMiniApp.storage.setItem('k', 'v')  // localStorage w/ backup\n" +
+            "  OperitMiniApp.storage.getItem('k')             // string | null\n" +
+            "  OperitMiniApp.storage.removeItem('k')\n" +
+            "  OperitMiniApp.storage.clear()\n\n" +
+            "App info:\n" +
+            "  OperitMiniApp.getAppInfo()       → {id, type, name}\n" +
+            "  OperitMiniApp.getCapabilities()  → {nativeApis, aiFeatures, ttsSupported, sttSupported}\n" +
+            "  OperitMiniApp.notify(msg)        → toast to host UI\n" +
+            "  OperitMiniApp.requestPermission(id) → {success} — ask user at runtime\n" +
+            "  OperitMiniApp.openAppSettings()   → open the app's permission settings page\n" +
+            "  OperitMiniApp.isApiEnabled(id)   → check if api was declared\n\n" +
+            "Native APIs (return {success, error?, ...payload}):\n" +
+            "  OperitMiniApp.native.location.getCurrent(highAccuracy?)  → {lat, lng, accuracy}\n" +
+            "  OperitMiniApp.native.battery.getLevel()                  → {level, isCharging}\n" +
+            "  OperitMiniApp.native.network.getInfo()                   → {type, isConnected, isWifi, isMobile}\n" +
+            "  OperitMiniApp.native.wifi.getInfo()                      → {ssid, rssi, linkSpeed}\n" +
+            "  OperitMiniApp.native.contacts.read(limit?)               → {contacts: [{id, name, phones, emails}]}\n" +
+            "  OperitMiniApp.native.calendar.read(beginMs?, endMs?, limit?)\n" +
+            "  OperitMiniApp.native.media.listImages(limit?)            → {images: [{id, uri, name, size, dateAdded}]}\n" +
+            "  OperitMiniApp.native.notifications.show(title, body, channelId?)\n" +
+            "  OperitMiniApp.native.system.vibrate(ms) / setFlashlight(on) / setAlarm(triggerAt, label?)\n" +
+            "  OperitMiniApp.native.communication.sendSms(to, body) / dial(number)\n" +
+            "  OperitMiniApp.native.sensors.getReading(sensor, timeoutMs?)\n" +
+            "    // sensor ∈: light, proximity, pressure, step_counter, accelerometer, gyroscope\n" +
+            "  OperitMiniApp.native.health.getSteps()                   → {count}\n" +
+            "  OperitMiniApp.native.bluetooth.getInfo()                 → {enabled, name, paired[]}\n" +
+            "  OperitMiniApp.native.nfc.isAvailable()                   → {available}\n" +
+            "  OperitMiniApp.native.storage.read(fileName) / write(fileName, contentBase64, mime?)\n\n" +
+            "AI (uses the user's configured AI Chat LLM — same model, provider, key as the chat agent):\n" +
+            "  await OperitMiniApp.ai.sendMessage(prompt, images?)   → {success, content, error?}\n" +
+            "    // images = array of data URIs (e.g. 'data:image/png;base64,...') for vision\n" +
+            "  await OperitMiniApp.ai.speak(text, languageCode?)     → {success, error?}\n" +
+            "  await OperitMiniApp.ai.listen(languageCode?, maxDurationMs?) → {success, text, error?}\n" +
+            "  OperitMiniApp.ai.isVisionSupported() / isTtsSupported() / isSttSupported() → bool\n" +
+            "  OperitMiniApp.ai.getModelName()                       → string (which model is in use)\n" +
+            "  OperitMiniApp.ai.capabilities()                        → {textGen, vision, tts, stt, modelName}\n\n" +
+            "## refine_mini_app (modify an existing mini-app)\n\n" +
+            "Required: app_id\n" +
+            "Optional:\n" +
+            "  - file: target file (default 'index.html'; can also be 'style.css' or 'app.js')\n" +
+            "  - mode: replace_block (default, surgical find-replace) | replace_file/rewrite (overwrite whole file) | append (add to end) | insert_after (insert after anchor) | delete_block (remove block) | manifest_only (only update native_apis/ai_features, no file edits)\n" +
+            "  - old: substring to find (for replace_block / delete_block — must match exactly)\n" +
+            "  - new: new content to insert (for replace_block / replace_file / append / insert_after)\n" +
+            "  - anchor: substring to find, then insert `new` after (for insert_after)\n" +
+            "  - add_native_apis / remove_native_apis: CSV of api ids to add/remove\n" +
+            "  - add_ai_features / remove_ai_features: CSV of {text_gen, vision, tts, stt} to add/remove\n" +
+            "  - name / description: update the manifest\n\n" +
+            "When to call get_mini_app first: when you don't remember the current state of the app (file list, native_apis, etc.). The result includes the full manifest so you can plan the edit.\n\n" +
+            "Tip: for complex multi-spot changes, prefer mode=replace_file — emit the full new file in `new`. The LLM often finds this more reliable than a chain of replace_block calls.\n\n" +
+            "## Common patterns\n\n" +
+            "  - 'Show me my photos in a grid': native_apis=MEDIA_IMAGES, ai_text_gen=true. Call OperitMiniApp.native.media.listImages() and render <img> tags.\n" +
+            "  - 'Build a 3D model viewer': HTML+JS+WebGL. <script src=\"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js\"></script>. No native APIs needed.\n" +
+            "  - 'Voice assistant that knows where I am': native_apis=LOCATION_FINE, ai_text_gen=true, ai_tts=true, ai_stt=true. Use OperitMiniApp.ai.listen() to capture voice, ai.sendMessage() with the location to ask the LLM, ai.speak() to respond.\n" +
+            "  - 'Daily steps dashboard': native_apis=HEALTH_STEPS. Render with chart.js. Refresh every 30s with setInterval.\n" +
+            "  - 'Camera QR scanner': native_apis=CAMERA. <video> element + BarcodeDetector API or a CDN library like jsQR.\n\n" +
+            "## Rules\n\n" +
+            "  - The LLM model/provider/API key for AI features is auto-configured — never set it in the mini-app.\n" +
+            "  - Each declared native API auto-requests its Android permission on first call. If denied, the call returns {success:false, error:\"PERMISSION_DENIED\"}.\n" +
+            "  - localStorage is auto-persisted to the app's private dir on every setItem. Quota: ~5MB per app.\n" +
+            "  - All native/ai calls are async — always await them.\n" +
+            "  - The viewport meta tag matters: include <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> so the WebView sizes correctly on phones.\n" +
+            "  - For complex multi-line CSS or JS, prefer the `css`/`javascript` separate params over inline <style>/<script> — easier to read, easier to refine with replace_block.\n"
     )
 
     // ==================== Composio Tools ====================
