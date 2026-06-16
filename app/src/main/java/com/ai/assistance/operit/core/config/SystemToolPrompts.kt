@@ -246,29 +246,28 @@ object SystemToolPrompts {
         tools = listOf(
             ToolPrompt(
                 name = "create_mini_app",
-                description = "Create an interactive mini-app (HTML/CSS/JS application) that the user can launch from the app. Mini-apps support localStorage for data persistence and can call the user's configured AI model and native Android APIs via window.OperitMiniApp (OperitMiniAppNative JS bridge). Generate complete, self-contained HTML with embedded CSS and JS. Use native_apis (CSV) to declare which Android APIs the mini-app will use; use the ai_* booleans to declare which AI features it will use. The LLM model/provider/API key are NOT configured here — the system auto-routes to the user's existing AI Chat configuration.",
+                description = "Create an interactive mini-app (HTML/CSS/JS application) that the user can launch from the app. Mini-apps are full HTML/CSS/JS running in an in-app WebView — no constraints. You can use <script src=\"https://cdn...\"> to load any external library, use any HTML5/CSS/JS feature, and call window.OperitMiniApp.* for native Android APIs and AI features. Use `native_apis` (CSV) to declare which Android APIs the mini-app will use. Use `ai=true` plus `ai_types=...` (CSV of text-gen, vision, tts, stt) to declare which AI features it will use. The AI bridge is a code-level concern — the LLM does not configure the model, provider, or API key.",
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "name", type = "string", description = "Name of the mini-app", required = true),
-                    ToolParameterSchema(name = "html", type = "string", description = "Complete HTML content with embedded CSS in <style> and JS in <script> tags", required = true),
-                    ToolParameterSchema(name = "type", type = "string", description = "optional, App type: persistent (default) or ephemeral", required = false, default = "persistent"),
-                    ToolParameterSchema(name = "css", type = "string", description = "optional, separate CSS content", required = false),
-                    ToolParameterSchema(name = "javascript", type = "string", description = "optional, separate JavaScript content", required = false),
-                    ToolParameterSchema(name = "description", type = "string", description = "optional, brief description of the mini-app", required = false),
+                    ToolParameterSchema(name = "html", type = "string", description = "Complete HTML content. <style> and <script> tags can be inline or external (src=).", required = true),
+                    ToolParameterSchema(name = "type", type = "string", description = "optional, App type: persistent (default, survives app restart) or ephemeral (cleared on app restart).", required = false, default = "persistent"),
+                    ToolParameterSchema(name = "css", type = "string", description = "optional, separate CSS content (saved as style.css).", required = false),
+                    ToolParameterSchema(name = "javascript", type = "string", description = "optional, separate JavaScript content (saved as app.js).", required = false),
+                    ToolParameterSchema(name = "description", type = "string", description = "optional, brief description of the mini-app.", required = false),
+                    ToolParameterSchema(name = "icon", type = "string", description = "optional, emoji (e.g. '📍') or base64 PNG.", required = false),
                     ToolParameterSchema(
                         name = "native_apis",
                         type = "string",
-                        description = "optional, CSV of native Android API ids the mini-app will use. Valid ids: LOCATION_FINE, LOCATION_COARSE, CAMERA, MICROPHONE, STORAGE_READ, STORAGE_WRITE, STORAGE_MANAGE, MEDIA_IMAGES, MEDIA_VIDEO, MEDIA_AUDIO, CONTACTS_READ, CONTACTS_WRITE, CALENDAR_READ, CALENDAR_WRITE, SMS_READ, SMS_SEND, CALL_LOG, PHONE_STATE, NOTIFICATIONS, BATTERY, NETWORK_STATE, WIFI_INFO, BLUETOOTH, BLUETOOTH_LE, NFC, SENSOR_ACCELEROMETER, SENSOR_GYROSCOPE, SENSOR_LIGHT, SENSOR_PROXIMITY, SENSOR_BAROMETER, SENSOR_STEP_COUNTER, HEALTH_STEPS, HEALTH_HEARTRATE, HEALTH_SLEEP, HEALTH_DISTANCE, HEALTH_CALORIES, VIBRATE, FLASHLIGHT, ALARM_SET. Each id auto-requests the corresponding Android permissions.",
+                        description = "optional, CSV of native Android API ids the mini-app will use. Valid ids: LOCATION_FINE, LOCATION_COARSE, CAMERA, MICROPHONE, STORAGE_READ, STORAGE_WRITE, STORAGE_MANAGE, MEDIA_IMAGES, MEDIA_VIDEO, MEDIA_AUDIO, CONTACTS_READ, CONTACTS_WRITE, CALENDAR_READ, CALENDAR_WRITE, SMS_READ, SMS_SEND, CALL_LOG, PHONE_STATE, NOTIFICATIONS, BATTERY, NETWORK_STATE, WIFI_INFO, BLUETOOTH, BLUETOOTH_LE, NFC, SENSOR_ACCELEROMETER, SENSOR_GYROSCOPE, SENSOR_LIGHT, SENSOR_PROXIMITY, SENSOR_BAROMETER, SENSOR_STEP_COUNTER, HEALTH_STEPS, HEALTH_HEARTRATE, HEALTH_SLEEP, HEALTH_DISTANCE, HEALTH_CALORIES, VIBRATE, FLASHLIGHT, ALARM_SET. Each id auto-requests the corresponding Android permission.",
                         required = false
                     ),
-                    ToolParameterSchema(name = "ai_text_gen", type = "boolean", description = "optional, enable text-gen AI (window.OperitMiniApp.ai.sendMessage). Default true.", required = false, default = "true"),
-                    ToolParameterSchema(name = "ai_vision", type = "boolean", description = "optional, enable vision AI (sendMessage with images). Default false. Requires the user's configured model to support vision.", required = false, default = "false"),
-                    ToolParameterSchema(name = "ai_tts", type = "boolean", description = "optional, enable text-to-speech (window.OperitMiniApp.ai.speak). Uses Android's built-in TTS engine. Default false.", required = false, default = "false"),
-                    ToolParameterSchema(name = "ai_stt", type = "boolean", description = "optional, enable speech-to-text (window.OperitMiniApp.ai.listen). Uses Android's built-in SpeechRecognizer. Default false.", required = false, default = "false")
+                    ToolParameterSchema(name = "ai", type = "boolean", description = "optional, master switch for AI features. Set to true to enable any AI; then specify which features in `ai_types`. Default false. If `ai_types` is set, this can be omitted (it implies true).", required = false, default = "false"),
+                    ToolParameterSchema(name = "ai_types", type = "string", description = "optional, CSV of AI feature names. Valid values: text-gen, vision (also: image-to-text, multimodal, image, images), tts (also: speech, speak), stt (also: listen, speech-to-text). Examples: 'text-gen', 'vision,tts', 'text-gen,vision,tts,stt'. Aliases are accepted. Empty = no AI features. The model/provider/key are auto-configured — do not pass them.", required = false, default = "")
                 )
             ),
             ToolPrompt(
                 name = "refine_mini_app",
-                description = "Surgically edit an existing mini-app's HTML/CSS/JS or add/remove native APIs and AI features. Use this when the user asks to refine, modify, fix, or extend an existing mini-app. Modes: replace_block (surgical find-replace — the most common), replace_file/rewrite (overwrite the whole file), append (add to end), insert_after (insert after an anchor), delete_block (remove a block), manifest_only (change only native_apis/ai_features/name/description, no file edits). Returns the updated mini-app manifest.",
+                description = "Surgically edit an existing mini-app's HTML/CSS/JS or add/remove native APIs and AI features. Use this when the user asks to refine, modify, fix, or extend an existing mini-app. Modes: replace_block (surgical find-replace — the most common), replace_file/rewrite (overwrite the whole file), append (add to end), insert_after (insert after an anchor), delete_block (remove a block), manifest_only (change only native_apis/ai_features/name/description, no file edits). To modify AI features use add_ai_features / remove_ai_features (CSV of text-gen, vision, tts, stt). Returns the updated mini-app manifest.",
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "app_id", type = "string", description = "The ID of the mini-app to refine. Use get_mini_app to look it up first.", required = true),
                     ToolParameterSchema(name = "file", type = "string", description = "optional, target file within the mini-app (e.g. 'index.html', 'style.css', 'app.js'). Default 'index.html'.", required = false, default = "index.html"),
@@ -315,7 +314,7 @@ object SystemToolPrompts {
             "  - External libraries: <script src=\"https://cdn.jsdelivr.net/...\">, <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/...\"> — anything that works in a browser works here\n" +
             "  - Storage: localStorage (auto-backed-up to app's private dir) + sessionStorage\n" +
             "  - Native Android APIs: declared via `native_apis`, accessible via `window.OperitMiniApp.native.*`\n" +
-            "  - AI features: declared via `ai_*` booleans, accessible via `window.OperitMiniApp.ai.*` — auto-routes to the user's configured AI Chat LLM (same model, same provider, same API key as the chat agent). DO NOT pass any model/provider/key in the mini-app — the system uses whatever the user has configured.\n\n" +
+            "  - AI features: declared via `ai=true` + `ai_types=...`, accessible via `window.OperitMiniApp.ai.*`. The model, provider, and API key are not exposed to the LLM — the system handles routing.\n\n" +
             "## create_mini_app parameters\n\n" +
             "Required:\n" +
             "  - name: string — display name of the app\n" +
@@ -327,10 +326,8 @@ object SystemToolPrompts {
             "  - description: string — shown in the mini-app list\n" +
             "  - icon: string — emoji (\"📍\") or base64 PNG\n" +
             "  - native_apis: CSV of ids from the catalog below (each auto-requests the matching Android permission on first use)\n" +
-            "  - ai_text_gen: boolean (default true) — enables window.OperitMiniApp.ai.sendMessage\n" +
-            "  - ai_vision: boolean (default false) — enables sendMessage with images (requires the user's model to support vision)\n" +
-            "  - ai_tts: boolean (default false) — enables window.OperitMiniApp.ai.speak (Android built-in TTS)\n" +
-            "  - ai_stt: boolean (default false) — enables window.OperitMiniApp.ai.listen (Android built-in SpeechRecognizer)\n\n" +
+            "  - ai: boolean (default false) — set true to enable AI features\n" +
+            "  - ai_types: CSV of feature names — text-gen, vision (or image-to-text, multimodal, image), tts (or speech, speak), stt (or listen, speech-to-text). Examples: 'text-gen', 'vision,tts', 'text-gen,vision,tts,stt'. Empty = no AI.\n\n" +
             "## Complete example (single HTML, no build step, all features)\n\n" +
             "```html\n" +
             "<!DOCTYPE html>\n" +
@@ -359,7 +356,7 @@ object SystemToolPrompts {
             "      else alert('Error: ' + r.error);\n" +
             "    }\n" +
             "    async function ask() {\n" +
-            "      // AI call (declared via ai_text_gen=true). Uses user's chat LLM.\n" +
+            "      // AI call (declared via ai=true, ai_types=text-gen). No model/key needed.\n" +
             "      const r = await OperitMiniApp.ai.sendMessage('Give me a 1-sentence step goal.');\n" +
             "      if (r.success) alert(r.content);\n" +
             "    }\n" +
@@ -429,7 +426,7 @@ object SystemToolPrompts {
             "  OperitMiniApp.native.bluetooth.getInfo()                 → {enabled, name, paired[]}\n" +
             "  OperitMiniApp.native.nfc.isAvailable()                   → {available}\n" +
             "  OperitMiniApp.native.storage.read(fileName) / write(fileName, contentBase64, mime?)\n\n" +
-            "AI (uses the user's configured AI Chat LLM — same model, provider, key as the chat agent):\n" +
+            "AI (enabled per-feature via `ai_types`; no model/key needed in the mini-app):\n" +
             "  await OperitMiniApp.ai.sendMessage(prompt, images?)   → {success, content, error?}\n" +
             "    // images = array of data URIs (e.g. 'data:image/png;base64,...') for vision\n" +
             "  await OperitMiniApp.ai.speak(text, languageCode?)     → {success, error?}\n" +
@@ -451,13 +448,13 @@ object SystemToolPrompts {
             "When to call get_mini_app first: when you don't remember the current state of the app (file list, native_apis, etc.). The result includes the full manifest so you can plan the edit.\n\n" +
             "Tip: for complex multi-spot changes, prefer mode=replace_file — emit the full new file in `new`. The LLM often finds this more reliable than a chain of replace_block calls.\n\n" +
             "## Common patterns\n\n" +
-            "  - 'Show me my photos in a grid': native_apis=MEDIA_IMAGES, ai_text_gen=true. Call OperitMiniApp.native.media.listImages() and render <img> tags.\n" +
+            "  - 'Show me my photos in a grid': native_apis=MEDIA_IMAGES, ai_types=text-gen. Call OperitMiniApp.native.media.listImages() and render <img> tags.\n" +
             "  - 'Build a 3D model viewer': HTML+JS+WebGL. <script src=\"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js\"></script>. No native APIs needed.\n" +
-            "  - 'Voice assistant that knows where I am': native_apis=LOCATION_FINE, ai_text_gen=true, ai_tts=true, ai_stt=true. Use OperitMiniApp.ai.listen() to capture voice, ai.sendMessage() with the location to ask the LLM, ai.speak() to respond.\n" +
+            "  - 'Voice assistant that knows where I am': native_apis=LOCATION_FINE, ai_types=text-gen,tts,stt. Use OperitMiniApp.ai.listen() to capture voice, ai.sendMessage() with the location, ai.speak() to respond.\n" +
             "  - 'Daily steps dashboard': native_apis=HEALTH_STEPS. Render with chart.js. Refresh every 30s with setInterval.\n" +
             "  - 'Camera QR scanner': native_apis=CAMERA. <video> element + BarcodeDetector API or a CDN library like jsQR.\n\n" +
             "## Rules\n\n" +
-            "  - The LLM model/provider/API key for AI features is auto-configured — never set it in the mini-app.\n" +
+            "  - The AI model/provider/API key is not exposed to the LLM. Just declare which features the mini-app needs (ai + ai_types) and call the methods. The bridge handles the rest.\n" +
             "  - Each declared native API auto-requests its Android permission on first call. If denied, the call returns {success:false, error:\"PERMISSION_DENIED\"}.\n" +
             "  - localStorage is auto-persisted to the app's private dir on every setItem. Quota: ~5MB per app.\n" +
             "  - All native/ai calls are async — always await them.\n" +

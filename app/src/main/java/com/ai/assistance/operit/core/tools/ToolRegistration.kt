@@ -1532,16 +1532,15 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 // Legacy permission params (kept for backward compat)
                 val requiredPermissions = tool.parameters.find { it.name == "required_permissions" }?.value ?: ""
                 val webPermissions = tool.parameters.find { it.name == "web_permissions" }?.value ?: ""
-                // New structured params
+                // Native APIs: CSV of MiniAppNativeApi.id values
                 val nativeApisCsv = tool.parameters.find { it.name == "native_apis" }?.value ?: ""
-                val aiTextGen = (tool.parameters.find { it.name == "ai_text_gen" }?.value ?: "true")
-                    .toBooleanStrictOrNull() ?: true
-                val aiVision = (tool.parameters.find { it.name == "ai_vision" }?.value ?: "false")
+                // AI: master switch + which features. The AI bridge is a code-level
+                // concern — the LLM just says "I need these AI features" and the
+                // system handles routing. No model/provider/key is exposed to the
+                // LLM. See MiniAppAiFeatures.fromCsv for accepted values.
+                val aiEnabled = (tool.parameters.find { it.name == "ai" }?.value ?: "false")
                     .toBooleanStrictOrNull() ?: false
-                val aiTts = (tool.parameters.find { it.name == "ai_tts" }?.value ?: "false")
-                    .toBooleanStrictOrNull() ?: false
-                val aiStt = (tool.parameters.find { it.name == "ai_stt" }?.value ?: "false")
-                    .toBooleanStrictOrNull() ?: false
+                val aiTypesCsv = tool.parameters.find { it.name == "ai_types" }?.value ?: ""
                 val icon = tool.parameters.find { it.name == "icon" }?.value
 
                 if (html.isBlank()) {
@@ -1586,9 +1585,16 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                         val finalRequiredPerms = legacyAndroidPerms + autoAndroidPerms
                         val finalWebPerms = legacyWebPerms + autoWebPerms
 
-                        val aiFeatures = com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures.fromBooleans(
-                            textGen = aiTextGen, vision = aiVision, tts = aiTts, stt = aiStt
-                        )
+                        val aiFeatures = if (aiTypesCsv.isNotBlank()) {
+                            // LLM specified which features. This wins.
+                            com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures.fromCsv(aiTypesCsv)
+                        } else if (aiEnabled) {
+                            // ai=true with no types → default to text-gen only.
+                            com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures.DEFAULT
+                        } else {
+                            // ai=false and no types → no AI features.
+                            com.ai.assistance.operit.data.miniapp.MiniAppAiFeatures.NONE
+                        }
 
                         val scaffold = com.ai.assistance.operit.data.miniapp.MiniAppScaffold.FromFiles(
                                 files = files,
@@ -1613,7 +1619,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                 onSuccess = { miniApp ->
                                     val url = manager.getMiniAppUrl(miniApp)
                                     val apisSummary = if (miniApp.nativeApis.isNotEmpty()) miniApp.nativeApis.joinToString(", ") else "(none)"
-                                    val aiSummary = "textGen=${miniApp.aiFeatures.textGen}, vision=${miniApp.aiFeatures.vision}, tts=${miniApp.aiFeatures.tts}, stt=${miniApp.aiFeatures.stt}"
+                                    val aiSummary = if (miniApp.aiFeatures.anyEnabled) miniApp.aiFeatures.enabledFeatures.joinToString(", ") else "(none)"
                                     ToolResult(
                                             toolName = tool.name,
                                             success = true,
@@ -1731,7 +1737,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                         result.fold(
                             onSuccess = { miniApp ->
                                 val apisSummary = if (miniApp.nativeApis.isNotEmpty()) miniApp.nativeApis.joinToString(", ") else "(none)"
-                                val aiSummary = "textGen=${miniApp.aiFeatures.textGen}, vision=${miniApp.aiFeatures.vision}, tts=${miniApp.aiFeatures.tts}, stt=${miniApp.aiFeatures.stt}"
+                                val aiSummary = if (miniApp.aiFeatures.anyEnabled) miniApp.aiFeatures.enabledFeatures.joinToString(", ") else "(none)"
                                 ToolResult(
                                     toolName = tool.name,
                                     success = true,
@@ -1796,7 +1802,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                     sb.appendLine("Description: ${app.description ?: "(none)"}")
                                     sb.appendLine("Entry file: ${app.entryFile}")
                                     sb.appendLine("Native APIs: ${if (app.nativeApis.isNotEmpty()) app.nativeApis.joinToString(", ") else "(none)"}")
-                                    sb.appendLine("AI features: textGen=${app.aiFeatures.textGen}, vision=${app.aiFeatures.vision}, tts=${app.aiFeatures.tts}, stt=${app.aiFeatures.stt}")
+                                    sb.appendLine("AI features: ${if (app.aiFeatures.anyEnabled) app.aiFeatures.enabledFeatures.joinToString(", ") else "(none)"}")
                                     sb.appendLine("Required Android permissions: ${if (app.requiredPermissions.isNotEmpty()) app.requiredPermissions.joinToString(", ") else "(none)"}")
                                     sb.appendLine("Web permissions: ${if (app.webPermissions.isNotEmpty()) app.webPermissions.joinToString(", ") else "(none)"}")
                                     sb.appendLine("Files:")

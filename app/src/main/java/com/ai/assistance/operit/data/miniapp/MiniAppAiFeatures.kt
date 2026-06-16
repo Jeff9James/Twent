@@ -44,26 +44,29 @@ data class MiniAppAiFeatures(
         }
 
     /**
-     * Add a feature by name (e.g. "vision", "tts", "stt", "text_gen").
+     * Add a feature by name. Accepts the canonical names
+     * (`text_gen`, `vision`, `tts`, `stt`) plus common aliases
+     * (`text`, `image`, `image-to-text`, `multimodal`, `speech`, `listen`).
      * Returns a new instance. Unknown feature names are silently dropped.
      */
     fun with(feature: String): MiniAppAiFeatures = when (feature.lowercase().trim()) {
-        "text_gen", "text" -> copy(textGen = true)
-        "vision", "image", "images" -> copy(vision = true)
-        "tts", "speech" -> copy(tts = true)
-        "stt", "listen" -> copy(stt = true)
+        "text_gen", "text", "text-gen" -> copy(textGen = true)
+        "vision", "image", "images", "image-to-text", "multimodal", "vision-language" -> copy(vision = true)
+        "tts", "speech", "speak" -> copy(tts = true)
+        "stt", "listen", "speech-to-text" -> copy(stt = true)
         else -> this
     }
 
     /**
-     * Remove a feature by name. Returns a new instance. `textGen` cannot be
-     * fully removed — it defaults back to true if no other features are set.
+     * Remove a feature by name. Same aliases as [with]. Returns a new
+     * instance. `textGen` cannot be fully removed — it defaults back to
+     * true if no other features are set.
      */
     fun without(feature: String): MiniAppAiFeatures = when (feature.lowercase().trim()) {
-        "text_gen", "text" -> copy(textGen = false)
-        "vision", "image", "images" -> copy(vision = false)
-        "tts", "speech" -> copy(tts = false)
-        "stt", "listen" -> copy(stt = false)
+        "text_gen", "text", "text-gen" -> copy(textGen = false)
+        "vision", "image", "images", "image-to-text", "multimodal" -> copy(vision = false)
+        "tts", "speech", "speak" -> copy(tts = false)
+        "stt", "listen", "speech-to-text" -> copy(stt = false)
         else -> this
     }
 
@@ -114,8 +117,13 @@ data class MiniAppAiFeatures(
             MiniAppAiFeatures(textGen = textGen, vision = vision, tts = tts, stt = stt)
 
         /**
-         * Build a `MiniAppAiFeatures` from a CSV of "add"/"remove" tokens
-         * (see [applyCsv]). Returns the default if csv is blank.
+         * Build a `MiniAppAiFeatures` from a CSV of feature tokens.
+         *
+         * Accepts the canonical names (`text-gen`, `vision`, `tts`, `stt`)
+         * as well as common aliases the LLM might use (`text`, `image`,
+         * `image-to-text`, `multimodal`, `speech`, `listen`).
+         *
+         * Returns the default (text-gen only) if csv is blank.
          */
         fun fromCsv(csv: String?): MiniAppAiFeatures = DEFAULT.applyCsv(csv)
     }

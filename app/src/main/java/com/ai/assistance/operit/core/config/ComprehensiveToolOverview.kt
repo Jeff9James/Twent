@@ -363,7 +363,7 @@ You can combine multiple file types in a single task (e.g., generate a spreadshe
 You can create, refine, and manage interactive mini-apps (HTML/CSS/JS applications) that run inside the Operit app. Every mini-app can:
 
 - Natively use any Android API (location, contacts, sensors, health data, camera, microphone, storage, media, network, Bluetooth, NFC, etc.) — declared via the `native_apis` parameter
-- Use AI (text-gen, vision, TTS, STT) — declared via the `ai_*` boolean parameters. The AI auto-routes to the user's existing AI Chat configuration (model, provider, API key)
+- Use AI (text-gen, vision, TTS, STT) — declared via `ai=true` + `ai_types=...` (CSV of feature names). The AI bridge is a code-level concern — the LLM does not configure the model, provider, or API key
 - Persist data with localStorage
 - Be refined later via `refine_mini_app` for surgical edits or whole-file rewrites
 
@@ -373,7 +373,7 @@ You can create, refine, and manage interactive mini-apps (HTML/CSS/JS applicatio
 • refine_mini_app - Surgically edit / rewrite an existing mini-app's HTML/JS/CSS or update its native_apis/ai_features
 • get_mini_app - Get the manifest of a single mini-app by ID (use before refine)
 • list_mini_apps - List all existing mini-apps
-• delete_mini_app - Delete an existing mini-app
+• delete_mini_app - Delete a mini-app
 
 #### create_mini_app parameters
 
@@ -386,12 +386,10 @@ Optional:
   - css: string — separate CSS file
   - javascript: string — separate JS file
   - description: string
-  - icon: string — emoji or base64
+  - icon: string — emoji or base64 PNG
   - native_apis: CSV string of MiniAppNativeApi ids (see catalog below)
-  - ai_text_gen: boolean (default true)
-  - ai_vision: boolean (default false)
-  - ai_tts: boolean (default false)
-  - ai_stt: boolean (default false)
+  - ai: boolean (default false) — set true to enable AI
+  - ai_types: CSV string of AI features. Valid: text-gen, vision (also image-to-text, multimodal, image), tts (also speech, speak), stt (also listen, speech-to-text). Examples: "text-gen", "vision,tts", "text-gen,vision,tts,stt". Aliases accepted.
   - required_permissions: CSV (legacy, prefer native_apis)
   - web_permissions: CSV (legacy, prefer native_apis)
 
@@ -408,7 +406,7 @@ Optional:
   - anchor: string — for insert_after: the substring to find, then insert new after it
   - add_native_apis: CSV of native API ids to add
   - remove_native_apis: CSV of native API ids to remove
-  - add_ai_features: CSV of AI features to add (text_gen, vision, tts, stt)
+  - add_ai_features: CSV of AI features to add (text-gen, vision, tts, stt)
   - remove_ai_features: CSV of AI features to remove
   - name: string — update display name
   - description: string — update description
@@ -501,7 +499,7 @@ All native/ai calls return Promises that resolve to `{success, error?, ...payloa
 #### Important notes
 
 - Mini-apps are served at: http://localhost:8095/mini_app/{id}/index.html
-- The user-configured LLM is used automatically — DO NOT pass any model/provider/API key
+- AI features are enabled per-feature via `ai_types`; the model, provider, and API key are not exposed to the LLM
 - Each declared native API auto-requests the corresponding Android permission on first use
 - The `mode` parameter on refine_mini_app determines the edit strategy. `replace_block` is the safest and most common
 - For complex refinements, consider using `mode=replace_file` to rewrite the whole index.html — simpler and more reliable than nested block edits
