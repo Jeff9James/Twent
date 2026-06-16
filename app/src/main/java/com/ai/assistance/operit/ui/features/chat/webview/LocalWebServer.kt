@@ -363,6 +363,22 @@ private constructor(
     private fun injectMiniAppScripts(htmlContent: String, miniAppId: String, appType: String, nativeApis: Set<String>, aiFeaturesCsv: String): String {
         val nativeApisJson = nativeApis.joinToString(",") { "\"${it.replace("\"", "\\\"")}\"" }
         val aiFeaturesJson = aiFeaturesCsv.ifBlank { "true,false,false,false" }
+
+        // Inject a default viewport meta tag if the HTML doesn't already have one.
+        // Without `<meta name="viewport">`, the WebView renders at the default
+        // 980px desktop width and crops off the right side of the content.
+        // We add a mobile-friendly viewport that respects the device width and
+        // allows user scaling (pinch-to-zoom) up to 5x for accessibility.
+        val viewportTag = """<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">"""
+        val withViewport = if (htmlContent.contains(Regex("(?i)<meta\\s+name=[\"']viewport[\"']"))) {
+            htmlContent
+        } else if (htmlContent.contains("<head>", ignoreCase = true)) {
+            htmlContent.replace("<head>", "<head>\n    $viewportTag", ignoreCase = true)
+        } else {
+            // No <head> tag — prepend a minimal one with the viewport + our bridge
+            "<head>\n    $viewportTag\n</head>\n" + htmlContent
+        }
+
         val bridgeScript = """
         <script>
         (function() {
@@ -506,7 +522,7 @@ private constructor(
         </script>
         """.trimIndent()
 
-        return htmlContent.replace("</body>", "$bridgeScript</body>", ignoreCase = true)
+        return withViewport.replace("</body>", "$bridgeScript</body>", ignoreCase = true)
     }
 
     private fun normalizeWebPath(path: String): String {

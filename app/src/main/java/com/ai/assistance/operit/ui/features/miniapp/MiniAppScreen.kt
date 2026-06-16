@@ -240,8 +240,16 @@ fun MiniAppScreen(
         }
     ) { padding ->
         if (viewModel.isViewingApp.value && viewModel.selectedApp.value != null) {
-            // When viewing a mini-app, use full screen without parent padding
-            Box(modifier = Modifier.fillMaxSize()) {
+            // When viewing a mini-app, apply the Scaffold's padding (topbar height)
+            // AND the system bar insets (status bar at top, nav bar at bottom).
+            // Without this, the WebView draws under the topbar AND under the
+            // status bar, cropping off the top portion of the mini-app.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .windowInsetsPadding(WindowInsets.systemBars)
+            ) {
                 MiniAppViewer(
                     miniApp = viewModel.selectedApp.value!!,
                     onGoBack = { viewModel.closeApp() }

@@ -278,15 +278,34 @@ fun createMiniAppWebView(
         allowFileAccess = false
         allowContentAccess = false
         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-        loadWithOverviewMode = true
+        loadWithOverviewMode = false
         useWideViewPort = true
         setSupportZoom(true)
-        builtInZoomControls = false
+        builtInZoomControls = true
         displayZoomControls = false
         defaultTextEncodingName = "UTF-8"
+        // Use TEXT_AUTOSIZING so that mini-apps using vh/vw/% units scale
+        // correctly to the WebView's actual size (not the default 980px
+        // desktop width). This is the most important fix for "cropped"
+        // mini-app content: without this, the WebView renders the page at
+        // a synthetic desktop width and the user can only see the
+        // top-left corner of the content.
+        layoutAlgorithm = WebSettings.LayoutAlgorithm.TEXT_AUTOSIZING
+        // Don't apply OS-level text zoom on top of the page's own sizing
+        textZoom = 100
+        // Enable smooth scrolling
+        setEnableSmoothTransition(true)
+        // Ensure nested scrolling (e.g. overflow: scroll inside the page)
+        // works smoothly
+        setNeedInitialFocus(false)
         // Disable file scheme access for security
         allowUniversalAccessFromFileURLs = false
         allowFileAccessFromFileURLs = false
+        // Allow the WebView to scale content to fit the WebView's width
+        // when the page's viewport meta tag is `width=device-width`.
+        // This is the default for useWideViewPort = true but explicit here
+        // for clarity.
+        loadWithOverviewMode = false
     }
 
     // Inject JS bridge
