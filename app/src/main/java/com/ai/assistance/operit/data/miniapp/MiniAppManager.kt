@@ -308,15 +308,19 @@ class MiniAppManager private constructor(private val context: Context) {
             .applyCsv(refinement.addAiFeaturesCsv)
             .let { if (refinement.removeAiFeaturesCsv.isNullOrBlank()) it else it.applyCsv("-" + refinement.removeAiFeaturesCsv.split(",", ";").joinToString(",-")) }
 
-        // Recompute requiredPermissions / webPermissions from the new native_apis set
+        // Recompute requiredPermissions / webPermissions from the new native_apis set.
+        // Union with the existing permission sets so any legacy `required_permissions`
+        // / `web_permissions` values that weren't tracked via the catalog are preserved.
         val apiEntries = MiniAppNativeApi.fromCsv(updatedNativeApis.joinToString(","))
+        val catalogRequired = MiniAppNativeApi.resolveAndroidPermissions(apiEntries)
+        val catalogWeb = apiEntries.mapNotNull { it.webPermission }.toSet()
         val newRequiredPerms = if (refinement.addNativeApis.isNotEmpty() || refinement.removeNativeApis.isNotEmpty()) {
-            MiniAppNativeApi.resolveAndroidPermissions(apiEntries)
+            existing.requiredPermissions + catalogRequired
         } else {
             existing.requiredPermissions
         }
         val newWebPerms = if (refinement.addNativeApis.isNotEmpty() || refinement.removeNativeApis.isNotEmpty()) {
-            apiEntries.mapNotNull { it.webPermission }.toSet()
+            existing.webPermissions + catalogWeb
         } else {
             existing.webPermissions
         }
