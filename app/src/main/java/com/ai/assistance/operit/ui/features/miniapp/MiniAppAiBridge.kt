@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class MiniAppAiBridge(
     private val context: Context,
-    private val aiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT
+    val aiFeatures: MiniAppAiFeatures = MiniAppAiFeatures.DEFAULT
 ) {
 
     companion object {

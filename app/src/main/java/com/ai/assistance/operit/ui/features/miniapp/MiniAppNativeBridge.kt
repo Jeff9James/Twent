@@ -16,6 +16,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.camera2.CameraManager
+import android.location.Location
 import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -716,7 +717,7 @@ class MiniAppNativeBridge(
             okJson(
                 "sensor" to sensorType,
                 "values" to JSONArray(values.toList()),
-                "accuracy" to sensor.name
+                "accuracy" to (sensor?.name ?: sensorType)
             )
         } catch (e: Throwable) {
             errJson("SENSOR_ERROR", "note" to (e.message ?: e.javaClass.simpleName))

@@ -265,34 +265,33 @@ class MiniAppManager private constructor(private val context: Context) {
         // 1. Apply file-level edits first
         for (edit in refinement.fileEdits) {
             if (edit.isFullReplacement) {
-                storage.saveFile(existing, edit.fileName, edit.newContent).onFailure { e ->
-                    return Result.failure(IllegalStateException("saveFile($edit.fileName) failed: ${e.message}", e))
+                val saveResult = storage.saveFile(existing, edit.fileName, edit.newContent)
+                if (saveResult.isFailure) {
+                    return Result.failure(IllegalStateException("saveFile(${edit.fileName}) failed: ${saveResult.exceptionOrNull()?.message}"))
                 }
             } else {
                 val current = storage.readFile(existing, edit.fileName).getOrNull()
                     ?: return Result.failure(NoSuchElementException("File not found: ${edit.fileName}"))
-                val applied = when (edit.mode) {
+                val applied: Result<String> = when (edit.mode) {
                     FileEditMode.REPLACE_BLOCK -> applyReplaceBlock(current, edit.oldContent, edit.newContent)
-                    FileEditMode.APPEND -> current + edit.newContent
+                    FileEditMode.APPEND -> Result.success(current + edit.newContent)
                     FileEditMode.INSERT_AFTER -> applyInsertAfter(current, edit.anchor, edit.newContent)
                     FileEditMode.DELETE_BLOCK -> applyDeleteBlock(current, edit.oldContent)
-                    FileEditMode.REPLACE_FILE -> edit.newContent
+                    FileEditMode.REPLACE_FILE -> Result.success(edit.newContent)
                 }
-                applied.fold(
-                    onSuccess = { newContent ->
-                        storage.saveFile(existing, edit.fileName, newContent).onFailure { e ->
-                            return Result.failure(IllegalStateException("saveFile($edit.fileName) failed: ${e.message}", e))
-                        }
-                    },
-                    onFailure = { return Result.failure(it) }
-                )
+                val newContent = applied.getOrElse { return Result.failure(it) }
+                val saveResult = storage.saveFile(existing, edit.fileName, newContent)
+                if (saveResult.isFailure) {
+                    return Result.failure(IllegalStateException("saveFile(${edit.fileName}) failed: ${saveResult.exceptionOrNull()?.message}"))
+                }
             }
         }
 
         // 2. Add new files
         for ((fileName, content) in refinement.newFiles) {
-            storage.saveFile(existing, fileName, content).onFailure { e ->
-                return Result.failure(IllegalStateException("saveFile($fileName) failed: ${e.message}", e))
+            val saveResult = storage.saveFile(existing, fileName, content)
+            if (saveResult.isFailure) {
+                return Result.failure(IllegalStateException("saveFile($fileName) failed: ${saveResult.exceptionOrNull()?.message}"))
             }
         }
 
@@ -306,7 +305,16 @@ class MiniAppManager private constructor(private val context: Context) {
         val newIcon = refinement.icon ?: existing.icon
         val newAiFeatures = existing.aiFeatures
             .applyCsv(refinement.addAiFeaturesCsv)
-            .let { if (refinement.removeAiFeaturesCsv.isNullOrBlank()) it else it.applyCsv("-" + refinement.removeAiFeaturesCsv.split(",", ";").joinToString(",-")) }
+            .let { current ->
+                if (refinement.removeAiFeaturesCsv.isNullOrBlank()) {
+                    current
+                } else {
+                    val removeCsv = refinement.removeAiFeaturesCsv
+                        .split(",", ";")
+                        .joinToString(",") { "-$it" }
+                    current.applyCsv(removeCsv)
+                }
+            }
 
         // Recompute requiredPermissions / webPermissions from the new native_apis set.
         // Union with the existing permission sets so any legacy `required_permissions`
