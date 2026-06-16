@@ -242,6 +242,71 @@ object MiniAppBackupHelper {
 private const val TAG = "MiniAppWebView"
 
 /**
+ * Holder passed to the WebView factory so the surrounding Compose UI can
+ * drive the underlying WebView (reload, clear localStorage, toggle desktop
+ * mode, etc.) without having to re-attach the AndroidView.
+ */
+class MiniAppWebViewController internal constructor() {
+    internal var webView: WebView? = null
+    var desktopMode: Boolean = false
+        set(value) {
+            field = value
+            applyUserAgent()
+        }
+
+    private fun applyUserAgent() {
+        applyUserAgentNoReload()
+        // Reload so the new UA / overview mode actually takes effect.
+        webView?.reload()
+    }
+
+    /**
+     * Apply the user-agent and overview-mode settings without reloading.
+     * Used internally during initial WebView attach when there's nothing to
+     * reload yet (the caller will load the URL separately).
+     */
+    internal fun applyUserAgentNoReload() {
+        val wv = webView ?: return
+        wv.settings.apply {
+            // When desktop mode is on, force a desktop UA so pages render at
+            // their full design width (~980px). When off, use the device UA
+            // (the default) so the page scales to the WebView width.
+            userAgentString = if (desktopMode) DESKTOP_USER_AGENT else null
+            loadWithOverviewMode = desktopMode
+        }
+    }
+
+    fun reload() {
+        webView?.reload()
+    }
+
+    fun clearStorage(onDone: (() -> Unit)? = null) {
+        val wv = webView ?: run { onDone?.invoke(); return }
+        wv.post {
+            try {
+                wv.evaluateJavascript(
+                    "try { localStorage.clear(); 'ok' } catch (e) { 'err:' + e }"
+                ) { _ -> onDone?.invoke() }
+            } catch (t: Throwable) {
+                onDone?.invoke()
+            }
+        }
+    }
+
+    fun loadUrl(url: String) {
+        webView?.loadUrl(url)
+    }
+
+    private companion object {
+        // Chrome on Linux UA — widely used as a "force desktop mode" UA by
+        // mobile browsers. Tells pages to render at ~980px so desktop layouts
+        // show up.
+        const val DESKTOP_USER_AGENT =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    }
+}
+
+/**
  * Creates and configures a WebView for loading mini-apps.
  *
  * This handles:
@@ -250,6 +315,9 @@ private const val TAG = "MiniAppWebView"
  * - Permission requests (camera, microphone, geolocation) via WebChromeClient
  * - JS bridge injection (OperitMiniApp)
  * - CORS/mixed content for localhost
+ * - Page title + load progress reporting via [onTitleChanged] / [onProgressChanged]
+ * - A [controller] that the host UI uses to reload, toggle desktop mode, and
+ *   clear localStorage without having to re-attach the AndroidView.
  *
  * The native API list and AI features are passed in as `enabledApis` and
  * `aiFeatures` — the bridge will short-circuit calls to APIs not in the list.
@@ -262,7 +330,12 @@ fun createMiniAppWebView(
     onPermissionGranted: (resources: Array<String>) -> Unit = {},
     onPermissionDenied: (resources: Array<String>) -> Unit = {},
     onPermissionRequest: ((permissions: Array<String>, requestCode: Int) -> Unit)? = null,
-    onNotify: (String) -> Unit = {}
+    onNotify: (String) -> Unit = {},
+    onTitleChanged: (String) -> Unit = {},
+    onProgressChanged: (Int) -> Unit = {},
+    onPageStarted: (String) -> Unit = {},
+    onPageFinished: (String) -> Unit = {},
+    controller: MiniAppWebViewController = MiniAppWebViewController()
 ): WebView {
     val webView = WebView(context).apply {
         layoutParams = ViewGroup.LayoutParams(
@@ -324,9 +397,29 @@ fun createMiniAppWebView(
         "OperitMiniAppNative"
     )
 
-    webView.webViewClient = WebViewClient()
+    webView.webViewClient = object : WebViewClient() {
+        override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            url?.let(onPageStarted)
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+            super.onPageFinished(view, url)
+            url?.let(onPageFinished)
+        }
+    }
 
     webView.webChromeClient = object : WebChromeClient() {
+        override fun onReceivedTitle(view: WebView?, title: String?) {
+            super.onReceivedTitle(view, title)
+            title?.let(onTitleChanged)
+        }
+
+        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+            super.onProgressChanged(view, newProgress)
+            onProgressChanged(newProgress)
+        }
+
         override fun onPermissionRequest(request: PermissionRequest) {
             val requestedResources = request.resources
 
@@ -366,6 +459,16 @@ fun createMiniAppWebView(
                 AppLogger.w(TAG, "Mini-app permission denied: ${deniedResources.joinToString()}")
             }
         }
+    }
+
+    // Hand the WebView reference to the controller so the host UI can drive
+    // it (reload, clear localStorage, toggle desktop mode) without having to
+    // reach into the AndroidView factory closure.
+    controller.webView = webView
+    // If the controller was pre-configured (e.g. desktop mode = true) before
+    // the WebView was attached, apply the settings now.
+    if (controller.desktopMode) {
+        controller.applyUserAgentNoReload()
     }
 
     return webView

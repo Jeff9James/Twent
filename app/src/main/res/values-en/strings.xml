@@ -6158,4 +6158,22 @@
     <string name="workflow_skill_select_skill">Select Skill</string>
     <string name="workflow_skill_extra_instructions_label">Extra Instructions</string>
     <string name="workflow_skill_extra_instructions_hint">Additional instructions appended to skill content</string>
+    <!-- Mini-app browser-tab viewer -->
+    <string name="miniapp_loading">Loading mini-app…</string>
+    <string name="miniapp_failed_title">Couldn\'t load mini-app</string>
+    <string name="miniapp_retry">Retry</string>
+    <string name="miniapp_url_copied">URL copied</string>
+    <string name="miniapp_data_cleared">Mini-app data cleared</string>
+    <string name="miniapp_menu_open_browser">Open in browser</string>
+    <string name="miniapp_menu_copy_url">Copy URL</string>
+    <string name="miniapp_menu_switch_desktop">Switch to desktop site</string>
+    <string name="miniapp_menu_switch_mobile">Switch to mobile site</string>
+    <string name="miniapp_menu_clear_data">Clear mini-app data</string>
+    <string name="miniapp_clear_data_title">Clear mini-app data?</string>
+    <string name="miniapp_clear_data_message">This will sign the mini-app out of any services and reset its saved preferences. The mini-app itself will not be deleted.</string>
+    <string name="miniapp_clear_data_confirm">Clear</string>
+    <string name="miniapp_cancel">Cancel</string>
+    <string name="miniapp_reload">Reload</string>
+    <string name="miniapp_more_options">More options</string>
+    <string name="miniapp_desktop_mode">Desktop mode</string>
 </resources>
