@@ -683,7 +683,7 @@ fun MiniAppViewer(
                                             super.onReceivedError(view, request, error)
                                             if (request?.isForMainFrame == true) {
                                                 webViewError = error?.description?.toString() ?: "Failed to load"
-                                                AppLogger.e("MiniAppViewer", "WebView error: $webViewError for URL: $u")
+                                                AppLogger.e("MiniAppViewer", "WebView error: $webViewError for URL: $url")
                                             }
                                         }
                                     }
