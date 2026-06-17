@@ -206,68 +206,53 @@ fun MiniAppScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (viewModel.isViewingApp.value && viewModel.selectedApp.value != null) {
-                // Show mini-app name in TopAppBar when viewing
-                TopAppBar(
-                    title = { Text(viewModel.selectedApp.value!!.name) },
-                    navigationIcon = {
-                        IconButton(onClick = { viewModel.closeApp() }) {
-                            Icon(Icons.Default.ArrowBack, "Back to Mini-Apps")
-                        }
+            // Always show the Mini-Apps title / filter here. The mini-app
+            // viewer (MiniAppViewer) renders its OWN top bar with the
+            // mini-app's name + back button, so we do not need a conditional
+            // top bar in this outer Scaffold.
+            TopAppBar(
+                title = { Text("Mini-Apps") },
+                navigationIcon = {
+                    IconButton(onClick = onGoBack) {
+                        Icon(Icons.Default.ArrowBack, "Back")
                     }
-                )
-            } else {
-                // Show Mini-Apps title and filter when listing
-                TopAppBar(
-                    title = { Text("Mini-Apps") },
-                    navigationIcon = {
-                        IconButton(onClick = onGoBack) {
-                            Icon(Icons.Default.ArrowBack, "Back")
+                },
+                actions = {
+                    // Filter chip
+                    FilterChip(
+                        selected = viewModel.filterType.value != null,
+                        onClick = {
+                            viewModel.setFilter(if (viewModel.filterType.value == null) MiniAppType.PERSISTENT else null)
+                        },
+                        label = {
+                            Text(
+                                if (viewModel.filterType.value == null) "All"
+                                else if (viewModel.filterType.value == MiniAppType.PERSISTENT) "Persistent"
+                                else "Ephemeral"
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                if (viewModel.filterType.value == null) Icons.Default.List else Icons.Default.FilterList,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
-                    },
-                    actions = {
-                        // Filter chip
-                        FilterChip(
-                            selected = viewModel.filterType.value != null,
-                            onClick = {
-                                viewModel.setFilter(if (viewModel.filterType.value == null) MiniAppType.PERSISTENT else null)
-                            },
-                            label = {
-                                Text(
-                                    if (viewModel.filterType.value == null) "All"
-                                    else if (viewModel.filterType.value == MiniAppType.PERSISTENT) "Persistent"
-                                    else "Ephemeral"
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    if (viewModel.filterType.value == null) Icons.Default.List else Icons.Default.FilterList,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        )
-                    }
-                )
-            }
+                    )
+                }
+            )
         }
     ) { padding ->
         if (viewModel.isViewingApp.value && viewModel.selectedApp.value != null) {
-            // When viewing a mini-app, apply the Scaffold's padding (topbar height)
-            // AND the system bar insets (status bar at top, nav bar at bottom).
-            // The MiniAppViewer itself renders the browser-tab chrome (URL bar
-            // + reload + more menu) and the rounded WebView "tab" below it.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .windowInsetsPadding(WindowInsets.systemBars)
-            ) {
-                MiniAppViewer(
-                    miniApp = viewModel.selectedApp.value!!,
-                    onGoBack = { viewModel.closeApp() }
-                )
-            }
+            // When viewing a mini-app, MiniAppViewer manages its own Scaffold
+            // (its own top bar with the mini-app's name) and the WebView fills
+            // the entire content area below it. No extra padding/windowInsets
+            // wrapping is needed here — the inner Scaffold handles all of that,
+            // matching the first commit's working layout (52423d35).
+            MiniAppViewer(
+                miniApp = viewModel.selectedApp.value!!,
+                onGoBack = { viewModel.closeApp() }
+            )
         } else {
             Column(
                 modifier = Modifier
@@ -495,23 +480,24 @@ private fun EmptyMiniAppsView() {
  * Renders a Chrome-on-Android-like tab:
  *
  *  ┌─────────────────────────────────────────────────────┐
+ *  │ ←  mini-app name                                    │  <- top app bar
+ *  ├─────────────────────────────────────────────────────┤
  *  │ ←  [🔒] mini-app-id (short)  [⟳]  [⋮]            │  <- address bar
  *  │ ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │  <- thin progress
  *  ├─────────────────────────────────────────────────────┤
  *  │                                                     │
- *  │           ┌───────────────────────────────┐         │  <- rounded card
- *  │           │                               │         │
- *  │           │          WebView              │         │
- *  │           │       (mini-app HTML)         │         │
- *  │           │                               │         │
- *  │           └───────────────────────────────┘         │
+ *  │                                                     │
+ *  │                WebView (mini-app HTML)              │  <- full remaining
+ *  │                                                     │     height, edge-
+ *  │                                                     │     to-edge
+ *  │                                                     │
  *  │                                                     │
  *  └─────────────────────────────────────────────────────┘
  *
- * The WebView sits inside a rounded "tab" card so it feels like a
- * floating browser tab rather than a rectangular slab. The progress bar
- * replaces the full-screen loading spinner. The address bar exposes
- * reload + open-in-browser + desktop mode + clear data.
+ * The WebView fills the entire content area below the address bar,
+ * edge-to-edge, like a normal browser window. The address bar exposes
+ * reload + open-in-browser + desktop mode + clear data, and a thin
+ * progress bar replaces the full-screen loading spinner.
  */
 @Composable
 fun MiniAppViewer(
@@ -554,14 +540,35 @@ fun MiniAppViewer(
         MiniAppNativeBridge(context, enabledApis = miniApp.nativeApis)
     }
 
-    // The Scaffold content lambda is a single composable, so we wrap the
-    // browser tab + the snackbar host in one outer Box. The Column holds the
-    // actual tab UI; the SnackbarHost overlays on top of it.
-    Box(modifier = Modifier.fillMaxSize()) {
+    // MiniAppViewer is a Scaffold (matching the very first commit 52423d35's
+    // working layout). The Scaffold provides the topBar (mini-app name +
+    // back button) AND the padding for the content area, so the WebView can
+    // be a direct `fillMaxSize()` child of a `Column.fillMaxSize().padding(
+    // padding)` — exactly like the first commit. This guarantees the WebView
+    // fills the entire content area below the top bar, edge-to-edge, like a
+    // normal browser window.
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(miniApp.name) },
+                navigationIcon = {
+                    IconButton(onClick = onGoBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back to Mini-Apps")
+                    }
+                }
+            )
+        }
+    ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
         ) {
             // ----- Browser-tab chrome (address bar + progress) -----
+            // The address bar is a sibling of the WebView, not a top bar,
+            // so the WebView fills the entire content area below it. The
+            // browser-chrome enhancements (address bar, progress, error
+            // overlay, etc.) are preserved from the previous design.
             BrowserAddressBar(
                 displayUrl = displayUrl,
                 pageTitle = pageTitle,
@@ -602,16 +609,13 @@ fun MiniAppViewer(
                 }
             )
 
-            // ----- Web content area (edge-to-edge) -----
-            // The WebView fills the entire space below the address bar,
-            // edge-to-edge, like a normal browser window. The previous
-            // "floating tab" layout (8dp horizontal + 6dp vertical margin,
-            // 14dp rounded corners, 1dp border) shrank the WebView area
-            // to roughly half the visible content size, which made the
-            // mini-app feel compressed and made short content not need
-            // to scroll. Letting the WebView span the full content area
-            // matches the user's expectation of a "normal browser window"
-            // and gives long content room to actually scroll.
+            // ----- Web content area (edge-to-edge, full size) -----
+            // The WebView container is a Box with `weight(1f).fillMaxWidth()`
+            // so it expands to fill all remaining vertical space after the
+            // address bar — exactly like the first commit, where the WebView
+            // was a `fillMaxSize()` direct child of the Column. The overlays
+            // (progress, loading hint, error retry) are stacked on top of
+            // the WebView inside this same Box.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -685,85 +689,85 @@ fun MiniAppViewer(
                     modifier = Modifier.fillMaxSize()
                 )
 
-            // Initial-load overlay: a thin top progress bar (so
-            // the tab feels alive) plus a centered hint on first
-            // load. The full-screen spinner was killing the
-            // "browser tab" feel.
-            if (loadProgress in 1..99) {
-                LinearProgressIndicator(
-                    progress = { loadProgress / 100f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.Transparent
-                )
-            }
-            if (!webViewLoaded && webViewError == null && loadProgress == 0) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "Loading mini-app…",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // Main-frame error overlay (replaces the tab body
-            // with a retry card; the address bar stays visible
-            // so the user can still see where they were).
-            if (webViewError != null) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                // Initial-load overlay: a thin top progress bar (so
+                // the tab feels alive) plus a centered hint on first
+                // load. The full-screen spinner was killing the
+                // "browser tab" feel.
+                if (loadProgress in 1..99) {
+                    LinearProgressIndicator(
+                        progress = { loadProgress / 100f },
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp)
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = Color.Transparent
+                    )
+                }
+                if (!webViewLoaded && webViewError == null && loadProgress == 0) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "Couldn't load mini-app",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = webViewError!!,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        FilledTonalButton(onClick = {
-                            webViewError = null
-                            webViewLoaded = false
-                            controller.loadUrl(url)
-                        }) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Retry")
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "Loading mini-app…",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
-            }
+
+                // Main-frame error overlay (replaces the tab body
+                // with a retry card; the address bar stays visible
+                // so the user can still see where they were).
+                if (webViewError != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "Couldn't load mini-app",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = webViewError!!,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            FilledTonalButton(onClick = {
+                                webViewError = null
+                                webViewLoaded = false
+                                controller.loadUrl(url)
+                            }) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Retry")
+                            }
+                        }
+                    }
+                }
             }
         } // Column
 
@@ -774,7 +778,7 @@ fun MiniAppViewer(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 16.dp)
         )
-    } // outer Box
+    } // Scaffold
 
     // Confirm before wiping the mini-app's localStorage.
     if (showClearDataDialog) {
