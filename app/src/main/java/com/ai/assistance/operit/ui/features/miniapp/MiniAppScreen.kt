@@ -499,6 +499,7 @@ private fun EmptyMiniAppsView() {
  * reload + open-in-browser + desktop mode + clear data, and a thin
  * progress bar replaces the full-screen loading spinner.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MiniAppViewer(
     miniApp: MiniApp,
@@ -771,13 +772,21 @@ fun MiniAppViewer(
             }
         } // Column
 
-        // Snackbar host overlay (for "URL copied" etc.).
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp)
-        )
+        // Snackbar host overlay (for "URL copied" etc.). The Scaffold's
+        // snackbar slot is a Box, so we wrap the SnackbarHost in a small
+        // Box at BottomCenter with 16dp bottom padding. (Modifier.align is
+        // Box-scope only, so we can't call it directly on the SnackbarHost
+        // anymore now that it lives at the Scaffold level rather than
+        // inside our own outer Box.)
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+        }
     } // Scaffold
 
     // Confirm before wiping the mini-app's localStorage.
