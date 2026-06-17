@@ -532,8 +532,7 @@ fun ChatInputSection(
                         )
                     }
                 }
-
-
+            }
 
             // Token limit warning
             if (isOverTokenLimit && canSendMessage) {
