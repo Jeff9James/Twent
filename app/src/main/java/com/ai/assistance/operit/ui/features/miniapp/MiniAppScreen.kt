@@ -40,7 +40,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -603,188 +602,168 @@ fun MiniAppViewer(
                 }
             )
 
-            // ----- Web content "tab" -----
-            // The WebView is wrapped in a rounded Surface so it looks like a
-            // floating browser tab, not a screen-spanning rectangle. The bottom
-            // padding keeps the content above the system nav bar so nothing is
-            // cropped off.
-            Surface(
+            // ----- Web content area (edge-to-edge) -----
+            // The WebView fills the entire space below the address bar,
+            // edge-to-edge, like a normal browser window. The previous
+            // "floating tab" layout (8dp horizontal + 6dp vertical margin,
+            // 14dp rounded corners, 1dp border) shrank the WebView area
+            // to roughly half the visible content size, which made the
+            // mini-app feel compressed and made short content not need
+            // to scroll. Letting the WebView span the full content area
+            // matches the user's expectation of a "normal browser window"
+            // and gives long content room to actually scroll.
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = RoundedCornerShape(bottomStart = 0.dp, bottomEnd = 0.dp)
+                    .weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                ) {
-                    // The actual WebView card with rounded corners.
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 1.dp,
-                        shadowElevation = 2.dp,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                AndroidView(
+                    factory = { ctx ->
+                        val webView = createMiniAppWebView(
+                            context = ctx,
+                            aiBridge = aiBridge,
+                            nativeBridge = nativeBridge,
+                            onPermissionGranted = { resources ->
+                                AppLogger.d("MiniAppViewer", "Permissions granted: ${resources.joinToString()}")
+                            },
+                            onPermissionDenied = { resources ->
+                                AppLogger.w("MiniAppViewer", "Permissions denied: ${resources.joinToString()}")
+                            },
+                            onNotify = { message ->
+                                AppLogger.d("MiniAppViewer", "Mini-app notify: $message")
+                            },
+                            onTitleChanged = { title ->
+                                // The bridge also reports the page's
+                                // <title>; if the page doesn't set
+                                // one, fall back to the mini-app's
+                                // declared name.
+                                pageTitle = title.ifBlank { null }
+                            },
+                            onProgressChanged = { progress ->
+                                loadProgress = progress
+                            },
+                            onPageStarted = {
+                                loadProgress = 0
+                            },
+                            onPageFinished = { _ ->
+                                webViewLoaded = true
+                                webViewError = null
+                            },
+                            controller = controller
                         )
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            AndroidView(
-                                factory = { ctx ->
-                                    val webView = createMiniAppWebView(
-                                        context = ctx,
-                                        aiBridge = aiBridge,
-                                        nativeBridge = nativeBridge,
-                                        onPermissionGranted = { resources ->
-                                            AppLogger.d("MiniAppViewer", "Permissions granted: ${resources.joinToString()}")
-                                        },
-                                        onPermissionDenied = { resources ->
-                                            AppLogger.w("MiniAppViewer", "Permissions denied: ${resources.joinToString()}")
-                                        },
-                                        onNotify = { message ->
-                                            AppLogger.d("MiniAppViewer", "Mini-app notify: $message")
-                                        },
-                                        onTitleChanged = { title ->
-                                            // The bridge also reports the page's
-                                            // <title>; if the page doesn't set
-                                            // one, fall back to the mini-app's
-                                            // declared name.
-                                            pageTitle = title.ifBlank { null }
-                                        },
-                                        onProgressChanged = { progress ->
-                                            loadProgress = progress
-                                        },
-                                        onPageStarted = {
-                                            loadProgress = 0
-                                        },
-                                        onPageFinished = { _ ->
-                                            webViewLoaded = true
-                                            webViewError = null
-                                        },
-                                        controller = controller
-                                    )
-                                    // Hook in main-frame error detection.
-                                    webView.webViewClient = object : android.webkit.WebViewClient() {
-                                        override fun onPageFinished(view: android.webkit.WebView?, u: String?) {
-                                            super.onPageFinished(view, u)
-                                            webViewLoaded = true
-                                            webViewError = null
-                                        }
-
-                                        override fun onReceivedError(
-                                            view: android.webkit.WebView?,
-                                            request: android.webkit.WebResourceRequest?,
-                                            error: android.webkit.WebResourceError?
-                                        ) {
-                                            super.onReceivedError(view, request, error)
-                                            if (request?.isForMainFrame == true) {
-                                                webViewError = error?.description?.toString() ?: "Failed to load"
-                                                AppLogger.e("MiniAppViewer", "WebView error: $webViewError for URL: $url")
-                                            }
-                                        }
-                                    }
-                                    // Wait for the local server to be ready
-                                    // (500ms is already waited inside
-                                    // ensureServerRunning). Delay a touch more
-                                    // so the WebView is fully laid out before
-                                    // the first loadUrl() call.
-                                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                        AppLogger.d("MiniAppViewer", "Loading URL: $url")
-                                        webView.loadUrl(url)
-                                    }, 100)
-                                    webView
-                                },
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(14.dp))
-                            )
-
-                            // Initial-load overlay: a thin top progress bar (so
-                            // the tab feels alive) plus a centered hint on first
-                            // load. The full-screen spinner was killing the
-                            // "browser tab" feel.
-                            if (loadProgress in 1..99) {
-                                LinearProgressIndicator(
-                                    progress = { loadProgress / 100f },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .align(Alignment.TopCenter),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = Color.Transparent
-                                )
-                            }
-                            if (!webViewLoaded && webViewError == null && loadProgress == 0) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                            "Loading mini-app…",
-                                            fontSize = 13.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
+                        // Hook in main-frame error detection.
+                        webView.webViewClient = object : android.webkit.WebViewClient() {
+                            override fun onPageFinished(view: android.webkit.WebView?, u: String?) {
+                                super.onPageFinished(view, u)
+                                webViewLoaded = true
+                                webViewError = null
                             }
 
-                            // Main-frame error overlay (replaces the tab body
-                            // with a retry card; the address bar stays visible
-                            // so the user can still see where they were).
-                            if (webViewError != null) {
-                                Surface(
-                                    modifier = Modifier.fillMaxSize(),
-                                    color = MaterialTheme.colorScheme.surface
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(32.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Warning,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(40.dp),
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                            "Couldn't load mini-app",
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 16.sp
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = webViewError!!,
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        FilledTonalButton(onClick = {
-                                            webViewError = null
-                                            webViewLoaded = false
-                                            controller.loadUrl(url)
-                                        }) {
-                                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text("Retry")
-                                        }
-                                    }
+                            override fun onReceivedError(
+                                view: android.webkit.WebView?,
+                                request: android.webkit.WebResourceRequest?,
+                                error: android.webkit.WebResourceError?
+                            ) {
+                                super.onReceivedError(view, request, error)
+                                if (request?.isForMainFrame == true) {
+                                    webViewError = error?.description?.toString() ?: "Failed to load"
+                                    AppLogger.e("MiniAppViewer", "WebView error: $webViewError for URL: $url")
                                 }
                             }
                         }
+                        // Wait for the local server to be ready
+                        // (500ms is already waited inside
+                        // ensureServerRunning). Delay a touch more
+                        // so the WebView is fully laid out before
+                        // the first loadUrl() call.
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            AppLogger.d("MiniAppViewer", "Loading URL: $url")
+                            webView.loadUrl(url)
+                        }, 100)
+                        webView
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+
+            // Initial-load overlay: a thin top progress bar (so
+            // the tab feels alive) plus a centered hint on first
+            // load. The full-screen spinner was killing the
+            // "browser tab" feel.
+            if (loadProgress in 1..99) {
+                LinearProgressIndicator(
+                    progress = { loadProgress / 100f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = Color.Transparent
+                )
+            }
+            if (!webViewLoaded && webViewError == null && loadProgress == 0) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "Loading mini-app…",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
+            }
+
+            // Main-frame error overlay (replaces the tab body
+            // with a retry card; the address bar stays visible
+            // so the user can still see where they were).
+            if (webViewError != null) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Warning,
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "Couldn't load mini-app",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = webViewError!!,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        FilledTonalButton(onClick = {
+                            webViewError = null
+                            webViewLoaded = false
+                            controller.loadUrl(url)
+                        }) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Retry")
+                        }
+                    }
+                }
+            }
             }
         } // Column
 
