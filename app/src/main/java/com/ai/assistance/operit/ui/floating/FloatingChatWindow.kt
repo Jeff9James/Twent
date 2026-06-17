@@ -20,10 +20,10 @@ import com.ai.assistance.operit.data.model.InputProcessingState
 import com.ai.assistance.operit.data.model.PromptFunctionType
 import com.ai.assistance.operit.services.FloatingChatService
 import com.ai.assistance.operit.services.floating.FloatingWindowState
-import com.ai.assistance.operit.ui.floating.ui.ball.FloatingChatBallMode
 import com.ai.assistance.operit.ui.floating.ui.ball.FloatingResultDisplay
-import com.ai.assistance.operit.ui.floating.ui.ball.FloatingVoiceBallMode
-import com.ai.assistance.operit.ui.floating.ui.fullscreen.FloatingFullscreenMode
+// import com.ai.assistance.operit.ui.floating.ui.ball.FloatingChatBallMode — deleted (pebble UI removed; BALL/VOICE_BALL now expand to the full window)
+// import com.ai.assistance.operit.ui.floating.ui.ball.FloatingVoiceBallMode — deleted with the in-app FULLSCREEN voice overlay (rendered as plain FloatingChatBallMode)
+// import com.ai.assistance.operit.ui.floating.ui.fullscreen.FloatingFullscreenMode — removed with the in-app FULLSCREEN voice overlay
 import com.ai.assistance.operit.ui.floating.ui.screenocr.FloatingScreenOcrMode
 import com.ai.assistance.operit.ui.floating.ui.window.screen.FloatingChatWindowMode
 
@@ -148,20 +148,12 @@ fun FloatingChatWindow(
             val isToBall = targetMode == FloatingMode.BALL || targetMode == FloatingMode.VOICE_BALL
             val isFromBall = initialMode == FloatingMode.BALL || initialMode == FloatingMode.VOICE_BALL
 
-            // 判断是否是窗口和全屏之间的切换
-            val isWindowFullscreenTransition =
-                (initialMode == FloatingMode.WINDOW && (targetMode == FloatingMode.FULLSCREEN || targetMode == FloatingMode.SCREEN_OCR)) ||
-                ((initialMode == FloatingMode.FULLSCREEN || initialMode == FloatingMode.SCREEN_OCR) && targetMode == FloatingMode.WINDOW)
+            // FULLSCREEN mode has been removed — its overlay was the buggy "purple-pink
+            // nightmare" AI agent the user replaced with the system-level voice agent
+            // (home/power long-press). Any code path that still requests FULLSCREEN will
+            // fall through to the WINDOW renderer below (no overlay is ever drawn).
 
-            if (isWindowFullscreenTransition) {
-                // 窗口 ↔ 全屏：使用简洁的缩放 + 淡入淡出动画
-                (fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
-                 scaleIn(initialScale = 0.92f, animationSpec = tween(220, easing = FastOutSlowInEasing)))
-                    .togetherWith(
-                        fadeOut(animationSpec = tween(160)) +
-                        scaleOut(targetScale = 1.03f, animationSpec = tween(160))
-                    )
-            } else if (isToBall && !isFromBall) {
+            if (isToBall && !isFromBall) {
                 // 其他模式 -> 球模式：窗口快速缩小消失，球从极小爆炸式出现
                 (fadeIn(animationSpec = tween(350, delayMillis = 150, easing = FastOutSlowInEasing)) +
                  scaleIn(initialScale = 0.0f, animationSpec = tween(350, delayMillis = 150, easing = FastOutSlowInEasing)))
@@ -187,15 +179,14 @@ fun FloatingChatWindow(
     ) { mode -> // 只接收 currentMode，不是整个 context
         when (mode) {
             FloatingMode.WINDOW -> FloatingChatWindowMode(floatContext = floatContext)
-            FloatingMode.BALL -> {
-                // 根据前一个模式决定显示哪种球
-                when (previousMode) {
-                    FloatingMode.VOICE_BALL -> FloatingVoiceBallMode(floatContext = floatContext)
-                    else -> FloatingChatBallMode(floatContext = floatContext)
-                }
-            }
-            FloatingMode.VOICE_BALL -> FloatingVoiceBallMode(floatContext = floatContext)
-            FloatingMode.FULLSCREEN -> FloatingFullscreenMode(floatContext = floatContext)
+            // BALL and VOICE_BALL used to render the pebble SiriBall. Both the ball
+            // Composable (FloatingChatBallMode) and SiriBall.kt itself are now deleted.
+            // Pebble minimize is gone — both modes expand to the full chat window.
+            FloatingMode.BALL -> FloatingChatWindowMode(floatContext = floatContext)
+            FloatingMode.VOICE_BALL -> FloatingChatWindowMode(floatContext = floatContext)
+            // FULLSCREEN mode no longer renders — fall back to the WINDOW renderer so any
+            // stale FULLSCREEN requests degrade gracefully instead of crashing.
+            FloatingMode.FULLSCREEN -> FloatingChatWindowMode(floatContext = floatContext)
             FloatingMode.RESULT_DISPLAY -> FloatingResultDisplay(floatContext = floatContext)
             FloatingMode.SCREEN_OCR -> FloatingScreenOcrMode(floatContext = floatContext)
         }

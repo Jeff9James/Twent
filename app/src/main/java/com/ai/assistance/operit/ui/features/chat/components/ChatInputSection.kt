@@ -1,7 +1,5 @@
 package com.ai.assistance.operit.ui.features.chat.components
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +16,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -53,7 +50,6 @@ import com.ai.assistance.operit.data.model.ChatMessage
 import com.ai.assistance.operit.core.tools.ToolProgressBus
 import com.ai.assistance.operit.ui.common.animations.SimpleAnimatedVisibility
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
-import com.ai.assistance.operit.ui.floating.FloatingMode
 import com.ai.assistance.operit.util.ChatUtils
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
@@ -146,22 +142,7 @@ fun ChatInputSection(
         when {
             isProcessing -> true // Cancel button
             canSendMessage -> true // Send button is always enabled if there's content
-            else -> true // Mic button
-        }
-
-    val voicePermissionLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            if (isGranted) {
-                actualViewModel.launchFloatingModeIn(
-                    FloatingMode.FULLSCREEN,
-                    colorScheme,
-                    typography
-                )
-            } else {
-                actualViewModel.showToast(context.getString(R.string.microphone_permission_denied_toast))
-            }
+            else -> false // Mic voice button removed — no action when input is empty
         }
 
     // 控制附件面板的展开状态 - 使用外部状态或本地状态
@@ -467,95 +448,90 @@ fun ChatInputSection(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                // Send / Cancel button (only shown when there's text/attachments to send
+                // or a message is being processed). The Mic voice button has been removed —
+                // its FULLSCREEN overlay was the "purple-pink nightmare" the user replaced
+                // with the system-level voice agent (home/power long-press).
+                if (isProcessing || canSendMessage) {
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                // Send button (发送按钮) - 确保圆形
-                Box(
-                    modifier =
-                    Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                isProcessing ->
-                                    MaterialTheme
-                                        .colorScheme
-                                        .error
-
-                                canSendMessage ->
-                                    if (isOverTokenLimit)
-                                        MaterialTheme.colorScheme.secondary // Warning color
-                                    else
-                                        MaterialTheme.colorScheme.primary
-
-                                else ->
-                                    MaterialTheme
-                                        .colorScheme
-                                        .primary
-                            }
-                        )
-                        .clickable(
-                            enabled = sendButtonEnabled,
-                            onClick = {
+                    // Send button (发送按钮) - 确保圆形
+                    Box(
+                        modifier =
+                        Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(
                                 when {
                                     isProcessing ->
-                                        onCancelMessage()
+                                        MaterialTheme
+                                            .colorScheme
+                                            .error
 
-                                    canSendMessage -> {
-                                        if (isOverTokenLimit) {
-                                            showTokenLimitDialog.value = true
-                                        } else {
-                                            onSendMessage()
-                                            // 发送消息后关闭附件面板
-                                            setShowAttachmentPanel(
-                                                false
-                                            )
+                                    canSendMessage ->
+                                        if (isOverTokenLimit)
+                                            MaterialTheme.colorScheme.secondary // Warning color
+                                        else
+                                            MaterialTheme.colorScheme.primary
+
+                                    else ->
+                                        MaterialTheme
+                                            .colorScheme
+                                            .primary
+                                }
+                            )
+                            .clickable(
+                                enabled = sendButtonEnabled,
+                                onClick = {
+                                    when {
+                                        isProcessing ->
+                                            onCancelMessage()
+
+                                        canSendMessage -> {
+                                            if (isOverTokenLimit) {
+                                                showTokenLimitDialog.value = true
+                                            } else {
+                                                onSendMessage()
+                                                // 发送消息后关闭附件面板
+                                                setShowAttachmentPanel(
+                                                    false
+                                                )
+                                            }
                                         }
                                     }
-
-                                    else -> {
-                                        actualViewModel.onFloatingButtonClick(
-                                            FloatingMode.FULLSCREEN,
-                                            voicePermissionLauncher,
-                                            colorScheme,
-                                            typography
-                                        )
-                                    }
                                 }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val iconTint =
+                            when {
+                                isProcessing -> MaterialTheme.colorScheme.onError
+                                canSendMessage ->
+                                    if (isOverTokenLimit)
+                                        MaterialTheme.colorScheme.onSecondary
+                                    else
+                                        MaterialTheme.colorScheme.onPrimary
+
+                                else -> MaterialTheme.colorScheme.onPrimary
                             }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val iconTint =
-                        when {
-                            isProcessing -> MaterialTheme.colorScheme.onError
-                            canSendMessage ->
-                                if (isOverTokenLimit)
-                                    MaterialTheme.colorScheme.onSecondary
-                                else
-                                    MaterialTheme.colorScheme.onPrimary
-
-                            else -> MaterialTheme.colorScheme.onPrimary
-                        }
-                    Icon(
-                        imageVector =
-                        when {
-                            isProcessing -> Icons.Default.Close
-                            canSendMessage -> Icons.AutoMirrored.Filled.Send
-                            else -> Icons.Default.Mic
-                        },
-                        contentDescription =
-                        when {
-                            isProcessing -> context.getString(R.string.cancel)
-                            canSendMessage -> context.getString(R.string.send)
-                            else -> context.getString(R.string.voice_input)
-                        },
-                        tint = iconTint,
-                        modifier = Modifier.size(22.dp)
-                    )
+                        Icon(
+                            imageVector =
+                            when {
+                                isProcessing -> Icons.Default.Close
+                                canSendMessage -> Icons.AutoMirrored.Filled.Send
+                                else -> Icons.Default.Mic
+                            },
+                            contentDescription =
+                            when {
+                                isProcessing -> context.getString(R.string.cancel)
+                                canSendMessage -> context.getString(R.string.send)
+                                else -> context.getString(R.string.voice_input)
+                            },
+                            tint = iconTint,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
-
-            }
 
 
 

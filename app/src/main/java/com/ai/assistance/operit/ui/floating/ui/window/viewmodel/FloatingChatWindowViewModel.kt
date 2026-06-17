@@ -60,8 +60,8 @@ class FloatingChatWindowModeViewModel(
 
     // 按钮状态
     var closeButtonPressed by mutableStateOf(false)
-    var minimizeHover by mutableStateOf(false)
     var closeHover by mutableStateOf(false)
+    // minimizeHover removed — pebble minimize (MinimizeButton + FloatingChatBallMode) was deleted
 
     // 流式更新触发器
     var streamUpdateTrigger by mutableStateOf(0)

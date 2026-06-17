@@ -1345,7 +1345,14 @@ fun sendUserMessage(
                 FloatingMode.WINDOW -> launchFloatingWindowWithPermissionCheck(permissionLauncher) {
                     launchFloatingModeIn(FloatingMode.WINDOW, colorScheme, typography)
                 }
-                FloatingMode.FULLSCREEN -> launchFullscreenVoiceModeWithPermissionCheck(permissionLauncher, colorScheme, typography)
+                // FULLSCREEN voice-overlay mode has been removed — the in-app "purple-pink
+                // overlay" AI agent it triggered was the buggy death-threat overlay the user
+                // replaced with the system-level voice agent (voice/v2/Agent.kt, activated by
+                // home/power long-press). Treat any straggler FULLSCREEN entry points as no-ops
+                // so this overlay can never be reached again.
+                FloatingMode.FULLSCREEN -> {
+                    AppLogger.d(TAG, "FULLSCREEN voice overlay is disabled — use the system-level voice agent instead.")
+                }
                 FloatingMode.SCREEN_OCR -> launchFloatingWindowWithPermissionCheck(permissionLauncher) {
                     launchFloatingModeIn(FloatingMode.WINDOW, colorScheme, typography)
                 }
@@ -1862,32 +1869,9 @@ fun sendUserMessage(
         }
     }
 
-    fun launchFullscreenVoiceModeWithPermissionCheck(
-            launcher: ActivityResultLauncher<String>,
-            colorScheme: ColorScheme? = null,
-            typography: Typography? = null
-    ) {
-        val hasMicPermission =
-                android.content.pm.PackageManager.PERMISSION_GRANTED ==
-                        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-        val canDrawOverlays = Settings.canDrawOverlays(context)
-
-        if (!hasMicPermission) {
-            launcher.launch(Manifest.permission.RECORD_AUDIO)
-        } else if (!canDrawOverlays) {
-            val intent =
-                    Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:${context.packageName}")
-                    )
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-            showToast(context.getString(R.string.chat_need_overlay_permission_start_voice_assistant))
-        } else {
-            // Directly launch fullscreen voice mode
-            launchFloatingModeIn(FloatingMode.FULLSCREEN, colorScheme, typography)
-        }
-    }
+    // launchFullscreenVoiceModeWithPermissionCheck was deleted along with the in-app
+    // FULLSCREEN voice overlay. The system-level voice agent (voice/v2/Agent.kt,
+    // activated by home/power long-press) is the only supported voice-overlay entry point.
 
     override fun onCleared() {
         super.onCleared()

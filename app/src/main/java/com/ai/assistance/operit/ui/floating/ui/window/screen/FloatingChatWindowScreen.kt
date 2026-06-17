@@ -438,14 +438,14 @@ private fun TitleBar(
                             }
                         }
                     )
-                    TitleBarButton(
-                        icon = Icons.Default.Fullscreen,
-                        description = stringResource(R.string.floating_fullscreen),
-                        onClick = { floatContext.onModeChange(FloatingMode.FULLSCREEN) }
-                    )
-                    MinimizeButton(viewModel, primaryColor) {
-                        floatContext.onModeChange(FloatingMode.BALL)
-                    }
+                    // Fullscreen TitleBarButton removed — its FULLSCREEN overlay was the
+                    // buggy "purple-pink nightmare" AI agent the user replaced with the
+                    // system-level voice agent (home/power long-press). Use the AI Chat's
+                    // long-press / dedicated voice activation instead.
+                    //
+                    // MinimizeButton (down-arrow pebble-minimize) also removed — FloatingChatBallMode
+                    // and SiriBall.kt are deleted; the floating window no longer collapses to a ball.
+                    // The window can still be closed via the right-side close button.
                 }
 
                 // 中间可拖动区域（只占用中间空间，避免覆盖左右按钮点击）
@@ -532,39 +532,6 @@ private fun TitleBarButton(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-/** 最小化按钮 */
-@Composable
-private fun MinimizeButton(
-    viewModel: FloatingChatWindowModeViewModel,
-    primaryColor: Color,
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .size(30.dp)
-            .background(
-                color = if (viewModel.minimizeHover) primaryColor.copy(alpha = 0.1f) else Color.Transparent,
-                shape = CircleShape
-            )
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        viewModel.minimizeHover = event.changes.any { it.pressed }
-                    }
-                }
-            }
-    ) {
-        Icon(
-            imageVector = Icons.Default.KeyboardArrowDown,
-            contentDescription = stringResource(R.string.floating_minimize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
         )

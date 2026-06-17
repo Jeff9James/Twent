@@ -113,7 +113,7 @@ fun ActivityMonitorPanel(
         shadowElevation = 8.dp
     ) {
         Box {
-            // 隐藏的输入框用于获取焦点，参考FloatingFullscreenMode的实现
+            // 隐藏的输入框用于获取焦点
             BasicTextField(
                 value = hiddenInputText,
                 onValueChange = { hiddenInputText = it },
