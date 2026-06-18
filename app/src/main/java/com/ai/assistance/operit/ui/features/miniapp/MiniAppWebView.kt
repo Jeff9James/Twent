@@ -13,7 +13,6 @@ import android.print.PrintManager
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -306,15 +305,6 @@ class MiniAppWebViewController internal constructor() {
     /** Callback the Compose layer registers to open the system file picker. */
     internal var onFileChooserRequested: (() -> Unit)? = null
 
-    /**
-     * Called by the Compose layer after the user has either picked a file
-     * or cancelled the file picker.
-     */
-    fun deliverFileChooserResult(uris: Array<Uri>?) {
-        fileChooserCallback?.onReceiveValue(uris)
-        fileChooserCallback = null
-    }
-
     // ========== Find-in-page match tracking ==========
 
     /**
@@ -477,13 +467,10 @@ class MiniAppWebViewController internal constructor() {
         val pm = ctx.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         val docName = documentName.take(60).ifBlank { "Mini-App" }
         try {
-            // createPrintDocumentAdapter is the standard way to print a WebView.
-            val adapter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                wv.createPrintDocumentAdapter(docName)
-            } else {
-                @Suppress("DEPRECATION")
-                wv.createPrintDocumentAdapter()
-            }
+            // createPrintDocumentAdapter(String) is the only `WebView` print
+            // API on the supported API range (the no-arg overload was
+            // removed in API 21, well below our minSdk = 26).
+            val adapter = wv.createPrintDocumentAdapter(docName)
             val job = pm.print("$docName — Operit", adapter, PrintAttributes.Builder().build())
             AppLogger.d(TAG, "printPage submitted, job=${job.info.label}")
         } catch (t: Throwable) {
@@ -585,6 +572,8 @@ class MiniAppWebViewController internal constructor() {
  * The native API list and AI features are passed in as `enabledApis` and
  * `aiFeatures` — the bridge will short-circuit calls to APIs not in the list.
  */
+@SuppressLint("SetJavaScriptEnabled")
+@Suppress("DEPRECATION")
 fun createMiniAppWebView(
     context: Context,
     aiBridge: MiniAppAiBridge,
@@ -608,7 +597,6 @@ fun createMiniAppWebView(
         )
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     webView.settings.apply {
         // Core JS + storage
         javaScriptEnabled = true
@@ -875,14 +863,13 @@ fun createMiniAppWebView(
     // link), the WebView fires this listener. The Compose layer is
     // responsible for starting the system download manager.
     //
-    // The 4-arg `onDownloadStart` was deprecated in API 29 in favor of
-    // the 5-arg version that also takes `contentLength`. The 4-arg
-    // version still works on every API level so we just use it directly.
-    @Suppress("OverridingDeprecatedMember")
-    webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimetype ->
+    // The `DownloadListener` SAM has 5 args: url, userAgent,
+    // contentDisposition, mimetype, contentLength. We ignore the length
+    // (the download manager will fetch it from the server).
+    webView.setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
         AppLogger.d(TAG, "download requested: url=$url mimetype=$mimetype")
         controller.onDownloadRequested(url, userAgent ?: "", contentDisposition ?: "", mimetype ?: "")
-    })
+    }
 
     // Long-press → context menu (text selection, image actions). We
     // forward the hit to the controller so the Compose layer can show
@@ -906,8 +893,8 @@ fun createMiniAppWebView(
     // Find-in-page match tracking. `setFindListener` was deprecated in
     // API 29 but the replacement (`findAllAsync(query, OnResultReceivedListener)`)
     // is only available on API 33+, so we use the legacy callback for
-    // max compat. It still works on every API level.
-    @Suppress("DEPRECATION")
+    // max compat. It still works on every API level. The function-level
+    // `@Suppress("DEPRECATION")` on `createMiniAppWebView` covers this.
     webView.setFindListener { activeMatchOrdinal, numberOfMatches, isDoneCounting ->
         controller.updateFindResult(activeMatchOrdinal, numberOfMatches, isDoneCounting)
     }
