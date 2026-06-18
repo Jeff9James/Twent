@@ -1244,10 +1244,18 @@ fun sendUserMessage(
                     )
                     val result = brain.processSlashCommand(currentText, chatId)
                     if (result.wasSlashCommand) {
-                        // Clear the input
-                        messageProcessingDelegate.updateUserMessage("")
-                        // Result display message handled by UI (toast/snackbar)
-                        return
+                        val cleaned = result.cleanedInput
+                        if (cleaned != null && cleaned.isNotBlank()) {
+                            // Skill was loaded AND the user added a follow-up
+                            // question. Keep the follow-up in the input and
+                            // fall through to send it (with the loaded skill's
+                            // content already in the system prompt).
+                            messageProcessingDelegate.updateUserMessage(cleaned)
+                        } else {
+                            // Slash command only — clear input, nothing to send
+                            messageProcessingDelegate.updateUserMessage("")
+                            return
+                        }
                     }
                     // wasSlashCommand = false: unknown command, send to AI normally
                     // If there's a displayMessage, show it as a hint

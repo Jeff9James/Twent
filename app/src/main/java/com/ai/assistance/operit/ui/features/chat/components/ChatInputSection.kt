@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
@@ -81,7 +82,10 @@ fun ChatInputSection(
     isWorkspaceOpen: Boolean = false,
     showSlashAutocomplete: Boolean = false, // 是否显示斜杠命令自动补全
     slashSuggestions: List<Pair<String, String>> = emptyList(), // 建议列表 (command, description)
-    onSlashCommandSelected: (String) -> Unit = {} // 选中斜杠命令
+    onSlashCommandSelected: (String) -> Unit = {}, // 选中斜杠命令
+    // ── Loaded skills chip row (visible indicator above the input) ──
+    loadedSkills: List<com.ai.assistance.operit.api.chat.brain.TwLoadedSkill> = emptyList(),
+    onUnloadSkill: (String) -> Unit = {} // skillId → unload
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
@@ -309,6 +313,20 @@ fun ChatInputSection(
                     attachments = attachments,
                     onRemoveAttachment = onRemoveAttachment,
                     onInsertAttachment = onInsertAttachment,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+
+            // ── Loaded skills chip row ─────────────────────────────────────
+            // Persistent visible indicator: every skill currently in the
+            // brain's loaded-skills list (loaded via /skill-name OR
+            // auto-activated by keyword match) shows as a chip with its
+            // name + an "×" to unload.
+            if (loadedSkills.isNotEmpty()) {
+                LoadedSkillsChipRow(
+                    skills = loadedSkills,
+                    onUnload = onUnloadSkill,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
@@ -700,4 +718,92 @@ private fun isBuiltInCommand(name: String): Boolean {
         "remember", "recall", "forget", "insights",
         "persona", "personality", "active-skills"
     ) || lower.startsWith("persona ") || lower.startsWith("personality ")
+}
+
+/**
+ * Persistent chip row showing every skill currently loaded in the brain.
+ * Renders above the text input so the user always sees what skills are
+ * active. Each chip has an "×" to unload.
+ */
+@Composable
+private fun LoadedSkillsChipRow(
+    skills: List<com.ai.assistance.operit.api.chat.brain.TwLoadedSkill>,
+    onUnload: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            // Tiny header
+            Text(
+                text = stringResource(R.string.loaded_skills_header),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                modifier = Modifier.padding(start = 2.dp, bottom = 4.dp)
+            )
+            // Chips flow horizontally with horizontal scroll
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(skills, key = { it.id }) { skill ->
+                    LoadedSkillChip(
+                        name = skill.displayName,
+                        category = skill.category,
+                        onUnload = { onUnload(skill.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadedSkillChip(
+    name: String,
+    category: String,
+    onUnload: () -> Unit
+) {
+    val context = LocalContext.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primary,
+        shadowElevation = 1.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            IconButton(
+                onClick = onUnload,
+                modifier = Modifier.size(18.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.unload_skill, name),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+    }
 }

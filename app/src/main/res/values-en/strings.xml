@@ -923,6 +923,8 @@
     <string name="packages">Packages</string>
     <string name="skills">Skills</string>
     <string name="slash_autocomplete_hint">Tap a skill to load it, or type to filter</string>
+    <string name="loaded_skills_header">Loaded skills (sent to AI with every message)</string>
+    <string name="unload_skill">Unload %1$s</string>
     <string name="show_to_ai_short">AI</string>
     <string name="package_manager">Package Manager</string>
     <string name="available_packages">Available Packages</string>

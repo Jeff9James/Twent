@@ -1303,4 +1303,6 @@
     <string name="workflow_skill_extra_instructions_label">Instrucciones Adicionales</string>
     <string name="workflow_skill_extra_instructions_hint">Instrucciones adicionales agregadas al contenido de la habilidad</string>
     <string name="slash_autocomplete_hint">Toca una habilidad para cargarla, o escribe para filtrar</string>
+    <string name="loaded_skills_header">Habilidades cargadas (se envían a la IA con cada mensaje)</string>
+    <string name="unload_skill">Descargar %1$s</string>
 </resources>

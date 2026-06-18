@@ -131,6 +131,15 @@ class TwAgentChatBrain private constructor(
     private val _brainState = MutableStateFlow<TwBrainState?>(null)
     val brainState: StateFlow<TwBrainState?> = _brainState.asStateFlow()
 
+    /**
+     * Hot stream of currently-loaded skills for this brain instance.
+     * The AIChatScreen collects this to render the "Loaded skills" chip row
+     * above the text input. Updated atomically via [addLoadedSkill] and
+     * [removeLoadedSkill].
+     */
+    private val _loadedSkills = MutableStateFlow<List<TwLoadedSkill>>(emptyList())
+    val loadedSkillsFlow: StateFlow<List<TwLoadedSkill>> = _loadedSkills.asStateFlow()
+
     private var isInitialized = false
 
     // ─── INIT ─────────────────────────────────────────────────────────────
@@ -297,20 +306,21 @@ class TwAgentChatBrain private constructor(
                 if (args.isEmpty()) {
                     return TwSlashResult(
                         wasSlashCommand = true,
-                        displayMessage = "Usage: /unload <skill-name>\nLoaded: ${state.loadedSkills.joinToString { it.displayName }}"
+                        displayMessage = "Usage: /unload <skill-name>\nLoaded: ${_loadedSkills.value.joinToString { it.displayName }}"
                     )
                 }
                 val toUnload = args.joinToString(" ").lowercase()
-                val removed = state.loadedSkills.removeAll {
-                    it.id.lowercase() == toUnload || it.displayName.lowercase() == toUnload
-                }
+                val before = _loadedSkills.value.size
+                removeLoadedSkillByName(toUnload)
+                val after = _loadedSkills.value.size
+                val removed = before > after
                 return TwSlashResult(
                     wasSlashCommand = true,
                     displayMessage = if (removed) "Skill unloaded." else "Skill not found: $toUnload"
                 )
             }
             "loaded", "active-skills" -> {
-                if (state.loadedSkills.isEmpty()) {
+                if (_loadedSkills.value.isEmpty()) {
                     return TwSlashResult(
                         wasSlashCommand = true,
                         displayMessage = "No skills loaded. Type /skills to see available skills."
@@ -318,7 +328,7 @@ class TwAgentChatBrain private constructor(
                 }
                 return TwSlashResult(
                     wasSlashCommand = true,
-                    displayMessage = "Active skills:\n${state.loadedSkills.joinToString("\n") { "• ${it.displayName} (${it.category})" }}"
+                    displayMessage = "Active skills:\n${_loadedSkills.value.joinToString("\n") { "• ${it.displayName} (${it.category})" }}"
                 )
             }
             "yolo" -> {
@@ -496,17 +506,22 @@ class TwAgentChatBrain private constructor(
         return if (match != null) {
             val loaded = skillsManager.loadSkill(match.name)
             if (loaded != null) {
-                state.loadedSkills.add(loaded)
+                addLoadedSkill(loaded) // updates StateFlow + brain state atomically
                 AppLogger.d(TAG, "Loaded skill: ${loaded.displayName}")
                 TwSlashResult(
                     wasSlashCommand = true,
                     skillLoaded = loaded.id,
-                    displayMessage = buildSkillLoadedMessage(loaded)
+                    displayMessage = buildSkillLoadedMessage(loaded),
+                    // If the user typed "/brainstorm some question", the
+                    // cleanedInput is "some question" — the part the AI
+                    // should actually answer.
+                    cleanedInput = args.joinToString(" ").takeIf { it.isNotBlank() }
                 )
             } else {
                 TwSlashResult(
                     wasSlashCommand = true,
-                    displayMessage = "Failed to load skill: ${match.name}"
+                    displayMessage = "Failed to load skill: ${match.name}",
+                    cleanedInput = args.joinToString(" ").takeIf { it.isNotBlank() }
                 )
             }
         } else {
@@ -562,7 +577,40 @@ class TwAgentChatBrain private constructor(
      * Get the current set of loaded skills for this session.
      */
     fun getLoadedSkills(): List<TwLoadedSkill> {
-        return _brainState.value?.loadedSkills?.toList() ?: emptyList()
+        return _loadedSkills.value
+    }
+
+    /**
+     * Add a skill to the loaded-skills list. Idempotent — case-insensitive
+     * name match prevents duplicates. Updates both the StateFlow (for the UI
+     * chip row) AND the brain state's `loadedSkills` (for the prompt builder).
+     */
+    fun addLoadedSkill(skill: TwLoadedSkill) {
+        // StateFlow — atomic update, drives the UI
+        val current = _loadedSkills.value
+        if (current.any { it.name.equals(skill.name, ignoreCase = true) }) return
+        _loadedSkills.value = current + skill
+        // Brain state — used by the prompt builder for full content injection
+        _brainState.value?.loadedSkills?.let { list ->
+            if (list.none { it.name.equals(skill.name, ignoreCase = true) }) {
+                list.add(skill)
+            }
+        }
+    }
+
+    /**
+     * Remove a skill from the loaded-skills list by id (preferred) or name.
+     * Used by the chip-row `×` button.
+     */
+    fun removeLoadedSkill(skillId: String) {
+        _loadedSkills.value = _loadedSkills.value.filter { it.id != skillId }
+        _brainState.value?.loadedSkills?.removeAll { it.id == skillId }
+    }
+
+    fun removeLoadedSkillByName(skillName: String) {
+        val lower = skillName.lowercase()
+        _loadedSkills.value = _loadedSkills.value.filter { !it.name.equals(lower, ignoreCase = true) }
+        _brainState.value?.loadedSkills?.removeAll { it.name.equals(lower, ignoreCase = true) }
     }
 
     // ─── KEYWORD-BASED SKILLS PRELOAD ─────────────────────────────────────
@@ -607,7 +655,7 @@ class TwAgentChatBrain private constructor(
             _brainState.value = newState
             newState
         }
-        val alreadyLoadedNames = state.loadedSkills.map { it.name }.toSet()
+        val alreadyLoadedNames = (_loadedSkills.value.map { it.name } + state.loadedSkills.map { it.name }).toSet()
 
         val matches = skillsManager.checkAutoActivation(
             userMessage = userMessage,
@@ -623,8 +671,8 @@ class TwAgentChatBrain private constructor(
             val already = newlyLoaded.any { it.name.equals(loaded.name, ignoreCase = true) } ||
                 state.loadedSkills.any { it.name.equals(loaded.name, ignoreCase = true) }
             if (already) continue
-            // Attach to brain state
-            state.loadedSkills.add(loaded)
+            // Attach via the canonical helper — updates StateFlow + brain state
+            addLoadedSkill(loaded)
             newlyLoaded.add(loaded)
             AppLogger.d(TAG, "Auto-activated skill: ${loaded.displayName} (triggered by user message)")
         }
