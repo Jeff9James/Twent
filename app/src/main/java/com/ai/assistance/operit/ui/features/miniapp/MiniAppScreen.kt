@@ -1,26 +1,38 @@
 package com.ai.assistance.operit.ui.features.miniapp
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Devices
@@ -30,7 +42,10 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
@@ -40,20 +55,26 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ai.assistance.operit.data.miniapp.MiniAppManager
-import com.ai.assistance.operit.data.miniapp.PermissionMapper
 import com.ai.assistance.operit.data.miniapp.MiniAppTemplates
 import com.ai.assistance.operit.data.model.MiniApp
 import com.ai.assistance.operit.data.model.MiniAppType
@@ -477,12 +498,12 @@ private fun EmptyMiniAppsView() {
 /**
  * Browser-style viewer for a mini-app.
  *
- * Renders a Chrome-on-Android-like tab:
+ * Layout:
  *
  *  ┌─────────────────────────────────────────────────────┐
  *  │ ←  mini-app name                                    │  <- top app bar
  *  ├─────────────────────────────────────────────────────┤
- *  │ ←  [🔒] mini-app-id (short)  [⟳]  [⋮]            │  <- address bar
+ *  │ ← → ⟳ [🔒] mini-app-id (short)  [⋮]              │  <- address bar
  *  │ ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │  <- thin progress
  *  ├─────────────────────────────────────────────────────┤
  *  │                                                     │
@@ -494,10 +515,10 @@ private fun EmptyMiniAppsView() {
  *  │                                                     │
  *  └─────────────────────────────────────────────────────┘
  *
- * The WebView fills the entire content area below the address bar,
- * edge-to-edge, like a normal browser window. The address bar exposes
- * reload + open-in-browser + desktop mode + clear data, and a thin
- * progress bar replaces the full-screen loading spinner.
+ * The address bar hides on scroll-down (like Chrome on Android) and
+ * re-appears on scroll-up. The Android back button navigates the WebView
+ * history while the viewer is on screen, and falls back to closing the
+ * viewer when at the top of the history.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -506,6 +527,7 @@ fun MiniAppViewer(
     onGoBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val url = remember(miniApp.id) { MiniAppManager.getInstance(context).getMiniAppUrl(miniApp) }
     // Friendlier display URL — strip the http://localhost:port prefix and
     // show just the mini-app's virtual path so the bar reads like a normal
@@ -529,6 +551,25 @@ fun MiniAppViewer(
     // ----- UI state -----
     var menuExpanded by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
+    var showFindDialog by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
+    var findActiveMatchOrdinal by remember { mutableStateOf(0) }
+    var findActiveMatchCount by remember { mutableStateOf(0) }
+    var isAddressBarEditing by remember { mutableStateOf(false) }
+    var addressBarDraft by remember { mutableStateOf(url) }
+
+    // ----- Toolbar hide-on-scroll -----
+    // toolbarVisible: whether the browser chrome is fully visible.
+    // We start with it visible. As the user scrolls down, we hide the bar.
+    // As the user scrolls up, we re-show it. When the page scrolls back to
+    // the top, the bar is shown again.
+    var toolbarVisible by remember { mutableStateOf(true) }
+    // Animated translation for the chrome so it slides smoothly.
+    val toolbarOffsetY by animateDpAsState(
+        targetValue = if (toolbarVisible) 0.dp else (-96).dp,
+        animationSpec = tween(durationMillis = 200),
+        label = "toolbarOffsetY"
+    )
 
     val controller = remember(miniApp.id) { MiniAppWebViewController() }
 
@@ -541,13 +582,94 @@ fun MiniAppViewer(
         MiniAppNativeBridge(context, enabledApis = miniApp.nativeApis)
     }
 
-    // MiniAppViewer is a Scaffold (matching the very first commit 52423d35's
-    // working layout). The Scaffold provides the topBar (mini-app name +
-    // back button) AND the padding for the content area, so the WebView can
-    // be a direct `fillMaxSize()` child of a `Column.fillMaxSize().padding(
-    // padding)` — exactly like the first commit. This guarantees the WebView
-    // fills the entire content area below the top bar, edge-to-edge, like a
-    // normal browser window.
+    // ----- Wire controller callbacks -----
+    // The controller exposes a `state` field that's a mirror of the
+    // WebView's state. We observe it and republish via Compose state so
+    // the back/forward/stop/zoom buttons re-render.
+    val webState = controller.state
+    LaunchedEffect(controller) {
+        controller.onStateChanged = { newState -> /* state.value is a data class — Compose will recompose when we read it */ }
+        controller.onFindResultChanged = { ordinal, count ->
+            findActiveMatchOrdinal = ordinal
+            findActiveMatchCount = count
+        }
+        controller.onScrollChanged = { oldY, scrollY, isAtTop ->
+            if (isAtTop) {
+                toolbarVisible = true
+            } else if (scrollY > oldY + 8) {
+                // scrolling down → hide
+                toolbarVisible = false
+            } else if (scrollY < oldY - 8) {
+                // scrolling up → show
+                toolbarVisible = true
+            }
+        }
+        controller.onDownloadRequested = { dUrl, ua, contentDisp, mimetype ->
+            scope.launch {
+                try {
+                    val i = Intent(Intent.ACTION_VIEW, Uri.parse(dUrl))
+                    if (mimetype.isNotBlank()) i.setDataAndType(Uri.parse(dUrl), mimetype)
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(i)
+                } catch (e: Throwable) {
+                    snackbarHostState.showSnackbar("No app can open this file")
+                }
+            }
+        }
+        controller.onLongPressHit = { type, extra ->
+            when (type) {
+                android.webkit.WebView.HitTestResult.IMAGE_TYPE,
+                android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                    extra?.let { imageUrl ->
+                        scope.launch { snackbarHostState.showSnackbar("Image: ${imageUrl.take(80)}") }
+                    }
+                }
+                android.webkit.WebView.HitTestResult.PHONE_TYPE,
+                android.webkit.WebView.HitTestResult.EMAIL_TYPE,
+                android.webkit.WebView.HitTestResult.GEO_TYPE -> {
+                    extra?.let { v ->
+                        scope.launch { snackbarHostState.showSnackbar("Detected: $v") }
+                    }
+                }
+            }
+        }
+    }
+
+    // ----- File-chooser launcher -----
+    // When the page triggers an `<input type="file">`, the WebChromeClient
+    // calls [MiniAppWebViewController.onFileChooserRequested], which we
+    // hook up here to launch the system file picker. The picker returns
+    // a list of URIs; we forward them back to the WebView via
+    // [MiniAppWebViewController.deliverFileChooserResult].
+    val fileChooserLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        controller.deliverFileChooserResult(uris.toTypedArray())
+    }
+    LaunchedEffect(controller, fileChooserLauncher) {
+        controller.onFileChooserRequested = {
+            fileChooserLauncher.launch("*/*")
+        }
+    }
+
+    // ----- Back button: WebView history → close viewer -----
+    // BackHandler runs BEFORE the WebView's own back handling. We always
+    // enable it: if the WebView can go back, do that; otherwise, let
+    // the viewer close.
+    BackHandler(enabled = true) {
+        if (!controller.goBack()) {
+            onGoBack()
+        }
+        // After going back, the bar may be hidden — re-show it.
+        toolbarVisible = true
+    }
+
+    // Whenever the user switches between desktop/mobile, force the bar
+    // back to visible so the new mode is announced.
+    LaunchedEffect(controller.desktopMode) {
+        toolbarVisible = true
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -560,63 +682,84 @@ fun MiniAppViewer(
             )
         }
     ) { padding ->
+        // The content is a Column: the chrome (address bar + progress) on
+        // top, the WebView below. We translate the chrome vertically via
+        // graphicsLayer so it slides out of view when the user scrolls
+        // down. The WebView itself fills the entire content area, so when
+        // the chrome is hidden the page gets more vertical real estate —
+        // exactly like Chrome mobile's "hide toolbar on scroll".
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // ----- Browser-tab chrome (address bar + progress) -----
-            // The address bar is a sibling of the WebView, not a top bar,
-            // so the WebView fills the entire content area below it. The
-            // browser-chrome enhancements (address bar, progress, error
-            // overlay, etc.) are preserved from the previous design.
-            BrowserAddressBar(
-                displayUrl = displayUrl,
-                pageTitle = pageTitle,
-                loadProgress = loadProgress,
-                menuExpanded = menuExpanded,
-                onMenuToggle = { menuExpanded = !menuExpanded },
-                onMenuDismiss = { menuExpanded = false },
-                onRefresh = {
-                    if (webViewError != null) {
-                        // Retry: clear the error and reload the URL on the WebView
-                        webViewError = null
-                        webViewLoaded = false
-                        controller.loadUrl(url)
-                    } else {
-                        controller.reload()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { translationY = toolbarOffsetY.toPx() }
+                    .zIndex(1f)
+            ) {
+                BrowserAddressBar(
+                    displayUrl = displayUrl,
+                    pageTitle = pageTitle,
+                    loadProgress = loadProgress,
+                    state = webState,
+                    menuExpanded = menuExpanded,
+                    onMenuToggle = { menuExpanded = !menuExpanded },
+                    onMenuDismiss = { menuExpanded = false },
+                    onBack = { if (!controller.goBack()) onGoBack() },
+                    onForward = { controller.goForward() },
+                    onStopOrRefresh = {
+                        if (webState.isLoading) controller.stopLoading() else controller.reload()
+                    },
+                    isEditing = isAddressBarEditing,
+                    editingDraft = addressBarDraft,
+                    onEditStart = {
+                        addressBarDraft = webState.currentUrl ?: displayUrl
+                        isAddressBarEditing = true
+                    },
+                    onEditChange = { addressBarDraft = it },
+                    onEditSubmit = {
+                        isAddressBarEditing = false
+                        val target = addressBarDraft.trim()
+                        if (target.isNotEmpty()) {
+                            controller.loadUrl(target)
+                        }
+                    },
+                    onEditCancel = { isAddressBarEditing = false },
+                    onFind = {
+                        showFindDialog = true
+                        findQuery = ""
+                        findActiveMatchCount = 0
+                        findActiveMatchOrdinal = 0
+                    },
+                    onShare = { controller.sharePage(context) },
+                    onPrint = { controller.printPage(activity, documentName = miniApp.name) },
+                    onOpenExternal = {
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        }.onFailure { e ->
+                            AppLogger.w("MiniAppViewer", "Open in browser failed", e)
+                        }
+                    },
+                    onCopyUrl = {
+                        copyToClipboard(context, url)
+                        scope.launch {
+                            snackbarHostState.showSnackbar("URL copied")
+                        }
+                    },
+                    onDesktopMode = { controller.desktopMode = !controller.desktopMode },
+                    desktopMode = controller.desktopMode,
+                    onClearData = {
+                        menuExpanded = false
+                        showClearDataDialog = true
                     }
-                },
-                desktopMode = controller.desktopMode,
-                onToggleDesktop = { controller.desktopMode = !controller.desktopMode },
-                onOpenExternal = {
-                    runCatching {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(intent)
-                    }.onFailure { e ->
-                        AppLogger.w("MiniAppViewer", "Open in browser failed", e)
-                    }
-                },
-                onCopyUrl = {
-                    copyToClipboard(context, url)
-                    scope.launch {
-                        snackbarHostState.showSnackbar("URL copied")
-                    }
-                },
-                onClearData = {
-                    menuExpanded = false
-                    showClearDataDialog = true
-                }
-            )
+                )
+            }
 
             // ----- Web content area (edge-to-edge, full size) -----
-            // The WebView container is a Box with `weight(1f).fillMaxWidth()`
-            // so it expands to fill all remaining vertical space after the
-            // address bar — exactly like the first commit, where the WebView
-            // was a `fillMaxSize()` direct child of the Column. The overlays
-            // (progress, loading hint, error retry) are stacked on top of
-            // the WebView inside this same Box.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -638,49 +781,24 @@ fun MiniAppViewer(
                                 AppLogger.d("MiniAppViewer", "Mini-app notify: $message")
                             },
                             onTitleChanged = { title ->
-                                // The bridge also reports the page's
-                                // <title>; if the page doesn't set
-                                // one, fall back to the mini-app's
-                                // declared name.
                                 pageTitle = title.ifBlank { null }
                             },
                             onProgressChanged = { progress ->
                                 loadProgress = progress
                             },
-                            onPageStarted = {
+                            onPageStarted = { _ ->
                                 loadProgress = 0
                             },
                             onPageFinished = { _ ->
                                 webViewLoaded = true
                                 webViewError = null
                             },
+                            onReceivedError = { _, description, _ ->
+                                webViewError = description
+                            },
                             controller = controller
                         )
-                        // Hook in main-frame error detection.
-                        webView.webViewClient = object : android.webkit.WebViewClient() {
-                            override fun onPageFinished(view: android.webkit.WebView?, u: String?) {
-                                super.onPageFinished(view, u)
-                                webViewLoaded = true
-                                webViewError = null
-                            }
-
-                            override fun onReceivedError(
-                                view: android.webkit.WebView?,
-                                request: android.webkit.WebResourceRequest?,
-                                error: android.webkit.WebResourceError?
-                            ) {
-                                super.onReceivedError(view, request, error)
-                                if (request?.isForMainFrame == true) {
-                                    webViewError = error?.description?.toString() ?: "Failed to load"
-                                    AppLogger.e("MiniAppViewer", "WebView error: $webViewError for URL: $url")
-                                }
-                            }
-                        }
                         // Wait for the local server to be ready
-                        // (500ms is already waited inside
-                        // ensureServerRunning). Delay a touch more
-                        // so the WebView is fully laid out before
-                        // the first loadUrl() call.
                         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                             AppLogger.d("MiniAppViewer", "Loading URL: $url")
                             webView.loadUrl(url)
@@ -772,12 +890,7 @@ fun MiniAppViewer(
             }
         } // Column
 
-        // Snackbar host overlay (for "URL copied" etc.). The Scaffold's
-        // snackbar slot is a Box, so we wrap the SnackbarHost in a small
-        // Box at BottomCenter with 16dp bottom padding. (Modifier.align is
-        // Box-scope only, so we can't call it directly on the SnackbarHost
-        // anymore now that it lives at the Scaffold level rather than
-        // inside our own outer Box.)
+        // Snackbar host overlay (for "URL copied" etc.).
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.BottomCenter
@@ -815,18 +928,38 @@ fun MiniAppViewer(
             }
         )
     }
+
+    // Find-in-page dialog. Chrome on Android shows this as a bottom sheet;
+    // we use a top-of-screen bar inside an AlertDialog to match the look.
+    if (showFindDialog) {
+        FindInPageDialog(
+            query = findQuery,
+            onQueryChange = { q ->
+                findQuery = q
+                controller.findInPage(q)
+            },
+            matchCount = findActiveMatchCount,
+            matchOrdinal = findActiveMatchOrdinal,
+            onPrev = { controller.findNext(false) },
+            onNext = { controller.findNext(true) },
+            onClose = {
+                controller.clearFindInPage()
+                showFindDialog = false
+            }
+        )
+    }
 }
 
 /**
  * Chrome-on-Android-style address bar. Shows:
  *
- * - back chevron (closes the viewer)
- * - lock icon
- * - the mini-app's URL (or page title when loaded)
- * - a thin LinearProgressIndicator that doubles as a load progress bar
- * - refresh button (Chrome-style: becomes an X while loading)
- * - more menu (3-dots) with: open in browser, copy URL, desktop mode toggle,
- *   clear mini-app data
+ * - back chevron (WebView history)
+ * - forward chevron (WebView history)
+ * - stop/refresh button (Chrome-style: X while loading, ⟳ when idle)
+ * - lock icon + URL pill (editable on tap)
+ * - desktop-mode badge inside the pill
+ * - find / share / print / more-menu actions
+ * - thin progress bar glued to the bottom (Chrome-style)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -834,18 +967,37 @@ private fun BrowserAddressBar(
     displayUrl: String,
     pageTitle: String?,
     loadProgress: Int,
+    state: MiniAppWebViewState,
     menuExpanded: Boolean,
     onMenuToggle: () -> Unit,
     onMenuDismiss: () -> Unit,
-    onRefresh: () -> Unit,
-    desktopMode: Boolean,
-    onToggleDesktop: () -> Unit,
+    onBack: () -> Unit,
+    onForward: () -> Unit,
+    onStopOrRefresh: () -> Unit,
+    isEditing: Boolean,
+    editingDraft: String,
+    onEditStart: () -> Unit,
+    onEditChange: (String) -> Unit,
+    onEditSubmit: () -> Unit,
+    onEditCancel: () -> Unit,
+    onFind: () -> Unit,
+    onShare: () -> Unit,
+    onPrint: () -> Unit,
     onOpenExternal: () -> Unit,
     onCopyUrl: () -> Unit,
+    onDesktopMode: () -> Unit,
+    desktopMode: Boolean,
     onClearData: () -> Unit
 ) {
     val shownText = pageTitle?.takeIf { it.isNotBlank() } ?: displayUrl
     val isSecure = displayUrl.startsWith("localhost") || displayUrl.startsWith("127.")
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(isEditing) {
+        if (isEditing) {
+            focusRequester.requestFocus()
+        }
+    }
+
     Column {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -855,16 +1007,66 @@ private fun BrowserAddressBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
+                // Back button (WebView history)
+                IconButton(
+                    onClick = onBack,
+                    enabled = state.canGoBack,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Back",
+                        tint = if (state.canGoBack)
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        else
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Forward button (WebView history)
+                IconButton(
+                    onClick = onForward,
+                    enabled = state.canGoForward,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Forward",
+                        tint = if (state.canGoForward)
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        else
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Stop/Refresh button. Chrome-style: the icon switches
+                // between an X (while loading) and ⟳ (when idle).
+                IconButton(
+                    onClick = onStopOrRefresh,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = if (state.isLoading) Icons.Default.Close else Icons.Default.Refresh,
+                        contentDescription = if (state.isLoading) "Stop" else "Reload",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
                 // URL pill. Looks like Chrome's omnibox: a rounded, subtly
-                // tinted rectangle with the URL inside.
+                // tinted rectangle with the URL inside. Tapping it puts
+                // the bar into edit mode so the user can type a URL.
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 36.dp),
+                        .heightIn(min = 36.dp)
+                        .clickable { onEditStart() },
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     border = BorderStroke(
@@ -883,17 +1085,43 @@ private fun BrowserAddressBar(
                             imageVector = if (isSecure) Icons.Default.Lock else Icons.Default.LockOpen,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Text(
-                            text = shownText,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (desktopMode) {
+                        if (isEditing) {
+                            // Editable URL — Enter to submit, Esc/back to
+                            // cancel. We use a single-line TextField with
+                            // an "enter submits" hook.
+                            BasicTextField(
+                                value = editingDraft,
+                                onValueChange = onEditChange,
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 13.sp
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .focusRequester(focusRequester),
+                                keyboardOptions = KeyboardOptions(
+                                    imeAction = ImeAction.Go,
+                                    keyboardType = KeyboardType.Uri
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onGo = { onEditSubmit() }
+                                )
+                            )
+                        } else {
+                            Text(
+                                text = shownText,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (desktopMode && !isEditing) {
                             Icon(
                                 imageVector = Icons.Default.DesktopWindows,
                                 contentDescription = "Desktop mode",
@@ -901,23 +1129,38 @@ private fun BrowserAddressBar(
                                 modifier = Modifier.size(14.dp)
                             )
                         }
+                        if (isEditing) {
+                            IconButton(
+                                onClick = onEditCancel,
+                                modifier = Modifier.size(20.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Cancel edit",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
                     }
                 }
 
-                // Refresh button (Chrome-style).
+                // Find-in-page button. Opens a small dialog with the
+                // search field + match count + prev/next buttons.
                 IconButton(
-                    onClick = onRefresh,
+                    onClick = onFind,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Reload",
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Find in page",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
 
-                // 3-dots menu.
+                // 3-dots menu — share / print / open external / copy URL /
+                // desktop mode / clear data.
                 Box {
                     IconButton(
                         onClick = onMenuToggle,
@@ -934,6 +1177,16 @@ private fun BrowserAddressBar(
                         expanded = menuExpanded,
                         onDismissRequest = onMenuDismiss
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("Share") },
+                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                            onClick = { onMenuDismiss(); onShare() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Print") },
+                            leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) },
+                            onClick = { onMenuDismiss(); onPrint() }
+                        )
                         DropdownMenuItem(
                             text = { Text("Open in browser") },
                             leadingIcon = { Icon(Icons.Default.OpenInBrowser, contentDescription = null) },
@@ -952,7 +1205,7 @@ private fun BrowserAddressBar(
                                     contentDescription = null
                                 )
                             },
-                            onClick = { onMenuDismiss(); onToggleDesktop() }
+                            onClick = { onMenuDismiss(); onDesktopMode() }
                         )
                         HorizontalDivider()
                         DropdownMenuItem(
@@ -972,8 +1225,7 @@ private fun BrowserAddressBar(
         }
 
         // Thin progress bar — Chrome-style: appears as soon as a load starts
-        // and disappears once the page is fully loaded. The bar is glued to
-        // the bottom of the address bar, exactly like in Chrome.
+        // and disappears once the page is fully loaded.
         AnimatedVisibility(visible = loadProgress in 1..99) {
             LinearProgressIndicator(
                 progress = { loadProgress / 100f },
@@ -983,6 +1235,92 @@ private fun BrowserAddressBar(
             )
         }
     }
+}
+
+/**
+ * Find-in-page sheet. Looks like Chrome on Android's "Find in page" bar.
+ *
+ *  ┌─────────────────────────────────────────────────────┐
+ *  │ [🔍]  search query                          [✕]    │
+ *  │ 0/0  [▲] [▼]                                        │
+ *  └─────────────────────────────────────────────────────┘
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FindInPageDialog(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    matchCount: Int,
+    matchOrdinal: Int,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = {},
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 14.sp
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester),
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Search
+                        )
+                    )
+                    IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Close, "Close", modifier = Modifier.size(16.dp))
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = if (matchCount == 0) "No matches" else "${matchOrdinal + 1}/$matchCount",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onPrev, enabled = matchCount > 0, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            Icons.Default.ArrowUpward,
+                            contentDescription = "Previous match",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IconButton(onClick = onNext, enabled = matchCount > 0, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            Icons.Default.ArrowDownward,
+                            contentDescription = "Next match",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    )
 }
 
 /**
