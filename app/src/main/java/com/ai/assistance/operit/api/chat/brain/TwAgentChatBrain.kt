@@ -119,6 +119,14 @@ class TwAgentChatBrain private constructor(
     private val skillsManager = TwSkillsManager
     private val packageManager: PackageManager by lazy { PackageManager.getInstance(context, aiToolHandler) }
 
+    init {
+        // Skills manager needs a context to read SKILL.md files from disk.
+        // Initialize it eagerly so getSlashSuggestions() and autoActivateSkillsForMessage()
+        // work BEFORE the brain's async initialize(chatId) completes.
+        // initialize() is idempotent — safe to call again from initialize(chatId).
+        skillsManager.initialize(context)
+    }
+
     // Brain state for this chat
     private val _brainState = MutableStateFlow<TwBrainState?>(null)
     val brainState: StateFlow<TwBrainState?> = _brainState.asStateFlow()
@@ -582,17 +590,25 @@ class TwAgentChatBrain private constructor(
      * - Idempotent: already-loaded skills are skipped.
      * - Capped at 3 skills per call to avoid prompt bloat.
      *
+     * Works even if [initialize] has not yet completed (first turn): the keyword
+     * check + skill loading runs immediately, and loaded skills are attached to
+     * the brain state as soon as it becomes available.
+     *
      * Returns the freshly loaded skills and a human-readable summary.
      */
     fun autoActivateSkillsForMessage(userMessage: String): AutoActivationResult {
-        val state = _brainState.value
-        if (state == null) {
-            AppLogger.d(TAG, "autoActivateSkillsForMessage: brain not initialized, skipping")
-            return AutoActivationResult(emptyList(), null)
-        }
         if (userMessage.isBlank()) return AutoActivationResult(emptyList(), null)
 
+        // If the brain state isn't initialized yet (e.g. first turn before
+        // async initialize(chatId) completes), create a minimal one so the
+        // loaded skills are still attached and injected into the system prompt.
+        val state = _brainState.value ?: run {
+            val newState = TwBrainState(chatId = "auto-activate")
+            _brainState.value = newState
+            newState
+        }
         val alreadyLoadedNames = state.loadedSkills.map { it.name }.toSet()
+
         val matches = skillsManager.checkAutoActivation(
             userMessage = userMessage,
             loadedSkillNames = alreadyLoadedNames,
@@ -603,9 +619,11 @@ class TwAgentChatBrain private constructor(
         val newlyLoaded = mutableListOf<TwLoadedSkill>()
         for (info in matches) {
             val loaded = skillsManager.loadSkill(info.name) ?: continue
-            if (state.loadedSkills.any {
-                    it.name.equals(loaded.name, ignoreCase = true)
-                }) continue
+            // De-dup against both the in-memory list and the brain state
+            val already = newlyLoaded.any { it.name.equals(loaded.name, ignoreCase = true) } ||
+                state.loadedSkills.any { it.name.equals(loaded.name, ignoreCase = true) }
+            if (already) continue
+            // Attach to brain state
             state.loadedSkills.add(loaded)
             newlyLoaded.add(loaded)
             AppLogger.d(TAG, "Auto-activated skill: ${loaded.displayName} (triggered by user message)")

@@ -112,24 +112,19 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
-        // 4b. FIX 3: Progressive disclosure for skills — inject INDEX only, NOT full content.
-        // hermes-agent pattern: inject skill names/descriptions; LLM loads full content on-demand.
-        // Full skill content is loaded when relevant via the skill_view tool.
+        // 4b. EXPLICITLY-TRIGGERED SKILLS: full content injection.
+        // When a skill ends up in `state.loadedSkills` — either via the
+        // `/skill-name` slash command OR via keyword auto-activation in
+        // autoActivateSkillsForMessage() — the entire SKILL.md body (with
+        // YAML frontmatter stripped) is injected into the system prompt.
+        // The LLM sees the full instructions immediately and does NOT need
+        // to call skill_view to fetch them.
+        //
+        // Progressive disclosure still applies for skills the user has NOT
+        // loaded: the LLM can use the skills_list / skill_search / skill_view
+        // native tools to discover and pull them on demand.
         if (loadedSkills.isNotEmpty()) {
-            sb.appendLine("=== ACTIVE SKILLS ===")
-            sb.appendLine("(loaded via /slash-command — remain active for this session)")
-            sb.appendLine("To use a skill's full instructions, call skill_view(name=\"skill_name\")")
-            sb.appendLine()
-            loadedSkills.forEach { skill ->
-                val keywords = if (skill.triggerKeywords.isNotEmpty()) {
-                    " | Keywords: ${skill.triggerKeywords.joinToString(", ")}"
-                } else ""
-                val triggerHint = if (skill.triggerKeywords.isNotEmpty()) {
-                    " (or say: ${skill.triggerKeywords.first()})"
-                } else ""
-                sb.appendLine("  - ${skill.displayName}${triggerHint}${keywords}")
-                sb.appendLine("    Category: ${skill.category} | ${skill.description}")
-            }
+            sb.append(TwSkillsManager.getSkillsInjection(loadedSkills))
         }
 
         // 5. Iteration budget notice

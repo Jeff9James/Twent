@@ -196,27 +196,31 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val userMessage by actualViewModel.userMessage.collectAsState()
 
     // Slash command autocomplete state.
-    // The popup shows when the input text starts with "/" — same as before —
-    // and now also differentiates BUILTIN (text replace + send) from SKILL
-    // (immediate auto-load + clear) suggestions.
+    // The popup shows when the input text starts with "/" — same as before.
+    // `slashSuggestions` keeps the original MutableState<List<Pair>> shape so
+    // the call site still does `slashSuggestions.value` (changes here broke the
+    // popup when I tried a non-State remember).
     val showSlashAutocomplete = remember(userMessage.text) {
         mutableStateOf(userMessage.text.startsWith("/"))
     }
     val slashSuggestionsRaw = remember(userMessage.text, showSlashAutocomplete.value) {
-        if (showSlashAutocomplete.value) {
-            actualViewModel.getSlashCommandSuggestions(userMessage.text)
-        } else emptyList()
+        mutableStateOf(
+            if (showSlashAutocomplete.value) {
+                actualViewModel.getSlashCommandSuggestions(userMessage.text)
+            } else emptyList()
+        )
     }
-    // Triplet form: (command, description, type). Used by ChatInputSection
-    // so it can render SKILL suggestions differently from BUILTIN ones.
-    val slashSuggestions = remember(slashSuggestionsRaw) {
-        slashSuggestionsRaw.map { it.command to it.description }
+    // Pair form: (command, description). Used by ChatInputSection for rendering.
+    // We keep the FULL list (with type) accessible as `slashSuggestionsRaw.value`
+    // so the onSlashCommandSelected handler can decide SKILL vs BUILTIN behavior.
+    val slashSuggestions = remember(slashSuggestionsRaw.value) {
+        mutableStateOf(slashSuggestionsRaw.value.map { it.command to it.description })
     }
     // Update suggestions when show state changes
     LaunchedEffect(showSlashAutocomplete.value) {
         if (showSlashAutocomplete.value) {
-            // triggers recomputation
-            slashSuggestionsRaw.toList()
+            slashSuggestionsRaw.value = actualViewModel.getSlashCommandSuggestions(userMessage.text)
+            slashSuggestions.value = slashSuggestionsRaw.value.map { it.command to it.description }
         }
     }
 
@@ -575,12 +579,12 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     isWorkspaceOpen = isWorkspaceOpen,
                                     // Slash command autocomplete
                                     showSlashAutocomplete = showSlashAutocomplete.value,
-                                    slashSuggestions = slashSuggestions,
+                                    slashSuggestions = slashSuggestions.value,
                                     onSlashCommandSelected = { command ->
                                         // Find the matching SlashSuggestion so we know its type.
                                         // SKILL → immediately load skill + clear input.
                                         // BUILTIN / PERSONA → replace text, user sends to invoke.
-                                        val suggestion = slashSuggestionsRaw.find { it.command == command }
+                                        val suggestion = slashSuggestionsRaw.value.find { it.command == command }
                                         if (suggestion?.type ==
                                             com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.SuggestionType.SKILL
                                         ) {

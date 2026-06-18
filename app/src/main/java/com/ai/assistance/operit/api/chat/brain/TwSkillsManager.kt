@@ -458,6 +458,10 @@ object TwSkillsManager {
      * Uses the cached `TwSkillInfo.triggerKeywords` from [getSkillsCatalog] —
      * no per-message SKILL.md disk I/O.
      *
+     * If a skill has no explicit `keywords:`/`triggers:` frontmatter, we fall
+     * back to matching against the skill's name and description so skills still
+     * auto-load on relevant conversation.
+     *
      * Skills already loaded are excluded; only the first [maxResults] matches
      * are returned (default 3) to avoid prompt bloat.
      */
@@ -476,8 +480,25 @@ object TwSkillsManager {
             .filter { info ->
                 val lowerName = info.name.lowercase()
                 if (lowerName in lowerLoaded) return@filter false
-                if (info.triggerKeywords.isEmpty()) return@filter false
-                info.triggerKeywords.any { kw ->
+                // Prefer explicit frontmatter keywords/triggers
+                val explicitKeywords = info.triggerKeywords
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() }
+                val triggers: List<String> = if (explicitKeywords.isNotEmpty()) {
+                    explicitKeywords
+                } else {
+                    // Fallback: derive triggers from name + description words
+                    val nameTokens = info.name.lowercase()
+                        .split("-", "_", " ")
+                        .filter { it.length >= 4 } // ignore tiny tokens
+                    val descTokens = info.description.lowercase()
+                        .split(Regex("[^a-z0-9]+"))
+                        .filter { it.length >= 5 }
+                    (nameTokens + descTokens + listOf(lowerName))
+                        .distinct()
+                        .filter { it.isNotBlank() }
+                }
+                triggers.any { kw ->
                     kw.isNotBlank() && lowerMsg.contains(kw.lowercase())
                 }
             }
