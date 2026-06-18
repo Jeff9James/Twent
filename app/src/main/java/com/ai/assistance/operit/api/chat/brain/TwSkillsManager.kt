@@ -81,7 +81,13 @@ data class TwSkillInfo(
     val displayName: String,   // "Android Development"
     val description: String,  // Short one-liner
     val category: String,     // "android", "devops", "creative", etc.
-    val aliases: List<String> = emptyList()  // Alternative slash names
+    val aliases: List<String> = emptyList(),  // Alternative slash names
+    /**
+     * Trigger keywords from YAML frontmatter (`keywords:` and `triggers:` arrays).
+     * Used by keyword-based skills preload — if a user message contains any of these,
+     * the skill is auto-loaded for the session.
+     */
+    val triggerKeywords: List<String> = emptyList()
 )
 
 // ─────────────────────────────────────────────
@@ -269,8 +275,11 @@ object TwSkillsManager {
      * Returns a lightweight catalog of all available skills — just metadata.
      * hermes-agent equivalent: skill directory scan → autocomplete.
      *
-     * This reads only the frontmatter (first 15 lines) of each SKILL.md file.
+     * Reads only the frontmatter (first 20 lines) of each SKILL.md file.
      * No full content read = fast. Cached in-memory.
+     *
+     * Now also returns `triggerKeywords` from `keywords:` and `triggers:` frontmatter
+     * fields so the keyword-based skills-preload can match without re-reading files.
      */
     fun getSkillsCatalog(): List<TwSkillInfo> {
         val sm = skillManager
@@ -280,19 +289,51 @@ object TwSkillsManager {
         }
         val availableMap = sm.getAvailableSkills()
         return availableMap.entries.map { (skillName, pkg) ->
-            val category = try {
-                val lines = pkg.skillFile.bufferedReader().use { it.readLines() }
-                lines.take(20).find { it.trim().startsWith("category:") }
-                    ?.substringAfter(":")?.trim()?.removeSurrounding("\"", "'")
-                    ?: "general"
-            } catch (_: Exception) {
-                "general"
+            // Read frontmatter once: name, description, category, keywords, triggers
+            val meta = readFrontmatterSummary(pkg.skillFile)
+
+            val displayName = meta.name.ifBlank {
+                skillName.replace("-", " ").replaceFirstChar { it.uppercase() }
             }
+            val description = meta.description.ifBlank { pkg.description }
+            val category = meta.category.ifBlank { "general" }
+            val triggers = (meta.keywords + meta.triggersOn)
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+
             TwSkillInfo(
                 name = skillName,
-                displayName = skillName.replace("-", " ").replaceFirstChar { it.uppercase() },
-                description = pkg.description,
-                category = category
+                displayName = displayName,
+                description = description,
+                category = category,
+                triggerKeywords = triggers
+            )
+        }
+    }
+
+    /**
+     * Read the frontmatter summary for a SKILL.md file.
+     * Returns name/description/category/keywords/triggers extracted from the
+     * YAML frontmatter block (or sensible defaults).
+     *
+     * Used by [getSkillsCatalog] so the catalog carries keyword metadata
+     * without re-reading the full file later.
+     */
+    private fun readFrontmatterSummary(skillFile: File): TwSkillMeta {
+        return try {
+            val rawContent = skillFile.bufferedReader().use { reader ->
+                // Read enough to cover the frontmatter block + a few lines below
+                val lines = reader.readLines().take(40)
+                lines.joinToString("\n")
+            }
+            parseSkillMeta(skillFile, rawContent)
+        } catch (_: Exception) {
+            TwSkillMeta(
+                name = "",
+                description = "",
+                category = "general",
+                keywords = emptyList(),
+                triggersOn = emptyList()
             )
         }
     }
@@ -408,44 +449,40 @@ object TwSkillsManager {
     }
 
     /**
-     * Auto-activation check: given [userMessage], return skills that should be
-     * loaded based on trigger keywords in their frontmatter.
+     * Keyword-based skills preload: returns the skills whose frontmatter
+     * `keywords:` or `triggers:` match [userMessage] (case-insensitive substring).
      *
      * This is the "proactive" hermes-agent behaviour:
-     * skill triggers when relevant keywords appear in conversation.
+     * skill auto-loads when relevant keywords appear in conversation.
+     *
+     * Uses the cached `TwSkillInfo.triggerKeywords` from [getSkillsCatalog] —
+     * no per-message SKILL.md disk I/O.
+     *
+     * Skills already loaded are excluded; only the first [maxResults] matches
+     * are returned (default 3) to avoid prompt bloat.
      */
     fun checkAutoActivation(
         userMessage: String,
-        loadedSkills: List<TwLoadedSkill>,
-        allSkills: Map<String, Any>
-    ): List<String> {
-        val alreadyLoaded = loadedSkills.map { it.name.lowercase() }.toSet()
+        loadedSkillNames: Set<String> = emptySet(),
+        maxResults: Int = 3
+    ): List<TwSkillInfo> {
+        if (userMessage.isBlank()) return emptyList()
+
         val lowerMsg = userMessage.lowercase()
+        val lowerLoaded = loadedSkillNames.map { it.lowercase() }.toSet()
 
-        // Get all available skills from the skill manager to scan their frontmatter
-        val sm = skillManager ?: return emptyList()
-        val available = sm.getAvailableSkills()
-
-        return available.entries
-            .filter { (name, _) ->
-                val lower = name.lowercase()
-                // Skip already-loaded skills
-                if (lower in alreadyLoaded) return@filter false
-                // Read skill content and parse frontmatter for trigger keywords
-                try {
-                    val pkg = available[name] ?: return@filter false
-                    val content = sm.readSkillContent(name) ?: return@filter false
-                    val meta = parseSkillMeta(pkg.skillFile, content)
-                    val triggers = meta.keywords + meta.triggersOn
-                    triggers.any { kw ->
-                        kw.isNotBlank() && lowerMsg.contains(kw.lowercase())
-                    }
-                } catch (_: Exception) {
-                    false
+        return getSkillsCatalog()
+            .asSequence()
+            .filter { info ->
+                val lowerName = info.name.lowercase()
+                if (lowerName in lowerLoaded) return@filter false
+                if (info.triggerKeywords.isEmpty()) return@filter false
+                info.triggerKeywords.any { kw ->
+                    kw.isNotBlank() && lowerMsg.contains(kw.lowercase())
                 }
             }
-            .map { it.key }
-            .take(3) // Auto-load at most 3 skills per message to avoid spam
+            .take(maxResults)
+            .toList()
     }
 
     private fun stripFrontmatter(content: String): String {

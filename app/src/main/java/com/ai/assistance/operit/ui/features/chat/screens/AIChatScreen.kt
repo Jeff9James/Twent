@@ -195,23 +195,28 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val chatHistory by actualViewModel.chatHistory.collectAsState()
     val userMessage by actualViewModel.userMessage.collectAsState()
 
-    // Slash command autocomplete state
+    // Slash command autocomplete state.
+    // The popup shows when the input text starts with "/" — same as before —
+    // and now also differentiates BUILTIN (text replace + send) from SKILL
+    // (immediate auto-load + clear) suggestions.
     val showSlashAutocomplete = remember(userMessage.text) {
         mutableStateOf(userMessage.text.startsWith("/"))
     }
-    val slashSuggestions = remember(userMessage.text, showSlashAutocomplete.value) {
-        mutableStateOf(
-            if (showSlashAutocomplete.value) {
-                actualViewModel.getSlashCommandSuggestions(userMessage.text)
-                    .map { it.command to it.description }
-            } else emptyList<Pair<String, String>>()
-        )
+    val slashSuggestionsRaw = remember(userMessage.text, showSlashAutocomplete.value) {
+        if (showSlashAutocomplete.value) {
+            actualViewModel.getSlashCommandSuggestions(userMessage.text)
+        } else emptyList()
+    }
+    // Triplet form: (command, description, type). Used by ChatInputSection
+    // so it can render SKILL suggestions differently from BUILTIN ones.
+    val slashSuggestions = remember(slashSuggestionsRaw) {
+        slashSuggestionsRaw.map { it.command to it.description }
     }
     // Update suggestions when show state changes
     LaunchedEffect(showSlashAutocomplete.value) {
         if (showSlashAutocomplete.value) {
-            slashSuggestions.value = actualViewModel.getSlashCommandSuggestions(userMessage.text)
-                .map { it.command to it.description }
+            // triggers recomputation
+            slashSuggestionsRaw.toList()
         }
     }
 
@@ -570,13 +575,41 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     isWorkspaceOpen = isWorkspaceOpen,
                                     // Slash command autocomplete
                                     showSlashAutocomplete = showSlashAutocomplete.value,
-                                    slashSuggestions = slashSuggestions.value,
+                                    slashSuggestions = slashSuggestions,
                                     onSlashCommandSelected = { command ->
-                                        // Replace the current text with the selected command
-                                        actualViewModel.updateUserMessage(
-                                            androidx.compose.ui.text.input.TextFieldValue(text = command)
-                                        )
-                                        showSlashAutocomplete.value = false
+                                        // Find the matching SlashSuggestion so we know its type.
+                                        // SKILL → immediately load skill + clear input.
+                                        // BUILTIN / PERSONA → replace text, user sends to invoke.
+                                        val suggestion = slashSuggestionsRaw.find { it.command == command }
+                                        if (suggestion?.type ==
+                                            com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.SuggestionType.SKILL
+                                        ) {
+                                            // Auto-load the skill via the existing slash command
+                                            // pipeline (same path as /<skill-name>).
+                                            val chatId = chatHistoryDelegate.currentChatId.value
+                                            if (chatId != null) {
+                                                try {
+                                                    val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+                                                    val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                                                        context, handler, chatId
+                                                    )
+                                                    brain.processSlashCommand(command, chatId)
+                                                } catch (e: Exception) {
+                                                    android.util.Log.e("AIChatScreen", "Skill auto-load failed", e)
+                                                }
+                                            }
+                                            // Clear the input + hide popup
+                                            actualViewModel.updateUserMessage(
+                                                androidx.compose.ui.text.input.TextFieldValue(text = "")
+                                            )
+                                            showSlashAutocomplete.value = false
+                                        } else {
+                                            // Built-in / persona: replace text, user sends to invoke.
+                                            actualViewModel.updateUserMessage(
+                                                androidx.compose.ui.text.input.TextFieldValue(text = command)
+                                            )
+                                            showSlashAutocomplete.value = false
+                                        }
                                     }
                             )
                         }

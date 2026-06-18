@@ -1302,4 +1302,5 @@
     <string name="workflow_skill_available_label">Habilidades Disponibles</string>
     <string name="workflow_skill_extra_instructions_label">Instrucciones Adicionales</string>
     <string name="workflow_skill_extra_instructions_hint">Instrucciones adicionales agregadas al contenido de la habilidad</string>
+    <string name="slash_autocomplete_hint">Toca una habilidad para cargarla, o escribe para filtrar</string>
 </resources>

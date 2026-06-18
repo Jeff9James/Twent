@@ -3572,6 +3572,7 @@
 <string name="skillmgr_only_zip_files">Skillmgr Only Zip Files</string>
 <string name="skillmgr_refreshed">Skillmgr Refreshed</string>
 <string name="skills">Skills</string>
+<string name="slash_autocomplete_hint">Tap a skill to load it, or type to filter</string>
 <string name="speech_engine_initialized">Speech Engine Initialized</string>
 <string name="speech_engine_not_initialized">Speech Engine Not Initialized</string>
 <string name="speech_engine_note">Speech Engine Note</string>

@@ -326,7 +326,26 @@ fun ChatInputSection(
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        // Banner: hint about what selecting a suggestion does
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.slash_autocomplete_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         slashSuggestions.take(6).forEach { (command, description) ->
+                            // Skills get a star/badge so users know they auto-load on tap.
+                            val isSkill = command.startsWith("/") &&
+                                command.removePrefix("/").isNotBlank() &&
+                                !isBuiltInCommand(command.removePrefix("/").substringBefore(" "))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -348,8 +367,22 @@ fun ChatInputSection(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(0.6f)
+                                    modifier = Modifier.weight(0.5f)
                                 )
+                                // Small "SKILL" tag — indicates click auto-loads the skill
+                                if (isSkill) {
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                    ) {
+                                        Text(
+                                            text = "SKILL",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -650,4 +683,21 @@ fun AttachmentChip(attachmentInfo: AttachmentInfo, onRemove: () -> Unit, onInser
             }
         }
     }
+}
+
+/**
+ * Returns true if the slash command is a built-in (one of /help, /skills,
+ * /snapshot, …) and not an installed skill. Used by the slash-autocomplete
+ * UI to render a "SKILL" badge on user-installed skills so users know
+ * tapping a skill suggestion auto-loads it for the session.
+ */
+private fun isBuiltInCommand(name: String): Boolean {
+    val lower = name.lowercase()
+    return lower in setOf(
+        "help", "?", "skills", "skill",
+        "snapshot", "rollback", "branch", "btw", "steer", "queue",
+        "yolo", "fast", "reasoning", "loaded", "unload", "unload-skill",
+        "remember", "recall", "forget", "insights",
+        "persona", "personality", "active-skills"
+    ) || lower.startsWith("persona ") || lower.startsWith("personality ")
 }

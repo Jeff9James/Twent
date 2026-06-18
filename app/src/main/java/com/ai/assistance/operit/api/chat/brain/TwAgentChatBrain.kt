@@ -557,6 +557,71 @@ class TwAgentChatBrain private constructor(
         return _brainState.value?.loadedSkills?.toList() ?: emptyList()
     }
 
+    // ─── KEYWORD-BASED SKILLS PRELOAD ─────────────────────────────────────
+
+    /**
+     * Result of a keyword-based skills-preload pass.
+     */
+    data class AutoActivationResult(
+        /** Skills that were newly auto-loaded for this turn. */
+        val newlyLoaded: List<TwLoadedSkill>,
+        /** Display-friendly summary for the user (e.g. toast text). */
+        val summaryMessage: String?
+    ) {
+        val hasNew: Boolean get() = newlyLoaded.isNotEmpty()
+    }
+
+    /**
+     * Keyword-based skills preload for the AI Agent in the AI Chat page.
+     *
+     * Scans the user's [userMessage] for any keyword/trigger declared in
+     * the YAML frontmatter of installed SKILL.md files. Matching skills are
+     * loaded into the current session's brain state (same path as `/skill-name`).
+     *
+     * - hermes-agent equivalent: progressive disclosure of relevant skills.
+     * - Idempotent: already-loaded skills are skipped.
+     * - Capped at 3 skills per call to avoid prompt bloat.
+     *
+     * Returns the freshly loaded skills and a human-readable summary.
+     */
+    fun autoActivateSkillsForMessage(userMessage: String): AutoActivationResult {
+        val state = _brainState.value
+        if (state == null) {
+            AppLogger.d(TAG, "autoActivateSkillsForMessage: brain not initialized, skipping")
+            return AutoActivationResult(emptyList(), null)
+        }
+        if (userMessage.isBlank()) return AutoActivationResult(emptyList(), null)
+
+        val alreadyLoadedNames = state.loadedSkills.map { it.name }.toSet()
+        val matches = skillsManager.checkAutoActivation(
+            userMessage = userMessage,
+            loadedSkillNames = alreadyLoadedNames,
+            maxResults = 3
+        )
+        if (matches.isEmpty()) return AutoActivationResult(emptyList(), null)
+
+        val newlyLoaded = mutableListOf<TwLoadedSkill>()
+        for (info in matches) {
+            val loaded = skillsManager.loadSkill(info.name) ?: continue
+            if (state.loadedSkills.any {
+                    it.name.equals(loaded.name, ignoreCase = true)
+                }) continue
+            state.loadedSkills.add(loaded)
+            newlyLoaded.add(loaded)
+            AppLogger.d(TAG, "Auto-activated skill: ${loaded.displayName} (triggered by user message)")
+        }
+
+        if (newlyLoaded.isEmpty()) return AutoActivationResult(emptyList(), null)
+
+        val summary = buildString {
+            append("✨ Auto-loaded skill")
+            if (newlyLoaded.size > 1) append("s")
+            append(": ")
+            append(newlyLoaded.joinToString(", ") { it.displayName })
+        }
+        return AutoActivationResult(newlyLoaded, summary)
+    }
+
     /**
      * Set conversation history for snapshot/branch capture.
      * Called by ChatViewModel before sending a user message.

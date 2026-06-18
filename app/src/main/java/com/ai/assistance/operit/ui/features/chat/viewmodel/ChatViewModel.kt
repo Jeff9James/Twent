@@ -1258,6 +1258,28 @@ fun sendUserMessage(
                     android.util.Log.e("TwAgentChatBrain", "Error processing slash command", e)
                 }
             }
+        } else if (currentText.isNotBlank()) {
+            // ─── KEYWORD-BASED SKILLS PRELOAD ──────────────────────────
+            // Non-slash user message: scan for trigger keywords in installed
+            // skills' YAML frontmatter, auto-load matching ones for the
+            // session. hermes-agent progressive-disclosure pattern.
+            val chatId = brainChatId
+            if (chatId != null) {
+                try {
+                    val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
+                    val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
+                        context, handler, chatId
+                    )
+                    val auto = brain.autoActivateSkillsForMessage(currentText)
+                    if (auto.hasNew) {
+                        auto.summaryMessage?.let { msg ->
+                            uiStateDelegate.showToast(msg)
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("TwAgentChatBrain", "Auto-activation failed", e)
+                }
+            }
         }
     }
     messageCoordinationDelegate.sendUserMessage(promptFunctionType, isTwentAgent = isTwentAgent)
