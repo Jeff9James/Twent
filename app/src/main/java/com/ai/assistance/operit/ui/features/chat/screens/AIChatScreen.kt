@@ -249,25 +249,23 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
 
     // Live list of skills currently loaded in the active chat's brain.
     // Driven by TwAgentChatBrain.loadedSkillsFlow. The brain is per-chat,
-    // so when currentChatId changes the producer re-launches and starts
-    // collecting from the new brain.
-    val loadedSkills by produceState(
-        initialValue = emptyList<com.ai.assistance.operit.api.chat.brain.TwLoadedSkill>(),
-        key1 = currentChatId
-    ) {
-        val chatId = currentChatId
-        if (chatId != null) {
+    // so when currentChatId changes we get a new brain and re-collect.
+    val loadedSkillsFlow = remember(currentChatId) {
+        if (currentChatId != null) {
             try {
                 val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
                 val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
-                    context, handler, chatId
+                    context, handler, currentChatId
                 )
-                brain.loadedSkillsFlow.collect { value = it }
+                brain.loadedSkillsFlow
             } catch (e: Exception) {
-                android.util.Log.e("AIChatScreen", "Failed to collect loaded skills", e)
+                android.util.Log.e("AIChatScreen", "Failed to get loaded skills flow", e)
+                null
             }
-        }
+        } else null
     }
+    val loadedSkills by (loadedSkillsFlow?.collectAsState(initial = emptyList())
+        ?: remember { mutableStateOf(emptyList<com.ai.assistance.operit.api.chat.brain.TwLoadedSkill>()) })
     // 收集附件面板状态
     val attachmentPanelState by actualViewModel.attachmentPanelState.collectAsState()
     // 收集滚动事件
