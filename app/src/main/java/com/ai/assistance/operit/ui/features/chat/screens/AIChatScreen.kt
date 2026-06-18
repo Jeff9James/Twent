@@ -250,12 +250,16 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     // Live list of skills currently loaded in the active chat's brain.
     // Driven by TwAgentChatBrain.loadedSkillsFlow. The brain is per-chat,
     // so when currentChatId changes we get a new brain and re-collect.
-    val loadedSkillsFlow = remember(currentChatId) {
-        if (currentChatId != null) {
+    // Capture in a local val first — `by`-delegated properties can't be
+    // smart-cast across a null check.
+    val activeChatId = currentChatId
+    val loadedSkillsFlow = remember(activeChatId) {
+        val chatId = activeChatId
+        if (chatId != null) {
             try {
                 val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
                 val brain = com.ai.assistance.operit.api.chat.brain.TwAgentChatBrain.getForChat(
-                    context, handler, currentChatId
+                    context, handler, chatId
                 )
                 brain.loadedSkillsFlow
             } catch (e: Exception) {
