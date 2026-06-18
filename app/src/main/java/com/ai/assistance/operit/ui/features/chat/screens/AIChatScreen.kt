@@ -586,7 +586,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                         ) {
                                             // Auto-load the skill via the existing slash command
                                             // pipeline (same path as /<skill-name>).
-                                            val chatId = chatHistoryDelegate.currentChatId.value
+                                            val chatId = currentChatId
                                             if (chatId != null) {
                                                 try {
                                                     val handler = com.ai.assistance.operit.core.tools.AIToolHandler.getInstance(context)
