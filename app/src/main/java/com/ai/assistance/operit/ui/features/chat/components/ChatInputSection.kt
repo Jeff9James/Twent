@@ -519,13 +519,19 @@ fun ChatInputSection(
                             when {
                                 isProcessing -> Icons.Default.Close
                                 canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                else -> Icons.Default.Mic
+                                // Unreachable: the entire Button is hidden when neither
+                                // isProcessing nor canSendMessage (see `if (isProcessing
+                                // || canSendMessage)` wrap above). The Mic icon was removed
+                                // with the orange voice button; this fallback only exists to
+                                // satisfy Kotlin's exhaustive `when` requirement.
+                                else -> Icons.AutoMirrored.Filled.Send
                             },
                             contentDescription =
                             when {
                                 isProcessing -> context.getString(R.string.cancel)
                                 canSendMessage -> context.getString(R.string.send)
-                                else -> context.getString(R.string.voice_input)
+                                // Same unreachable fallback as imageVector above.
+                                else -> context.getString(R.string.send)
                             },
                             tint = iconTint,
                             modifier = Modifier.size(22.dp)
