@@ -68,8 +68,32 @@ data class AgentRun(
      */
     val finalMessage: String? = null,
 
+    /**
+     * Full multi-turn conversation transcript (system prompt + every user / assistant /
+     * tool message in order). Null while LIVE; populated by AgentRunExecutor when the
+     * underlying EnhancedAIService stream completes. The Run detail dialog iterates
+     * this list to render every turn of the conversation.
+     *
+     * Stored as a list of [TranscriptEntry] rather than raw `Pair<String, String>` because
+     * Pair's serialized JSON key names ("first"/"second") are opaque to the UI; the
+     * dedicated data class gives meaningful field names in the JSON file.
+     */
+    val transcript: List<TranscriptEntry> = emptyList(),
+
     val startedAt: Long = System.currentTimeMillis(),
     val endedAt: Long? = null,
+)
+
+/**
+ * One turn of an [AgentRun]'s conversation. [role] is the message sender ("system",
+ * "user", "assistant", "tool"). [content] is the message body. Some assistant
+ * turns have tool calls attached — those are NOT represented here yet; capturing
+ * the tool-calls-as-messages structure is a follow-on.
+ */
+@Serializable
+data class TranscriptEntry(
+    val role: String,
+    val content: String,
 )
 
 @Serializable

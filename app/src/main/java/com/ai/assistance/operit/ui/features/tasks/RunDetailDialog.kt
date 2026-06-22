@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.core.agentrun.AgentRun
 import com.ai.assistance.operit.core.agentrun.AgentRunRepository
 import com.ai.assistance.operit.core.agentrun.AgentRunStatus
+import com.ai.assistance.operit.core.agentrun.TranscriptEntry
 import com.ai.assistance.operit.core.bots.Bot
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -105,6 +106,19 @@ fun RunDetailDialog(
                         if (bot != null) {
                             PromptSection("Bot prompt", bot.prompt)
                         }
+                        // Show the full multi-turn transcript if it was captured. For LIVE
+                        // runs (still streaming) this will be empty since onConversationUpdate
+                        // hasn't fired yet. After completion, every turn of the conversation
+                        // is rendered as a labeled block.
+                        if (r.transcript.isNotEmpty()) {
+                            TranscriptSection(r.transcript)
+                        } else if (r.status == AgentRunStatus.LIVE) {
+                            Text(
+                                "Transcript not yet captured (run is still live).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         PromptSection("Final response", r.finalMessage ?: "(no response captured)")
                     }
                 }
@@ -141,6 +155,56 @@ private fun RunMetadataRow(run: AgentRun) {
                 Text(durationLabel, style = MaterialTheme.typography.labelSmall)
             }
         }
+    }
+}
+
+@Composable
+private fun TranscriptSection(transcript: List<TranscriptEntry>) {
+    Column {
+        Text(
+            "Conversation (${transcript.size} turns)",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.padding(2.dp))
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            shape = MaterialTheme.shapes.small,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for ((index, entry) in transcript.withIndex()) {
+                    TranscriptRow(index = index, entry = entry)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TranscriptRow(index: Int, entry: TranscriptEntry) {
+    val roleColor = when (entry.role.lowercase()) {
+        "user" -> MaterialTheme.colorScheme.primary
+        "assistant" -> MaterialTheme.colorScheme.tertiary
+        "system" -> MaterialTheme.colorScheme.onSurfaceVariant
+        "tool" -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Column {
+        Text(
+            "[${index + 1}] ${entry.role}",
+            style = MaterialTheme.typography.labelSmall,
+            color = roleColor,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            entry.content,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

@@ -446,7 +446,14 @@ class EnhancedAIService private constructor(private val context: Context) {
         proxySenderName: String? = null,
         onToolInvocation: (suspend (String) -> Unit)? = null,
         stream: Boolean = true,
-        brainSystemPrompt: String? = null
+        brainSystemPrompt: String? = null,
+        /**
+         * Called once with the complete conversation history (system prompt + every user,
+         * assistant, and tool message in order) after the stream completes — success OR
+         * failure. Lets callers (e.g. AgentRunExecutor) persist the full transcript for
+         * later inspection without intercepting internal events.
+         */
+        onConversationUpdate: (suspend (List<Pair<String, String>>) -> Unit)? = null,
     ): Stream<String> {
         AppLogger.d(
                 TAG,
@@ -668,6 +675,22 @@ class EnhancedAIService private constructor(private val context: Context) {
                             onToolInvocation,
                             stream
                         )
+                    }
+                }
+
+                // After the stream is fully done (success or failure), notify the
+                // caller with the complete conversation history. This is the load-bearing
+                // hook for AgentRunExecutor's transcript capture — it lets the run record
+                // persist the full multi-turn conversation, not just the final assistant
+                // response. We invoke on EVERY termination path (success, failure, cancel)
+                // so the persisted record reflects the actual state at the time of the
+                // last emission. Errors in the callback are logged but not rethrown — a
+                // failure to capture the transcript must not abort the run.
+                if (onConversationUpdate != null) {
+                    try {
+                        onConversationUpdate(execContext.conversationHistory.toList())
+                    } catch (e: Throwable) {
+                        AppLogger.w(TAG, "onConversationUpdate callback failed: ${e.message}", e)
                     }
                 }
             }

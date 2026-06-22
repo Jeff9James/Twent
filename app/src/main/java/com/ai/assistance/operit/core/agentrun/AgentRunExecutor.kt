@@ -75,6 +75,16 @@ class AgentRunExecutor(private val context: Context) {
             isSubTask = run.isSubTask,
             maxTokens = 4096,
             tokenUsageThreshold = 0.8,
+            // Transcript capture: EnhancedAIService calls this once with the complete
+            // conversation history after the stream terminates (success or failure).
+            // We update the AgentRun record in-place so the Run detail dialog can
+            // show every turn, not just the final response.
+            onConversationUpdate = { history ->
+                val entries = history.map { (role, content) ->
+                    com.ai.assistance.operit.core.agentrun.TranscriptEntry(role, content)
+                }
+                repository.updateRun(run.copy(transcript = entries))
+            },
         )
 
         val response = StringBuilder()
