@@ -120,6 +120,7 @@ fun ImportExportDialog(
                                 isLoading = false
                             }
                         }
+                    )
                     1 -> SkillsTabContent(
                         importExportManager = importExportManager,
                         isLoading = isLoading,

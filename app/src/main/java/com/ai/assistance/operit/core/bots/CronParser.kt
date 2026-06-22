@@ -7,16 +7,16 @@ import java.util.TimeZone
  * Minimal 5-field cron expression parser — handles the patterns users realistically want for
  * bots. Outputs the next-fire-time millis offset from now.
  *
- * Supported patterns:
+ * Supported patterns (illustrated as `m h dom mon dow`):
  * ```
- *   * * * * *          every minute (clamped to WorkManager's 15-min minimum)
- *   */N * * * *        every N minutes (1..59)
- *   0 * * * *          every hour at :00
- *   M * * * *          every M minutes
- *   H * * * *          every day at H:00 (0..23)
- *   H M * * *          every day at H:M
- *   H M * * D          every week on day-of-week D (1=Mon..7=Sun) at H:M
- *   H M * * D-D        every week on day-of-week range (e.g., 1-5 = weekdays)
+ *   * * * * *            every minute (clamped to WorkManager's 15-min minimum)
+ *   slash-N * * * *       every N minutes (1..59)  -- e.g. slash-15 = every 15 min
+ *   0 * * * *             every hour at :00
+ *   M * * * *             every M minutes
+ *   H * * * *             every day at H:00 (0..23)
+ *   H M * * *             every day at H:M
+ *   H M * * D             every week on day-of-week D (1=Mon..7=Sun) at H:M
+ *   H M * * D-D           every week on day-of-week range (e.g., 1-5 = weekdays)
  * ```
  *
  * NOT supported (returns null so the caller can fall back to no-schedule or a user warning):
