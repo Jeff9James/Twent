@@ -86,6 +86,7 @@ fun TasksPage() {
     var bots by remember { mutableStateOf<List<Bot>>(emptyList()) }
     var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
     var showCreateForm by remember { mutableStateOf(false) }
+    var botToDelete by remember { mutableStateOf<Bot?>(null) }
     var selectedDayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, +1 = tomorrow
 
     val today: Long = remember {
@@ -183,6 +184,7 @@ fun TasksPage() {
                                     )
                                 }
                             },
+                            onDelete = { botToDelete = bot },
                         )
                     }
                 }
@@ -192,6 +194,38 @@ fun TasksPage() {
 
     if (showCreateForm) {
         BotCreationDialog(onDismiss = { showCreateForm = false })
+    }
+
+    botToDelete?.let { bot ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { botToDelete = null },
+            title = { Text("Delete bot?") },
+            text = {
+                Text("'${bot.name}' will be removed and any pending scheduled/webhook triggers will be cancelled. Past runs remain in the timeline for reference.")
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        scope.launch {
+                            // Cancel dispatchers FIRST so a race doesn't re-create the
+                            // schedule after delete.
+                            when (bot.triggerType) {
+                                com.ai.assistance.operit.core.bots.TriggerType.SCHEDULED ->
+                                    BotScheduler.cancelBot(context, bot.id)
+                                com.ai.assistance.operit.core.bots.TriggerType.WEBHOOK ->
+                                    WebhookServer.getInstance(context).reconcileRoutes()
+                                else -> {}
+                            }
+                            repository.deleteBot(bot.id)
+                        }
+                        botToDelete = null
+                    },
+                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { botToDelete = null }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -257,7 +291,7 @@ private fun EmptyTasksState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BotCard(bot: Bot, onTrigger: () -> Unit) {
+private fun BotCard(bot: Bot, onTrigger: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -303,12 +337,21 @@ private fun BotCard(bot: Bot, onTrigger: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(onClick = onTrigger) {
-                    Icon(
-                        Icons.Outlined.PlayArrow,
-                        contentDescription = "Trigger ${bot.name}",
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                Row {
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            androidx.compose.material.icons.Icons.Outlined.Delete,
+                            contentDescription = "Delete ${bot.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = onTrigger) {
+                        Icon(
+                            Icons.Outlined.PlayArrow,
+                            contentDescription = "Trigger ${bot.name}",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
