@@ -1264,4 +1264,5 @@
     <string name="slash_autocomplete_hint">Toca una habilidad para cargarla, o escribe para filtrar</string>
     <string name="loaded_skills_header">Habilidades cargadas (se envían a la IA con cada mensaje)</string>
     <string name="unload_skill">Descargar %1$s</string>
+    <string name="microphone_permission_denied_toast">Permiso de micrófono denegado</string>
 </resources>

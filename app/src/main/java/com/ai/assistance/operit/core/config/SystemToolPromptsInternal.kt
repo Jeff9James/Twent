@@ -635,12 +635,6 @@ object SystemToolPromptsInternal {
                                         default = "false"
                                     ),
                                     ToolParameterSchema(
-                                        name = "wake_launched",
-                                        type = "boolean",
-                                        description = "optional, true if launched by wake word so UI can adjust behavior",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
                                         name = "timeout_ms",
                                         type = "integer",
                                         description = "optional, auto close the floating window after this timeout (milliseconds). <=0 disables auto-exit.",
@@ -1861,12 +1855,6 @@ object SystemToolPromptsInternal {
                                         description = "可选，为 true 时在打开 FULLSCREEN 时自动进入语音模式",
                                         required = false,
                                         default = "false"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "wake_launched",
-                                        type = "boolean",
-                                        description = "可选，若由唤醒词启动则为 true，以便 UI 调整行为",
-                                        required = false
                                     ),
                                     ToolParameterSchema(
                                         name = "timeout_ms",

@@ -356,7 +356,7 @@
     <string name="workflow_trigger_config_title">Trigger Config</string>
     <string name="workflow_trigger_config_json_label">Trigger config (JSON)</string>
     <string name="workflow_trigger_config_json_placeholder">{"key": "value"}</string>
-    <string name="workflow_speech_trigger_help">Note: Speech trigger matches pattern against the background STT (speech-to-text) output events (partial/final). You must enable “Always listen” and set wake-up recognition mode to “STT”. If you are using “Personalized template wake-up”, no STT text events are produced, so this trigger will not work.</string>
+    <string name="workflow_speech_trigger_help">Note: The speech trigger fires on text from the active voice chat recognition. Background wake-word listening has been removed; for now this trigger fires only while a voice chat session is active.</string>
     <string name="workflow_select_predecessor_node">Select predecessor node</string>
     <string name="workflow_no_available_predecessor_nodes">No available predecessor nodes</string>
     <string name="workflow_use_static_value">Use static value</string>
@@ -433,56 +433,6 @@
     <string name="important_tip">Important Note: In the old editor download page, the Windows and Mac download links are reversed. Please make sure to select the correct link.</string>
     <string name="download_old_editor">Download Old Editor</string>
     <string name="visit_online_editor">Visit Online Editor</string>
-    <string name="voice_wakeup_section_title">Voice Wake-up</string>
-    <string name="voice_wakeup_always_listen_title">Always Listening</string>
-    <string name="voice_wakeup_always_listen_desc">Listen for the wake phrase in the background (microphone permission required)</string>
-    <string name="voice_wakeup_phrase_label">Wake phrase</string>
-    <string name="voice_wakeup_phrase_supporting">Example: Hey, Twent</string>
-    <string name="voice_wakeup_regex_title">Regex</string>
-    <string name="voice_wakeup_regex_desc">Match recognition results using a regular expression</string>
-    <string name="voice_wakeup_mode_label">Wake-up mode</string>
-    <string name="voice_wakeup_mode_stt">STT (text)</string>
-    <string name="voice_wakeup_mode_personal">Personal template (3 recordings)</string>
-    <string name="voice_wakeup_personal_no_templates">No templates recorded. Personal wake-up is unavailable.</string>
-    <string name="voice_wakeup_personal_configure">Record personal wake-up templates</string>
-    <string name="voice_wakeup_personal_clear">Clear personal templates</string>
-    <string name="voice_wakeup_personal_config_dialog_title">Personal wake-up setup</string>
-    <string name="voice_wakeup_personal_config_dialog_desc">Say the wake phrase three times. We will record your voice features for wake-up detection.</string>
-    <string name="voice_wakeup_personal_config_step">Attempt %1$d</string>
-    <string name="voice_wakeup_personal_config_record">Record</string>
-    <string name="voice_wakeup_personal_config_recording">Recording…</string>
-    <string name="voice_wakeup_personal_config_record_done">Done</string>
-    <string name="voice_wakeup_personal_config_save">Save</string>
-    <string name="voice_wakeup_personal_config_cancel">Cancel</string>
-    <string name="voice_wakeup_inactivity_timeout_label">Inactivity timeout (seconds)</string>
-    <string name="voice_wakeup_inactivity_timeout_supporting">Range: 1-600</string>
-    <string name="voice_wakeup_greeting_title">Speak after wake-up</string>
-    <string name="voice_wakeup_greeting_desc">Speak a short sentence before listening</string>
-    <string name="voice_wakeup_greeting_text_label">Greeting</string>
-    <string name="voice_wakeup_greeting_text_supporting">Example: I’m here</string>
-    <string name="voice_wakeup_create_new_chat_title">Create new chat on wake-up</string>
-    <string name="voice_wakeup_create_new_chat_desc">Automatically create a new chat after waking up</string>
-    <string name="voice_wakeup_auto_new_chat_group_label">Default group for new chats</string>
-    <string name="voice_wakeup_auto_new_chat_group_supporting">Default: %1$s</string>
-    <string name="voice_keyword_attachments_title">Voice Keyword Attachments</string>
-    <string name="voice_keyword_attachments_enabled_title">Auto attach</string>
-    <string name="voice_keyword_attachments_enabled_desc">Automatically capture attachments when keywords are detected</string>
-    <string name="voice_keyword_attachments_screen_title">Screen</string>
-    <string name="voice_keyword_attachments_screen_desc">Screenshot + OCR</string>
-    <string name="voice_keyword_attachments_screen_keyword_label">Screen keywords</string>
-    <string name="voice_keyword_attachments_keyword_supporting">Separate multiple keywords with | or ,</string>
-    <string name="voice_keyword_attachments_notifications_title">Notifications</string>
-    <string name="voice_keyword_attachments_notifications_desc">Attach current notifications</string>
-    <string name="voice_keyword_attachments_notifications_keyword_label">Notification keywords</string>
-    <string name="voice_keyword_attachments_location_title">Location</string>
-    <string name="voice_keyword_attachments_location_desc">Attach current location</string>
-    <string name="voice_keyword_attachments_location_keyword_label">Location keywords</string>
-    <string name="voice_keyword_attachments_time_title">Time</string>
-    <string name="voice_keyword_attachments_time_desc">Attach current time</string>
-    <string name="voice_keyword_attachments_time_keyword_label">Time keywords</string>
-    <string name="voice_keyword_attachments_add_title">Add</string>
-    <string name="voice_keyword_attachments_add_item_title">Add attachment item</string>
-    <string name="voice_keyword_attachments_type_label">Type</string>
     <!-- NavItem class identifiers -->
     <string name="shizuku_commands">Permissions</string>
     <string name="permissions">Permissions</string>
@@ -4028,7 +3978,6 @@
     <string name="token_limit_warning">Token Limit Warning</string>
     <string name="token_limit_warning_message">The message has exceeded the token limit. Continuing to send may result in context loss or AI being unable to understand. Continue?</string>
     <string name="continue_send">Continue Send</string>
-    <string name="microphone_permission_denied_toast">Microphone permission denied</string>
     <string name="executing_tool">Executing tool: %1$s</string>
     <string name="processing_tool_result">Processing tool result: %1$s</string>
     <string name="input_question_hint">Enter your question...</string>
@@ -5607,11 +5556,7 @@
     <string name="service_chat_complete_reminder">Chat completion reminder</string>
     <string name="service_keep_background">Keep Twent running in the background.</string>
     <string name="service_notify_when_complete">Notify you when the conversation is complete.</string>
-    <string name="service_running_wake_pause">Twent is running (wake paused)</string>
-    <string name="service_running_wake_listening">Twent is running (wake listening)</string>
     <string name="service_voice_floating_window">Voice floating window</string>
-    <string name="service_turn_off_wake">Turn off wake</string>
-    <string name="service_turn_on_wake">Turn on wake</string>
     <string name="service_exit">Exit</string>
     <string name="service_stop">Stop</string>
     <!-- ProblemLibraryTool (新增) -->
@@ -5936,14 +5881,6 @@
     <string name="markdown_export_export_time">**Export Time:** %1$s</string>
     <string name="markdown_export_conversation_count">**Conversation Count:** %1$d</string>
     <string name="markdown_export_total_messages">**Total Messages:** %1$d</string>
-    <!-- WakeWordPreferences -->
-    <string name="wake_word_default">O</string>
-    <string name="wake_word_response">I\'m here</string>
-    <string name="wake_word_global_assistant">Global Assistant</string>
-    <string name="wake_word_screen">Screen</string>
-    <string name="wake_word_notification">Notification</string>
-    <string name="wake_word_which_location">Which location</string>
-    <string name="wake_word_time_query">Time|What time</string>
     <!-- HttpVoiceProvider -->
     <string name="http_tts_url_template_not_set">HTTP TTS service configuration error: URL template cannot be empty.</string>
     <string name="http_tts_post_body_missing_placeholder">HTTP TTS service configuration error: POST request body template must contain {text} placeholder.</string>
@@ -6022,4 +5959,5 @@
     <string name="miniapp_reload">Reload</string>
     <string name="miniapp_more_options">More options</string>
     <string name="miniapp_desktop_mode">Desktop mode</string>
+    <string name="microphone_permission_denied_toast">Microphone permission denied</string>
 </resources>

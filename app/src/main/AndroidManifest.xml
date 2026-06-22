@@ -418,13 +418,6 @@
             android:exported="false"
             android:foregroundServiceType="specialUse" />
 
-        <!-- Enhanced Wake Word Service -->
-        <service
-            android:name=".voice.services.EnhancedWakeWordService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
-
         <!-- Conversational Agent Service -->
         <service
             android:name=".voice.ConversationalAgentService"

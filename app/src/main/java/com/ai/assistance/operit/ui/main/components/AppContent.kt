@@ -108,11 +108,6 @@ fun AppContent(
 ) {
     // Get background image state
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
-    LaunchedEffect(imeVisible) {
-        AIForegroundService.setWakeListeningSuspendedForIme(context, imeVisible)
-    }
     val preferencesManager = UserPreferencesManager.getInstance(context)
     val useBackgroundImage =
             preferencesManager.useBackgroundImage.collectAsState(initial = false).value

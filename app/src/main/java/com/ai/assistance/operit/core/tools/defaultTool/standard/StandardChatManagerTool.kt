@@ -567,7 +567,6 @@ class StandardChatManagerTool(private val context: Context) {
             val initialModeParam = tool.parameters.find { it.name == "initial_mode" }?.value?.trim()
             val autoEnterVoiceChatParam =
                 tool.parameters.find { it.name == "auto_enter_voice_chat" }?.value?.trim()
-            val wakeLaunchedParam = tool.parameters.find { it.name == "wake_launched" }?.value?.trim()
             val timeoutMsParam = tool.parameters.find { it.name == "timeout_ms" }?.value?.trim()
             val keepIfExistsParam = tool.parameters.find { it.name == "keep_if_exists" }?.value?.trim()
             val agentModeParam = tool.parameters.find { it.name == "agent_mode" }?.value?.trim()
@@ -605,16 +604,6 @@ class StandardChatManagerTool(private val context: Context) {
                 )
             }
 
-            val wakeLaunched = parseBooleanOrNull(wakeLaunchedParam)
-            if (wakeLaunchedParam != null && wakeLaunched == null) {
-                return ToolResult(
-                    toolName = tool.name,
-                    success = false,
-                    result = ChatServiceStartResultData(isConnected = false),
-                    error = "Invalid parameter: wake_launched must be true/false"
-                )
-            }
-
             val timeoutMs = timeoutMsParam?.takeIf { it.isNotBlank() }?.toLongOrNull()
             if (timeoutMsParam != null && timeoutMsParam.isNotBlank() && timeoutMs == null) {
                 return ToolResult(
@@ -641,9 +630,6 @@ class StandardChatManagerTool(private val context: Context) {
             }
             if (autoEnterVoiceChat == true) {
                 intent.putExtra(FloatingChatService.EXTRA_AUTO_ENTER_VOICE_CHAT, true)
-            }
-            if (wakeLaunched != null) {
-                intent.putExtra(FloatingChatService.EXTRA_WAKE_LAUNCHED, wakeLaunched)
             }
             if (timeoutMs != null) {
                 intent.putExtra(FloatingChatService.EXTRA_AUTO_EXIT_AFTER_MS, timeoutMs)

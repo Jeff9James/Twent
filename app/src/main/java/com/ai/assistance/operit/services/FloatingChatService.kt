@@ -31,7 +31,6 @@ import com.ai.assistance.operit.api.voice.VoiceServiceFactory
 import com.ai.assistance.operit.data.model.AttachmentInfo
 import com.ai.assistance.operit.data.model.ChatMessage
 import com.ai.assistance.operit.data.model.InputProcessingState
-import com.ai.assistance.operit.data.preferences.WakeWordPreferences
 import com.ai.assistance.operit.data.model.SerializableColorScheme
 import com.ai.assistance.operit.data.model.SerializableTypography
 import com.ai.assistance.operit.data.model.toComposeColorScheme
@@ -102,7 +101,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
         const val ACTION_FLOATING_CHAT_SERVICE_STOPPED = "com.ai.assistance.operit.action.FLOATING_CHAT_SERVICE_STOPPED"
 
         const val EXTRA_AUTO_ENTER_VOICE_CHAT = "AUTO_ENTER_VOICE_CHAT"
-        const val EXTRA_WAKE_LAUNCHED = "WAKE_LAUNCHED"
         const val EXTRA_AUTO_EXIT_AFTER_MS = "AUTO_EXIT_AFTER_MS"
         const val EXTRA_KEEP_IF_EXISTS = "KEEP_IF_EXISTS"
         const val EXTRA_AGENT_MODE = "AGENT_MODE"
@@ -111,17 +109,12 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     }
 
     private val autoEnterVoiceChat = mutableStateOf(false)
-    private val wakeLaunched = mutableStateOf(false)
     private val agentMode = mutableStateOf<String?>(null)
-
-    fun isWakeLaunched(): Boolean = wakeLaunched.value
 
     fun getAgentMode(): String? = agentMode.value
 
     private val autoExitHandler = Handler(Looper.getMainLooper())
     private var autoExitRunnable: Runnable? = null
-
-    private val wakePrefs by lazy { WakeWordPreferences(applicationContext) }
 
     fun consumeAutoEnterVoiceChat(): Boolean {
         val value = autoEnterVoiceChat.value
@@ -447,63 +440,15 @@ class FloatingChatService : Service(), FloatingWindowCallback {
 
             hasHandledStartCommand = true
 
-            val isFullscreenMode =
-                windowState.currentMode.value == FloatingMode.FULLSCREEN ||
-                    windowState.currentMode.value == FloatingMode.SCREEN_OCR
-            AIForegroundService.setWakeListeningSuspendedForFloatingFullscreen(
-                applicationContext,
-                isFullscreenMode
-            )
-
             val autoEnterVoiceChatExtra = intent?.getBooleanExtra(EXTRA_AUTO_ENTER_VOICE_CHAT, false) == true
             if (autoEnterVoiceChatExtra) {
                 autoEnterVoiceChat.value = true
-            }
-            val wakeLaunchedExtra = if (intent?.hasExtra(EXTRA_WAKE_LAUNCHED) == true) {
-                intent.getBooleanExtra(EXTRA_WAKE_LAUNCHED, false)
-            } else {
-                false
-            }
-            if (intent?.hasExtra(EXTRA_WAKE_LAUNCHED) == true) {
-                wakeLaunched.value = wakeLaunchedExtra
             }
 
             // Handle agent mode
             val agentModeExtra = intent?.getStringExtra(EXTRA_AGENT_MODE)
             if (agentModeExtra != null) {
                 agentMode.value = agentModeExtra
-            }
-
-            if (wakeLaunchedExtra) {
-                serviceScope.launch {
-                    val enabled = wakePrefs.wakeCreateNewChatOnWakeEnabledFlow.first()
-                    if (enabled) {
-                        val currentChatId = chatCore.currentChatId.value
-                        if (currentChatId != null) {
-                            var history = chatCore.chatHistory.value
-                            var waitCount = 0
-                            while (history.isEmpty() && waitCount < 6) {
-                                kotlinx.coroutines.delay(80)
-                                waitCount++
-                                history = chatCore.chatHistory.value
-                            }
-
-                            val hasAnyUserMessage = history.any { it.sender == "user" }
-                            if (!hasAnyUserMessage) {
-                                AppLogger.d(
-                                    TAG,
-                                    "Skip auto createNewChat on wake: current chat has no user messages"
-                                )
-                                return@launch
-                            }
-                        }
-
-                        val group = wakePrefs.autoNewChatGroupFlow.first().trim().ifBlank {
-                            WakeWordPreferences.DEFAULT_AUTO_NEW_CHAT_GROUP
-                        }
-                        chatCore.createNewChat(group = group, inheritGroupFromCurrent = false)
-                    }
-                }
             }
 
             if (intent?.hasExtra(EXTRA_AUTO_EXIT_AFTER_MS) == true) {
@@ -672,10 +617,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
 
     override fun onDestroy() {
         try {
-            AIForegroundService.setWakeListeningSuspendedForFloatingFullscreen(
-                applicationContext,
-                false
-            )
             scheduleAutoExit(null)
             releaseWakeLock()
 
@@ -733,10 +674,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     override fun onClose() {
         AppLogger.d(TAG, "Close request from window manager")
         try {
-            AIForegroundService.setWakeListeningSuspendedForFloatingFullscreen(
-                applicationContext,
-                false
-            )
             chatCore.cancelCurrentMessage()
         } catch (_: Exception) {
         }

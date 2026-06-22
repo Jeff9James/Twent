@@ -1,6 +1,5 @@
 package com.ai.assistance.operit.ui.floating.voice
 
-import android.content.Intent
 import android.content.Context
 import android.content.Context.INPUT_METHOD_SERVICE
 import com.ai.assistance.operit.util.AppLogger
@@ -11,8 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ai.assistance.operit.api.chat.AIForegroundService
-import com.ai.assistance.operit.api.speech.SpeechPrerollStore
-import com.ai.assistance.operit.api.speech.WakePhraseSnapshot
 import com.ai.assistance.operit.api.speech.SpeechServiceFactory
 import com.ai.assistance.operit.api.voice.VoiceServiceFactory
 import com.ai.assistance.operit.util.TtsCleaner
@@ -47,8 +44,6 @@ class SpeechInteractionManager(
         private set
     private var accumulatedText = ""
     private var latestPartialText = ""
-
-    private var wakePhraseSnapshot: WakePhraseSnapshot? = null
 
     // 任务控制
     private var timeoutJob: Job? = null
@@ -90,7 +85,6 @@ class SpeechInteractionManager(
         userMessage = ""
         accumulatedText = ""
         latestPartialText = ""
-        wakePhraseSnapshot = null
         timeoutJob?.cancel()
         silenceTimeoutJob?.cancel()
     }
@@ -132,7 +126,6 @@ class SpeechInteractionManager(
         userMessage = ""
         accumulatedText = ""
         latestPartialText = ""
-        wakePhraseSnapshot = SpeechPrerollStore.consumePendingWakePhrase()
         onStateChange(context.getString(R.string.floating_listening))
 
         // 启动监听
@@ -143,17 +136,6 @@ class SpeechInteractionManager(
                 } catch (e: Exception) {
                     AppLogger.w(TAG, "Failed to request microphone foreground", e)
                 }
-
-                try {
-                    context.startService(Intent(context, AIForegroundService::class.java).apply {
-                        action = AIForegroundService.ACTION_PREPARE_WAKE_HANDOFF
-                    })
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "Failed to request wake handoff prepare", e)
-                }
-
-                // Give AIForegroundService a moment to stop wake listening and release microphone
-                delay(180)
 
                 var ok = false
                 var attempt = 0
@@ -212,7 +194,7 @@ class SpeechInteractionManager(
 
     // 处理识别结果
     fun handleRecognitionResult(resultText: String, isFinal: Boolean, autoSendSilence: Boolean = false) {
-        val effectiveText = stripWakePhrasePrefixIfNeeded(resultText)
+        val effectiveText = resultText
         if (isRecording) {
             if (effectiveText.isNotBlank()) {
                 // Barge-in
@@ -240,41 +222,6 @@ class SpeechInteractionManager(
             timeoutJob?.cancel()
             accumulatedText += (if (accumulatedText.isNotEmpty() && effectiveText.isNotBlank()) "。" else "") + effectiveText
             finalizeSpeechInput()
-        }
-    }
-
-    private fun stripWakePhrasePrefixIfNeeded(text: String): String {
-        val snapshot = wakePhraseSnapshot ?: return text
-        if (text.isBlank()) return text
-
-        val leadingRegex = Regex("^[\\s\\p{Punct}，。！？；：、“”‘’【】（）()\\[\\]{}<>《》]+")
-        val leadingMatch = leadingRegex.find(text)
-        val startIdx = leadingMatch?.value?.length ?: 0
-        val trimmed = text.substring(startIdx)
-
-        if (trimmed.isBlank()) return text
-
-        if (snapshot.regexEnabled) {
-            return try {
-                val m = Regex(snapshot.phrase).find(trimmed)
-                if (m != null && m.range.first == 0) {
-                    val remainder = trimmed.substring(m.value.length)
-                    remainder.replaceFirst(leadingRegex, "")
-                } else {
-                    text
-                }
-            } catch (_: Exception) {
-                text
-            }
-        }
-
-        val phrase = snapshot.phrase
-        if (phrase.isBlank()) return text
-        return if (trimmed.startsWith(phrase)) {
-            val remainder = trimmed.substring(phrase.length)
-            remainder.replaceFirst(leadingRegex, "")
-        } else {
-            text
         }
     }
 

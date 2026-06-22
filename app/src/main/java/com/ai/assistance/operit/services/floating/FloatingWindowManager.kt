@@ -713,16 +713,6 @@ class FloatingWindowManager(
         state.currentMode.value = newMode
         callback.saveState()
 
-        if (wasFullscreen != willFullscreen) {
-            try {
-                AIForegroundService.setWakeListeningSuspendedForFloatingFullscreen(
-                    context.applicationContext,
-                    willFullscreen
-                )
-            } catch (_: Exception) {
-            }
-        }
-
         // 计算目标尺寸和位置
         data class TargetParams(
             val width: Int,

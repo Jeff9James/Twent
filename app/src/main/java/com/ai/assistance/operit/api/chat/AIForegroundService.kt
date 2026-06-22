@@ -10,80 +10,27 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.AudioManager
-import android.media.AudioRecordingConfiguration
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
-import android.os.Process
-import android.provider.Settings
-import android.view.Gravity
-import android.view.View
-import android.view.WindowManager
-import android.graphics.PixelFormat
 import com.ai.assistance.operit.util.AppLogger
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.graphics.drawable.IconCompat
 import com.ai.assistance.operit.R
 
-import com.ai.assistance.operit.api.speech.PersonalWakeListener
-import com.ai.assistance.operit.api.speech.SpeechPrerollStore
-import com.ai.assistance.operit.api.speech.SpeechService
-import com.ai.assistance.operit.api.speech.SpeechServiceFactory
 import com.ai.assistance.operit.core.chat.AIMessageManager
 import com.ai.assistance.operit.core.application.ActivityLifecycleManager
 import com.ai.assistance.operit.core.application.ForegroundServiceCompat
-import com.ai.assistance.operit.data.preferences.SpeechServicesPreferences
 import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
-import com.ai.assistance.operit.data.preferences.WakeWordPreferences
-import com.ai.assistance.operit.data.repository.WorkflowRepository
 import com.ai.assistance.operit.util.WaifuMessageProcessor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.FileInputStream
 import java.io.InputStream
 
-private fun AudioRecordingConfiguration.tryGetClientUid(): Int? {
-    return try {
-        val method =
-            javaClass.methods.firstOrNull { it.name == "getClientUid" && it.parameterTypes.isEmpty() }
-        val value = method?.invoke(this)
-        value as? Int
-    } catch (_: Exception) {
-        null
-    }
-}
-
-private fun AudioRecordingConfiguration.tryGetClientPackageName(): String? {
-    return try {
-        val method =
-            javaClass.methods.firstOrNull { it.name == "getClientPackageName" && it.parameterTypes.isEmpty() }
-        val value = method?.invoke(this)
-        value as? String
-    } catch (_: Exception) {
-        null
-    }
-}
-
-/** 前台服务，用于在AI进行长时间处理时保持应用活跃，防止被系统杀死。 该服务不执行实际工作，仅通过显示一个持久通知来提升应用的进程优先级。 */
+/** \u524d\u53f0\u670d\u52a1\uff0c\u7528\u4e8e\u5728AI\u8fdb\u884c\u957f\u65f6\u95f4\u5904\u7406\u65f6\u4fdd\u6301\u5e94\u7528\u6d3b\u8dc3\uff0c\u9632\u6b62\u88ab\u7cfb\u7edf\u6740\u6b7b\u3002 \u8be5\u670d\u52a1\u4e0d\u6267\u884c\u5b9e\u9645\u5de5\u4f5c\uff0c\u4ec5\u901a\u8fc7\u663e\u793a\u4e00\u4e2a\u6301\u4e45\u901a\u77e5\u6765\u63d0\u5347\u5e94\u7528\u7684\u8fdb\u7a0b\u4f18\u5148\u7ea7\u3002 */
 class AIForegroundService : Service() {
 
     companion object {
@@ -99,29 +46,12 @@ class AIForegroundService : Service() {
         private const val ACTION_EXIT_APP = "com.ai.assistance.operit.action.EXIT_APP"
         private const val REQUEST_CODE_EXIT_APP = 9003
 
-        private const val ACTION_TOGGLE_WAKE_LISTENING = "com.ai.assistance.operit.action.TOGGLE_WAKE_LISTENING"
-        private const val REQUEST_CODE_TOGGLE_WAKE_LISTENING = 9006
-
-        private const val ACTION_SET_WAKE_LISTENING_SUSPENDED_FOR_IME =
-            "com.ai.assistance.operit.action.SET_WAKE_LISTENING_SUSPENDED_FOR_IME"
-        private const val EXTRA_IME_VISIBLE = "extra_ime_visible"
-
-        private const val ACTION_SET_WAKE_LISTENING_SUSPENDED_FOR_FLOATING_FULLSCREEN =
-            "com.ai.assistance.operit.action.SET_WAKE_LISTENING_SUSPENDED_FOR_FLOATING_FULLSCREEN"
-        private const val EXTRA_FLOATING_FULLSCREEN_ACTIVE = "extra_floating_fullscreen_active"
-
-        const val ACTION_PREPARE_WAKE_HANDOFF =
-            "com.ai.assistance.operit.action.PREPARE_WAKE_HANDOFF"
-
         private const val ACTION_ENSURE_MICROPHONE_FOREGROUND =
             "com.ai.assistance.operit.action.ENSURE_MICROPHONE_FOREGROUND"
 
-        @Volatile
-        private var lastRequestedImeVisible: Boolean = false
-
-        // 静态标志，用于从外部检查服务是否正在运行
+        // \u9759\u6001\u6807\u5fd7\uff0c\u7528\u4e8e\u4ece\u5916\u90e8\u68c0\u67e5\u670d\u52a1\u662f\u5426\u6b63\u5728\u8fd0\u884c
         val isRunning = java.util.concurrent.atomic.AtomicBoolean(false)
-        
+
         // Intent extras keys
         const val EXTRA_CHARACTER_NAME = "extra_character_name"
         const val EXTRA_REPLY_CONTENT = "extra_reply_content"
@@ -129,37 +59,6 @@ class AIForegroundService : Service() {
         const val EXTRA_STATE = "extra_state"
         const val STATE_RUNNING = "running"
         const val STATE_IDLE = "idle"
-
-        fun setWakeListeningSuspendedForIme(context: Context, imeVisible: Boolean) {
-            lastRequestedImeVisible = imeVisible
-            if (!isRunning.get()) return
-            val intent = Intent(context, AIForegroundService::class.java).apply {
-                action = ACTION_SET_WAKE_LISTENING_SUSPENDED_FOR_IME
-                putExtra(EXTRA_IME_VISIBLE, imeVisible)
-            }
-            try {
-                context.startService(intent)
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to request IME wake listening suspend: ${e.message}", e)
-            }
-        }
-
-        fun setWakeListeningSuspendedForFloatingFullscreen(context: Context, active: Boolean) {
-            if (!isRunning.get()) return
-            val intent = Intent(context, AIForegroundService::class.java).apply {
-                action = ACTION_SET_WAKE_LISTENING_SUSPENDED_FOR_FLOATING_FULLSCREEN
-                putExtra(EXTRA_FLOATING_FULLSCREEN_ACTIVE, active)
-            }
-            try {
-                context.startService(intent)
-            } catch (e: Exception) {
-                AppLogger.e(
-                    TAG,
-                    "Failed to request floating fullscreen wake listening suspend: ${e.message}",
-                    e
-                )
-            }
-        }
 
         fun ensureMicrophoneForeground(context: Context) {
             val intent = Intent(context, AIForegroundService::class.java).apply {
@@ -181,288 +80,18 @@ class AIForegroundService : Service() {
         }
     }
 
-    private fun updateWakeListeningSuspendedForIme(imeVisible: Boolean) {
-        if (wakeListeningSuspendedForIme == imeVisible) return
-        wakeListeningSuspendedForIme = imeVisible
-        AppLogger.d(TAG, "Wake listening suspended by IME: $wakeListeningSuspendedForIme")
-        applyWakeListeningState()
-    }
-
-    private fun updateWakeListeningSuspendedForExternalRecording(externalRecording: Boolean) {
-        if (wakeListeningSuspendedForExternalRecording == externalRecording) return
-        wakeListeningSuspendedForExternalRecording = externalRecording
-        AppLogger.d(TAG, "Wake listening suspended by external recording: $wakeListeningSuspendedForExternalRecording")
-        applyWakeListeningState()
-    }
-
-    private fun updateWakeListeningSuspendedForFloatingFullscreen(active: Boolean) {
-        if (wakeListeningSuspendedForFloatingFullscreen == active) return
-        wakeListeningSuspendedForFloatingFullscreen = active
-        AppLogger.d(TAG, "Wake listening suspended by floating fullscreen: $wakeListeningSuspendedForFloatingFullscreen")
-        applyWakeListeningState()
-    }
-    
-    private fun applyWakeListeningState() {
-        wakeStateApplyJob?.cancel()
-        wakeStateApplyJob =
-            serviceScope.launch {
-                wakeStateMutex.withLock {
-                    applyWakeListeningStateLocked()
-                }
-            }
-    }
-
-    private suspend fun applyWakeListeningStateLocked() {
-        val shouldListen =
-            wakeListeningEnabled &&
-                !wakeListeningSuspendedForIme &&
-                !wakeListeningSuspendedForExternalRecording &&
-                !wakeListeningSuspendedForFloatingFullscreen
-
-        if (shouldListen) {
-            startWakeListeningLocked()
-        } else {
-            val shouldRelease = !wakeListeningEnabled || wakeListeningSuspendedForFloatingFullscreen
-            stopWakeListeningLocked(releaseProvider = shouldRelease)
-        }
-
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, createNotification())
-    }
-
-    private fun startRecordingStateMonitoring() {
-        if (!wakeListeningEnabled) return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        if (audioRecordingCallback != null) return
-
-        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        audioManager = am
-
-        val callback =
-            object : AudioManager.AudioRecordingCallback() {
-                override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-                    val isWakeListeningRunning =
-                        wakeListeningMicActiveForRecordingDetection ||
-                            wakeListeningJob?.isActive == true ||
-                            personalWakeJob?.isActive == true
-                    val myUid = Process.myUid()
-                    val myPackageName = packageName
-
-                    fun isExternalConfig(cfg: AudioRecordingConfiguration): Boolean {
-                        val uid = cfg.tryGetClientUid()
-                        if (uid != null && uid > 0) {
-                            if (uid == myUid) return false
-                            if (uid < Process.FIRST_APPLICATION_UID) {
-                                return false
-                            }
-
-                            val pkg = cfg.tryGetClientPackageName()?.takeIf { it.isNotBlank() }
-                            if (pkg != null) {
-                                return pkg != myPackageName
-                            }
-
-                            return true
-                        }
-
-                        val pkg = cfg.tryGetClientPackageName()?.takeIf { it.isNotBlank() }
-                        if (uid == null || uid <= 0) {
-                            if (isWakeListeningRunning) return false
-                            if (pkg != null) return pkg != myPackageName
-                            return true
-                        }
-
-                        return false
-                    }
-
-                    val hasExternal = configs.any(::isExternalConfig)
-
-                    if (hasExternal != wakeListeningSuspendedForExternalRecording) {
-                        val summary =
-                            configs.mapIndexed { idx, cfg ->
-                                val uid = cfg.tryGetClientUid()
-                                val pkg = cfg.tryGetClientPackageName()
-                                val hasUidMethod = cfg.javaClass.methods.any { it.name == "getClientUid" && it.parameterTypes.isEmpty() }
-                                val hasPkgMethod = cfg.javaClass.methods.any { it.name == "getClientPackageName" && it.parameterTypes.isEmpty() }
-                                val raw = try {
-                                    cfg.toString().replace('\n', ' ').replace('\r', ' ')
-                                } catch (_: Exception) {
-                                    ""
-                                }
-                                val rawShort = if (raw.length > 220) raw.substring(0, 220) else raw
-                                "#$idx uid=${uid ?: "?"},pkg=${pkg ?: "?"},mUid=$hasUidMethod,mPkg=$hasPkgMethod cfg=$rawShort"
-                            }.joinToString(" | ")
-                        AppLogger.d(
-                            TAG,
-                            "Recording configs changed: wakeRunning=$isWakeListeningRunning micFlag=$wakeListeningMicActiveForRecordingDetection external=$hasExternal count=${configs.size} configs=[$summary]"
-                        )
-                    }
-
-                    updateWakeListeningSuspendedForExternalRecording(hasExternal)
-                }
-            }
-        audioRecordingCallback = callback
-
-        try {
-            am.registerAudioRecordingCallback(callback, Handler(Looper.getMainLooper()))
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to register recording callback: ${e.message}", e)
-            audioRecordingCallback = null
-            audioManager = null
-            return
-        }
-
-        try {
-            val configs = am.activeRecordingConfigurations
-            val isWakeListeningRunning =
-                wakeListeningMicActiveForRecordingDetection ||
-                    wakeListeningJob?.isActive == true ||
-                    personalWakeJob?.isActive == true
-            val myUid = Process.myUid()
-            val myPackageName = packageName
-
-            fun isExternalConfig(cfg: AudioRecordingConfiguration): Boolean {
-                val uid = cfg.tryGetClientUid()
-                if (uid != null && uid > 0) {
-                    if (uid == myUid) return false
-                    if (uid < Process.FIRST_APPLICATION_UID) {
-                        return false
-                    }
-
-                    val pkg = cfg.tryGetClientPackageName()?.takeIf { it.isNotBlank() }
-                    if (pkg != null) {
-                        return pkg != myPackageName
-                    }
-
-                    return true
-                }
-
-                val pkg = cfg.tryGetClientPackageName()?.takeIf { it.isNotBlank() }
-                if (uid == null || uid <= 0) {
-                    if (isWakeListeningRunning) return false
-                    if (pkg != null) return pkg != myPackageName
-                    return true
-                }
-
-                return false
-            }
-
-            val hasExternal = configs.any(::isExternalConfig)
-            updateWakeListeningSuspendedForExternalRecording(hasExternal)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to read active recording configs: ${e.message}", e)
-        }
-    }
-
-    private fun stopRecordingStateMonitoring() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val am = audioManager
-        val callback = audioRecordingCallback
-
-        if (am != null && callback != null) {
-            try {
-                am.unregisterAudioRecordingCallback(callback)
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to unregister recording callback: ${e.message}", e)
-            }
-        }
-
-        audioRecordingCallback = null
-        audioManager = null
-        wakeListeningSuspendedForExternalRecording = false
-    }
-    
-    // 存储通知信息
+    // \u5b58\u50a8\u901a\u77e5\u4fe1\u606f
     private var characterName: String? = null
     private var replyContent: String? = null
     private var avatarUri: String? = null
     private var isAiBusy: Boolean = false
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val wakePrefs by lazy { WakeWordPreferences(applicationContext) }
-    @Volatile
-    private var wakeSpeechProvider: SpeechService? = null
-    private val workflowRepository by lazy { WorkflowRepository(applicationContext) }
-
-    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
-    private var keepAliveOverlayView: View? = null
-    private var keepAliveOverlayPermissionLogged = false
-
-    private var wakeMonitorJob: Job? = null
-    private var wakeListeningJob: Job? = null
-    private var wakeResumeJob: Job? = null
-
-    private val wakeStateMutex = Mutex()
-    private var wakeStateApplyJob: Job? = null
-    private var wakeStateRetryJob: Job? = null
-
-    private var personalWakeJob: Job? = null
-    private var personalWakeListener: PersonalWakeListener? = null
-
-    @Volatile
-    private var currentWakePhrase: String = WakeWordPreferences.DEFAULT_WAKE_PHRASE
-
-    @Volatile
-    private var wakePhraseRegexEnabled: Boolean = WakeWordPreferences.DEFAULT_WAKE_PHRASE_REGEX_ENABLED
-
-    @Volatile
-    private var wakeRecognitionMode: WakeWordPreferences.WakeRecognitionMode = WakeWordPreferences.WakeRecognitionMode.STT
-
-    @Volatile
-    private var personalWakeTemplates: List<FloatArray> = emptyList()
-
-    @Volatile
-    private var wakeListeningEnabled: Boolean = false
-
-    @Volatile
-    private var wakeListeningMicActiveForRecordingDetection: Boolean = false
-
-    @Volatile
-    private var wakeListeningSuspendedForIme: Boolean = false
-
-    @Volatile
-    private var wakeListeningSuspendedForExternalRecording: Boolean = false
-
-    @Volatile
-    private var wakeListeningSuspendedForFloatingFullscreen: Boolean = false
-
-    private var audioManager: AudioManager? = null
-    private var audioRecordingCallback: AudioManager.AudioRecordingCallback? = null
-
-    private var lastWakeTriggerAtMs: Long = 0L
-
-    @Volatile
-    private var pendingWakeTriggeredAtMs: Long = 0L
-
-    @Volatile
-    private var wakeHandoffPending: Boolean = false
-
-    @Volatile
-    private var wakeStopInProgress: Boolean = false
-
-    private var lastSpeechWorkflowCheckAtMs: Long = 0L
-
-    private fun ensureWakeSpeechProvider(): SpeechService {
-        val existing = wakeSpeechProvider
-        if (existing != null) return existing
-        return SpeechServiceFactory.createWakeSpeechService(applicationContext).also {
-            wakeSpeechProvider = it
-        }
-    }
-
-    private fun releaseWakeSpeechProvider() {
-        val provider = wakeSpeechProvider ?: return
-        wakeSpeechProvider = null
-        try {
-            provider.shutdown()
-        } catch (_: Exception) {
-        }
-    }
 
     override fun onCreate() {
         super.onCreate()
         isRunning.set(true)
-        wakeListeningSuspendedForIme = lastRequestedImeVisible
-        AppLogger.d(TAG, "AI 前台服务创建。")
+        AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u521b\u5efa\u3002")
         createNotificationChannel()
         val notification = createNotification()
         ForegroundServiceCompat.startForeground(
@@ -471,10 +100,8 @@ class AIForegroundService : Service() {
             notification = notification,
             types = ForegroundServiceCompat.buildTypes(dataSync = true)
         )
-        startWakeMonitoring()
-        
 
-        AppLogger.d(TAG, "AI 前台服务已启动。")
+        AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u5df2\u542f\u52a8\u3002")
     }
 
     private fun hasRecordAudioPermission(): Boolean {
@@ -493,7 +120,7 @@ class AIForegroundService : Service() {
 
         var waitedMs = 0L
         while (waitedMs < 3500L && ActivityLifecycleManager.getCurrentActivity() == null) {
-            delay(150)
+            kotlinx.coroutines.delay(150)
             waitedMs += 150
         }
 
@@ -525,7 +152,7 @@ class AIForegroundService : Service() {
             try {
                 AIMessageManager.cancelCurrentOperation()
             } catch (e: Exception) {
-                AppLogger.e(TAG, "退出时取消当前AI任务失败: ${e.message}", e)
+                AppLogger.e(TAG, "\u9000\u51fa\u65f6\u53d6\u6d88\u5f53\u524dAI\u4efb\u52a1\u5931\u8d25: ${e.message}", e)
             }
 
             try {
@@ -538,7 +165,7 @@ class AIForegroundService : Service() {
                     }
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "退出时关闭前台界面失败: ${e.message}", e)
+                AppLogger.e(TAG, "\u9000\u51fa\u65f6\u5173\u95ed\u524d\u53f0\u754c\u9762\u5931\u8d25: ${e.message}", e)
             }
 
             try {
@@ -546,7 +173,7 @@ class AIForegroundService : Service() {
                 manager.cancel(NOTIFICATION_ID)
                 manager.cancel(REPLY_NOTIFICATION_ID)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "退出时取消通知失败: ${e.message}", e)
+                AppLogger.e(TAG, "\u9000\u51fa\u65f6\u53d6\u6d88\u901a\u77e5\u5931\u8d25: ${e.message}", e)
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -572,105 +199,25 @@ class AIForegroundService : Service() {
             return START_NOT_STICKY
         }
 
-        if (intent?.action == ACTION_TOGGLE_WAKE_LISTENING) {
-            AppLogger.d(TAG, "收到 ACTION_TOGGLE_WAKE_LISTENING")
-            serviceScope.launch {
-                try {
-                    val current = wakePrefs.alwaysListeningEnabledFlow.first()
-                    val newState = !current
-                    AppLogger.d(TAG, "切换唤醒监听: $current -> $newState")
-                    wakePrefs.saveAlwaysListeningEnabled(newState)
-
-                    if (newState) {
-                        AppLogger.d(TAG, "Wake listening enabled, starting ConversationalAgentService to show overlay")
-                        try {
-                            val overlayIntent = Intent(this@AIForegroundService, com.ai.assistance.operit.voice.ConversationalAgentService::class.java).apply {
-                                action = "com.ai.assistance.operit.voice.ACTION_START_FROM_WAKE_TOGGLE"
-                                putExtra("source", "wake_toggle_notification")
-                            }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                ContextCompat.startForegroundService(this@AIForegroundService, overlayIntent)
-                            } else {
-                                startService(overlayIntent)
-                            }
-                        } catch (e: Exception) {
-                            AppLogger.e(TAG, "Failed to start ConversationalAgentService from wake toggle", e)
-                        }
-                    }
-                } catch (e: Exception) {
-                    AppLogger.e(TAG, "切换唤醒监听失败: ${e.message}", e)
-                }
-
-                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                manager.notify(NOTIFICATION_ID, createNotification())
-            }
-            return START_NOT_STICKY
-        }
-
-        if (intent?.action == ACTION_SET_WAKE_LISTENING_SUSPENDED_FOR_IME) {
-            val imeVisible = intent.getBooleanExtra(EXTRA_IME_VISIBLE, false)
-            updateWakeListeningSuspendedForIme(imeVisible)
-            return START_NOT_STICKY
-        }
-
-        if (intent?.action == ACTION_SET_WAKE_LISTENING_SUSPENDED_FOR_FLOATING_FULLSCREEN) {
-            val active = intent.getBooleanExtra(EXTRA_FLOATING_FULLSCREEN_ACTIVE, false)
-            updateWakeListeningSuspendedForFloatingFullscreen(active)
-            return START_NOT_STICKY
-        }
-
-        if (intent?.action == ACTION_PREPARE_WAKE_HANDOFF) {
-            val now = System.currentTimeMillis()
-            val triggeredAt = pendingWakeTriggeredAtMs
-            if (triggeredAt > 0L && wakeHandoffPending) {
-                val elapsedMs = (now - triggeredAt).coerceAtLeast(0L)
-                val dynamicMarginMs = (elapsedMs / 4L).coerceIn(150L, 650L)
-                val windowMs = (elapsedMs + dynamicMarginMs).coerceIn(200L, 2500L)
-                AppLogger.d(
-                    TAG,
-                    "Wake handoff prepare: elapsedMs=$elapsedMs, marginMs=$dynamicMarginMs, captureWindowMs=$windowMs"
-                )
-                SpeechPrerollStore.capturePending(windowMs = windowMs.toInt())
-                SpeechPrerollStore.armPending()
-
-                if (!wakeStopInProgress) {
-                    wakeStopInProgress = true
-                    serviceScope.launch {
-                        try {
-                            stopWakeListening(releaseProvider = true)
-                        } finally {
-                            wakeStopInProgress = false
-                            wakeHandoffPending = false
-                            pendingWakeTriggeredAtMs = 0L
-                            SpeechPrerollStore.clearPendingWakePhrase()
-                        }
-                    }
-                }
-            } else {
-                AppLogger.d(TAG, "Wake handoff prepare ignored: pending=$wakeHandoffPending, triggeredAt=$triggeredAt")
-            }
-            return START_NOT_STICKY
-        }
-
         if (intent?.action == ACTION_CANCEL_CURRENT_OPERATION) {
             try {
                 AIMessageManager.cancelCurrentOperation()
-                // 立即刷新通知状态（真正的状态重置由 EnhancedAIService.cancelConversation/stopAiService 完成）
+                // \u7acb\u5373\u5237\u65b0\u901a\u77e5\u72b6\u6001\uff08\u771f\u6b63\u7684\u72b6\u6001\u91cd\u7f6e\u7531 EnhancedAIService.cancelConversation/stopAiService \u5b8c\u6210\uff09
                 isAiBusy = false
             } catch (e: Exception) {
-                AppLogger.e(TAG, "取消当前AI任务失败: ${e.message}", e)
+                AppLogger.e(TAG, "\u53d6\u6d88\u5f53\u524dAI\u4efb\u52a1\u5931\u8d25: ${e.message}", e)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(NOTIFICATION_ID, createNotification())
             return START_NOT_STICKY
         }
 
-        // 从Intent中提取通知信息
+        // \u4eceIntent\u4e2d\u63d0\u53d6\u901a\u77e5\u4fe1\u606f
         intent?.let {
             characterName = it.getStringExtra(EXTRA_CHARACTER_NAME)
             replyContent = it.getStringExtra(EXTRA_REPLY_CONTENT)
             avatarUri = it.getStringExtra(EXTRA_AVATAR_URI)
-            AppLogger.d(TAG, "收到通知数据 - 角色: $characterName, 内容长度: ${replyContent?.length}, 头像: $avatarUri")
+            AppLogger.d(TAG, "\u6536\u5230\u901a\u77e5\u6570\u636e - \u89d2\u8272: $characterName, \u5185\u5bb9\u957f\u5ea6: ${replyContent?.length}, \u5934\u50cf: $avatarUri")
 
             val state = it.getStringExtra(EXTRA_STATE)
             if (state != null) {
@@ -682,24 +229,21 @@ class AIForegroundService : Service() {
                 }
             }
         }
-        
-        // 返回 START_NOT_STICKY 表示如果服务被杀死，系统不需要尝试重启它。
-        // 因为服务的生命周期由 EnhancedAIService 精确控制。
+
+        // \u8fd4\u56de START_NOT_STICKY \u8868\u793a\u5982\u679c\u670d\u52a1\u88ab\u6740\u6b7b\uff0c\u7cfb\u7edf\u4e0d\u9700\u8981\u5c1d\u8bd5\u91cd\u542f\u5b83\u3002
+        // \u56e0\u4e3a\u670d\u52a1\u7684\u751f\u547d\u5468\u671f\u7531 EnhancedAIService \u7cbe\u786e\u63a7\u5236\u3002
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         super.onDestroy()
         isRunning.set(false)
-        hideKeepAliveOverlay()
-        stopWakeMonitoring()
-        
 
-        AppLogger.d(TAG, "AI 前台服务已销毁。")
+        AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u5df2\u9500\u6bc1\u3002")
     }
 
     override fun onBind(intent: Intent?): IBinder? {
-        // 该服务是启动服务，不提供绑定功能。
+        // \u8be5\u670d\u52a1\u662f\u542f\u52a8\u670d\u52a1\uff0c\u4e0d\u63d0\u4f9b\u7ed1\u5b9a\u529f\u80fd\u3002
         return null
     }
 
@@ -711,7 +255,7 @@ class AIForegroundService : Service() {
                     NotificationChannel(
                             CHANNEL_ID,
                             channelName,
-                            NotificationManager.IMPORTANCE_LOW // 低重要性，避免打扰用户
+                            NotificationManager.IMPORTANCE_LOW // \u4f4e\u91cd\u8981\u6027\uff0c\u907f\u514d\u6253\u6270\u7528\u6237
                     )
                     .apply {
                         description = getString(R.string.service_keep_background)
@@ -732,504 +276,21 @@ class AIForegroundService : Service() {
         }
     }
 
-    private fun startWakeMonitoring() {
-        if (wakeMonitorJob?.isActive == true) return
-        AppLogger.d(TAG, "startWakeMonitoring")
-        wakeMonitorJob =
-            serviceScope.launch {
-                launch {
-                    wakePrefs.wakePhraseFlow.collectLatest { phrase ->
-                        currentWakePhrase = phrase.ifBlank { WakeWordPreferences.DEFAULT_WAKE_PHRASE }
-                        AppLogger.d(TAG, "唤醒词更新: '$currentWakePhrase'")
-                    }
-                }
-
-                launch {
-                    wakePrefs.wakePhraseRegexEnabledFlow.collectLatest { enabled ->
-                        wakePhraseRegexEnabled = enabled
-                        AppLogger.d(TAG, "唤醒词正则开关更新: enabled=$enabled")
-                    }
-                }
-
-                launch {
-                    wakePrefs.wakeRecognitionModeFlow.collectLatest { mode ->
-                        wakeRecognitionMode = mode
-                        AppLogger.d(TAG, "唤醒识别模式更新: $mode")
-                        applyWakeListeningState()
-                    }
-                }
-
-                launch {
-                    wakePrefs.personalWakeTemplatesFlow.collectLatest { templates ->
-                        personalWakeTemplates = templates.mapNotNull { t ->
-                            val feats = t.features
-                            if (feats.isEmpty()) null else feats.toFloatArray()
-                        }
-                        AppLogger.d(TAG, "个人化唤醒模板更新: count=${personalWakeTemplates.size}")
-                        applyWakeListeningState()
-                    }
-                }
-
-                wakePrefs.alwaysListeningEnabledFlow.collectLatest { enabled ->
-                    wakeListeningEnabled = enabled
-                    AppLogger.d(TAG, "唤醒监听开关更新: enabled=$enabled")
-
-                    if (enabled) {
-                        showKeepAliveOverlayIfPossible()
-                    } else {
-                        hideKeepAliveOverlay()
-                    }
-
-                    if (enabled) {
-                        startRecordingStateMonitoring()
-                    } else {
-                        stopRecordingStateMonitoring()
-                    }
-
-                    applyWakeListeningState()
-
-                    val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    manager.notify(NOTIFICATION_ID, createNotification())
-                }
-            }
-    }
-
-    private fun stopWakeMonitoring() {
-        wakeMonitorJob?.cancel()
-        wakeMonitorJob = null
-        wakeResumeJob?.cancel()
-        wakeResumeJob = null
-        wakeListeningJob?.cancel()
-        wakeListeningJob = null
-        personalWakeListener?.stop()
-        personalWakeListener = null
-        personalWakeJob?.cancel()
-        personalWakeJob = null
-        stopRecordingStateMonitoring()
-        hideKeepAliveOverlay()
-        try {
-            serviceScope.cancel()
-        } catch (_: Exception) {
-        }
-        releaseWakeSpeechProvider()
-    }
-
-    private fun runOnMainThread(action: () -> Unit) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            action()
-        } else {
-            mainHandler.post {
-                try {
-                    action()
-                } catch (e: Exception) {
-                    AppLogger.e(TAG, "Error on main thread", e)
-                }
-            }
-        }
-    }
-
-    private fun showKeepAliveOverlayIfPossible() {
-        if (keepAliveOverlayView != null) return
-        if (!Settings.canDrawOverlays(this)) {
-            if (!keepAliveOverlayPermissionLogged) {
-                keepAliveOverlayPermissionLogged = true
-                AppLogger.w(TAG, "Keep-alive overlay skipped: missing overlay permission")
-            }
-            return
-        }
-
-        runOnMainThread {
-            if (keepAliveOverlayView != null) return@runOnMainThread
-            try {
-                val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                val view = View(this)
-                ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
-                    val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
-                    updateWakeListeningSuspendedForIme(imeVisible)
-                    insets
-                }
-                val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                } else {
-                    @Suppress("DEPRECATION")
-                    WindowManager.LayoutParams.TYPE_PHONE
-                }
-                val params = WindowManager.LayoutParams(
-                    1,
-                    1,
-                    layoutType,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    PixelFormat.TRANSLUCENT
-                ).apply {
-                    gravity = Gravity.TOP or Gravity.START
-                    x = 0
-                    y = 0
-                }
-
-                wm.addView(view, params)
-                keepAliveOverlayView = view
-                ViewCompat.requestApplyInsets(view)
-                AppLogger.d(TAG, "Keep-alive overlay shown")
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to show keep-alive overlay: ${e.message}", e)
-                keepAliveOverlayView = null
-            }
-        }
-    }
-
-    private fun hideKeepAliveOverlay() {
-        val view = keepAliveOverlayView ?: return
-        runOnMainThread {
-            val current = keepAliveOverlayView ?: return@runOnMainThread
-            try {
-                val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                wm.removeView(current)
-                AppLogger.d(TAG, "Keep-alive overlay hidden")
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Failed to hide keep-alive overlay: ${e.message}", e)
-            } finally {
-                if (keepAliveOverlayView === view) {
-                    keepAliveOverlayView = null
-                }
-            }
-        }
-    }
-
-    private suspend fun startWakeListening() {
-        wakeStateMutex.withLock {
-            startWakeListeningLocked()
-        }
-    }
-
-    private suspend fun startWakeListeningLocked() {
-        if (!wakeListeningEnabled) return
-        if (wakeRecognitionMode == WakeWordPreferences.WakeRecognitionMode.STT) {
-            if (personalWakeJob?.isActive == true) {
-                AppLogger.d(TAG, "Switching wake listener: stopping personal wake before starting STT")
-                stopWakeListeningLocked(releaseProvider = true)
-            }
-            if (wakeListeningJob?.isActive == true) return
-        } else {
-            if (wakeListeningJob?.isActive == true) {
-                AppLogger.d(TAG, "Switching wake listener: stopping STT wake before starting personal")
-                stopWakeListeningLocked(releaseProvider = true)
-            }
-            if (personalWakeJob?.isActive == true) return
-        }
-
-        if (wakeRecognitionMode == WakeWordPreferences.WakeRecognitionMode.PERSONAL_TEMPLATE) {
-            startPersonalWakeListening()
-            return
-        }
-
-        AppLogger.d(TAG, "startWakeListening: phrase='$currentWakePhrase'")
-
-        if (wakeHandoffPending && !wakeStopInProgress) {
-            AppLogger.d(TAG, "Clearing stale wake handoff pending state before starting wake listening")
-            wakeHandoffPending = false
-            wakeStopInProgress = false
-            pendingWakeTriggeredAtMs = 0L
-            SpeechPrerollStore.clearPendingWakePhrase()
-        }
-
-        val micGranted =
-            checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        if (!micGranted) {
-            AppLogger.e(TAG, "启动唤醒监听失败: 未授予 RECORD_AUDIO（请在系统设置中允许麦克风权限）")
-            wakeListeningEnabled = false
-            try {
-                wakePrefs.saveAlwaysListeningEnabled(false)
-            } catch (_: Exception) {
-            }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(NOTIFICATION_ID, createNotification())
-            return
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            tryPromoteToMicrophoneForeground()
-        }
-
-        wakeResumeJob?.cancel()
-        wakeResumeJob = null
-
-        try {
-            val provider = ensureWakeSpeechProvider()
-            val initOk = provider.initialize()
-            AppLogger.d(TAG, "唤醒识别器 initialize: ok=$initOk")
-            wakeListeningMicActiveForRecordingDetection = true
-            val startOk = provider.startRecognition(
-                languageCode = "zh-CN",
-                continuousMode = true,
-                partialResults = true
-            )
-            AppLogger.d(TAG, "唤醒识别器 startRecognition: ok=$startOk")
-            if (!startOk) {
-                val alreadyRunning =
-                    provider.isRecognizing ||
-                        provider.currentState == SpeechService.RecognitionState.PREPARING ||
-                        provider.currentState == SpeechService.RecognitionState.PROCESSING ||
-                        provider.currentState == SpeechService.RecognitionState.RECOGNIZING
-                if (!alreadyRunning) {
-                    AppLogger.w(TAG, "唤醒识别器 startRecognition failed (will retry)")
-                    wakeListeningMicActiveForRecordingDetection = false
-                    wakeStateRetryJob?.cancel()
-                    wakeStateRetryJob =
-                        serviceScope.launch {
-                            delay(650)
-                            wakeStateMutex.withLock {
-                                applyWakeListeningStateLocked()
-                            }
-                        }
-                    return
-                }
-            }
-        } catch (e: Exception) {
-            wakeListeningMicActiveForRecordingDetection = false
-            AppLogger.e(TAG, "启动唤醒监听失败: ${e.message}", e)
-            return
-        }
-
-        if (wakeListeningJob?.isActive == true) return
-
-        wakeListeningJob =
-            serviceScope.launch {
-                var lastText = ""
-                var lastIsFinal = false
-                val provider = ensureWakeSpeechProvider()
-                provider.recognitionResultFlow.collectLatest { result ->
-                    val text = result.text
-                    if (text.isBlank()) return@collectLatest
-                    if (text == lastText && result.isFinal == lastIsFinal) return@collectLatest
-                    lastText = text
-                    lastIsFinal = result.isFinal
-
-                    AppLogger.d(
-                        TAG,
-                        "唤醒识别输出(${if (result.isFinal) "final" else "partial"}): '$text'"
-                    )
-
-                    if (wakeHandoffPending) {
-                        val blurrAlive = false
-                        if (!wakeStopInProgress && !blurrAlive) {
-                            AppLogger.d(TAG, "Clearing stale wake handoff pending state (no floating instance)")
-                            wakeHandoffPending = false
-                            wakeStopInProgress = false
-                            pendingWakeTriggeredAtMs = 0L
-                            SpeechPrerollStore.clearPendingWakePhrase()
-                        } else {
-                            return@collectLatest
-                        }
-                    }
-
-                    try {
-                        val now = System.currentTimeMillis()
-                        val shouldCheckWorkflows = result.isFinal || now - lastSpeechWorkflowCheckAtMs >= 350L
-                        if (shouldCheckWorkflows) {
-                            lastSpeechWorkflowCheckAtMs = now
-                            workflowRepository.triggerWorkflowsBySpeechEvent(text = text, isFinal = result.isFinal)
-                        }
-                    } catch (e: Exception) {
-                        AppLogger.e(TAG, "Speech trigger processing failed: ${e.message}", e)
-                    }
-
-                    if (matchWakePhrase(text, currentWakePhrase, wakePhraseRegexEnabled)) {
-                        val now = System.currentTimeMillis()
-                        if (now - lastWakeTriggerAtMs < 3000L) return@collectLatest
-                        lastWakeTriggerAtMs = now
-                        pendingWakeTriggeredAtMs = now
-                        wakeHandoffPending = true
-                        wakeStopInProgress = false
-
-                        AppLogger.d(TAG, "命中唤醒词: '$currentWakePhrase' in '$text'")
-                        SpeechPrerollStore.setPendingWakePhrase(
-                            phrase = currentWakePhrase,
-                            regexEnabled = wakePhraseRegexEnabled,
-                        )
-                        triggerWakeLaunch()
-                        scheduleWakeResume()
-                    }
-                }
-            }
-    }
-
-    private suspend fun startPersonalWakeListening() {
-        if (!wakeListeningEnabled) return
-        if (personalWakeJob?.isActive == true) return
-
-        AppLogger.d(TAG, "startPersonalWakeListening: templates=${personalWakeTemplates.size}")
-        if (personalWakeTemplates.isEmpty()) {
-            AppLogger.w(TAG, "Personal wake listening skipped: no templates")
-            return
-        }
-
-        wakeListeningMicActiveForRecordingDetection = true
-
-        val listener =
-            PersonalWakeListener(
-                context = applicationContext,
-                templatesProvider = { personalWakeTemplates },
-                onTriggered = onTriggered@{ similarity ->
-                    val now = System.currentTimeMillis()
-                    if (now - lastWakeTriggerAtMs < 3000L) return@onTriggered
-                    lastWakeTriggerAtMs = now
-                    pendingWakeTriggeredAtMs = now
-                    wakeHandoffPending = true
-                    wakeStopInProgress = false
-
-                    AppLogger.d(TAG, "命中个人化唤醒: similarity=$similarity")
-                    SpeechPrerollStore.setPendingWakePhrase(
-                        phrase = currentWakePhrase,
-                        regexEnabled = wakePhraseRegexEnabled,
-                    )
-                    triggerWakeLaunch()
-                    scheduleWakeResume()
-                }
-            )
-        personalWakeListener = listener
-
-        personalWakeJob =
-            serviceScope.launch {
-                try {
-                    listener.runLoop()
-                } catch (e: Exception) {
-                    AppLogger.e(TAG, "Personal wake loop failed: ${e.message}", e)
-                } finally {
-                    wakeListeningMicActiveForRecordingDetection = false
-                }
-            }
-    }
-
-    private suspend fun stopWakeListening(releaseProvider: Boolean = false) {
-        wakeStateMutex.withLock {
-            stopWakeListeningLocked(releaseProvider = releaseProvider)
-        }
-    }
-
-    private suspend fun stopWakeListeningLocked(releaseProvider: Boolean = false) {
-        AppLogger.d(TAG, "stopWakeListening")
-        wakeListeningMicActiveForRecordingDetection = false
-        wakeResumeJob?.cancel()
-        wakeResumeJob = null
-
-        wakeStateRetryJob?.cancel()
-        wakeStateRetryJob = null
-
-        wakeListeningJob?.cancel()
-        wakeListeningJob = null
-
-        personalWakeListener?.stop()
-        personalWakeListener = null
-        personalWakeJob?.cancel()
-        personalWakeJob = null
-
-        try {
-            wakeSpeechProvider?.cancelRecognition()
-        } catch (_: Exception) {
-        }
-
-        if (releaseProvider) {
-            AppLogger.d(TAG, "Releasing wake speech provider")
-            releaseWakeSpeechProvider()
-        }
-    }
-
-    private fun scheduleWakeResume() {
-        AppLogger.d(TAG, "scheduleWakeResume")
-        wakeResumeJob?.cancel()
-        wakeResumeJob =
-            serviceScope.launch {
-                var waitedMs = 0L
-                while (isActive && waitedMs < 5000L) {
-                    if (!wakeListeningEnabled) return@launch
-                    delay(250)
-                    waitedMs += 250
-                }
-
-                AppLogger.d(TAG, "等待服务启动: waitedMs=$waitedMs")
-
-                while (isActive) {
-                    if (!wakeListeningEnabled) return@launch
-                    delay(500)
-                }
-
-                AppLogger.d(TAG, "检测到服务已关闭，准备恢复唤醒监听")
-
-                if (wakeHandoffPending) {
-                    AppLogger.d(TAG, "Wake handoff aborted, clearing pending state")
-                    wakeHandoffPending = false
-                    wakeStopInProgress = false
-                    pendingWakeTriggeredAtMs = 0L
-                    SpeechPrerollStore.clearPendingWakePhrase()
-                }
-
-                wakeStateMutex.withLock {
-                    applyWakeListeningStateLocked()
-                }
-            }
-    }
-
-    private fun triggerWakeLaunch() {
-        AppLogger.d(TAG, "triggerWakeLaunch: Wake triggered")
-    }
-
-    private fun matchWakePhrase(recognized: String, phrase: String, regexEnabled: Boolean): Boolean {
-        if (regexEnabled) {
-            if (phrase.isBlank()) return false
-            return try {
-                Regex(phrase).containsMatchIn(recognized)
-            } catch (e: Exception) {
-                AppLogger.w(TAG, "Invalid wake phrase regex: '$phrase' (${e.message})")
-                false
-            }
-        }
-
-        val target = normalizeWakeText(phrase)
-        if (target.isBlank()) return false
-        val text = normalizeWakeText(recognized)
-        return text.contains(target)
-    }
-
-    private fun normalizeWakeText(text: String): String {
-        val cleaned =
-            text
-                .lowercase()
-                .replace(
-                    Regex("[\\s\\p{Punct}，。！？；：、“”‘’【】（）()\\[\\]{}<>《》]+"),
-                    ""
-                )
-        return cleaned
-    }
-
     private fun createNotification(): Notification {
-        // 为了简单起见，使用一个安卓内置图标。
-        // 在实际项目中，应替换为应用的自定义图标。
-        val wakeListeningEnabledSnapshot = wakeListeningEnabled
-        val wakeListeningSuspendedSnapshot = wakeListeningSuspendedForIme || wakeListeningSuspendedForExternalRecording || wakeListeningSuspendedForFloatingFullscreen
+        // \u4e3a\u4e86\u7b80\u5355\u8d77\u89c1\uff0c\u4f7f\u7528\u4e00\u4e2a\u5b89\u5353\u5185\u7f6e\u56fe\u6807\u3002
+        // \u5728\u5b9e\u9645\u9879\u76ee\u4e2d\uff0c\u5e94\u66ff\u6362\u4e3a\u5e94\u7528\u7684\u81ea\u5b9a\u4e49\u56fe\u6807\u3002
         val title =
             if (isAiBusy) {
                 characterName ?: getString(R.string.service_operit_running)
             } else {
-                if (wakeListeningEnabledSnapshot) {
-                    if (wakeListeningSuspendedSnapshot) {
-                        getString(R.string.service_running_wake_pause)
-                    } else {
-                        getString(R.string.service_running_wake_listening)
-                    }
-                } else {
-                    getString(R.string.service_operit_running)
-                }
+                getString(R.string.service_operit_running)
             }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(getString(R.string.service_operit_running))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setOngoing(true) // 使通知不可被用户清除
+            .setOngoing(true) // \u4f7f\u901a\u77e5\u4e0d\u53ef\u88ab\u7528\u6237\u6e05\u9664
 
         val contentIntent = packageManager.getLaunchIntentForPackage(packageName)
         if (contentIntent != null) {
@@ -1245,29 +306,6 @@ class AIForegroundService : Service() {
             )
             builder.setContentIntent(contentPendingIntent)
         }
-
-        val toggleWakeIntent = Intent(this, AIForegroundService::class.java).apply {
-            action = ACTION_TOGGLE_WAKE_LISTENING
-        }
-        val toggleWakePendingIntent = PendingIntent.getService(
-            this,
-            REQUEST_CODE_TOGGLE_WAKE_LISTENING,
-            toggleWakeIntent,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
-            }
-        )
-        builder.addAction(
-            android.R.drawable.ic_lock_silent_mode_off,
-            if (wakeListeningEnabledSnapshot) {
-                getString(R.string.service_turn_off_wake)
-            } else {
-                getString(R.string.service_turn_on_wake)
-            },
-            toggleWakePendingIntent
-        )
 
         val exitIntent = Intent(this, AIForegroundService::class.java).apply {
             action = ACTION_EXIT_APP
@@ -1313,44 +351,44 @@ class AIForegroundService : Service() {
 
         return builder.build()
     }
-    
+
     /**
-     * 如果用户启用了回复通知，则发送AI回复完成通知
+     * \u5982\u679c\u7528\u6237\u542f\u7528\u4e86\u56de\u590d\u901a\u77e5\uff0c\u5219\u53d1\u9001AI\u56de\u590d\u5b8c\u6210\u901a\u77e5
      */
     private fun sendReplyNotificationIfEnabled() {
         try {
-            AppLogger.d(TAG, "检查是否需要发送回复通知...")
-            
-            // 检查应用是否在前台
+            AppLogger.d(TAG, "\u68c0\u67e5\u662f\u5426\u9700\u8981\u53d1\u9001\u56de\u590d\u901a\u77e5...")
+
+            // \u68c0\u67e5\u5e94\u7528\u662f\u5426\u5728\u524d\u53f0
             val isAppInForeground = ActivityLifecycleManager.getCurrentActivity() != null
             if (isAppInForeground) {
-                AppLogger.d(TAG, "应用在前台，无需发送通知")
+                AppLogger.d(TAG, "\u5e94\u7528\u5728\u524d\u53f0\uff0c\u65e0\u9700\u53d1\u9001\u901a\u77e5")
                 return
             }
-            
-            // 检查用户是否启用了回复通知
+
+            // \u68c0\u67e5\u7528\u6237\u662f\u5426\u542f\u7528\u4e86\u56de\u590d\u901a\u77e5
             val displayPreferences = DisplayPreferencesManager.getInstance(applicationContext)
             val enableReplyNotification = runBlocking {
                 displayPreferences.enableReplyNotification.first()
             }
-            
+
             if (!enableReplyNotification) {
-                AppLogger.d(TAG, "回复通知已禁用，跳过发送")
-                return
-            }
-            
-            val rawReplyContent = replyContent
-            if (rawReplyContent.isNullOrBlank()) {
-                AppLogger.d(TAG, "回复内容为空，跳过发送回复通知")
+                AppLogger.d(TAG, "\u56de\u590d\u901a\u77e5\u5df2\u7981\u7528\uff0c\u8df3\u8fc7\u53d1\u9001")
                 return
             }
 
-            AppLogger.d(TAG, "准备发送AI回复通知...")
-            
-            // 清理回复内容，移除思考内容等
+            val rawReplyContent = replyContent
+            if (rawReplyContent.isNullOrBlank()) {
+                AppLogger.d(TAG, "\u56de\u590d\u5185\u5bb9\u4e3a\u7a7a\uff0c\u8df3\u8fc7\u53d1\u9001\u56de\u590d\u901a\u77e5")
+                return
+            }
+
+            AppLogger.d(TAG, "\u51c6\u5907\u53d1\u9001AI\u56de\u590d\u901a\u77e5...")
+
+            // \u6e05\u7406\u56de\u590d\u5185\u5bb9\uff0c\u79fb\u9664\u601d\u8003\u5185\u5bb9\u7b49
             val cleanedReplyContent = WaifuMessageProcessor.cleanContentForWaifu(rawReplyContent)
-            
-            // 创建点击通知后打开应用的Intent
+
+            // \u521b\u5efa\u70b9\u51fb\u901a\u77e5\u540e\u6253\u5f00\u5e94\u7528\u7684Intent
             val intent = packageManager.getLaunchIntentForPackage(packageName)
             val pendingIntent = PendingIntent.getActivity(
                 this,
@@ -1362,8 +400,8 @@ class AIForegroundService : Service() {
                     PendingIntent.FLAG_UPDATE_CURRENT
                 }
             )
-            
-            // 构建通知
+
+            // \u6784\u5efa\u901a\u77e5
             val notificationBuilder = NotificationCompat.Builder(this, REPLY_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(characterName ?: getString(R.string.notification_ai_reply_title))
@@ -1372,9 +410,9 @@ class AIForegroundService : Service() {
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setContentIntent(pendingIntent)
-                .setAutoCancel(true) // 点击后自动消失
-            
-            // 如果有完整内容，使用BigTextStyle显示更多文本
+                .setAutoCancel(true) // \u70b9\u51fb\u540e\u81ea\u52a8\u6d88\u5931
+
+            // \u5982\u679c\u6709\u5b8c\u6574\u5185\u5bb9\uff0c\u4f7f\u7528BigTextStyle\u663e\u793a\u66f4\u591a\u6587\u672c
             if (cleanedReplyContent.isNotEmpty()) {
                 notificationBuilder.setStyle(
                     NotificationCompat.BigTextStyle()
@@ -1382,34 +420,34 @@ class AIForegroundService : Service() {
                         .setBigContentTitle(characterName ?: getString(R.string.notification_ai_reply_title))
                 )
             }
-            
-            // 如果有头像，设置大图标
+
+            // \u5982\u679c\u6709\u5934\u50cf\uff0c\u8bbe\u7f6e\u5927\u56fe\u6807
             val avatarUriString = avatarUri
             if (!avatarUriString.isNullOrEmpty()) {
                 try {
                     val bitmap = loadBitmapFromUri(avatarUriString)
                     if (bitmap != null) {
                         notificationBuilder.setLargeIcon(bitmap)
-                        AppLogger.d(TAG, "成功加载头像到通知")
+                        AppLogger.d(TAG, "\u6210\u529f\u52a0\u8f7d\u5934\u50cf\u5230\u901a\u77e5")
                     }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "加载头像失败: ${e.message}", e)
+                    AppLogger.e(TAG, "\u52a0\u8f7d\u5934\u50cf\u5931\u8d25: ${e.message}", e)
                 }
             }
-            
+
             val notification = notificationBuilder.build()
-            
-            // 发送通知
+
+            // \u53d1\u9001\u901a\u77e5
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.notify(REPLY_NOTIFICATION_ID, notification)
-            AppLogger.d(TAG, "AI回复通知已发送 (ID: $REPLY_NOTIFICATION_ID)")
+            AppLogger.d(TAG, "AI\u56de\u590d\u901a\u77e5\u5df2\u53d1\u9001 (ID: $REPLY_NOTIFICATION_ID)")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "发送AI回复通知失败: ${e.message}", e)
+            AppLogger.e(TAG, "\u53d1\u9001AI\u56de\u590d\u901a\u77e5\u5931\u8d25: ${e.message}", e)
         }
     }
-    
+
     /**
-     * 从URI加载Bitmap
+     * \u4eceURI\u52a0\u8f7dBitmap
      */
     private fun loadBitmapFromUri(uriString: String): Bitmap? {
         return try {
@@ -1443,7 +481,7 @@ class AIForegroundService : Service() {
                 BitmapFactory.decodeStream(stream)
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "从URI加载Bitmap失败: ${e.message}", e)
+            AppLogger.e(TAG, "\u4eceURI\u52a0\u8f7dBitmap\u5931\u8d25: ${e.message}", e)
             null
         }
     }
