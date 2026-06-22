@@ -53,6 +53,7 @@ import com.ai.assistance.operit.data.mcp.MCPRepository
 import com.ai.assistance.operit.data.preferences.EnvPreferences
 import com.ai.assistance.operit.data.skill.SkillRepository
 import com.ai.assistance.operit.ui.features.packages.screens.mcp.components.MCPEnvironmentVariablesDialog
+import com.ai.assistance.operit.ui.features.integrations.IntegrationsScreen
 import com.ai.assistance.operit.data.model.ToolResult
 import com.ai.assistance.operit.ui.features.packages.components.EmptyState
 import com.ai.assistance.operit.ui.features.packages.components.PackageTab
@@ -347,6 +348,38 @@ fun PackageManagerScreen(
                         )
                     }
                 }
+
+                // Integrations标签
+                Tab(
+                    selected = selectedTab == PackageTab.INTEGRATIONS,
+                    onClick = { selectedTab = PackageTab.INTEGRATIONS },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Extension,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = if (selectedTab == PackageTab.INTEGRATIONS)
+                                MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            context.getString(R.string.nav_integrations),
+                            style = MaterialTheme.typography.bodySmall,
+                            softWrap = false,
+                            color = if (selectedTab == PackageTab.INTEGRATIONS)
+                                MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
             // 内容区域添加水平padding
@@ -368,7 +401,11 @@ fun PackageManagerScreen(
                             onNavigateToMCPMarket = onNavigateToMCPMarket
                         )
                     }
-                }
+
+                    PackageTab.INTEGRATIONS -> {
+                        IntegrationsScreen()
+                    }
+                    }
             }
 
             // Package Details Dialog
