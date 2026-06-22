@@ -712,8 +712,8 @@ class TwMemoryManager(private val context: Context) {
         return entries
     }
 
-    // ─── Knowledge Base Sync Bridge ───────────────────────────────────────
-    // These methods let the Knowledge Base (MemoryScreen) use TwBrain as its data
+    // ─── AI's Memory Sync Bridge ───────────────────────────────────────
+    // These methods let the AI's Memory (MemoryScreen) use TwBrain as its data
     // source, converting between TwMemoryEntry and the old Memory (ObjectBox) model.
 
     /**
@@ -728,7 +728,7 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Convert a [TwMemoryEntry] to the old [Memory] model for the Knowledge Base UI.
+     * Convert a [TwMemoryEntry] to the old [Memory] model for the AI's Memory UI.
      */
     private fun TwMemoryEntry.toUiMemory(): Memory {
         return Memory(
@@ -751,7 +751,7 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Create a memory in TwBrain from the Knowledge Base UI.
+     * Create a memory in TwBrain from the AI's Memory UI.
      */
     suspend fun createMemoryFromUi(uiMemory: Memory): String {
         return addMemory(
@@ -765,7 +765,7 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Update an existing memory in TwBrain from the Knowledge Base UI.
+     * Update an existing memory in TwBrain from the AI's Memory UI.
      */
     suspend fun updateMemoryFromUi(uiMemory: Memory, newTitle: String, newContent: String,
                                     newImportance: Float, newFolderPath: String?): Boolean {
@@ -831,7 +831,7 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Get a single memory by UUID as the old [Memory] model for the Knowledge Base UI.
+     * Get a single memory by UUID as the old [Memory] model for the AI's Memory UI.
      */
     suspend fun getMemoryByUuidAsUiModel(uuid: String): Memory? {
         val brain = loadMemory()
