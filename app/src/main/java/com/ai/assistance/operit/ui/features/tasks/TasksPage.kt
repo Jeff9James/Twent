@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -83,18 +84,36 @@ fun TasksPage() {
     val repository = remember { BotRepository.getInstance(context) }
 
     var bots by remember { mutableStateOf<List<Bot>>(emptyList()) }
+    var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
     var showCreateHint by remember { mutableStateOf(false) }
+    var selectedDayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, +1 = tomorrow
+
+    val today: Long = remember {
+        val cal = java.util.Calendar.getInstance()
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        cal.timeInMillis
+    }
 
     // Reactive load: initial fetch + re-fetch whenever the repository emits a change.
     val reloadSignal = remember { MutableStateFlow(0) }
     LaunchedEffect(Unit) {
-        // Subscribe to repository events
         scope.launch {
             repository.botUpdateEvents.collect { reloadSignal.value = reloadSignal.value + 1 }
         }
     }
     LaunchedEffect(reloadSignal.value) {
         bots = repository.getAllBots().getOrNull().orEmpty()
+        val dayStart = today + selectedDayOffset * 24L * 60L * 60L * 1000L
+        val dayEnd = dayStart + 24L * 60L * 60L * 1000L
+        runs = com.ai.assistance.operit.core.agentrun.AgentRunRepository
+            .getInstance(context)
+            .listRuns(limit = 500)
+            .getOrNull()
+            .orEmpty()
+            .filter { it.startedAt in dayStart until dayEnd }
     }
 
     Scaffold(
@@ -113,8 +132,32 @@ fun TasksPage() {
         ) {
             PendingApprovalsPlaceholder()
 
+            DaySelector(
+                today = today,
+                dayOffset = selectedDayOffset,
+                onDayChange = { delta -> selectedDayOffset += delta },
+            )
+
+            TimelineSection(
+                runs = runs,
+                bots = bots.associateBy { it.id },
+                modifier = Modifier.weight(1f, fill = false),
+            )
+
+            // Bot list — scrollable. Always shown so the user can browse + manually trigger.
+            Text(
+                "Bots",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+            )
             if (bots.isEmpty()) {
-                EmptyTasksState(modifier = Modifier.fillMaxSize())
+                Text(
+                    "No bots configured. Tap \"New bot\" to ask the AI to create one.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -125,11 +168,6 @@ fun TasksPage() {
                         BotCard(
                             bot = bot,
                             onTrigger = {
-                                // Fire-and-forget trigger: launch a coroutine that calls
-                                // AgentRunExecutor via BotTools. The repository's
-                                // botUpdateEvents will refresh this list once the run
-                                // records its result back. The full UI for "running
-                                // bot" state lands with run persistence.
                                 scope.launch {
                                     val tools = com.ai.assistance.operit.core.bots.BotTools(context)
                                     tools.triggerBot(
@@ -334,4 +372,150 @@ private fun CreateBotHintDialog(onDismiss: () -> Unit) {
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Got it") } },
     )
+}
+
+/**
+ * Date selector strip — ◀ [Today] ▶. Calendar-style nav. Persists nothing; the offset is
+ * session-local.
+ */
+@Composable
+private fun DaySelector(today: Long, dayOffset: Int, onDayChange: (Int) -> Unit) {
+    val targetMillis = today + dayOffset * 24L * 60L * 60L * 1000L
+    val label = remember(targetMillis) {
+        val sdf = SimpleDateFormat("EEE, MMM d", Locale.getDefault())
+        sdf.format(Date(targetMillis))
+    }
+    val subtitle = when (dayOffset) {
+        0 -> "Today"
+        -1 -> "Yesterday"
+        1 -> "Tomorrow"
+        else -> if (dayOffset < 0) "${-dayOffset} days ago" else "$dayOffset days ahead"
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        IconButton(onClick = { onDayChange(-1) }) {
+            Icon(androidx.compose.material.icons.Icons.Outlined.ChevronLeft, contentDescription = "Previous day")
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = { onDayChange(1) }) {
+            Icon(androidx.compose.material.icons.Icons.Outlined.ChevronRight, contentDescription = "Next day")
+        }
+    }
+}
+
+/**
+ * Timeline section — vertical list of runs grouped by hour. Google-Calendar-like in spirit
+ * (events placed at their time of day) rather than visual fidelity (no canvas — that would
+ * require hand-rolled time-slot geometry for marginal gain).
+ *
+ * Each run renders as a compact row: time + bot name + status + duration. Tap-target is a
+ * future enhancement (transcript viewer).
+ */
+@Composable
+private fun TimelineSection(
+    runs: List<AgentRun>,
+    bots: Map<String, Bot>,
+    modifier: Modifier = Modifier,
+) {
+    val runsByHour = remember(runs) {
+        runs.sortedBy { it.startedAt }.groupBy { run ->
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = run.startedAt }
+            cal.get(java.util.Calendar.HOUR_OF_DAY)
+        }
+    }
+    if (runs.isEmpty()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(
+                "No runs on this day.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        return
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        runsByHour.toSortedMap().forEach { (hour, hourRuns) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    "%02d:00".format(hour),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(56.dp),
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    hourRuns.forEach { run ->
+                        RunTimelineRow(run = run, bot = bots[run.botId])
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RunTimelineRow(run: AgentRun, bot: Bot?) {
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val time = timeFmt.format(Date(run.startedAt))
+    val durationSec = ((run.endedAt ?: System.currentTimeMillis()) - run.startedAt) / 1000
+    val durationLabel = if (durationSec < 60) "${durationSec}s"
+                        else "${durationSec / 60}m ${durationSec % 60}s"
+    val botName = bot?.name ?: run.botId?.take(8) ?: "(subagent)"
+    val isLive = run.status == AgentRunStatus.LIVE
+    val rowColor = when (run.status) {
+        AgentRunStatus.LIVE -> MaterialTheme.colorScheme.primary
+        AgentRunStatus.WAITING_APPROVAL -> MaterialTheme.colorScheme.tertiary
+        AgentRunStatus.FAILED -> Color(0xFFB00020)
+        else -> MaterialTheme.colorScheme.outline
+    }
+    Surface(
+        color = rowColor.copy(alpha = 0.10f),
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    if (isLive) "● $botName" else botName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = rowColor,
+                )
+                Text(
+                    "${run.status.name} · $durationLabel",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = rowColor,
+                )
+            }
+            if (run.status == AgentRunStatus.LIVE) {
+                Text(
+                    "Running… started $time",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
