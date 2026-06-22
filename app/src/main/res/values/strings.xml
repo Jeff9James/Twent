@@ -3989,6 +3989,7 @@
 <string name="toolreg_list_bots_desc">List all configured bots with their id, name, trigger type, status, and next scheduled run. Use before creating a new bot to check for duplicates.</string>
 <string name="toolreg_get_bot_desc">Get full configuration of bot %1$s including trigger spec (cron / webhook path / MCP event / Composio trigger) and the bot\'s prompt.</string>
 <string name="toolreg_trigger_bot_desc">Fire bot %1$s immediately, regardless of its configured trigger type. Per spec, any bot can be triggered on-demand by the user or by you.</string>
+<string name="toolreg_delegate_subagent_desc">Delegate a sub-task to a subagent (Hermes-style). The subagent has the SAME system prompts, tools, and LLM config as you. Only the initial user message differs (it\'s the task description). Use when a step warrants its own focused run. Returns the subagent\'s final message. Recursion bounded to depth 3.</string>
 <string name="toolreg_stop_app_desc">Toolreg Stop App Desc</string>
 <string name="toolreg_stop_chat_service_desc">Toolreg Stop Chat Service Desc</string>
 <string name="toolreg_switch_chat_desc">Toolreg Switch Chat Desc</string>

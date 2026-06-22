@@ -455,6 +455,19 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     // Bot管理工具 - 允许聊天Agent创建、列出、查询和触发bot
     val botTools = com.ai.assistance.operit.core.bots.BotTools(context)
 
+    // Subagent委派工具 - Hermes风格的子Agent委派
+    val subagentTools = com.ai.assistance.operit.core.agents.SubagentTools(context)
+
+    // 委派子Agent执行子任务
+    handler.registerTool(
+            name = "delegate_subagent",
+            descriptionGenerator = { tool ->
+                val task = tool.parameters.find { it.name == "task_description" }?.value ?: ""
+                s(R.string.toolreg_delegate_subagent_desc, task.take(120))
+            },
+            executor = { tool -> subagentTools.delegateSubagent(tool) }
+    )
+
     // 创建bot
     handler.registerTool(
             name = "create_bot",

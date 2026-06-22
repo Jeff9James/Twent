@@ -839,6 +839,32 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
+            SystemToolPromptCategory(
+                categoryName = "Subagent Delegation Tools",
+                tools =
+                    listOf(
+                        ToolPrompt(
+                            name = "delegate_subagent",
+                            description = "Delegate a sub-task to a subagent (Hermes-style). Same system prompts, tools, and LLM config as you; only the initial message differs.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "task_description",
+                                        type = "string",
+                                        description = "the subtask to delegate to the subagent (becomes its initial user message)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "parent_depth",
+                                        type = "string",
+                                        description = "current nesting depth (1 for top-level subagent). Omit if you are the head agent.",
+                                        required = false
+                                    )
+                                )
+                        )
+                    )
+            ),
+
                 categoryName = "Internal System Tools",
                 tools =
                     listOf(
