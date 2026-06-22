@@ -515,6 +515,19 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else if (run.finalMessage != null) {
+                Text(
+                    run.finalMessage.take(160) + if (run.finalMessage.length > 160) "…" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                )
+            } else {
+                Text(
+                    "started $time",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

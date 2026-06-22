@@ -85,7 +85,11 @@ class AgentRunExecutor(private val context: Context) {
         } finally {
             val endedAt = System.currentTimeMillis()
             val finalStatus = if (failed) AgentRunStatus.FAILED else AgentRunStatus.COMPLETED
-            val finalRun = run.copy(status = finalStatus, endedAt = endedAt)
+            val finalRun = run.copy(
+                status = finalStatus,
+                endedAt = endedAt,
+                finalMessage = response.toString(),
+            )
             repository.updateRun(finalRun)
             AppLogger.d(TAG, "AgentRun ${run.runId} ended with status=$finalStatus (${endedAt - startedAt}ms)")
         }

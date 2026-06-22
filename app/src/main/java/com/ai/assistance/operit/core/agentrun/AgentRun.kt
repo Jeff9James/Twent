@@ -61,6 +61,13 @@ data class AgentRun(
      */
     val status: AgentRunStatus = AgentRunStatus.LIVE,
 
+    /**
+     * Final assistant message — null while LIVE, populated by AgentRunExecutor on
+     * completion (success OR failure). The Tasks page surfaces a preview of this string
+     * under each completed run row.
+     */
+    val finalMessage: String? = null,
+
     val startedAt: Long = System.currentTimeMillis(),
     val endedAt: Long? = null,
 )
