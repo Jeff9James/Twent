@@ -276,8 +276,7 @@
     <string name="model_selector_toggle">Mostrar selector de modelo</string>
     <string name="model_selector_toggle_desc">Mostrar el selector de configuración de modelo en la parte superior de la interfaz de chat para cambiar rápidamente entre diferentes configuraciones</string>
     <string name="model">Modelo</string>
-    <!-- Assistant Config Screen -->
-    <string name="assistant_config_title">Configuración del agente</string>
+    <!-- Agent Config Screen removed -->
     <string name="import_model">Importar modelo</string>
     <string name="scan_user_models">Escanear modelos de usuario</string>
     <string name="operation_success">Operación exitosa</string>

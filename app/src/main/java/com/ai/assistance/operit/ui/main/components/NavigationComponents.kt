@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -285,12 +284,13 @@ fun NavigationDivider(
 }
 
 /**
- * Navigation Drawer Footer - Version and settings
+ * Navigation Drawer Footer - Version info only.
+ * (Settings is reachable via the dedicated nav item, so the duplicate
+ * gear button previously shown here has been removed.)
  */
 @Composable
 fun NavigationDrawerFooter(
     version: String = "v1.0.0",
-    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -304,44 +304,14 @@ fun NavigationDrawerFooter(
     ) {
         // Divider
         NavigationDivider()
-        
+
         Spacer(modifier = Modifier.height(TwentSpacing.lg))
-        
-        // Settings and version row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Version info - 12sp from reference
-            Text(
-                text = "Twent $version",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-            )
-            
-            // Settings button - 14sp, white text from reference
-            TextButton(
-                onClick = onSettingsClick,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                ),
-                contentPadding = PaddingValues(
-                    horizontal = 12.dp,
-                    vertical = 8.dp
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "System Settings",
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
+
+        // Version info - 12sp from reference
+        Text(
+            text = "Twent $version",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+        )
     }
 }

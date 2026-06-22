@@ -2426,7 +2426,6 @@
 <string name="integrations_refresh">Refresh</string>
 <string name="integrations_retry">Retry</string>
 <string name="nav_ai_chat">Nav Ai Chat</string>
-<string name="nav_assistant_config">Agent Config</string>
 <string name="nav_group_ai_features">Nav Group Ai Features</string>
 <string name="nav_group_system">Nav Group System</string>
 <string name="nav_help">Nav Help</string>
@@ -2434,7 +2433,7 @@
 <string name="nav_memory_base">Nav Memory Base</string>
 <string name="nav_packages">Nav Packages</string>
 <string name="important_tip">Important Note: In the old editor download page, the Windows and Mac download links are reversed. Please make sure to select the correct link.</string>
-<string name="nav_settings">Nav Settings</string>
+<string name="nav_settings">Settings</string>
 <string name="nav_workflow">Nav Workflow</string>
 <string name="need_configure_nodejs_pip">Need Configure Nodejs Pip</string>
 <string name="need_login_github_manage_plugins">Need Login Github Manage Plugins</string>

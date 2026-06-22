@@ -9,10 +9,9 @@
     <!-- Navigation -->
     <string name="nav_ai_chat">Agent Chat</string>
     <string name="nav_mini_apps">Mini-Apps</string>
-    <string name="nav_settings">System Settings</string>
+    <string name="nav_settings">Settings</string>
     <string name="nav_about">System Info</string>
     <string name="nav_packages">Plugins</string>
-    <string name="nav_assistant_config">Agent Config</string>
     <string name="nav_power_user_mode">Power User Mode</string>
     <!-- Chat Module -->
     <string name="chat_fullscreen_input">Fullscreen Input</string>
@@ -387,8 +386,7 @@
     <string name="requested_operation">Requested Operation</string>
     <string name="used_tool">Used Tool</string>
     <string name="tool_category">Tool Category</string>
-    <!-- Assistant Config Screen -->
-    <string name="assistant_config_title">Agent Config</string>
+    <!-- Agent Config Screen removed -->
     <string name="import_model">Import Model</string>
     <string name="scan_user_models">Scan User Models</string>
     <string name="operation_success">Operation Successful</string>

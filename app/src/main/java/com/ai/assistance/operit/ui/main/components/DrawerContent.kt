@@ -96,17 +96,11 @@ fun DrawerContent(
         }
         
         Spacer(modifier = Modifier.height(16.dp))
-        
-        // Footer with settings
-        NavigationDrawerFooter(
-            onSettingsClick = {
-                onScreenSelected(
-                    OperitRouter.getScreenForNavItem(NavItem.Settings),
-                    NavItem.Settings
-                )
-                scope.launch { drawerState.close() }
-            }
-        )
+
+        // Footer (version info only — the Settings gear button that used to
+        // live here was a duplicate of the "Settings" nav item above and has
+        // been removed).
+        NavigationDrawerFooter()
     }
 }
 
