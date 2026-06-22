@@ -18,6 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
@@ -43,11 +46,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ai.assistance.operit.core.agentrun.AgentRun
 import com.ai.assistance.operit.core.agentrun.AgentRunStatus
 import com.ai.assistance.operit.core.bots.Bot
 import com.ai.assistance.operit.core.bots.BotRepository
+import com.ai.assistance.operit.core.bots.BotScheduler
 import com.ai.assistance.operit.core.bots.TriggerSpec
 import com.ai.assistance.operit.core.bots.TriggerType
+import com.ai.assistance.operit.core.bots.WebhookServer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -490,7 +496,7 @@ private fun TimelineSection(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        runsByHour.toSortedMap().forEach { (hour, hourRuns) ->
+        for ((hour, hourRuns) in runsByHour.toSortedMap()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -503,7 +509,7 @@ private fun TimelineSection(
                     modifier = Modifier.width(56.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    hourRuns.forEach { run ->
+                    for (run in hourRuns) {
                         RunTimelineRow(run = run, bot = bots[run.botId])
                     }
                 }

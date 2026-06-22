@@ -123,12 +123,8 @@ class BotRepository private constructor(private val context: Context) {
     suspend fun getBotById(id: String): Result<Bot?> = withContext(Dispatchers.IO) {
         runCatching {
             val file = botFile(id)
-            if (!file.exists()) return@withContext Result.success(null)
-            val bot = json.decodeFromString<Bot>(file.readText())
-            Result.success(bot)
-        }.recoverCatching { e ->
-            AppLogger.w(TAG, "Failed to read bot $id: ${e.message}")
-            Result.success(null)
+            if (!file.exists()) return@withContext null
+            json.decodeFromString<Bot>(file.readText())
         }
     }
 

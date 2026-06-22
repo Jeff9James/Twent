@@ -49,8 +49,10 @@ object CronParser {
         val tz = timezone
         val cal = Calendar.getInstance(tz).apply { timeInMillis = fromMillis }
 
-        // Advance at most ~366 days to find next match
-        repeat(366 * 24 * 60) {
+        // Advance at most ~366 days to find next match. Use a for loop (not repeat{})
+        // because continue inside a forEach {} lambda is not allowed in Kotlin — the
+        // lambda isn't a loop context.
+        for (iteration in 1..(366 * 24 * 60)) {
             // Advance to next minute
             cal.add(Calendar.MINUTE, 1)
             cal.set(Calendar.SECOND, 0)

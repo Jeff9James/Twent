@@ -2,11 +2,12 @@ package com.ai.assistance.operit.core.agentrun
 
 import android.content.Context
 import com.ai.assistance.operit.api.chat.EnhancedAIService
+import com.ai.assistance.operit.util.AppLogger
+import com.ai.assistance.operit.util.stream.Stream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import com.ai.assistance.operit.util.stream.Stream
 
 /**
  * Executes an [AgentRun] by routing it through the existing [EnhancedAIService] — the very
@@ -72,6 +73,8 @@ class AgentRunExecutor(private val context: Context) {
             chatId = run.chatId,
             chatHistory = emptyList(),
             isSubTask = run.isSubTask,
+            maxTokens = 4096,
+            tokenUsageThreshold = 0.8,
         )
 
         val response = StringBuilder()
@@ -107,4 +110,8 @@ class AgentRunExecutor(private val context: Context) {
             )
         )
     }.flowOn(Dispatchers.IO)
+
+    private companion object {
+        private const val TAG = "AgentRunExecutor"
+    }
 }

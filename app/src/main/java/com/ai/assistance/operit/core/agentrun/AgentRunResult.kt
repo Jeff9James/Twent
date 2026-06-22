@@ -1,5 +1,7 @@
 package com.ai.assistance.operit.core.agentrun
 
+import kotlinx.serialization.Serializable
+
 /**
  * Output of an [AgentRun] once execution completes.
  *

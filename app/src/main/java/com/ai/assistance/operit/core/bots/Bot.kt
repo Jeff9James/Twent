@@ -103,7 +103,13 @@ enum class CreatedBy {
  * Why a sealed hierarchy: webhook config (path/secret/CIDR allowlist) is structurally
  * different from schedule config (cron + timezone), and Kotlin's exhaustive `when` over
  * the sealed hierarchy gives us compile-time correctness at every consumer.
+ *
+ * @Serializable on the sealed class itself (not just each variant) so kotlinx-serialization
+ * can find a polymorphic serializer when [Bot] serializes its `triggerSpec: TriggerSpec`
+ * field. Without this annotation on the sealed class, the compiler reports 'Serializer has
+ * not been found for type TriggerSpec' at the property declaration site.
  */
+@Serializable
 sealed class TriggerSpec {
 
     /** Used by [TriggerType.MANUAL]. Carries no data. */

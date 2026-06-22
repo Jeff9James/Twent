@@ -662,7 +662,6 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
-            SystemToolPromptCategory(
                 categoryName = "Bot Management Tools",
                 tools =
                     listOf(
@@ -731,6 +730,7 @@ object SystemToolPromptsInternal {
                     )
             ),
 
+            SystemToolPromptCategory(
                 categoryName = "Internal File Tools",
                 tools =
                     listOf(
@@ -839,7 +839,6 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
-            SystemToolPromptCategory(
                 categoryName = "Subagent Delegation Tools",
                 tools =
                     listOf(
@@ -865,6 +864,7 @@ object SystemToolPromptsInternal {
                     )
             ),
 
+            SystemToolPromptCategory(
                 categoryName = "Internal System Tools",
                 tools =
                     listOf(
@@ -1799,7 +1799,6 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
-            SystemToolPromptCategory(
                 categoryName = "Bot管理工具",
                 tools =
                     listOf(
@@ -1868,6 +1867,7 @@ object SystemToolPromptsInternal {
                     )
             ),
 
+            SystemToolPromptCategory(
                 categoryName = "内部文件工具",
                 tools =
                     listOf(

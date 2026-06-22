@@ -149,7 +149,7 @@ class WebhookServer(
             val state = serverState.get()
             if (state == ServerState.Stopped) {
                 val server = InternalServer()
-                val started = runCatching { server.start() }.getOrElse { e ->
+                val started = runCatching { server.start(); true }.getOrElse { e ->
                     AppLogger.e(TAG, "WebhookServer start failed on port $port: ${e.message}", e)
                     false
                 }
@@ -190,15 +190,19 @@ class WebhookServer(
 
     // ----- HTTP response helpers -----
 
+    // newFixedLengthResponse is a static method on NanoHTTPD (Java). In Kotlin, static
+    // methods of the superclass are not directly accessible by their unqualified name in
+    // a subclass — you must qualify the call with the class name.
+
     private fun notFound(path: String): Response =
-        newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "No bot registered for /$path")
+        NanoHTTPD.newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "No bot registered for /$path")
 
     private fun methodNotAllowed(method: String): Response =
-        newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "Method $method not allowed")
+        NanoHTTPD.newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "Method $method not allowed")
 
     private fun unauthorized(): Response =
-        newFixedLengthResponse(Response.Status.UNAUTHORIZED, "text/plain", "Bad or missing token")
+        NanoHTTPD.newFixedLengthResponse(Response.Status.UNAUTHORIZED, "text/plain", "Bad or missing token")
 
     private fun accepted(message: String): Response =
-        newFixedLengthResponse(Response.Status.ACCEPTED, "text/plain", message)
+        NanoHTTPD.newFixedLengthResponse(Response.Status.ACCEPTED, "text/plain", message)
 }
