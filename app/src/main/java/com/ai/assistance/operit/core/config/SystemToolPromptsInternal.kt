@@ -662,6 +662,75 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
+            SystemToolPromptCategory(
+                categoryName = "Bot Management Tools",
+                tools =
+                    listOf(
+                        ToolPrompt(
+                            name = "create_bot",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / Composio event / manual.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "name",
+                                        type = "string",
+                                        description = "human-readable bot name",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "prompt",
+                                        type = "string",
+                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_type",
+                                        type = "string",
+                                        description = "one of: MANUAL, SCHEDULED, WEBHOOK, MCP_EVENT, COMPOSIO_EVENT",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_spec",
+                                        type = "string",
+                                        description = "JSON-encoded TriggerSpec matching trigger_type: {} for MANUAL, {cron_expression, timezone} for SCHEDULED, {path, secret} for WEBHOOK, {mcp_server_id, event_name} for MCP_EVENT, {toolkit, trigger_name} for COMPOSIO_EVENT",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "list_bots",
+                            description = "List all configured bots.",
+                            parametersStructured = listOf()
+                        ),
+                        ToolPrompt(
+                            name = "get_bot",
+                            description = "Get full configuration of a bot including its trigger spec.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "the bot id",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "trigger_bot",
+                            description = "Fire a bot immediately regardless of its configured trigger type. Per spec, any bot can be triggered on-demand by user or by you.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "the bot id",
+                                        required = true
+                                    )
+                                )
+                        )
+                    )
+            ),
+
                 categoryName = "Internal File Tools",
                 tools =
                     listOf(
@@ -1704,6 +1773,75 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
+            SystemToolPromptCategory(
+                categoryName = "Bot管理工具",
+                tools =
+                    listOf(
+                        ToolPrompt(
+                            name = "create_bot",
+                            description = "创建一个新的bot。Bot是带有预配置prompt和触发器的持久化AI Agent，可由定时/Webhook/MCP事件/Composio事件/手动触发。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "name",
+                                        type = "string",
+                                        description = "bot名称",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "prompt",
+                                        type = "string",
+                                        description = "bot的预配置初始用户消息",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_type",
+                                        type = "string",
+                                        description = "MANUAL/SCHEDULED/WEBHOOK/MCP_EVENT/COMPOSIO_EVENT 之一",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_spec",
+                                        type = "string",
+                                        description = "JSON格式的TriggerSpec",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "list_bots",
+                            description = "列出所有bot。",
+                            parametersStructured = listOf()
+                        ),
+                        ToolPrompt(
+                            name = "get_bot",
+                            description = "查询bot详情。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "bot id",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "trigger_bot",
+                            description = "立即触发bot，无视其trigger_type。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "bot id",
+                                        required = true
+                                    )
+                                )
+                        )
+                    )
+            ),
+
                 categoryName = "内部文件工具",
                 tools =
                     listOf(

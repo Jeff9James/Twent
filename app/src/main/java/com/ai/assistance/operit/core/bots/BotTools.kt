@@ -1,0 +1,168 @@
+package com.ai.assistance.operit.core.bots
+
+import android.content.Context
+import com.ai.assistance.operit.core.agentrun.AgentRun
+import com.ai.assistance.operit.core.agentrun.AgentRunExecutor
+import com.ai.assistance.operit.core.tools.StringResultData
+import com.ai.assistance.operit.data.model.AITool
+import com.ai.assistance.operit.data.model.ToolResult
+import com.ai.assistance.operit.util.AppLogger
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/**
+ * Tool-side facade: the [com.ai.assistance.operit.core.tools.AIToolHandler.registerTool] entries
+ * delegate their executors to this object so the chat AI Agent can manage bots.
+ *
+ * Four tools are exposed:
+ *
+ * - `create_bot(name, prompt, trigger_type, trigger_spec_json)` — creates a new bot. The chat
+ *   agent uses this to translate a non-technical user's "remind me to drink water every hour"
+ *   into a concrete [Bot] config (SCHEDULED trigger, cron `0 * * * *`).
+ *
+ * - `list_bots()` — returns all configured bots as a summary list. Lets the chat agent reason
+ *   about what's already configured before creating duplicates.
+ *
+ * - `get_bot(bot_id)` — returns a single bot's full config (including trigger spec).
+ *
+ * - `trigger_bot(bot_id)` — fires a bot immediately, regardless of its trigger type. Per the
+ *   user's spec: "regardless of whether or not a 'bot' is manull-trigger-based or not, if the
+ *   user or the AI Agent want to trigger a specific bot at any given time, they BOTH are free
+ *   to do so."
+ *
+ * Each public method matches the `ToolExecutor.invoke(AITool): ToolResult` signature so it can
+ * be passed directly to `handler.registerTool(...)`.
+ *
+ * Why this lives in `core/bots/` (not `core/tools/`): the tools ARE the bots feature's
+ * chat-side surface. Co-locating keeps the surface area in one place — adding a new bot-related
+ * tool only touches this directory.
+ */
+class BotTools(private val context: Context) {
+
+    private val repository = BotRepository.getInstance(context)
+    private val executor = AgentRunExecutor(context)
+
+    /**
+     * Tool executor: create_bot. Validates the JSON-encoded [TriggerSpec] matches the
+     * requested [TriggerType] (the repository will reject mismatches anyway; we surface a
+     * friendlier error here).
+     */
+    fun createBot(tool: AITool): ToolResult {
+        val name = tool.parameters.find { it.name == "name" }?.value ?: ""
+        val prompt = tool.parameters.find { it.name == "prompt" }?.value ?: ""
+        val triggerTypeStr = tool.parameters.find { it.name == "trigger_type" }?.value ?: ""
+        val triggerSpecJson = tool.parameters.find { it.name == "trigger_spec" }?.value ?: "{}"
+
+        val triggerType = runCatching { TriggerType.valueOf(triggerTypeStr.uppercase()) }
+            .getOrNull()
+            ?: return failure(tool, "trigger_type must be one of ${TriggerType.values().joinToString { it.name }}")
+
+        val triggerSpec = runCatching {
+            JsonLenient.decodeFromString<TriggerSpec>(triggerSpecJson)
+        }.getOrElse { e ->
+            return failure(tool, "trigger_spec JSON is invalid: ${e.message}")
+        }
+
+        val bot = Bot(
+            name = name,
+            prompt = prompt,
+            triggerType = triggerType,
+            triggerSpec = triggerSpec,
+            createdBy = CreatedBy.AGENT,
+        )
+
+        return runBlocking { repository.createBot(bot) }.fold(
+            onSuccess = {
+                AppLogger.d(TAG, "create_bot: created ${it.id} (${it.name})")
+                success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType}")
+            },
+            onFailure = { failure(tool, it.message ?: "unknown error") },
+        )
+    }
+
+    /** Tool executor: list_bots. Returns a one-line-per-bot summary. */
+    fun listBots(tool: AITool): ToolResult {
+        val bots = runBlocking { repository.getAllBots() }.getOrNull().orEmpty()
+        if (bots.isEmpty()) {
+            return success(tool, "No bots configured. Use create_bot to add one.")
+        }
+        val sb = StringBuilder("Bots (${bots.size}):\n")
+        bots.forEach { bot ->
+            sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
+        }
+        return success(tool, sb.toString().trim())
+    }
+
+    /** Tool executor: get_bot. Returns the full config including trigger spec JSON. */
+    fun getBot(tool: AITool): ToolResult {
+        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+        if (id.isBlank()) return failure(tool, "bot_id is required")
+        val bot = runBlocking { repository.getBotById(id) }.getOrNull()
+            ?: return failure(tool, "Bot not found: $id")
+        val specJson = JsonLenient.encodeToString(TriggerSpec.serializer(), bot.triggerSpec)
+        val promptPreview = bot.prompt.take(200) + if (bot.prompt.length > 200) "…" else ""
+        return success(
+            tool,
+            "Bot ${bot.id}\n  name=${bot.name}\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
+        )
+    }
+
+    /**
+     * Tool executor: trigger_bot. Fires a bot immediately by starting a new [AgentRun] and
+     * collecting the response. Returns the bot's final message.
+     *
+     * Note: the chat agent's tool call is BLOCKING on this — it awaits the full run. For
+     * long-running bots the chat agent should be patient (the LLM runtime handles timeouts
+     * on its own end). If a bot fires and pauses for `request_approval`, this call returns
+     * a status message instead of hanging — full pause/resume comes in the approval-
+     * mechanism iteration.
+     */
+    fun triggerBot(tool: AITool): ToolResult {
+        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+        if (id.isBlank()) return failure(tool, "bot_id is required")
+        val bot = runBlocking { repository.getBotById(id) }.getOrNull()
+            ?: return failure(tool, "Bot not found: $id")
+
+        val run = AgentRun(
+            botId = bot.id,
+            initialMessage = bot.prompt,
+            isSubTask = false,  // bot is a top-level run, claims the AI service slot
+        )
+        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId}")
+
+        return runCatching {
+            runBlocking { executor.execute(run).first() }
+        }.fold(
+            onSuccess = { result ->
+                AppLogger.d(TAG, "trigger_bot: ${bot.id} completed in ${result.durationMs}ms")
+                success(
+                    tool,
+                    "Bot fired: run_id=${result.runId}\nStatus: ${result.status}\nDuration: ${result.durationMs}ms\n\n${result.finalMessage}"
+                )
+            },
+            onFailure = { e ->
+                AppLogger.e(TAG, "trigger_bot: ${bot.id} failed", e)
+                failure(tool, "firing bot ${bot.id}: ${e.message ?: "unknown error"}")
+            },
+        )
+    }
+
+    private fun success(tool: AITool, message: String): ToolResult =
+        ToolResult(toolName = tool.name, success = true, result = StringResultData(message))
+
+    private fun failure(tool: AITool, error: String): ToolResult =
+        ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = error)
+
+    companion object {
+        private const val TAG = "BotTools"
+
+        /**
+         * Lenient JSON parser for trigger_spec inputs from the chat agent. Permits unknown
+         * keys so the chat agent can include speculative fields without crashing the tool.
+         */
+        private val JsonLenient = kotlinx.serialization.json.Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+    }
+}

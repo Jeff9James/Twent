@@ -452,6 +452,46 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     // 对话管理工具
     val chatManagerTool = ToolGetter.getChatManagerTool(context)
 
+    // Bot管理工具 - 允许聊天Agent创建、列出、查询和触发bot
+    val botTools = com.ai.assistance.operit.core.bots.BotTools(context)
+
+    // 创建bot
+    handler.registerTool(
+            name = "create_bot",
+            descriptionGenerator = { tool ->
+                val name = tool.parameters.find { it.name == "name" }?.value ?: ""
+                s(R.string.toolreg_create_bot_desc, name)
+            },
+            executor = { tool -> botTools.createBot(tool) }
+    )
+
+    // 列出所有bot
+    handler.registerTool(
+            name = "list_bots",
+            descriptionGenerator = { _ -> s(R.string.toolreg_list_bots_desc) },
+            executor = { tool -> botTools.listBots(tool) }
+    )
+
+    // 查询bot详情
+    handler.registerTool(
+            name = "get_bot",
+            descriptionGenerator = { tool ->
+                val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+                s(R.string.toolreg_get_bot_desc, id)
+            },
+            executor = { tool -> botTools.getBot(tool) }
+    )
+
+    // 立即触发bot（无视其trigger_type）
+    handler.registerTool(
+            name = "trigger_bot",
+            descriptionGenerator = { tool ->
+                val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+                s(R.string.toolreg_trigger_bot_desc, id)
+            },
+            executor = { tool -> botTools.triggerBot(tool) }
+    )
+
     // 启动聊天服务
     handler.registerTool(
             name = "start_chat_service",

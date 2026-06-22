@@ -1,6 +1,7 @@
 package com.ai.assistance.operit.core.bots
 
 import com.ai.assistance.operit.core.agentrun.AgentRunStatus
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /**
@@ -28,6 +29,7 @@ import java.util.UUID
  * SCHEDULED trigger is DORMANT between firings. A bot becomes LIVE for the duration of
  * each run; if the run hits `request_approval`, the bot moves to WAITING_APPROVAL.
  */
+@Serializable
 data class Bot(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -105,12 +107,14 @@ enum class CreatedBy {
 sealed class TriggerSpec {
 
     /** Used by [TriggerType.MANUAL]. Carries no data. */
+    @Serializable
     data object None : TriggerSpec()
 
     /**
      * Used by [TriggerType.SCHEDULED]. Cron expression in the user's local timezone.
      * [startDate] / [endDate] are optional bounds (epoch millis).
      */
+    @Serializable
     data class Schedule(
         val cronExpression: String,
         val timezone: String,
@@ -123,6 +127,7 @@ sealed class TriggerSpec {
      * alive; queued when offline) listens on [path]. Requests are accepted only if they
      * carry [secret] in a header and originate from one of [allowedSourceCidrs].
      */
+    @Serializable
     data class Webhook(
         val path: String,
         val secret: String,
@@ -135,6 +140,7 @@ sealed class TriggerSpec {
      * identified by [mcpServerId]. Fires when an event with name [eventName] arrives and
      * (optionally) matches [payloadFilter].
      */
+    @Serializable
     data class McpEvent(
         val mcpServerId: String,
         val eventName: String,
@@ -145,6 +151,7 @@ sealed class TriggerSpec {
      * Used by [TriggerType.COMPOSIO_EVENT]. Subscribes to a Composio trigger in the named
      * [toolkit]. Fires when the trigger fires and (optionally) matches [payloadFilter].
      */
+    @Serializable
     data class ComposioEvent(
         val toolkit: String,
         val triggerName: String,

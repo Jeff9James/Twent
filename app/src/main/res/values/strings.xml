@@ -3985,6 +3985,10 @@
 <string name="toolreg_ssh_login_desc">Toolreg Ssh Login Desc</string>
 <string name="toolreg_start_app_desc">Toolreg Start App Desc</string>
 <string name="toolreg_start_chat_service_desc">Toolreg Start Chat Service Desc</string>
+<string name="toolreg_create_bot_desc">Create a new bot named \'%1$s\' that fires its pre-configured prompt on a trigger. Use for tasks the user wants automated — daily summaries, scheduled posts, webhook-driven handlers. The bot uses the SAME AI Agent, system prompts, and tools as chat; only the initial user message is pre-set by the bot\'s prompt.</string>
+<string name="toolreg_list_bots_desc">List all configured bots with their id, name, trigger type, status, and next scheduled run. Use before creating a new bot to check for duplicates.</string>
+<string name="toolreg_get_bot_desc">Get full configuration of bot %1$s including trigger spec (cron / webhook path / MCP event / Composio trigger) and the bot\'s prompt.</string>
+<string name="toolreg_trigger_bot_desc">Fire bot %1$s immediately, regardless of its configured trigger type. Per spec, any bot can be triggered on-demand by the user or by you.</string>
 <string name="toolreg_stop_app_desc">Toolreg Stop App Desc</string>
 <string name="toolreg_stop_chat_service_desc">Toolreg Stop Chat Service Desc</string>
 <string name="toolreg_switch_chat_desc">Toolreg Switch Chat Desc</string>
