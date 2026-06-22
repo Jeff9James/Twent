@@ -197,8 +197,6 @@ fun OperitApp(
             R.string.nav_group_system, // "Configuration"
             listOfNotNull(
                 NavItem.MemoryBase,
-                NavItem.Terminal,
-                NavItem.Toolbox,
                 NavItem.AssistantConfig,
                 NavItem.TokenConfig,
                 NavItem.Integrations,

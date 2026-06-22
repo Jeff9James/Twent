@@ -1,4 +1,4 @@
-package com.ai.assistance.operit.ui.features.toolbox.screens.uidebugger.components
+package com.ai.assistance.operit.ui.features.uidebugger.components
 
 import android.content.Context
 import com.ai.assistance.operit.util.AppLogger

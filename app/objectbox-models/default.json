@@ -5,7 +5,7 @@
   "entities": [
     {
       "id": "4:436170976169106389",
-      "lastPropertyId": "18:922202430495048179",
+      "lastPropertyId": "19:4086518803759120277",
       "name": "Memory",
       "properties": [
         {
@@ -90,6 +90,11 @@
           "indexId": "11:2813254995734630837",
           "type": 9,
           "flags": 2048
+        },
+        {
+          "id": "19:4086518803759120277",
+          "name": "userTagNames",
+          "type": 30
         }
       ],
       "relations": [

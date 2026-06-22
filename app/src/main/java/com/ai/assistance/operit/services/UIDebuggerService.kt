@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import android.content.ComponentName
 import android.content.ServiceConnection
 import androidx.lifecycle.ViewModelProvider
-import com.ai.assistance.operit.ui.features.toolbox.screens.uidebugger.UIDebuggerViewModel
+import com.ai.assistance.operit.ui.features.uidebugger.UIDebuggerViewModel
 
 /**
  * A service for managing the UI Debugger floating window.

@@ -3,14 +3,9 @@
     <string name="accessibility_service_description">Se utiliza para obtener la jerarquía de la interfaz de usuario, proporcionando al asistente de IA capacidades de análisis de interfaz más rápidas. No recopilará ni almacenará ninguna información personal.</string>
     <!-- Navigation -->
     <string name="nav_ai_chat">Chat IA</string>
-    <string name="nav_adb_commands">Concesión de permisos</string>
     <string name="nav_settings">Ajustes</string>
-    <string name="nav_tool_permissions">Permisos de herramientas</string>
     <string name="nav_about">Acerca de</string>
     <string name="nav_packages">Gestión de paquetes</string>
-    <string name="nav_terminal">Terminal</string>
-    <string name="nav_toolbox">Caja de herramientas</string>
-    <string name="nav_item_agreement">Acuerdo de usuario</string>
     <string name="nav_help">Centro de ayuda</string>
     <string name="menu">Menú</string>
     <string name="token_config">Obtener clave</string>
@@ -26,7 +21,6 @@
     <string name="tool_permissions">Configuración de permisos de herramientas</string>
     <string name="about">Acerca de</string>
     <string name="terminal">Terminal</string>
-    <string name="toolbox">Caja de herramientas</string>
     <string name="mcp">MCP</string>
     <string name="token_config_title">Configuración de token DeepSeek</string>
     <string name="chat_history_settings">Gestión del historial de chat</string>
@@ -541,7 +535,6 @@
     <string name="theme_background_blur">Desenfoque de fondo</string>
     <string name="theme_background_blur_desc">Añadir un efecto de desenfoque gaussiano a la imagen o video de fondo</string>
     <string name="theme_background_blur_radius">Radio de desenfoque</string>
-    <!-- Toolbox Categories -->
     <string name="tool_category_all">Todas las herramientas</string>
     <string name="tool_category_file_management">Gestión de archivos</string>
     <string name="tool_category_development">Herramientas de desarrollo</string>
@@ -549,8 +542,6 @@
     <!-- Tool Names -->
     <string name="tool_test_center">Centro de pruebas de herramientas</string>
     <string name="tool_test_center_desc">Probar la disponibilidad y funcionalidad de las herramientas de IA</string>
-    <string name="tool_file_manager">Gestor de archivos</string>
-    <string name="tool_file_manager_desc">Navegar y gestionar archivos del dispositivo con soporte para varias operaciones</string>
     <string name="tool_tts">Texto a voz</string>
     <string name="tool_tts_desc">Convertir texto a voz con velocidad y tono ajustables</string>
     <string name="tool_speech_recognition">Reconocimiento de voz</string>
@@ -561,19 +552,10 @@
     <string name="tool_user_agreement_desc">Ver el acuerdo de usuario y política de privacidad de la aplicación</string>
     <string name="tool_terminal">Terminal de comandos</string>
     <string name="tool_terminal_desc">Terminal de línea de comandos potente para ejecutar comandos del sistema</string>
-    <string name="tool_terminal_auto_config">Configuración automática de terminal</string>
-    <string name="tool_terminal_auto_config_desc">Instalar y configurar automáticamente Python, PIP y otras herramientas de desarrollo</string>
-    <string name="tool_ui_debugger">Herramienta de depuración de UI</string>
-    <string name="tool_ui_debugger_desc">Depurar y analizar elementos de interfaz con búsqueda de elementos y soporte de interacción</string>
-    <string name="tool_ffmpeg_toolbox">Caja de herramientas FFmpeg</string>
-    <string name="tool_ffmpeg_toolbox_desc">Herramienta potente de procesamiento de audio/video con soporte para conversión, recorte, fusión y más</string>
     <string name="tool_stream_markdown_demo">Demo de Markdown en streaming</string>
     <string name="tool_stream_markdown_demo_desc">Demo de renderizado de Markdown en streaming de alto rendimiento con efectos de flujo de caracteres en tiempo real</string>
-    <string name="tool_shell_executor">Ejecutor de comandos</string>
-    <string name="tool_shell_executor_desc">Ejecutar comandos Shell y ver resultados de salida con comandos preestablecidos comunes</string>
     <string name="tool_log_viewer">Visor de registros</string>
     <string name="tool_log_viewer_desc">Captura y visualización en tiempo real de registros del sistema y aplicaciones con filtrado y búsqueda</string>
-    <string name="toolbox_description">Colección de herramientas convenientes y prácticas para mejorar la eficiencia del trabajo</string>
     <!-- MCP Config Screen -->
     <string name="import_or_connect_mcp_service">Importar o conectar servicio MCP</string>
     <string name="select_mcp_plugin_zip">Por favor seleccione el paquete zip del plugin MCP</string>
@@ -739,28 +721,6 @@
     <string name="crash_report_copy_success">Copiado al portapapeles</string>
     <string name="crash_report_export_success">Reporte de error exportado a\n%1$s</string>
     <string name="crash_report_export_failed">Error al exportar: %1$s</string>
-    <!-- Toolbox Permission Manager -->
-    <string name="toolbox_permissions_search_hint">Buscar aplicaciones</string>
-    <string name="toolbox_permissions_system_apps">Aplicaciones del sistema</string>
-    <string name="toolbox_permissions_app_count">%d aplicaciones en total</string>
-    <string name="toolbox_permissions_loading_apps">Cargando lista de aplicaciones…</string>
-    <string name="toolbox_permissions_no_match">No se encontraron aplicaciones coincidentes</string>
-    <string name="toolbox_permissions_try_other_keywords">Pruebe con otras palabras clave</string>
-    <string name="toolbox_permissions_try_system_apps">Pruebe marcar "Aplicaciones del sistema" para ver más</string>
-    <string name="toolbox_permissions_no_apps">No se encontraron aplicaciones</string>
-    <string name="toolbox_permissions_reset">Restablecer permisos</string>
-    <string name="toolbox_permissions_overview">Resumen de permisos</string>
-    <string name="toolbox_permissions_total">Permisos totales</string>
-    <string name="toolbox_permissions_granted">Concedidos</string>
-    <string name="toolbox_permissions_dangerous">Permisos peligrosos</string>
-    <string name="toolbox_permissions_loading_info">Cargando información de permisos…</string>
-    <string name="toolbox_permissions_no_special">Esta aplicación no tiene permisos especiales</string>
-    <string name="toolbox_permissions_no_special_desc">Esto significa que la aplicación no necesita acceso a datos o funciones sensibles</string>
-    <string name="toolbox_permissions_count_suffix"> permisos</string>
-    <string name="toolbox_permissions_view">Ver permisos</string>
-    <string name="toolbox_permissions_get_error">Error al obtener permisos: %s</string>
-    <string name="toolbox_permissions_modify_error">Error al modificar permisos: %s</string>
-    <string name="toolbox_permissions_reset_error">Error al restablecer permisos: %s</string>
     <string name="try_different_keywords">Pruebe con palabras clave diferentes</string>
     <string name="try_show_system_apps">Pruebe marcar "Aplicaciones del sistema" para ver más aplicaciones</string>
     <string name="no_apps_found_anywhere">No se encontraron aplicaciones</string>

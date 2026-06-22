@@ -9,15 +9,10 @@
     <!-- Navigation -->
     <string name="nav_ai_chat">Agent Chat</string>
     <string name="nav_mini_apps">Mini-Apps</string>
-    <string name="nav_adb_commands">Permissions</string>
     <string name="nav_settings">System Settings</string>
-    <string name="nav_tool_permissions">Tool Permissions</string>
     <string name="nav_about">System Info</string>
     <string name="nav_packages">Plugins</string>
     <string name="nav_assistant_config">Agent Config</string>
-    <string name="nav_terminal">Terminal</string>
-    <string name="nav_toolbox">Toolset</string>
-    <string name="nav_item_agreement">User Agreement</string>
     <string name="nav_power_user_mode">Power User Mode</string>
     <!-- Chat Module -->
     <string name="chat_fullscreen_input">Fullscreen Input</string>
@@ -98,7 +93,6 @@
     <string name="chathistory_external_storage">External storage</string>
     <string name="nav_workflow">Workflow</string>
     <string name="nav_group_ai_features">Workspace</string>
-    <string name="nav_group_tools">Development</string>
     <string name="nav_group_system">Configuration</string>
     <string name="menu">Menu</string>
     <string name="token_config">API Gateway</string>
@@ -497,7 +491,6 @@
     <string name="tool_permissions">Tool Permission Settings</string>
     <string name="about">About</string>
     <string name="terminal">Terminal</string>
-    <string name="toolbox">Toolbox</string>
     <string name="mcp">MCP</string>
     <string name="token_config_title">DeepSeek Token Configuration</string>
     <string name="enter_url">Enter URL...</string>
@@ -877,7 +870,6 @@
     <string name="show_help">Show help</string>
     <string name="hide_help">Hide help</string>
     <string name="request_permission">Request Shizuku permission</string>
-    <string name="screen_title_html_packager">HTML Packager</string>
     <string name="execute_shell">Execute Shell Command</string>
     <string name="enter_command">Enter ADB Command</string>
     <string name="show_samples">Show Example Commands</string>
@@ -1653,7 +1645,6 @@
     <string name="connect_remote_service">Remote</string>
     <string name="enter_repo_info">Please enter repository information</string>
     <string name="repo_link">Repository Link</string>
-    <!-- Toolbox Categories -->
     <string name="tool_category_all">All Tools</string>
     <string name="tool_category_file_management">File Management</string>
     <string name="tool_category_development">Development Tools</string>
@@ -1661,8 +1652,6 @@
     <!-- Tool Names -->
     <string name="tool_test_center">Tool Test Center</string>
     <string name="tool_test_center_desc">Test the availability and functionality of AI tools</string>
-    <string name="tool_file_manager">File Manager</string>
-    <string name="tool_file_manager_desc">Browse and manage device files with full operations support</string>
     <string name="tool_tts">Text-To-Speech</string>
     <string name="tool_tts_desc">Convert text to speech with adjustable speed and pitch</string>
     <string name="tts_title">Text-to-Speech Demo</string>
@@ -1704,25 +1693,14 @@
     <string name="tool_permission_manager_desc">Manage permissions for all device applications to protect privacy</string>
     <string name="tool_user_agreement">User Agreement</string>
     <string name="tool_user_agreement_desc">View the application\'s user agreement and privacy policy</string>
-    <string name="tool_default_assistant_guide">Default Assistant Setup</string>
-    <string name="tool_default_assistant_guide_desc">Set Twent voice floating as system default assistant</string>
     <string name="tool_terminal">Linux Terminal</string>
     <string name="tool_terminal_desc">Full-featured bash shell for executing system commands</string>
-    <string name="tool_terminal_auto_config">Terminal Auto Configuration</string>
-    <string name="tool_terminal_auto_config_desc">Automatically install and configure Python, PIP and other development tools</string>
-    <string name="tool_terminal_auto_config_under_construction">Terminal auto configuration feature is being refactored...</string>
-    <string name="tool_ui_debugger">UI Debug Tool</string>
-    <string name="tool_ui_debugger_desc">Debug and analyze interface elements with element search and interaction support</string>
     <string name="ui_debugger_title">UI Debugging Tool</string>
     <string name="ui_debugger_description">Tap the button in the bottom right corner to launch the floating window for UI debugging</string>
     <string name="ui_debugger_launch_floating">Launch Floating Window</string>
     <string name="ui_debugger_start_float">Start Float</string>
-    <string name="tool_ffmpeg_toolbox">FFmpeg Media Engine</string>
-    <string name="tool_ffmpeg_toolbox_desc">Professional audio/video processing engine supporting conversion, cropping, merging and more</string>
     <string name="tool_stream_markdown_demo">Streaming Markdown Demo</string>
     <string name="tool_stream_markdown_demo_desc">High-performance streaming Markdown rendering demo with real-time character flow effects</string>
-    <string name="tool_shell_executor">Command Executor</string>
-    <string name="tool_shell_executor_desc">Execute Shell commands and view output results with common command presets</string>
     <string name="shell_executor_input_hint">Enter shell command</string>
     <string name="shell_executor_command">Command</string>
     <string name="shell_executor_clear">Clear</string>
@@ -1752,9 +1730,6 @@
     <string name="shell_executor_execute_failed">Command execution failed: %s</string>
     <string name="tool_log_viewer">Log Viewer</string>
     <string name="tool_log_viewer_desc">Real-time capture and view system and application logs with filtering and search support</string>
-    <string name="tool_sql_viewer">SQL Data Viewer</string>
-    <string name="tool_sql_viewer_desc">Browse built-in data tables and execute SQL queries</string>
-    <string name="screen_title_sql_viewer">SQL Data Viewer</string>
     <string name="sql_viewer_title">SQL Viewer</string>
     <string name="sql_viewer_input_label">SQL Input</string>
     <string name="sql_viewer_run">Run</string>
@@ -1769,10 +1744,6 @@
     <string name="sql_viewer_empty_sql">SQL cannot be empty</string>
     <string name="sql_viewer_controls">Controls</string>
     <string name="sql_viewer_empty_state">No results yet. Tap the top-right button to run SQL.</string>
-    <string name="tool_process_limit_remover">Phantom Process Limit Remover</string>
-    <string name="tool_process_limit_remover_desc">Manage Android 12+ phantom process count limits to allow more background child processes</string>
-    <string name="tool_html_packager">HTML Packager</string>
-    <string name="tool_html_packager_desc">Package HTML files and their dependencies into a single file</string>
     <!-- Process Limit Remover Screen -->
     <string name="process_limit_title">Phantom Process Limit Remover</string>
     <string name="process_limit_subtitle">Manage Android 12+ phantom process count limits</string>
@@ -1805,7 +1776,6 @@
     <string name="process_limit_error_output">Error Output</string>
     <string name="process_limit_exit_code">Exit Code: %d</string>
     <string name="process_limit_command">Command</string>
-    <string name="toolbox_description">Convenient and practical tool collection to improve your work efficiency</string>
     <!-- MCP Config Screen -->
     <string name="import_or_connect_mcp_service">Import or Connect MCP Service</string>
     <string name="select_mcp_plugin_zip">Please select MCP plugin zip package</string>
@@ -1940,28 +1910,6 @@
     <!-- UI Text -->
     <string name="plugin_zip_file">Plugin ZIP File</string>
     <string name="mcp_plugin">MCP Plugin</string>
-    <!-- Toolbox Permission Manager -->
-    <string name="toolbox_permissions_search_hint">Search apps</string>
-    <string name="toolbox_permissions_system_apps">System apps</string>
-    <string name="toolbox_permissions_app_count">%d apps total</string>
-    <string name="toolbox_permissions_loading_apps">Loading app list…</string>
-    <string name="toolbox_permissions_no_match">No matching apps found</string>
-    <string name="toolbox_permissions_try_other_keywords">Try other keywords</string>
-    <string name="toolbox_permissions_try_system_apps">Try checking "System apps" to see more</string>
-    <string name="toolbox_permissions_no_apps">No apps found</string>
-    <string name="toolbox_permissions_reset">Reset permissions</string>
-    <string name="toolbox_permissions_overview">Permissions overview</string>
-    <string name="toolbox_permissions_total">Total permissions</string>
-    <string name="toolbox_permissions_granted">Granted</string>
-    <string name="toolbox_permissions_dangerous">Dangerous permissions</string>
-    <string name="toolbox_permissions_loading_info">Loading permission info…</string>
-    <string name="toolbox_permissions_no_special">This app has no special permissions</string>
-    <string name="toolbox_permissions_no_special_desc">This means the app doesn\'t need access to sensitive data or features</string>
-    <string name="toolbox_permissions_count_suffix"> permissions</string>
-    <string name="toolbox_permissions_view">View permissions</string>
-    <string name="toolbox_permissions_get_error">Failed to get permissions: %s</string>
-    <string name="toolbox_permissions_modify_error">Failed to modify permissions: %s</string>
-    <string name="toolbox_permissions_reset_error">Failed to reset permissions: %s</string>
     <string name="try_different_keywords">Try different keywords</string>
     <string name="try_show_system_apps">Try checking "System apps" to see more apps</string>
     <string name="no_apps_found_anywhere">No apps found anywhere</string>
@@ -2006,11 +1954,6 @@
     <string name="dangerous_permission">Dangerous permission</string>
         <string name="granted">Granted</string>
     <string name="not_granted">Not granted</string>
-    <!-- Toolbox Screen -->
-    <string name="toolbox_title">Toolbox</string>
-    <string name="toolbox_subtitle">Collection of development and system management tools</string>
-    <string name="toolbox_no_tools">No tools in this category</string>
-    <string name="toolbox_animation_loading">Loading tools...</string>
     <!-- File Manager -->
     <string name="file_manager_title">File Manager</string>
     <string name="file_manager_dual_pane">Dual pane mode</string>
@@ -2124,18 +2067,6 @@
     <string name="terminal_process_running">Process is running...</string>
     <string name="terminal_process_completed">Process completed</string>
     <!-- Terminal Auto Config -->
-    <string name="terminal_auto_config_title">Terminal Auto Config</string>
-    <string name="terminal_auto_config_desc">Automatically detect and configure terminal environment</string>
-    <string name="terminal_auto_config_detect">Detect environment</string>
-    <string name="terminal_auto_config_apply">Apply configuration</string>
-    <string name="terminal_auto_config_reset">Reset configuration</string>
-    <string name="terminal_auto_config_status">Configuration status</string>
-    <string name="terminal_auto_config_completed">Configuration completed</string>
-    <string name="terminal_auto_config_failed">Configuration failed</string>
-    <string name="terminal_auto_config_detecting">Detecting environment...</string>
-        <string name="terminal_auto_config_applying">Applying configuration...</string>
-    <!-- FFmpeg Toolbox -->
-    <string name="ffmpeg_toolbox_title">FFmpeg Toolbox</string>
     <string name="ffmpeg_input_file">Input file</string>
     <string name="ffmpeg_output_file">Output file</string>
     <string name="ffmpeg_select_input">Select input file</string>
@@ -3421,20 +3352,7 @@
     <string name="screen_title_chat_history_settings">Chat Session Management</string>
     <string name="screen_title_chat_backup_settings">Data Backup &amp; Restore</string>
     <string name="screen_title_language_settings">Language Settings</string>
-    <string name="screen_title_file_manager">File Manager</string>
-    <string name="screen_title_terminal">Command Terminal</string>
-    <string name="screen_title_terminal_auto_config">Terminal Auto Configuration</string>
-    <string name="screen_title_app_permissions">App Permissions Manager</string>
-    <string name="screen_title_ui_debugger">UI Debugger</string>
-    <string name="screen_title_shell_executor">Shell Executor</string>
-    <string name="screen_title_logcat">System Logcat</string>
-    <string name="screen_title_ffmpeg_toolbox">FFmpeg Toolbox</string>
-    <string name="screen_title_markdown_demo">Streaming Markdown Demo</string>
-    <string name="screen_title_tool_tester">Tool Testing Center</string>
-    <string name="screen_title_text_to_speech">Text-To-Speech</string>
-    <string name="screen_title_speech_to_text">Speech Recognition</string>
     <string name="screen_title_process_limit_remover">Phantom Process Limit Remover</string>
-    <string name="screen_title_default_assistant_guide">Default Assistant Setup</string>
     <string name="screen_title_mcp_market">MCP Market</string>
     <string name="screen_title_mcp_publish">Publish MCP Plugin</string>
     <string name="screen_title_mcp_manage">Manage My Plugins</string>
@@ -4484,7 +4402,6 @@
     <!-- Default Assistant Guide -->
     <string name="default_assist_collapse">Collapse</string>
     <string name="default_assist_expand">Expand</string>
-    <!-- FFmpeg Toolbox -->
     <string name="ffmpeg_param_input">-i: Input file</string>
     <string name="ffmpeg_param_video_codec">-c:v: Video codec</string>
     <string name="ffmpeg_param_audio_codec">-c:a: Audio codec</string>

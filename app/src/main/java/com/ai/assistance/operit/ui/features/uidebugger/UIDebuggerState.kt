@@ -1,4 +1,4 @@
-package com.ai.assistance.operit.ui.features.toolbox.screens.uidebugger
+package com.ai.assistance.operit.ui.features.uidebugger
 
 import android.content.Context
 import android.graphics.Rect

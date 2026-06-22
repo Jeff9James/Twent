@@ -1,4 +1,4 @@
-package com.ai.assistance.operit.ui.features.toolbox.screens.uidebugger
+package com.ai.assistance.operit.ui.features.uidebugger
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModelStoreOwner
 import com.ai.assistance.operit.R
-import com.ai.assistance.operit.ui.features.toolbox.screens.uidebugger.components.ActivityMonitorPanel
+import com.ai.assistance.operit.ui.features.uidebugger.components.ActivityMonitorPanel
 
 
 @Composable
