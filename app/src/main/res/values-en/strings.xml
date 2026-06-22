@@ -1622,7 +1622,7 @@
     <string name="action_retry">Retry</string>
     <string name="common_collapse">Collapse</string>
     <string name="common_expand_more">Expand More</string>
-    <string name="nav_memory_base">AI's Memory</string>
+    <string name="nav_memory_base">AI\'s Memory</string>
     <!-- Manual Memory Update -->
     <string name="manual_memory_update">Manual Memory Update</string>
     <string name="manual_memory_update_desc">When AI forgets to summarize after task completion, manually trigger memory saving to store valuable content from this conversation into long-term memory.</string>
@@ -3325,7 +3325,7 @@
     <string name="invalid_tavern_card_format">Invalid tavern card format</string>
     <string name="tavern_card_parse_error">Error parsing tavern card: %1$s</string>
     <!-- Screen Titles -->
-    <string name="screen_title_memory_base">AI's Memory</string>
+    <string name="screen_title_memory_base">AI\'s Memory</string>
     <string name="screen_title_tool_permissions">Tool Permissions</string>
     <string name="screen_title_user_preferences_guide">User Preferences Guide</string>
     <string name="screen_title_user_preferences_settings">User Preferences Settings</string>
@@ -4692,7 +4692,7 @@
     <string name="memory_link_nodes">Link \'%1$s\' to \'%2$s\'</string>
     <string name="memory_create_link">Create Link</string>
     <string name="memory_test_ai_tool">Test AI Memory Tool</string>
-    <string name="memory_test_tool_hint">Enter a query to simulate AI retrieving relevant memories from the AI's Memory:</string>
+    <string name="memory_test_tool_hint">Enter a query to simulate AI retrieving relevant memories from the AI\'s Memory:</string>
     <string name="memory_test_results">Results</string>
     <string name="memory_document_title">Document Title</string>
     <string name="memory_search_in_document">Search in document...</string>
