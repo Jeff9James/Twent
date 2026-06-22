@@ -13,7 +13,7 @@ data class ToolDefinition(
     val name: String,  // Tool name (e.g., "github_create_issue")
     val description: String = "",  // Tool description
     val toolkit: String,  // The toolkit this tool belongs to (e.g., "github", "slack")
-    val category: String = "",  // Tool category (e.g., "repository", "workflow")
+    val category: String = "",  // Tool category (e.g., "repository", "automation")
     val version: String = "1.0",  // Tool version
     val inputSchema: ToolInputSchema = ToolInputSchema(),  // JSON schema for tool inputs
     val outputSchema: ToolOutputSchema = ToolOutputSchema(),  // JSON schema for tool outputs

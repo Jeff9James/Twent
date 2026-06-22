@@ -40,9 +40,6 @@ enum class HttpMethod {
 @Serializable
 enum class WebhookEventType {
     MANUAL,           // Manually triggered by user
-    WORKFLOW_START,   // Triggered when a workflow starts
-    WORKFLOW_COMPLETE, // Triggered when a workflow completes
-    WORKFLOW_ERROR,   // Triggered when a workflow fails
     TOOL_EXECUTE,     // Triggered when a tool is executed
     MCP_SERVER_START, // Triggered when an MCP server starts
     MCP_SERVER_STOP,  // Triggered when an MCP server stops

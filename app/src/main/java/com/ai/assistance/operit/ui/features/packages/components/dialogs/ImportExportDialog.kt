@@ -21,12 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.data.exporter.ImportExportManager
 import com.ai.assistance.operit.data.model.ChatHistory
-import com.ai.assistance.operit.data.model.Workflow
 import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * Import/Export Dialog for managing chats, workflows, skills, and MCP servers
+ * Import/Export Dialog for managing chats, skills, and MCP servers
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +44,6 @@ fun ImportExportDialog(
 
     val tabs = listOf(
         stringResource(R.string.import_export_chats),
-        stringResource(R.string.import_export_workflows),
         stringResource(R.string.import_export_skills),
         stringResource(R.string.import_export_mcp_servers)
     )
@@ -122,47 +120,7 @@ fun ImportExportDialog(
                                 isLoading = false
                             }
                         }
-                    )
-                    1 -> WorkflowsTabContent(
-                        importExportManager = importExportManager,
-                        isLoading = isLoading,
-                        statusMessage = statusMessage,
-                        onImportClick = { uri ->
-                            scope.launch {
-                                isLoading = true
-                                statusMessage = null
-                                val result = importExportManager.importWorkflows(uri)
-                                result.fold(
-                                    onSuccess = { count ->
-                                        statusMessage = context.getString(R.string.import_export_imported_workflows, count)
-                                        onImportComplete("$count workflows imported")
-                                    },
-                                    onFailure = { e ->
-                                        statusMessage = context.getString(R.string.import_export_error, e.message)
-                                    }
-                                )
-                                isLoading = false
-                            }
-                        },
-                        onExportAllClick = {
-                            scope.launch {
-                                isLoading = true
-                                statusMessage = null
-                                val result = importExportManager.exportAllWorkflows()
-                                result.fold(
-                                    onSuccess = { file ->
-                                        statusMessage = context.getString(R.string.import_export_exported_to, file.absolutePath)
-                                        onExportComplete(file.absolutePath)
-                                    },
-                                    onFailure = { e ->
-                                        statusMessage = context.getString(R.string.import_export_error, e.message)
-                                    }
-                                )
-                                isLoading = false
-                            }
-                        }
-                    )
-                    2 -> SkillsTabContent(
+                    1 -> SkillsTabContent(
                         importExportManager = importExportManager,
                         isLoading = isLoading,
                         statusMessage = statusMessage,
@@ -201,7 +159,7 @@ fun ImportExportDialog(
                             }
                         }
                     )
-                    3 -> MCPServersTabContent(
+                    2 -> MCPServersTabContent(
                         importExportManager = importExportManager,
                         isLoading = isLoading,
                         statusMessage = statusMessage,
@@ -428,159 +386,6 @@ private fun ChatExportItem(
                 )
                 Text(
                     text = "${chat.messages.size} messages",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (isSelected) {
-                Icon(
-                    Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WorkflowsTabContent(
-    importExportManager: ImportExportManager,
-    isLoading: Boolean,
-    statusMessage: String?,
-    onImportClick: (Uri) -> Unit,
-    onExportAllClick: () -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var availableWorkflows by remember { mutableStateOf<List<Workflow>>(emptyList()) }
-    var selectedWorkflowId by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        availableWorkflows = importExportManager.getAvailableWorkflowsForExport()
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let { onImportClick(it) }
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.import_export_workflows_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = { importLauncher.launch("application/zip,*/*") },
-                enabled = !isLoading,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Default.Upload, contentDescription = null)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.import_action))
-            }
-
-            Button(
-                onClick = onExportAllClick,
-                enabled = !isLoading && availableWorkflows.isNotEmpty(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Default.Download, contentDescription = null)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.export_all))
-            }
-        }
-
-        if (availableWorkflows.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.import_export_select_workflow_to_export),
-                style = MaterialTheme.typography.labelMedium
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            LazyColumn(
-                modifier = Modifier.heightIn(max = 150.dp)
-            ) {
-                items(availableWorkflows.take(5)) { workflow ->
-                    WorkflowExportItem(
-                        workflow = workflow,
-                        isSelected = selectedWorkflowId == workflow.id,
-                        onSelect = { selectedWorkflowId = if (selectedWorkflowId == workflow.id) null else workflow.id }
-                    )
-                }
-            }
-
-            if (selectedWorkflowId != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        scope.launch {
-                            selectedWorkflowId?.let { workflowId ->
-                                val result = importExportManager.exportWorkflow(workflowId)
-                                result.onSuccess { /* Handle success */ }
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.export_selected))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WorkflowExportItem(
-    workflow: Workflow,
-    isSelected: Boolean,
-    onSelect: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable { onSelect() },
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) 
-                MaterialTheme.colorScheme.primaryContainer 
-            else 
-                MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.AccountTree,
-                contentDescription = null,
-                tint = if (isSelected) 
-                    MaterialTheme.colorScheme.primary 
-                else 
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = workflow.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "${workflow.nodes.size} nodes",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -953,7 +758,6 @@ fun ExportAllDataDialog(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         ImportExportItem(stringResource(R.string.import_export_chats))
-                        ImportExportItem(stringResource(R.string.import_export_workflows))
                         ImportExportItem(stringResource(R.string.import_export_skills))
                         ImportExportItem(stringResource(R.string.mcp_servers))
                     }

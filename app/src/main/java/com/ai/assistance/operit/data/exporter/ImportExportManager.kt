@@ -8,9 +8,7 @@ import com.ai.assistance.operit.data.mcp.MCPRepository
 import com.ai.assistance.operit.data.converter.ChatFormat
 import com.ai.assistance.operit.data.model.ChatEntity
 import com.ai.assistance.operit.data.model.ChatHistory
-import com.ai.assistance.operit.data.model.Workflow
 import com.ai.assistance.operit.data.repository.ChatHistoryManager
-import com.ai.assistance.operit.data.repository.WorkflowRepository
 import com.ai.assistance.operit.data.skill.SkillRepository
 import com.ai.assistance.operit.util.AppLogger
 import com.ai.assistance.operit.util.OperitPaths
@@ -30,11 +28,10 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Import/Export Manager for chats, workflows, skills, and MCP servers
+ * Import/Export Manager for chats, skills, and MCP servers
  *
  * This manager provides comprehensive import/export functionality for:
  * - Chats: Export to JSON/Markdown, Import from JSON/Markdown
- * - Workflows: Export to JSON, Import from JSON
  * - Skills: Export to ZIP, Import from ZIP
  * - MCP Servers: Export to JSON, Import from JSON
  */
@@ -44,7 +41,6 @@ class ImportExportManager(private val context: Context) {
         private const val TAG = "ImportExportManager"
         private const val EXPORT_DIR_NAME = "Twent"
         private const val CHATS_DIR = "chats"
-        private const val WORKFLOWS_DIR = "workflows"
         private const val SKILLS_DIR = "skills"
         private const val MCP_DIR = "mcp_servers"
 
@@ -67,7 +63,6 @@ class ImportExportManager(private val context: Context) {
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
     private val chatHistoryManager by lazy { ChatHistoryManager.getInstance(context) }
-    private val workflowRepository by lazy { WorkflowRepository(context) }
     private val skillRepository by lazy { SkillRepository.getInstance(context) }
     private val mcpLocalServer by lazy { MCPLocalServer.getInstance(context) }
 
@@ -161,110 +156,6 @@ class ImportExportManager(private val context: Context) {
             Result.success(importResult.new)
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to import chats", e)
-            Result.failure(e)
-        }
-    }
-
-    // ==================== WORKFLOW EXPORT/IMPORT ====================
-
-    /**
-     * Export all workflows to a ZIP file
-     */
-    suspend fun exportAllWorkflows(): Result<File> = withContext(Dispatchers.IO) {
-        try {
-            AppLogger.d(TAG, "Starting export of all workflows")
-
-            val workflowsResult = workflowRepository.getAllWorkflows()
-            val workflows = workflowsResult.getOrNull()
-            if (workflows.isNullOrEmpty()) {
-                return@withContext Result.failure(Exception("No workflows to export"))
-            }
-
-            val exportDir = getExportDirectory()
-            val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val zipFile = File(exportDir, "workflows_export_$timestamp.zip")
-
-            ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
-                workflows.forEach { workflow ->
-                    val workflowJson = json.encodeToString(workflow)
-                    val entry = ZipEntry("workflows/${workflow.id}.json")
-                    zos.putNextEntry(entry)
-                    zos.write(workflowJson.toByteArray())
-                    zos.closeEntry()
-                }
-            }
-
-            AppLogger.d(TAG, "Exported ${workflows.size} workflows to ${zipFile.absolutePath}")
-            Result.success(zipFile)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to export workflows", e)
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * Export a specific workflow by ID
-     */
-    suspend fun exportWorkflow(workflowId: String): Result<File> = withContext(Dispatchers.IO) {
-        try {
-            AppLogger.d(TAG, "Exporting workflow: $workflowId")
-
-            val workflow = workflowRepository.getWorkflowById(workflowId).getOrNull()
-                ?: return@withContext Result.failure(Exception("Workflow not found: $workflowId"))
-
-            val exportDir = getExportDirectory()
-            val safeName = workflow.name.replace(Regex("[^a-zA-Z0-9]"), "_")
-            val zipFile = File(exportDir, generateTimestampedFilename("workflow_$safeName", "zip"))
-
-            ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
-                val workflowJson = json.encodeToString(workflow)
-                val entry = ZipEntry("${workflow.id}.json")
-                zos.putNextEntry(entry)
-                zos.write(workflowJson.toByteArray())
-                zos.closeEntry()
-            }
-
-            Result.success(zipFile)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to export workflow: $workflowId", e)
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * Import workflows from a ZIP file
-     */
-    suspend fun importWorkflows(uri: Uri): Result<Int> = withContext(Dispatchers.IO) {
-        try {
-            AppLogger.d(TAG, "Importing workflows from: $uri")
-
-            var importedCount = 0
-
-            context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                ZipInputStream(inputStream).use { zis ->
-                    var entry = zis.nextEntry
-                    while (entry != null) {
-                        if (entry.name.endsWith(".json") && !entry.isDirectory) {
-                            try {
-                                val content = zis.bufferedReader().readText()
-                                val workflow = json.decodeFromString<Workflow>(content)
-                                // Generate new ID to avoid conflicts
-                                val newWorkflow = workflow.copy(id = java.util.UUID.randomUUID().toString())
-                                workflowRepository.createWorkflow(newWorkflow)
-                                importedCount++
-                            } catch (e: Exception) {
-                                AppLogger.w(TAG, "Failed to import workflow from ${entry.name}: ${e.message}")
-                            }
-                        }
-                        entry = zis.nextEntry
-                    }
-                }
-            }
-
-            AppLogger.d(TAG, "Imported $importedCount workflows")
-            Result.success(importedCount)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to import workflows", e)
             Result.failure(e)
         }
     }
@@ -570,7 +461,7 @@ class ImportExportManager(private val context: Context) {
     // ==================== COMPLETE EXPORT (ALL DATA) ====================
 
     /**
-     * Export all data (chats, workflows, skills, MCP servers) to a single ZIP file
+     * Export all data (chats, skills, MCP servers) to a single ZIP file
      */
     suspend fun exportAllData(): Result<File> = withContext(Dispatchers.IO) {
         try {
@@ -609,20 +500,6 @@ class ImportExportManager(private val context: Context) {
                     }
                 } catch (e: Exception) {
                     AppLogger.w(TAG, "Failed to export chats: ${e.message}")
-                }
-
-                // Export workflows
-                try {
-                    val workflowsResult = workflowRepository.getAllWorkflows()
-                    workflowsResult.getOrNull()?.forEach { workflow ->
-                        val workflowJson = json.encodeToString(workflow)
-                        val entry = ZipEntry("workflows/${workflow.id}.json")
-                        zos.putNextEntry(entry)
-                        zos.write(workflowJson.toByteArray())
-                        zos.closeEntry()
-                    }
-                } catch (e: Exception) {
-                    AppLogger.w(TAG, "Failed to export workflows: ${e.message}")
                 }
 
                 // Export skills
@@ -690,13 +567,6 @@ class ImportExportManager(private val context: Context) {
     fun getAvailableSkillsForExport(): List<String> {
         val skillsDir = File(skillRepository.getSkillsDirectoryPath())
         return skillsDir.listFiles()?.filter { it.isDirectory }?.map { it.name } ?: emptyList()
-    }
-
-    /**
-     * Get list of available workflows for export
-     */
-    suspend fun getAvailableWorkflowsForExport(): List<Workflow> {
-        return workflowRepository.getAllWorkflows().getOrNull() ?: emptyList()
     }
 
     /**

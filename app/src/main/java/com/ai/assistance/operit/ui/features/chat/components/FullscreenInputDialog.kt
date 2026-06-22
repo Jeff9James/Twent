@@ -48,7 +48,7 @@ fun FullscreenInputDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.workflow_close)
+                            contentDescription = "Close"
                         )
                     }
 

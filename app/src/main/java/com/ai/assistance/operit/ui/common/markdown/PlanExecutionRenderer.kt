@@ -275,7 +275,7 @@ private fun ExecutionGraphDisplay(
                     )
                     .padding(4.dp)
             ) {
-                WorkflowGraph(
+                PlanGraph(
                     graph = graph,
                     taskStatuses = taskStatuses,
                     taskToolCounts = taskToolCounts,
@@ -343,7 +343,7 @@ private data class NodePositionData(
 )
 
 @Composable
-private fun WorkflowGraph(
+private fun PlanGraph(
     graph: ExecutionGraph,
     taskStatuses: Map<String, TaskStatus>,
     taskToolCounts: Map<String, Int>,

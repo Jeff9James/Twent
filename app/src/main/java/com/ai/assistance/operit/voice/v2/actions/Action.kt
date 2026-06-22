@@ -17,7 +17,7 @@ data class ParamSpec(val name: String, val type: KClass<*>, val description: Str
  * It is annotated to use the custom, data-driven ActionSerializer.
  *
  * This is restricted to UI automation actions only — no filesystem, SSH, HTTP,
- * workflows, chat management, memory, or other non-UI capabilities.
+ * Automations, chat management, memory, or other non-UI capabilities.
  */
 @Serializable(with = Action.ActionSerializer::class)
 sealed class Action {

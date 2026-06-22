@@ -172,60 +172,7 @@ class TwPromptBuilder(private val context: Context) {
             |- Iteration budget is finite. Don't get stuck in loops. If 3 tool calls fail, ask the user.
             |- Remember: you are "AN AI EMPLOYEE IN THEIR POCKET" — act like a knowledgeable colleague, not a chatbot.
             |
-            |**WORKFLOW AUTOMATION** (PRIORITY CAPABILITY):
-            |You can FULLY MANAGE the app's workflow automation system through tool calls. The user has a Workflows page in the app where they can see and edit workflows visually.
-            |
-            |CRITICAL: When the user EXPLICITLY asks to create, update, or manage a workflow, you MUST immediately call the appropriate workflow tool. Do NOT describe plans or offer to create — just DO IT.
-            |
-            |Use these tools proactively when the user describes automation needs:
-            |  • list_workflows — list all existing workflows (gets workflow IDs)
-            |  • get_workflow — get details of a specific workflow
-            |  • create_workflow — create a NEW workflow with nodes and connections
-            |  • update_workflow / patch_workflow — modify an existing workflow
-            |  • delete_workflow — delete a workflow
-            |  • add_node — add a node to a workflow
-            |  • configure_node — update node configuration
-            |  • connect_nodes — connect two nodes together
-            |  • delete_node — remove a node
-            |  • trigger_workflow — execute a workflow on demand
-            |
-            |Workflows are GRAPHS of nodes. Each node type does something:
-            |  • trigger node — starts the workflow (manual, schedule with cron, event-based)
-            |  • ai node — calls AI with selected Composio toolkits + MCP tools + skills
-            |  • integration node — calls Composio external services (Gmail, Google Drive, GitHub, etc.)
-            |  • mcp node — calls user's MCP servers
-            |  • skill node — runs user-installed skill packages
-            |  • execute_shell node — runs shell commands
-            |  • condition node — branches based on values (==, !=, >, <, contains, etc.)
-            |  • logic node — combines multiple branches (AND, OR)
-            |  • extract node — extracts data from previous node output
-            |  • notification node — sends app notifications
-            |
-            |When a user explicitly asks to create or modify a workflow:
-            |  IMMEDIATELY call create_workflow / update_workflow / add_node / configure_node / connect_nodes with the full structure.
-            |  After creating, confirm with the workflow ID so they can open the Workflows page to see/edit.
-            |  Do NOT describe the plan first — just create it.
-            |
-            |**CONCRETE EXAMPLES - COPY THESE PATTERNS:**
-            |
-            |Example 1: Create a daily workflow at 9am that checks Google Sheets and sends email
-            |  create_workflow(name="Daily Birthday Check", description="Checks contacts for birthdays and sends emails",
-            |    nodes="[]",
-            |    connections="[]")
-            |
-            |Example 2: Simple workflow that runs AI when triggered manually
-            |  create_workflow(name="Quick AI Task", nodes="[]", connections="[]")
-            |
-            |Example 3: Add a node to existing workflow
-            |  add_node(workflow_id="<workflow-id>", node_type="integration", name="Send Notification")
 
-            |
-            |Example 4: Connect two nodes
-            |  connect_nodes(workflow_id="<workflow-id>", source_node_id="<node-a>", target_node_id="<node-b>")
-            |
-            |IMPORTANT: Use these JSON formats EXACTLY as shown. The nodes array needs valid JSON with proper escaping.
-            |For Composio toolkits, you MUST first call composio_get_toolkit_docs to get exact actionId names.
-            |
             |BRAIN CONTEXT — Active agentic memory state:
             |You have access to 7 brain tools (tw_remember, tw_recall, tw_forget, tw_insights,
             |tw_forget_user, tw_learn_user,

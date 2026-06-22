@@ -20,7 +20,7 @@ Twent is a **personal agentic OS for Android** — the first AI assistant that a
 
 Every AI assistant on Android is a fancy chatbot. It can write poems and answer trivia. But it can't open Settings, tap a button, run a script, or actually do anything. **Twent breaks that barrier.**
 
-With Twent, your AI sees your screen, navigates apps, executes shell commands, builds workflows, connects to 1000+ external services, and runs full Linux environments — all activated by voice or long-press.
+With Twent, your AI sees your screen, navigates apps, executes shell commands, connects to 1000+ external services, and runs full Linux environments — all activated by voice or long-press.
 
 ---
 
@@ -82,17 +82,11 @@ Connect to MCP servers for extended capabilities. Twent integrates with the offi
 Pre-authenticated connections to external services: GitHub, Slack, Notion, Google Calendar, Jira, Linear, Airtable, and 1,000+ more. No OAuth setup needed — just connect once.
 
 **Tasker Plugin**
-Bidirectional Tasker integration. Trigger Twent workflows from Tasker, or trigger Tasker events from Twent. Full automation bridge.
+Bidirectional Tasker integration. Trigger Twent automations from Tasker, or trigger Tasker events from Twent. Full automation bridge.
 
-### 🎨 Workflows
+### 🤖 Bots & Automations
 
-Visual workflow builder with a node-based editor:
-
-- **Triggers**: Manual, scheduled (cron), time-based, event-based, webhook
-- **Actions**: 50+ built-in actions (tap, swipe, type, open app, send notification, HTTP request, and more)
-- **Conditions**: If/else branches, loops, variable manipulation
-- **Templates**: Start from pre-built templates (automation, data extraction, scheduling, webhook routing)
-- **Persistence**: Workflows survive app restarts and device reboots
+Persistent, pre-configured AI agents triggered on schedules, webhooks, MCP events, Composio events, or manually. Same system prompts, same tools, same LLM config as the chat AI Agent — only the initial prompt is pre-set. Can also be created by the AI in chat for non-technical users.
 
 ### 🗣️ Voice Control
 
@@ -134,7 +128,7 @@ Create interactive HTML/CSS/JS mini-apps that run inside Twent. Mini-apps have:
 
 ### 🏪 AI Marketplace
 
-Create and sell AI skills, workflows, mini apps, and automation templates. Set your own pricing (free or paid). Built-in analytics, ratings, and automatic updates to buyers.
+Create and sell AI skills, mini apps, and automation templates. Set your own pricing (free or paid). Built-in analytics, ratings, and automatic updates to buyers.
 
 ---
 
@@ -192,7 +186,7 @@ Twent/
 │   │   │   ├── onboarding/# First-run onboarding
 │   │   │   ├── settings/  # Settings screens
 │   │   │   ├── toolbox/   # Tool browser
-│   │   │   └── workflow/  # Workflow editor
+│   │   │   └── packages/    # Mini-app browser & skill browser
 │   │   ├── floating/      # Floating overlay UI (ball, window, fullscreen)
 │   │   └── theme/         # Material 3 theming
 │   └── voice/
@@ -235,10 +229,10 @@ The app features a fully redesigned UI with a modern Pinterest-inspired aestheti
 - **Agent Swarm** — Multi-agent orchestration with per-agent status
 - **Floating Overlay** — Chat ball, floating window, and fullscreen modes
 - **Terminal** — Full Ubuntu 24.04 in a Compose terminal emulator
-- **Workflow Builder** — Node-based visual editor for automations
+- **Bots & Tasks** — Manage bots, runs, upcoming schedules, and pending approvals
 - **Toolbox** — Browse and test available AI tools
 - **Settings** — Model config, themes, privacy, backup, language
-- **Marketplace** — Browse, install, and sell skills & workflows
+- **Marketplace** — Browse, install, and sell skills & automation templates
 
 ---
 
@@ -331,8 +325,8 @@ Twent requests these permissions (minimal necessary for functionality):
 | `SYSTEM_ALERT_WINDOW` | Floating overlay UI |
 | `ACCESSIBILITY_SERVICE` | UI automation (tap, swipe, read screen) |
 | `BIND_NOTIFICATION_LISTENER_SERVICE` | Read notifications for automation |
-| `RECEIVE_BOOT_COMPLETED` | Resume workflows after reboot |
-| `SCHEDULE_EXACT_ALARM` | Scheduled workflow triggers |
+| `RECEIVE_BOOT_COMPLETED` | Reserved for future background-task use (previously: resume workflows after reboot) |
+| `SCHEDULE_EXACT_ALARM` | Reserved for mini-app scheduled tasks |
 | `RECORD_AUDIO` | Voice commands |
 | `MANAGE_EXTERNAL_STORAGE` | Full filesystem access (optional) |
 | `REQUEST_INSTALL_PACKAGES` | Install bundled APKs |
@@ -352,7 +346,7 @@ Camera and contacts are **never** requested.
 | 1000+ App Integrations | ✅ (Composio) | ❌ | ❌ | ❌ |
 | Local AI Models | ✅ (MNN) | ❌ | ❌ | ❌ |
 | Floating Overlay | ✅ | ❌ | ❌ | ❌ |
-| Workflow Builder | ✅ | ❌ | ❌ | ❌ |
+| Bots & Scheduled Automations | ✅ | ❌ | ❌ | ❌ |
 | BYOK Privacy | ✅ | ❌ | ❌ | ❌ |
 | Agent Swarm | ✅ | ❌ | ❌ | ❌ |
 | Tasker Integration | ✅ | ❌ | ❌ | ❌ |

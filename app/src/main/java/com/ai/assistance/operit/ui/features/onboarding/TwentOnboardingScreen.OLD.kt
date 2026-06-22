@@ -405,7 +405,7 @@ private fun AgenticOSRevelationScreen() {
                 Color(0xFFF09020) to Offset(-60f, -40f),  // AI Agent
                 Color(0xFF80C0F0) to Offset(60f, -40f),   // Terminal
                 Color(0xFF405050) to Offset(-60f, 40f),    // Apps
-                Color(0xFF90A0A0) to Offset(60f, 40f)     // Workflows
+                Color(0xFF90A0A0) to Offset(60f, 40f)     // Bots
             )
             
             features.forEachIndexed { index, (color, offset) ->
@@ -494,7 +494,7 @@ private fun AgenticOSRevelationScreen() {
             "🤖 AI Agent with 40+ tools",
             "🖥️ Full Ubuntu 24 Terminal",
             "🔌 1000+ App Connections",
-            "⚡ Workflow Automations",
+            "⚡ Automation & Bots",
             "🧠 Skills & MCP Servers"
         )
         

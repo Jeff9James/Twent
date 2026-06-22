@@ -130,13 +130,13 @@ fun PermissionGuideScreen(
                     1 -> IntroductionPage(
                         icon = Icons.Default.RocketLaunch,
                         title = "Powerful Automation",
-                        description = "Create custom workflows and automations. Schedule tasks, trigger actions, and let AI handle the repetitive work while you focus on what matters.",
+                        description = "Create custom automations and bots. Schedule tasks, trigger actions from webhooks, and let your AI agent handle the repetitive work while you focus on what matters.",
                         pageIndex = 1
                     )
                     2 -> IntroductionPage(
                         icon = Icons.Default.Lightbulb,
                         title = "Always Learning",
-                        description = "Your assistant grows smarter with every interaction. It remembers your preferences and adapts to your unique workflow patterns.",
+                        description = "Your assistant grows smarter with every interaction. It remembers your preferences and adapts to how you work.",
                         pageIndex = 2
                     )
                     WELCOME_PAGE_INDEX -> WelcomePage(

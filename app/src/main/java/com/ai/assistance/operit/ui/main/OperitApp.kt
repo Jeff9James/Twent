@@ -187,7 +187,6 @@ fun OperitApp(
             R.string.nav_group_ai_features, // "Workspace"
         listOfNotNull(
             NavItem.AiChat,
-            NavItem.Workflow,
             NavItem.MiniApps,
             NavItem.AgentCLIs,
             NavItem.Packages

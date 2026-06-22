@@ -62,8 +62,6 @@ import com.ai.assistance.operit.ui.features.settings.screens.TokenUsageStatistic
 import com.ai.assistance.operit.ui.features.settings.screens.PowerUserModeSettingsScreen
 import com.ai.assistance.operit.ui.features.token.TokenConfigWebViewScreen
 import com.ai.assistance.operit.ui.features.update.screens.UpdateScreen
-import com.ai.assistance.operit.ui.features.workflow.screens.WorkflowListScreen
-import com.ai.assistance.operit.ui.features.workflow.screens.WorkflowDetailScreen
 import com.ai.assistance.operit.ui.features.agents.screens.AgentSessionsScreen
 import com.ai.assistance.operit.ui.features.agents.screens.AgentCommandsScreen
 import androidx.compose.ui.platform.LocalContext
@@ -496,45 +494,6 @@ sealed class Screen(
             onGestureConsumed: (Boolean) -> Unit
         ) {
             UpdateScreen(onNavigateToThemeSettings = { navigateTo(ThemeSettings) })
-        }
-    }
-
-    data object Workflow : Screen(navItem = NavItem.Workflow) {
-        @Composable
-        override fun Content(
-                navController: NavController,
-                navigateTo: ScreenNavigationHandler,
-                updateNavItem: NavItemChangeHandler,
-                onGoBack: () -> Unit,
-                hasBackgroundImage: Boolean,
-                onLoading: (Boolean) -> Unit,
-                onError: (String) -> Unit,
-                onGestureConsumed: (Boolean) -> Unit
-        ) {
-            WorkflowListScreen(
-                onNavigateToDetail = { workflowId ->
-                    navigateTo(WorkflowDetail(workflowId))
-                }
-            )
-        }
-    }
-
-    data class WorkflowDetail(val workflowId: String) : Screen(parentScreen = Workflow, navItem = NavItem.Workflow, titleRes = R.string.nav_workflow) {
-        @Composable
-        override fun Content(
-                navController: NavController,
-                navigateTo: ScreenNavigationHandler,
-                updateNavItem: NavItemChangeHandler,
-                onGoBack: () -> Unit,
-                hasBackgroundImage: Boolean,
-                onLoading: (Boolean) -> Unit,
-                onError: (String) -> Unit,
-                onGestureConsumed: (Boolean) -> Unit
-        ) {
-            WorkflowDetailScreen(
-                workflowId = workflowId,
-                onNavigateBack = onGoBack
-            )
         }
     }
 
@@ -1049,7 +1008,6 @@ object OperitRouter {
             NavItem.About -> Screen.About
             NavItem.TokenConfig -> Screen.TokenConfig
             NavItem.UpdateHistory -> Screen.UpdateHistory
-            NavItem.Workflow -> Screen.Workflow
             NavItem.AgentCLIs -> Screen.AgentCLIs
         NavItem.MiniApps -> Screen.MiniApps
         NavItem.Integrations -> Screen.Integrations

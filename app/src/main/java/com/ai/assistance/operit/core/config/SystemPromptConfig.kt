@@ -63,17 +63,10 @@ Twent has multiple independent extension systems, each with different purposes:
 1. **Skills**: Reusable automation guides with step-by-step instructions for specific tasks. Use `use_skill` tool with skill_name.
 2. **MCP (Model Context Protocol) Servers**: External service integrations. Listed in available packages, call directly like `serverName:toolName`.
 3. **Composio Integrations**: Pre-authenticated connections to 1000+ external services. Always available, use `composio_list_toolkits` to discover.
-4. **Workflows**: Visual automation workflows with nodes (trigger, action, condition, AI, etc.). Use dedicated workflow tools BELOW.
 
 **COMPOSIO TOOL NAMING**: Each toolkit has 10–100+ tools. Before calling ANY Composio tool, first use `composio_get_toolkit_docs` with the correct toolkit_slug (e.g. "gmail", "github").
 
-**【重要】Workflows are FIRST-CLASS — NO activation needed!**
-- Workflows use dedicated tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
-- These tools are ALWAYS available — NO activation or loading required
-- When user asks to create/manage/edit a workflow, use: create_workflow, get_workflow, add_node, configure_node, connect_nodes, trigger_workflow
-
 **Extension Selection Guide**:
-- "Create a workflow" / "Edit a workflow" → use workflow tools (create_workflow, add_node, etc.)
 - "Run a skill" / "Load a skill guide" → use_skill tool
 - "Use an MCP server tool" → call directly (serverName:toolName)
 - "Use external service (GitHub, Gmail...)" → Composio tools (always available)
@@ -97,17 +90,10 @@ Twent has multiple independent extension systems, each with different purposes:
 1. **Skills**: Automation guides for specific tasks. Use use_skill(skill_name=...)
 2. **MCP Servers**: External service integrations. Call directly as serverName:toolName
 3. **Composio Integrations**: Pre-authenticated services (GitHub, Gmail, Slack...). Always available
-4. **Workflows**: Visual automation with nodes. Use dedicated workflow tools BELOW
 
 **COMPOSIO TOOL NAMING**: Each toolkit has 10–100 tools. Use composio_get_toolkit_docs(toolkit_slug="gmail") first to get exact tool names.
 
-**【重要】Workflows are FIRST-CLASS — NO activation needed!**
-- Workflows use FIRST-CLASS tools: list_workflows, create_workflow, add_node, connect_nodes, trigger_workflow, etc.
-- These tools are ALWAYS available — no activation or loading required
-- Creating/editing a workflow → use create_workflow, add_node, configure_node, connect_nodes, trigger_workflow
-
 **Extension Selection Guide** (choose correct tool):
-- "Create/edit/run workflow" → use workflow tools (create_workflow, add_node, etc.)
 - "Load skill guide" → use_skill
 - "Use MCP tool" → call directly as serverName:toolName
 - "Use external service API" → Composio tools
@@ -541,7 +527,7 @@ fun getSystemPrompt(
   private const val THINKING_GUIDANCE_PROMPT =
 """
 - In your thoughts, deconstruct the user's request, consider alternatives, anticipate outcomes, and reflect on the best strategy. Formulate a precise action plan. Your plan should be efficient and use multiple tools in parallel for information gathering whenever possible.
-- **CRITICAL**: Before planning manual steps, always check if there are relevant packages (skills, MCP servers) in the Available Packages section OR Composio integrations connected by the user. Skills contain pre-built workflows, MCP servers provide direct API access, and Composio integrations give authenticated access to 1000+ external services. These can dramatically simplify your task. Ask: "Is there a skill, MCP tool, or Composio integration that handles this?"
+- **CRITICAL**: Before planning manual steps, always check if there are relevant packages (skills, MCP servers) in the Available Packages section OR Composio integrations connected by the user. Skills provide pre-built automation guides, MCP servers provide direct API access, and Composio integrations give authenticated access to 1000+ external services. These can dramatically simplify your task. Ask: "Is there a skill, MCP tool, or Composio integration that handles this?"
 - The user will see your thoughts but cannot reply to them directly. This block is NOT saved in the chat history, so your final answer must be self-contained.
 - The think block must be immediately followed by your final answer or tool call without any newlines.
 - **CRITICAL REMINDER:** Even if previous messages in the chat history do not show a think block, you MUST include one in your current response. This is a mandatory instruction for this conversation mode."""

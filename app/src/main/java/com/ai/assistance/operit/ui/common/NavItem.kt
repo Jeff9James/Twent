@@ -16,7 +16,6 @@ sealed class NavItem(val route: String, val titleResId: Int, val icon: ImageVect
     object AgentCLIs : NavItem("agent_clis", R.string.nav_agent_clis, Icons.Outlined.DeveloperBoard)
     object Packages : NavItem("packages", R.string.nav_packages, Icons.Outlined.Inventory2)
     object MemoryBase : NavItem("memory_base", R.string.nav_memory_base, Icons.Outlined.Psychology)
-    object Workflow : NavItem("workflow", R.string.nav_workflow, Icons.Outlined.AccountTree)
     object MiniApps      : NavItem("mini_apps",         R.string.nav_mini_apps,         Icons.Outlined.Widgets)
     object Mcp           : NavItem("mcp",               R.string.mcp,                   Icons.Outlined.Hub)
     object Integrations : NavItem("integrations", R.string.nav_integrations, Icons.Outlined.Extension)

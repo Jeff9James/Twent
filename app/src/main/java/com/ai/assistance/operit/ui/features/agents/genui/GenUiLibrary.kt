@@ -1352,7 +1352,7 @@ class GenUiLibrary {
         ),
         featureFlagDocs = mapOf(
             FeatureFlag.TOOL_CALLS to """
-                Query / Mutation workflow:
+                Query / Mutation procedure:
                   data = Query("tool_name", {arg1: ${'$'}x}, {rows: []}, 30)
                   data.rows.x  — access fields (array pluck works: data.rows.title)
                   result = Mutation("tool_name", {arg: ${'$'}x})

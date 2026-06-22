@@ -26,13 +26,7 @@ class WebhookPreferences(private val context: Context) {
         private val MCP_SERVER_STOP_ENABLED = booleanPreferencesKey("mcp_server_stop_enabled")
         private val MCP_SERVER_INSTALL_ENABLED = booleanPreferencesKey("mcp_server_install_enabled")
         private val MCP_SERVER_UNINSTALL_ENABLED = booleanPreferencesKey("mcp_server_uninstall_enabled")
-        
-        // Workflow webhooks
-        private val WORKFLOW_TRIGGER_ENABLED = booleanPreferencesKey("workflow_trigger_enabled")
-        private val WORKFLOW_NODE_START_ENABLED = booleanPreferencesKey("workflow_node_start_enabled")
-        private val WORKFLOW_NODE_COMPLETE_ENABLED = booleanPreferencesKey("workflow_node_complete_enabled")
-        private val WORKFLOW_COMPLETE_ENABLED = booleanPreferencesKey("workflow_complete_enabled")
-        
+
         // Package webhooks
         private val PACKAGE_INSTALL_ENABLED = booleanPreferencesKey("package_install_enabled")
         private val PACKAGE_UNINSTALL_ENABLED = booleanPreferencesKey("package_uninstall_enabled")
@@ -80,24 +74,7 @@ class WebhookPreferences(private val context: Context) {
     val mcpServerUninstallEnabled: Flow<Boolean> = context.webhookDataStore.data.map { preferences ->
         preferences[MCP_SERVER_UNINSTALL_ENABLED] ?: true
     }
-    
-    // Workflow webhooks
-    val workflowTriggerEnabled: Flow<Boolean> = context.webhookDataStore.data.map { preferences ->
-        preferences[WORKFLOW_TRIGGER_ENABLED] ?: true
-    }
-    
-    val workflowNodeStartEnabled: Flow<Boolean> = context.webhookDataStore.data.map { preferences ->
-        preferences[WORKFLOW_NODE_START_ENABLED] ?: true
-    }
-    
-    val workflowNodeCompleteEnabled: Flow<Boolean> = context.webhookDataStore.data.map { preferences ->
-        preferences[WORKFLOW_NODE_COMPLETE_ENABLED] ?: true
-    }
-    
-    val workflowCompleteEnabled: Flow<Boolean> = context.webhookDataStore.data.map { preferences ->
-        preferences[WORKFLOW_COMPLETE_ENABLED] ?: true
-    }
-    
+
     // Package webhooks
     val packageInstallEnabled: Flow<Boolean> = context.webhookDataStore.data.map { preferences ->
         preferences[PACKAGE_INSTALL_ENABLED] ?: true
@@ -154,31 +131,7 @@ class WebhookPreferences(private val context: Context) {
             preferences[MCP_SERVER_UNINSTALL_ENABLED] = enabled
         }
     }
-    
-    suspend fun setWorkflowTriggerEnabled(enabled: Boolean) {
-        context.webhookDataStore.edit { preferences ->
-            preferences[WORKFLOW_TRIGGER_ENABLED] = enabled
-        }
-    }
-    
-    suspend fun setWorkflowNodeStartEnabled(enabled: Boolean) {
-        context.webhookDataStore.edit { preferences ->
-            preferences[WORKFLOW_NODE_START_ENABLED] = enabled
-        }
-    }
-    
-    suspend fun setWorkflowNodeCompleteEnabled(enabled: Boolean) {
-        context.webhookDataStore.edit { preferences ->
-            preferences[WORKFLOW_NODE_COMPLETE_ENABLED] = enabled
-        }
-    }
-    
-    suspend fun setWorkflowCompleteEnabled(enabled: Boolean) {
-        context.webhookDataStore.edit { preferences ->
-            preferences[WORKFLOW_COMPLETE_ENABLED] = enabled
-        }
-    }
-    
+
     suspend fun setPackageInstallEnabled(enabled: Boolean) {
         context.webhookDataStore.edit { preferences ->
             preferences[PACKAGE_INSTALL_ENABLED] = enabled

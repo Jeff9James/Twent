@@ -43,16 +43,10 @@ class WebhookService(private val context: Context) {
         MCP_SERVER_INSTALL,
         MCP_SERVER_UNINSTALL,
         
-        // Workflow events
-        WORKFLOW_TRIGGER,
-        WORKFLOW_NODE_START,
-        WORKFLOW_NODE_COMPLETE,
-        WORKFLOW_COMPLETE,
-        
         // Package events
         PACKAGE_INSTALL,
         PACKAGE_UNINSTALL,
-        
+
         // Terminal events
         TERMINAL_COMMAND
     }
@@ -105,10 +99,6 @@ class WebhookService(private val context: Context) {
             WebhookEvent.MCP_SERVER_STOP -> preferences.mcpServerStopEnabled.first()
             WebhookEvent.MCP_SERVER_INSTALL -> preferences.mcpServerInstallEnabled.first()
             WebhookEvent.MCP_SERVER_UNINSTALL -> preferences.mcpServerUninstallEnabled.first()
-            WebhookEvent.WORKFLOW_TRIGGER -> preferences.workflowTriggerEnabled.first()
-            WebhookEvent.WORKFLOW_NODE_START -> preferences.workflowNodeStartEnabled.first()
-            WebhookEvent.WORKFLOW_NODE_COMPLETE -> preferences.workflowNodeCompleteEnabled.first()
-            WebhookEvent.WORKFLOW_COMPLETE -> preferences.workflowCompleteEnabled.first()
             WebhookEvent.PACKAGE_INSTALL -> preferences.packageInstallEnabled.first()
             WebhookEvent.PACKAGE_UNINSTALL -> preferences.packageUninstallEnabled.first()
             WebhookEvent.TERMINAL_COMMAND -> preferences.terminalCommandEnabled.first()
@@ -264,59 +254,6 @@ class WebhookService(private val context: Context) {
         )
         serverName?.let { data["server_name"] = it }
         sendWebhook(WebhookEvent.MCP_SERVER_UNINSTALL, data)
-    }
-    
-    /**
-     * Send workflow triggered webhook
-     */
-    fun sendWorkflowTrigger(workflowId: String, workflowName: String, triggerType: String) {
-        sendWebhook(WebhookEvent.WORKFLOW_TRIGGER, mapOf(
-            "workflow_id" to workflowId,
-            "workflow_name" to workflowName,
-            "trigger_type" to triggerType
-        ))
-    }
-    
-    /**
-     * Send workflow node started webhook
-     */
-    fun sendWorkflowNodeStart(workflowId: String, workflowName: String, nodeId: String, nodeName: String, nodeType: String) {
-        sendWebhook(WebhookEvent.WORKFLOW_NODE_START, mapOf(
-            "workflow_id" to workflowId,
-            "workflow_name" to workflowName,
-            "node_id" to nodeId,
-            "node_name" to nodeName,
-            "node_type" to nodeType,
-            "status" to "started"
-        ))
-    }
-    
-    /**
-     * Send workflow node completed webhook
-     */
-    fun sendWorkflowNodeComplete(workflowId: String, workflowName: String, nodeId: String, nodeName: String, nodeType: String, success: Boolean, result: String? = null) {
-        val data = mutableMapOf<String, Any>(
-            "workflow_id" to workflowId,
-            "workflow_name" to workflowName,
-            "node_id" to nodeId,
-            "node_name" to nodeName,
-            "node_type" to nodeType,
-            "status" to if (success) "success" else "failed"
-        )
-        result?.let { data["result"] = it }
-        sendWebhook(WebhookEvent.WORKFLOW_NODE_COMPLETE, data)
-    }
-    
-    /**
-     * Send workflow completed webhook
-     */
-    fun sendWorkflowComplete(workflowId: String, workflowName: String, success: Boolean, durationMs: Long) {
-        sendWebhook(WebhookEvent.WORKFLOW_COMPLETE, mapOf(
-            "workflow_id" to workflowId,
-            "workflow_name" to workflowName,
-            "status" to if (success) "success" else "failed",
-            "duration_ms" to durationMs
-        ))
     }
     
     /**

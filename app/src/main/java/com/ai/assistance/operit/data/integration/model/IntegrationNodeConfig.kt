@@ -4,8 +4,8 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /**
- * Node configuration for workflow integration
- * Defines how integrations (toolkits, webhooks, MCP) are used within workflows
+ * Node configuration for integration execution
+ * Defines how integrations (toolkits, webhooks, MCP) are invoked by bots
  */
 @Serializable
 data class IntegrationNodeConfig(
@@ -94,9 +94,9 @@ data class ErrorHandlingConfig(
  */
 @Serializable
 enum class ErrorAction {
-    STOP,          // Stop workflow execution
-    CONTINUE,      // Continue to next node
-    RETRY,         // Retry the node
+    STOP,          // Stop execution of the integration
+    CONTINUE,      // Continue to next step
+    RETRY,         // Retry the action
     FALLBACK       // Use fallback value and continue
 }
 
