@@ -170,6 +170,22 @@ sealed class Screen(
         }
     }
 
+    data object Tasks : Screen(navItem = NavItem.Tasks, titleRes = R.string.nav_tasks) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            com.ai.assistance.operit.ui.features.tasks.TasksPage()
+        }
+    }
+
     data object Packages : Screen(navItem = NavItem.Packages) {
         @Composable
         override fun Content(
@@ -1001,6 +1017,7 @@ object OperitRouter {
         return when (navItem) {
             NavItem.AiChat -> Screen.AiChat
             NavItem.MemoryBase -> Screen.MemoryBase
+            NavItem.Tasks -> Screen.Tasks
             NavItem.Packages -> Screen.Packages
             NavItem.Permissions -> Screen.Permissions
             NavItem.Settings -> Screen.Settings
