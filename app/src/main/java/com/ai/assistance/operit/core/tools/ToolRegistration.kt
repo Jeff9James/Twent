@@ -455,6 +455,30 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     // Bot管理工具 - 允许聊天Agent创建、列出、查询和触发bot
     val botTools = com.ai.assistance.operit.core.bots.BotTools(context)
 
+    // Approval工具 - 让AI请求人类/上级Agent的决策
+    val approvalTools = com.ai.assistance.operit.core.approvals.ApprovalTools(context)
+
+    // 请求人类/上级Agent批准
+    handler.registerTool(
+            name = "request_approval",
+            descriptionGenerator = { _ -> s(R.string.toolreg_request_approval_desc) },
+            executor = { tool -> approvalTools.requestApproval(tool) }
+    )
+
+    // 回应一个待处理的approval请求
+    handler.registerTool(
+            name = "provide_approval",
+            descriptionGenerator = { _ -> s(R.string.toolreg_provide_approval_desc) },
+            executor = { tool -> approvalTools.provideApproval(tool) }
+    )
+
+    // 列出所有待处理的approval
+    handler.registerTool(
+            name = "list_pending_approvals",
+            descriptionGenerator = { _ -> s(R.string.toolreg_list_pending_approvals_desc) },
+            executor = { tool -> approvalTools.listPendingApprovals(tool) }
+    )
+
     // Subagent委派工具 - Hermes风格的子Agent委派
     val subagentTools = com.ai.assistance.operit.core.agents.SubagentTools(context)
 

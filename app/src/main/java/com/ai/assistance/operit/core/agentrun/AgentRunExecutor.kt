@@ -69,7 +69,11 @@ class AgentRunExecutor(private val context: Context) {
 
         val service = EnhancedAIService.getChatInstance(context, run.chatId)
         val stream: Stream<String> = service.sendMessage(
-            message = run.initialMessage,
+            // Prepend a [Run context] block so the AI knows its runId/chatId/botId. This is
+            // how the AI provides those values to the request_approval tool call (it has no
+            // other way to discover them). The block is small and human-readable if it ever
+            // surfaces in a transcript.
+            message = "[Run context: runId=${run.runId} chatId=${run.chatId} botId=${run.botId ?: "(none)"}\nWhen calling request_approval, pass run_id and chat_id from this context.]\n\n${run.initialMessage}",
             chatId = run.chatId,
             chatHistory = emptyList(),
             isSubTask = run.isSubTask,
