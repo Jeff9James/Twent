@@ -83,6 +83,18 @@ fun BotFormDialog(
     var webhookSecret by remember { mutableStateOf(
         (initial?.triggerSpec as? TriggerSpec.Webhook)?.secret ?: ""
     ) }
+    var mcpServerId by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.McpEvent)?.mcpServerId ?: ""
+    ) }
+    var mcpEventName by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.McpEvent)?.eventName ?: ""
+    ) }
+    var composioToolkit by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.ComposioEvent)?.toolkit ?: ""
+    ) }
+    var composioTriggerName by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.ComposioEvent)?.triggerName ?: ""
+    ) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
@@ -113,12 +125,19 @@ fun BotFormDialog(
                 TriggerSpec.Webhook(path = webhookPath, secret = webhookSecret)
             }
             TriggerType.MCP_EVENT -> {
-                error = "MCP_EVENT trigger type ships in a follow-on iteration"
-                return null
+                if (mcpServerId.isBlank()) { error = "Server id is required for MCP_EVENT"; return null }
+                if (mcpEventName.isBlank()) { error = "Event name is required for MCP_EVENT"; return null }
+                // Note: McpEventDispatcher is a scaffold. The user must register an
+                // McpEventSource for the bot to actually fire. We persist the config
+                // anyway so the bot is configured correctly when the user wires it up.
+                TriggerSpec.McpEvent(mcpServerId = mcpServerId, eventName = mcpEventName)
             }
             TriggerType.COMPOSIO_EVENT -> {
-                error = "COMPOSIO_EVENT trigger type ships in a follow-on iteration"
-                return null
+                if (composioToolkit.isBlank()) { error = "Toolkit is required for COMPOSIO_EVENT"; return null }
+                if (composioTriggerName.isBlank()) { error = "Trigger name is required for COMPOSIO_EVENT"; return null }
+                // Note: ComposioEventDispatcher polls the API. The user must call
+                // ComposioEventDispatcher.setApiKey(...) for the bot to actually fire.
+                TriggerSpec.ComposioEvent(toolkit = composioToolkit, triggerName = composioTriggerName)
             }
         }
         // Preserve id, createdBy, createdAt on edit; generate fresh on create.
@@ -189,6 +208,16 @@ fun BotFormDialog(
                         onClick = { triggerType = TriggerType.WEBHOOK; error = null },
                         label = { Text("Webhook") },
                     )
+                    FilterChip(
+                        selected = triggerType == TriggerType.MCP_EVENT,
+                        onClick = { triggerType = TriggerType.MCP_EVENT; error = null },
+                        label = { Text("MCP") },
+                    )
+                    FilterChip(
+                        selected = triggerType == TriggerType.COMPOSIO_EVENT,
+                        onClick = { triggerType = TriggerType.COMPOSIO_EVENT; error = null },
+                        label = { Text("Composio") },
+                    )
                 }
                 if (triggerType == TriggerType.SCHEDULED) {
                     OutlinedTextField(
@@ -235,6 +264,48 @@ fun BotFormDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                if (triggerType == TriggerType.MCP_EVENT) {
+                    OutlinedTextField(
+                        value = mcpServerId,
+                        onValueChange = { mcpServerId = it; error = null },
+                        label = { Text("MCP server id") },
+                        placeholder = { Text("e.g. my-mcp-server") },
+                        supportingText = {
+                            Text("McpEventDispatcher must be wired with an McpEventSource for this id. Most MCP servers don't push events — consider WEBHOOK with an MCP server that forwards.")
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = mcpEventName,
+                        onValueChange = { mcpEventName = it; error = null },
+                        label = { Text("Event name") },
+                        placeholder = { Text("e.g. new_message") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (triggerType == TriggerType.COMPOSIO_EVENT) {
+                    OutlinedTextField(
+                        value = composioToolkit,
+                        onValueChange = { composioToolkit = it; error = null },
+                        label = { Text("Composio toolkit") },
+                        placeholder = { Text("e.g. gmail, github, slack") },
+                        supportingText = {
+                            Text("ComposioEventDispatcher.setApiKey(...) must be called with a valid Composio API key for polling to work.")
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = composioTriggerName,
+                        onValueChange = { composioTriggerName = it; error = null },
+                        label = { Text("Composio trigger name") },
+                        placeholder = { Text("e.g. NEW_EMAIL") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 if (error != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -256,13 +327,17 @@ fun BotFormDialog(
                         val result = if (isEdit) {
                             // On edit: tear down old dispatcher wiring FIRST so a race
                             // doesn't re-create the previous schedule after update.
-                            when (initial?.triggerType) {
-                                TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, bot.id)
-                                TriggerType.WEBHOOK ->
-                                    com.ai.assistance.operit.core.bots.WebhookServer
-                                        .getInstance(context).reconcileRoutes()
-                                else -> {}
-                            }
+                                        when (initial?.triggerType) {
+                                            TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, bot.id)
+                                            TriggerType.WEBHOOK ->
+                                                com.ai.assistance.operit.core.bots.WebhookServer
+                                                    .getInstance(context).reconcileRoutes()
+                                            TriggerType.MCP_EVENT ->
+                                                com.ai.assistance.operit.core.bots.McpEventDispatcher.start()
+                                            TriggerType.COMPOSIO_EVENT ->
+                                                com.ai.assistance.operit.core.bots.ComposioEventDispatcher.start()
+                                            else -> {}
+                                        }
                             repository.updateBot(bot)
                         } else {
                             repository.createBot(bot)
@@ -276,6 +351,10 @@ fun BotFormDialog(
                                     TriggerType.WEBHOOK ->
                                         com.ai.assistance.operit.core.bots.WebhookServer
                                             .getInstance(context).reconcileRoutes()
+                                    TriggerType.MCP_EVENT ->
+                                        com.ai.assistance.operit.core.bots.McpEventDispatcher.start()
+                                    TriggerType.COMPOSIO_EVENT ->
+                                        com.ai.assistance.operit.core.bots.ComposioEventDispatcher.start()
                                     else -> {}
                                 }
                                 onSaved(saved)

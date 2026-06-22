@@ -311,6 +311,19 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             }
         }
 
+        // Start the MCP event poll loop. The dispatcher is a scaffold — bots with
+        // MCP_EVENT trigger will not auto-fire unless the user has registered an
+        // McpEventSource implementation. The dispatcher logs a clear warning on
+        // first poll if no sources are registered.
+        com.ai.assistance.operit.core.bots.McpEventDispatcher.bind(applicationContext)
+        com.ai.assistance.operit.core.bots.McpEventDispatcher.start()
+
+        // Start the Composio event poll loop. Bots with COMPOSIO_EVENT trigger will
+        // not auto-fire until the user calls ComposioEventDispatcher.setApiKey(...).
+        // The dispatcher logs a clear warning on first poll if the key is missing.
+        com.ai.assistance.operit.core.bots.ComposioEventDispatcher.bind(applicationContext)
+        com.ai.assistance.operit.core.bots.ComposioEventDispatcher.start()
+
         val totalTime = System.currentTimeMillis() - startTime
         AppLogger.d(TAG, "【启动计时】应用启动全部完成 - 总耗时: ${totalTime}ms")
     }
