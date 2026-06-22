@@ -85,7 +85,7 @@ fun TasksPage() {
 
     var bots by remember { mutableStateOf<List<Bot>>(emptyList()) }
     var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
-    var showCreateHint by remember { mutableStateOf(false) }
+    var showCreateForm by remember { mutableStateOf(false) }
     var selectedDayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, +1 = tomorrow
 
     val today: Long = remember {
@@ -119,7 +119,7 @@ fun TasksPage() {
     Scaffold(
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showCreateHint = true },
+                onClick = { showCreateForm = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("New bot") },
             )
@@ -190,8 +190,8 @@ fun TasksPage() {
         }
     }
 
-    if (showCreateHint) {
-        CreateBotHintDialog(onDismiss = { showCreateHint = false })
+    if (showCreateForm) {
+        BotCreationDialog(onDismiss = { showCreateForm = false })
     }
 }
 
@@ -352,11 +352,12 @@ private fun triggerDescription(bot: Bot): String {
 }
 
 /**
- * Lightweight dialog: bots are created via chat (create_bot tool) for now. Technical users
- * can ask the AI in plain language. This dialog explains the current path so users don't
- * wonder why there's no form yet.
+ * Lightweight dialog placeholder — bots can also be created via the AI Chat's create_bot
+ * tool. This dialog was the v0 placeholder when only the chat path existed. The real form
+ * is now [BotCreationDialog], opened by the FAB above.
  */
 @Composable
+@Suppress("unused")  // retained as a fallback for environments where the form can't be used
 private fun CreateBotHintDialog(onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
@@ -367,7 +368,7 @@ private fun CreateBotHintDialog(onDismiss: () -> Unit) {
                 "• \"create a bot that summarizes my unread emails every morning at 9\"\n" +
                 "• \"make a bot I can trigger manually that checks the weather in Tokyo\"\n" +
                 "• \"set up a bot that fires when a GitHub issue is opened in my repo\"\n\n" +
-                "A direct bot-creation form lands here in a follow-on iteration."
+                "Or use the 'New bot' button on this page to fill in the form directly."
             )
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Got it") } },
