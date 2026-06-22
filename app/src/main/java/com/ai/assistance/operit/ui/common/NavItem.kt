@@ -23,8 +23,6 @@ sealed class NavItem(val route: String, val titleResId: Int, val icon: ImageVect
     
     // Config pages
     object TokenConfig : NavItem("token_config", R.string.token_config, Icons.Outlined.Key)
-    object AssistantConfig : NavItem("assistant_config", R.string.nav_assistant_config, Icons.Outlined.Tune)
-    
     // System pages
     object Settings : NavItem("settings", R.string.nav_settings, Icons.Outlined.Settings)
     object Help : NavItem("help", R.string.nav_help, Icons.Outlined.MenuBook)
