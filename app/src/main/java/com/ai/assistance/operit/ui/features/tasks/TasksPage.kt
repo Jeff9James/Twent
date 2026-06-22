@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.core.agentrun.AgentRun
 import com.ai.assistance.operit.core.agentrun.AgentRunStatus
+import com.ai.assistance.operit.core.approvals.ApprovalRequest
 import com.ai.assistance.operit.core.bots.Bot
 import com.ai.assistance.operit.core.bots.BotRepository
 import com.ai.assistance.operit.core.bots.BotScheduler
@@ -86,13 +87,16 @@ fun TasksPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { BotRepository.getInstance(context) }
+    val approvalRepository = remember { com.ai.assistance.operit.core.approvals.ApprovalRepository.getInstance(context) }
 
     var bots by remember { mutableStateOf<List<Bot>>(emptyList()) }
     var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
+    var pendingApprovals by remember { mutableStateOf<List<ApprovalRequest>>(emptyList()) }
     var showCreateForm by remember { mutableStateOf(false) }
     var botToEdit by remember { mutableStateOf<Bot?>(null) }
     var botToDelete by remember { mutableStateOf<Bot?>(null) }
     var selectedRunId by remember { mutableStateOf<String?>(null) }
+    var approvalToRespond by remember { mutableStateOf<ApprovalRequest?>(null) }
     var selectedDayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, +1 = tomorrow
 
     val today: Long = remember {
@@ -110,9 +114,13 @@ fun TasksPage() {
         scope.launch {
             repository.botUpdateEvents.collect { reloadSignal.value = reloadSignal.value + 1 }
         }
+        scope.launch {
+            approvalRepository.events.collect { reloadSignal.value = reloadSignal.value + 1 }
+        }
     }
     LaunchedEffect(reloadSignal.value) {
         bots = repository.getAllBots().getOrNull().orEmpty()
+        pendingApprovals = approvalRepository.listPending().getOrNull().orEmpty()
         val dayStart = today + selectedDayOffset * 24L * 60L * 60L * 1000L
         val dayEnd = dayStart + 24L * 60L * 60L * 1000L
         runs = com.ai.assistance.operit.core.agentrun.AgentRunRepository
@@ -137,7 +145,13 @@ fun TasksPage() {
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            PendingApprovalsPlaceholder()
+            // Pending approvals appear above the timeline so they're impossible to miss.
+            // Each approval shows the bot name, the question, and a Respond button.
+            PendingApprovalsSection(
+                approvals = pendingApprovals,
+                bots = bots.associateBy { it.id },
+                onRespond = { approvalToRespond = it },
+            )
 
             DaySelector(
                 today = today,
@@ -253,6 +267,13 @@ fun TasksPage() {
             onDismiss = { selectedRunId = null },
         )
     }
+
+    approvalToRespond?.let { approval ->
+        ApprovalResponseDialog(
+            approval = approval,
+            onDismiss = { approvalToRespond = null },
+        )
+    }
 }
 
 @Composable
@@ -282,6 +303,54 @@ private fun PendingApprovalsPlaceholder() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun PendingApprovalsSection(
+    approvals: List<ApprovalRequest>,
+    bots: Map<String, com.ai.assistance.operit.core.bots.Bot>,
+    onRespond: (ApprovalRequest) -> Unit,
+) {
+    if (approvals.isEmpty()) return
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            "Pending approvals (${approvals.size})",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+        for (approval in approvals) {
+            val botName = approval.botId?.let { bots[it]?.name } ?: "(head agent)"
+            Surface(
+                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.10f),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        "From: $botName",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        approval.question.take(240) + if (approval.question.length > 240) "…" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.material3.TextButton(
+                        onClick = { onRespond(approval) },
+                    ) { Text("Respond") }
+                }
+            }
         }
     }
 }
