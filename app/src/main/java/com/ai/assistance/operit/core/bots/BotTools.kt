@@ -92,9 +92,9 @@ class BotTools(private val context: Context) {
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
         )
-    }
-
-    /** Tool executor: list_bots. Returns a one-line-per-bot summary. */
+    /**
+     * Tool executor: list_bots. Returns a one-line-per-bot summary.
+     */
     fun listBots(tool: AITool): ToolResult {
         val bots = runBlocking { repository.getAllBots() }.getOrNull().orEmpty()
         if (bots.isEmpty()) {
@@ -105,6 +105,95 @@ class BotTools(private val context: Context) {
             sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
         }
         return success(tool, sb.toString().trim())
+    }
+
+    /**
+     * Tool executor: update_bot. Mirrors create_bot but for an existing bot id. The AI
+     * provides the full updated config; we keep id + createdBy + createdAt from the
+     * existing record. On success, dispatcher wiring is rebuilt for the new trigger type
+     * (cancel old SCHEDULED, re-reconcile WEBHOOK routes, etc.) — same as the UI form.
+     */
+    fun updateBot(tool: AITool): ToolResult {
+        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+        if (id.isBlank()) return failure(tool, "bot_id is required")
+
+        val existing = runBlocking { repository.getBotById(id) }.getOrNull()
+            ?: return failure(tool, "Bot not found: $id")
+
+        val name = tool.parameters.find { it.name == "name" }?.value ?: existing.name
+        val prompt = tool.parameters.find { it.name == "prompt" }?.value ?: existing.prompt
+        val triggerTypeStr = tool.parameters.find { it.name == "trigger_type" }?.value
+            ?: existing.triggerType.name
+        val triggerSpecJson = tool.parameters.find { it.name == "trigger_spec" }?.value
+            ?: JsonLenient.encodeToString(TriggerSpec.serializer(), existing.triggerSpec)
+
+        val triggerType = runCatching { TriggerType.valueOf(triggerTypeStr.uppercase()) }
+            .getOrNull()
+            ?: return failure(tool, "trigger_type must be one of ${TriggerType.values().joinToString { it.name }}")
+
+        val newSpec = runCatching {
+            JsonLenient.decodeFromString<TriggerSpec>(triggerSpecJson)
+        }.getOrElse { e ->
+            return failure(tool, "trigger_spec JSON is invalid: ${e.message}")
+        }
+
+        val updated = existing.copy(
+            name = name.trim().ifBlank { existing.name },
+            prompt = prompt.trim().ifBlank { existing.prompt },
+            triggerType = triggerType,
+            triggerSpec = newSpec,
+            updatedAt = System.currentTimeMillis(),
+        )
+
+        return runBlocking { repository.updateBot(updated) }.fold(
+            onSuccess = {
+                // Tear down old wiring + re-wire for the new trigger type
+                when (existing.triggerType) {
+                    TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, it.id)
+                    TriggerType.WEBHOOK -> WebhookServer.getInstance(context).reconcileRoutes()
+                    else -> {}
+                }
+                when (it.triggerType) {
+                    TriggerType.SCHEDULED -> BotScheduler.scheduleBot(context, it)
+                    TriggerType.WEBHOOK -> WebhookServer.getInstance(context).reconcileRoutes()
+                    TriggerType.MCP_EVENT -> McpEventDispatcher.start()
+                    TriggerType.COMPOSIO_EVENT -> ComposioEventDispatcher.start()
+                    else -> {}
+                }
+                AppLogger.d(TAG, "update_bot: updated ${it.id} (${it.name})")
+                success(tool, "Bot updated: id=${it.id} name=${it.name} trigger=${it.triggerType}")
+            },
+            onFailure = { failure(tool, it.message ?: "unknown error") },
+        )
+    }
+
+    /**
+     * Tool executor: delete_bot. Mirrors the UI's delete flow: cancel the dispatcher's
+     * wiring first, then remove the bot's JSON file.
+     */
+    fun deleteBot(tool: AITool): ToolResult {
+        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+        if (id.isBlank()) return failure(tool, "bot_id is required")
+
+        val existing = runBlocking { repository.getBotById(id) }.getOrNull()
+            ?: return failure(tool, "Bot not found: $id")
+
+        return runBlocking { repository.deleteBot(id) }.fold(
+            onSuccess = { deleted ->
+                if (deleted) {
+                    when (existing.triggerType) {
+                        TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, id)
+                        TriggerType.WEBHOOK -> WebhookServer.getInstance(context).reconcileRoutes()
+                        else -> {}
+                    }
+                    AppLogger.d(TAG, "delete_bot: removed ${existing.id} (${existing.name})")
+                    success(tool, "Bot deleted: id=${existing.id} name=${existing.name}. Past runs remain in the timeline.")
+                } else {
+                    failure(tool, "Bot file existed but delete returned false (concurrent delete?)")
+                }
+            },
+            onFailure = { failure(tool, it.message ?: "unknown error") },
+        )
     }
 
     /** Tool executor: get_bot. Returns the full config including trigger spec JSON. */

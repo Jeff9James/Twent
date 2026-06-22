@@ -529,6 +529,26 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> botTools.triggerBot(tool) }
     )
 
+    // 更新bot配置
+    handler.registerTool(
+            name = "update_bot",
+            descriptionGenerator = { tool ->
+                val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+                s(R.string.toolreg_update_bot_desc, id)
+            },
+            executor = { tool -> botTools.updateBot(tool) }
+    )
+
+    // 删除bot
+    handler.registerTool(
+            name = "delete_bot",
+            descriptionGenerator = { tool ->
+                val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+                s(R.string.toolreg_delete_bot_desc, id)
+            },
+            executor = { tool -> botTools.deleteBot(tool) }
+    )
+
     // 启动聊天服务
     handler.registerTool(
             name = "start_chat_service",
