@@ -73,7 +73,8 @@ object CronParser {
 
     /**
      * True if [value] matches a single-field cron expression (wildcard, step, list, or literal).
-     * For step like `*/15` we require the value to be exactly `start + N*step`.
+     * For step (e.g. star-slash-15 in cron syntax) we require the value to be exactly
+     * start + N * step.
      */
     private fun matches(value: Int, field: String, min: Int, max: Int): Boolean {
         if (field == "*") return true
