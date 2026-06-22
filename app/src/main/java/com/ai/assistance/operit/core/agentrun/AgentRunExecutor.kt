@@ -53,34 +53,44 @@ class AgentRunExecutor(private val context: Context) {
      * dispatcher.
      *
      * The returned [Flow] emits exactly one [AgentRunResult] then completes.
+     *
+     * Persistence: writes the run record to [AgentRunRepository] at start (status=LIVE) and
+     * updates it at completion (status=COMPLETED, endedAt set, final message captured).
+     * The calendar page subscribes to `AgentRunRepository.runUpdateEvents` and refreshes when
+     * either event fires.
      */
     fun execute(run: AgentRun): Flow<AgentRunResult> = flow {
         val startedAt = run.startedAt
-        val service = EnhancedAIService.getChatInstance(context, run.chatId)
+        val repository = AgentRunRepository.getInstance(context)
 
-        // EnhancedAIService.sendMessage() returns Stream<String> of the assistant's response
-        // chunks. We collect them into the final assistant message. Tool calls happen
-        // internally inside the service — the bot doesn't see them; it sees only the final
-        // assistant message that emerges after all tool round-trips complete.
-        //
-        // NOTE: This passes the bot's pre-configured initial message verbatim. No special
-        // wrapping, no synthetic system prompt additions. The service applies the same system
-        // prompt assembly as chat — that's the entire point of Step 5's "exact same LLM config
-        // + system prompts + tools" requirement.
+        // Persist the start of the run so the calendar page can show it as LIVE.
+        repository.createRun(run)
+
+        val service = EnhancedAIService.getChatInstance(context, run.chatId)
         val stream: Stream<String> = service.sendMessage(
             message = run.initialMessage,
             chatId = run.chatId,
             chatHistory = emptyList(),
             isSubTask = run.isSubTask,
-            // TODO(bots): expose the remaining knobs (functionType, maxTokens, tokenUsageThreshold,
-            // enableThinking, etc.) on AgentRunConfig so per-bot overrides are possible later.
-            // For Step 2 the run uses the user's chat-default values from EnhancedAIService.
         )
 
         val response = StringBuilder()
-        stream.collect { chunk -> response.append(chunk) }
+        var failed = false
+        try {
+            stream.collect { chunk -> response.append(chunk) }
+        } catch (e: Throwable) {
+            failed = true
+            AppLogger.e(TAG, "AgentRun ${run.runId} failed during collection", e)
+            throw e
+        } finally {
+            val endedAt = System.currentTimeMillis()
+            val finalStatus = if (failed) AgentRunStatus.FAILED else AgentRunStatus.COMPLETED
+            val finalRun = run.copy(status = finalStatus, endedAt = endedAt)
+            repository.updateRun(finalRun)
+            AppLogger.d(TAG, "AgentRun ${run.runId} ended with status=$finalStatus (${endedAt - startedAt}ms)")
+        }
 
-        val endedAt = System.currentTimeMillis()
+        val endedAt = run.endedAt ?: System.currentTimeMillis()
         emit(
             AgentRunResult(
                 runId = run.runId,

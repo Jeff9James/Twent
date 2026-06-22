@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.core.agentrun
 
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /**
@@ -31,6 +32,7 @@ import java.util.UUID
  * an [AgentRun] with [isSubTask] = true (so it does not contend for the foreground AI service),
  * awaits it synchronously, and returns the [finalMessage] as the delegation result.
  */
+@Serializable
 data class AgentRun(
     val runId: String = UUID.randomUUID().toString(),
     val chatId: String = UUID.randomUUID().toString(),
@@ -63,6 +65,7 @@ data class AgentRun(
     val endedAt: Long? = null,
 )
 
+@Serializable
 enum class AgentRunStatus {
     /** Created but not yet triggered (only valid for bots; subagents start LIVE). */
     DORMANT,

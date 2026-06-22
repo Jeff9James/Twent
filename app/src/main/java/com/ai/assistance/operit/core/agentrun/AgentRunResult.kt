@@ -6,6 +6,7 @@ package com.ai.assistance.operit.core.agentrun
  * Captures only the durable artifacts of the run — the full conversation transcript is
  * available via the per-chatId [com.ai.assistance.operit.api.chat.EnhancedAIService].
  */
+@Serializable
 data class AgentRunResult(
     val runId: String,
     val chatId: String,
