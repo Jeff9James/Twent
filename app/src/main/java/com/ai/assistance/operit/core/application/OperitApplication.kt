@@ -289,6 +289,17 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             }
         }
 
+        // Rehydrate SCHEDULED bots — for each bot with TriggerSpec.Schedule, enqueue a
+        // BotWorker one-time WorkRequest at the next computed cron fire time. Survives
+        // reboots because WorkManager persists its queue.
+        applicationScope.launch {
+            try {
+                com.ai.assistance.operit.core.bots.BotScheduler.rehydrateAll(applicationContext)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Bot scheduler rehydrate failed", e)
+            }
+        }
+
         val totalTime = System.currentTimeMillis() - startTime
         AppLogger.d(TAG, "【启动计时】应用启动全部完成 - 总耗时: ${totalTime}ms")
     }

@@ -74,6 +74,14 @@ class BotTools(private val context: Context) {
         return runBlocking { repository.createBot(bot) }.fold(
             onSuccess = {
                 AppLogger.d(TAG, "create_bot: created ${it.id} (${it.name})")
+                // If the bot is SCHEDULED, register it with WorkManager immediately so the
+                // user doesn't have to restart the app for the first scheduled run to occur.
+                if (it.triggerType == com.ai.assistance.operit.core.bots.TriggerType.SCHEDULED) {
+                    val scheduled = com.ai.assistance.operit.core.bots.BotScheduler.scheduleBot(context, it)
+                    if (!scheduled) {
+                        AppLogger.w(TAG, "create_bot: bot ${it.id} cron unparseable; bot will not auto-fire")
+                    }
+                }
                 success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType}")
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
