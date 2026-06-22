@@ -122,8 +122,7 @@ class AgentRunRepository private constructor(private val context: Context) {
     suspend fun getRunById(runId: String): Result<AgentRun?> = withContext(Dispatchers.IO) {
         runCatching {
             val file = runFile(runId)
-            if (!file.exists()) return@withContext null
-            json.decodeFromString<AgentRun>(file.readText())
+            if (file.exists()) json.decodeFromString<AgentRun>(file.readText()) else null
         }
     }
 
