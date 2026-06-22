@@ -1695,10 +1695,6 @@
     <string name="tool_user_agreement_desc">View the application\'s user agreement and privacy policy</string>
     <string name="tool_terminal">Linux Terminal</string>
     <string name="tool_terminal_desc">Full-featured bash shell for executing system commands</string>
-    <string name="ui_debugger_title">UI Debugging Tool</string>
-    <string name="ui_debugger_description">Tap the button in the bottom right corner to launch the floating window for UI debugging</string>
-    <string name="ui_debugger_launch_floating">Launch Floating Window</string>
-    <string name="ui_debugger_start_float">Start Float</string>
     <string name="tool_stream_markdown_demo">Streaming Markdown Demo</string>
     <string name="tool_stream_markdown_demo_desc">High-performance streaming Markdown rendering demo with real-time character flow effects</string>
     <string name="shell_executor_input_hint">Enter shell command</string>
@@ -2537,9 +2533,6 @@
     <string name="foldernav_refresh_folders">Refresh folder list</string>
     <string name="foldernav_new_folder">New folder</string>
     <string name="foldernav_folder">Folder</string>
-    <string name="uidebugger_copy_activity_name">Copy activity name</string>
-    <string name="uidebugger_close_panel">Close panel</string>
-    <string name="uidebugger_minimize">Minimize</string>
     <string name="activity_monitor_close">Close</string>
     <string name="theme_background_preview">Background preview</string>
     <string name="theme_recrop">Recrop</string>
@@ -4415,63 +4408,6 @@
     <string name="ffmpeg_return_code">Return code: %1$s</string>
     <string name="ffmpeg_processing_time">Processing time: %1$sms</string>
     <!-- UI Debugger -->
-    <string name="uidebugger_current_interface">Current analysis interface</string>
-    <string name="uidebugger_package_name">Package: %1$s</string>
-    <string name="uidebugger_close_ui_analysis">Close UI analysis</string>
-    <string name="uidebugger_ui_analysis">UI analysis</string>
-    <string name="uidebugger_collapse_panel">Collapse panel</string>
-    <string name="uidebugger_activity_monitor">Activity monitor</string>
-    <string name="uidebugger_activity_monitor_listening">Listening for Activity events</string>
-    <string name="uidebugger_activity_monitor_stopped">Monitoring stopped</string>
-    <string name="uidebugger_activity_monitor_current_activity">Current activity</string>
-    <string name="uidebugger_activity_monitor_waiting">Listening... waiting for Activity events</string>
-    <string name="uidebugger_activity_monitor_click_to_start">Click Start Monitoring to begin listening for Activity events</string>
-    <string name="uidebugger_activity_monitor_event_log">Event log (%1$d)</string>
-    <string name="uidebugger_activity_monitor_item_activity">Activity: %1$s</string>
-    <string name="uidebugger_activity_monitor_item_text">Text: %1$s</string>
-    <string name="uidebugger_activity_monitor_item_package">Package: %1$s</string>
-    <string name="uidebugger_activity_monitor_item_click">Click</string>
-    <string name="uidebugger_activity_monitor_item_long_click">Long press</string>
-    <string name="uidebugger_activity_monitor_item_swipe">Swipe</string>
-    <string name="uidebugger_activity_monitor_item_text_input">Text input</string>
-    <string name="uidebugger_activity_monitor_item_key_press">Key press</string>
-    <string name="uidebugger_activity_monitor_item_scroll">Scroll</string>
-    <string name="uidebugger_activity_monitor_item_gesture">Gesture</string>
-    <string name="uidebugger_activity_monitor_item_app_switch">App switch</string>
-    <string name="uidebugger_activity_monitor_item_screen_change">Screen change</string>
-    <string name="uidebugger_activity_monitor_item_system_event">System event</string>
-    <string name="uidebugger_action_click_success">Click succeeded</string>
-    <string name="uidebugger_action_click_failed">Click failed</string>
-    <string name="uidebugger_action_highlighted">Element highlighted</string>
-    <string name="uidebugger_action_selected">Element selected</string>
-    <string name="uidebugger_action_failed">Action failed</string>
-    <string name="uidebugger_error_wrong_result_type">Wrong result type returned</string>
-    <string name="uidebugger_error_fetch_ui_failed">Failed to fetch UI info</string>
-    <string name="uidebugger_error_refresh_failed">Refresh failed</string>
-    <string name="uidebugger_activity_monitor_already_running">Monitoring is already running</string>
-    <string name="uidebugger_activity_monitor_permission_insufficient">Insufficient permission: %1$s</string>
-    <string name="uidebugger_activity_monitor_started">Activity monitor started</string>
-    <string name="uidebugger_activity_monitor_start_failed_with_reason">Failed to start monitoring: %1$s</string>
-    <string name="uidebugger_activity_monitor_stop_failed">Failed to stop monitoring</string>
-    <string name="uidebugger_activity_monitor_stop_failed_with_reason">Failed to stop monitoring: %1$s</string>
-    <string name="uidebugger_element_type_button">Button</string>
-    <string name="uidebugger_element_type_text">Text</string>
-    <string name="uidebugger_element_type_input">Input</string>
-    <string name="uidebugger_element_type_image">Image</string>
-    <string name="uidebugger_element_type_view">View</string>
-    <string name="uidebugger_element_type_generic">UI element</string>
-    <string name="uidebugger_element_detail_class_name">Class: %1$s</string>
-    <string name="uidebugger_element_detail_package_name">Package: %1$s</string>
-    <string name="uidebugger_element_detail_activity_name">Activity: %1$s</string>
-    <string name="uidebugger_element_detail_resource_id">Resource ID: %1$s</string>
-    <string name="uidebugger_element_detail_content_desc">Content description: %1$s</string>
-    <string name="uidebugger_element_detail_text">Text: %1$s</string>
-    <string name="uidebugger_element_detail_bounds">Bounds: [%1$d, %2$d, %3$d, %4$d]</string>
-    <string name="uidebugger_element_detail_clickable">Clickable: %1$s</string>
-    <string name="uidebugger_element_info_title">Element info</string>
-    <string name="uidebugger_element_info_current_activity">Current Activity</string>
-    <string name="uidebugger_element_info_package_name">Package: %1$s</string>
-    <string name="uidebugger_element_info_size_px">Size: %1$d×%2$dpx</string>
     <!-- Logcat -->
     <string name="logcat_no_logs_to_save">No logs to save</string>
     <string name="logcat_header">=== Twent Logs ===</string>
@@ -4952,9 +4888,6 @@
     <!-- Memory App Bar -->
     <string name="memory_search_hint2">Search memories</string>
     <!-- UI Debugger -->
-    <string name="uidebugger_stop_monitoring">Stop Monitoring</string>
-    <string name="uidebugger_start_monitoring">Start Monitoring</string>
-    <string name="uidebugger_clear">Clear</string>
     <!-- HTML Packager Screen -->
     <string name="htmlpackager_step1_title">Step 1: Select project folder</string>
     <string name="htmlpackager_select_folder">Select Folder</string>
@@ -4968,11 +4901,6 @@
     <string name="document_no_content_found">No relevant content found.</string>
     <string name="document_block_label">Block %1$d</string>
     <!-- UI Debugger Components -->
-    <string name="uidebugger_create_new_package">Create New Config Package</string>
-    <string name="uidebugger_app_name">App Name</string>
-    <string name="uidebugger_description_optional">Description (Optional)</string>
-    <string name="uidebugger_create">Create</string>
-    <string name="uidebugger_cancel2">Cancel</string>
     <!-- Stream Markdown Demo -->
     <string name="stream_markdown_pause">Pause</string>
     <string name="stream_markdown_resume">Resume</string>

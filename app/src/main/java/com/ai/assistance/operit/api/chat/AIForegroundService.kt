@@ -39,7 +39,6 @@ import com.ai.assistance.operit.core.chat.AIMessageManager
 import com.ai.assistance.operit.core.application.ActivityLifecycleManager
 import com.ai.assistance.operit.core.application.ForegroundServiceCompat
 import com.ai.assistance.operit.data.preferences.SpeechServicesPreferences
-import com.ai.assistance.operit.services.UIDebuggerService
 import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
 import com.ai.assistance.operit.data.preferences.WakeWordPreferences
 import com.ai.assistance.operit.data.repository.WorkflowRepository
@@ -527,13 +526,6 @@ class AIForegroundService : Service() {
                 AIMessageManager.cancelCurrentOperation()
             } catch (e: Exception) {
                 AppLogger.e(TAG, "退出时取消当前AI任务失败: ${e.message}", e)
-            }
-
-
-            try {
-                stopService(Intent(this, UIDebuggerService::class.java))
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "退出时停止 UIDebuggerService 失败: ${e.message}", e)
             }
 
             try {

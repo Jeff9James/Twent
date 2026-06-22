@@ -332,14 +332,6 @@
             </intent-filter>
         </receiver>
 
-        <service
-            android:name=".services.UIDebuggerService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse" />
-
-
-
         <!-- Receive Shower Binder handoff broadcast from the Shower server (Shizuku-style) -->
         <receiver
             android:name=".core.tools.agent.ShowerBinderReceiver"
