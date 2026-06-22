@@ -163,6 +163,7 @@ fun TasksPage() {
                 runs = runs,
                 bots = bots.associateBy { it.id },
                 modifier = Modifier.weight(1f, fill = false),
+                onRunClick = { run -> selectedRunId = run.runId },
             )
 
             // Bot list — scrollable. Always shown so the user can browse + manually trigger.
@@ -575,6 +576,7 @@ private fun TimelineSection(
     runs: List<AgentRun>,
     bots: Map<String, Bot>,
     modifier: Modifier = Modifier,
+    onRunClick: (AgentRun) -> Unit,
 ) {
     val runsByHour = remember(runs) {
         runs.sortedBy { it.startedAt }.groupBy { run ->
@@ -617,7 +619,7 @@ private fun TimelineSection(
                         RunTimelineRow(
                             run = run,
                             bot = bots[run.botId],
-                            onClick = { selectedRunId = run.runId },
+                            onClick = { onRunClick(run) },
                         )
                     }
                 }
