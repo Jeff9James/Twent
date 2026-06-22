@@ -82,6 +82,12 @@ class BotTools(private val context: Context) {
                         AppLogger.w(TAG, "create_bot: bot ${it.id} cron unparseable; bot will not auto-fire")
                     }
                 }
+                // If the bot is WEBHOOK, re-reconcile the server routes so the new path is
+                // live without an app restart.
+                if (it.triggerType == com.ai.assistance.operit.core.bots.TriggerType.WEBHOOK) {
+                    com.ai.assistance.operit.core.bots.WebhookServer.getInstance(context)
+                        .reconcileRoutes()
+                }
                 success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType}")
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },

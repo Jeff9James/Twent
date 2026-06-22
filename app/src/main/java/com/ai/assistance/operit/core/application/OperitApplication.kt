@@ -300,6 +300,17 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             }
         }
 
+        // Start the local webhook HTTP server for WEBHOOK-triggered bots. Idempotent:
+        // re-reconciles routes on every app launch.
+        applicationScope.launch {
+            try {
+                com.ai.assistance.operit.core.bots.WebhookServer.getInstance(applicationContext)
+                    .reconcileRoutes()
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Webhook server start failed", e)
+            }
+        }
+
         val totalTime = System.currentTimeMillis() - startTime
         AppLogger.d(TAG, "【启动计时】应用启动全部完成 - 总耗时: ${totalTime}ms")
     }

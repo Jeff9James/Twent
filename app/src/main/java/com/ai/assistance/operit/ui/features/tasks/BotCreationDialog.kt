@@ -68,6 +68,8 @@ fun BotCreationDialog(
     var triggerType by remember { mutableStateOf(TriggerType.MANUAL) }
     var cronExpression by remember { mutableStateOf("0 9 * * *") }
     var timezone by remember { mutableStateOf(TimeZone.getDefault().id) }
+    var webhookPath by remember { mutableStateOf("/my-bot") }
+    var webhookSecret by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
@@ -90,8 +92,12 @@ fun BotCreationDialog(
                 TriggerSpec.Schedule(cronExpression = cronExpression, timezone = timezone)
             }
             TriggerType.WEBHOOK -> {
-                error = "WEBHOOK trigger type ships in a follow-on iteration"
-                return null
+                if (webhookPath.isBlank()) { error = "Path is required for WEBHOOK"; return null }
+                if (!webhookPath.startsWith("/")) {
+                    error = "Path must start with '/' (e.g. /my-bot)"; return null
+                }
+                if (webhookSecret.isBlank()) { error = "Secret is required for WEBHOOK"; return null }
+                TriggerSpec.Webhook(path = webhookPath, secret = webhookSecret)
             }
             TriggerType.MCP_EVENT -> {
                 error = "MCP_EVENT trigger type ships in a follow-on iteration"
@@ -158,6 +164,11 @@ fun BotCreationDialog(
                         onClick = { triggerType = TriggerType.SCHEDULED; error = null },
                         label = { Text("Scheduled") },
                     )
+                    FilterChip(
+                        selected = triggerType == TriggerType.WEBHOOK,
+                        onClick = { triggerType = TriggerType.WEBHOOK; error = null },
+                        label = { Text("Webhook") },
+                    )
                 }
                 if (triggerType == TriggerType.SCHEDULED) {
                     OutlinedTextField(
@@ -179,6 +190,27 @@ fun BotCreationDialog(
                         onValueChange = { timezone = it; error = null },
                         label = { Text("Timezone (IANA id)") },
                         placeholder = { Text("America/Los_Angeles") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (triggerType == TriggerType.WEBHOOK) {
+                    OutlinedTextField(
+                        value = webhookPath,
+                        onValueChange = { webhookPath = it; error = null },
+                        label = { Text("Path") },
+                        placeholder = { Text("/my-bot") },
+                        supportingText = {
+                            Text("Local server listens on 0.0.0.0:8765. Send POST with header X-Bot-Token: <secret>.")
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = webhookSecret,
+                        onValueChange = { webhookSecret = it; error = null },
+                        label = { Text("Secret (token)") },
+                        placeholder = { Text("any unguessable string") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -206,6 +238,11 @@ fun BotCreationDialog(
                             onSuccess = { created ->
                                 if (created.triggerType == TriggerType.SCHEDULED) {
                                     BotScheduler.scheduleBot(context, created)
+                                }
+                                if (created.triggerType == TriggerType.WEBHOOK) {
+                                    com.ai.assistance.operit.core.bots.WebhookServer
+                                        .getInstance(context)
+                                        .reconcileRoutes()
                                 }
                                 onCreated(created)
                                 onDismiss()
