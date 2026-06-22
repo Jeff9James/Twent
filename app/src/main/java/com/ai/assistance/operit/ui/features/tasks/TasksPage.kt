@@ -90,6 +90,7 @@ fun TasksPage() {
     var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
     var showCreateForm by remember { mutableStateOf(false) }
     var botToDelete by remember { mutableStateOf<Bot?>(null) }
+    var selectedRunId by remember { mutableStateOf<String?>(null) }
     var selectedDayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, +1 = tomorrow
 
     val today: Long = remember {
@@ -228,6 +229,18 @@ fun TasksPage() {
             dismissButton = {
                 androidx.compose.material3.TextButton(onClick = { botToDelete = null }) { Text("Cancel") }
             },
+        )
+    }
+
+    selectedRunId?.let { runId ->
+        // Find the bot for this run (the timeline already had the bots map, but we
+        // re-look-up here in case the run row is opened from a context where the
+        // timeline isn't visible).
+        val bot = runs.firstOrNull { it.runId == runId }?.botId?.let { id -> bots.firstOrNull { it.id == id } }
+        RunDetailDialog(
+            runId = runId,
+            bot = bot,
+            onDismiss = { selectedRunId = null },
         )
     }
 }
@@ -510,7 +523,11 @@ private fun TimelineSection(
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (run in hourRuns) {
-                        RunTimelineRow(run = run, bot = bots[run.botId])
+                        RunTimelineRow(
+                            run = run,
+                            bot = bots[run.botId],
+                            onClick = { selectedRunId = run.runId },
+                        )
                     }
                 }
             }
@@ -519,7 +536,7 @@ private fun TimelineSection(
 }
 
 @Composable
-private fun RunTimelineRow(run: AgentRun, bot: Bot?) {
+private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val time = timeFmt.format(Date(run.startedAt))
     val durationSec = ((run.endedAt ?: System.currentTimeMillis()) - run.startedAt) / 1000
@@ -534,6 +551,7 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?) {
         else -> MaterialTheme.colorScheme.outline
     }
     Surface(
+        onClick = onClick,
         color = rowColor.copy(alpha = 0.10f),
         shape = MaterialTheme.shapes.small,
         modifier = Modifier.fillMaxWidth(),
