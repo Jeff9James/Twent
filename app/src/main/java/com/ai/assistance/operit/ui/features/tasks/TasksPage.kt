@@ -32,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,14 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.core.agentrun.AgentRunStatus
 import com.ai.assistance.operit.core.bots.Bot
 import com.ai.assistance.operit.core.bots.BotRepository
-import com.ai.assistance.operit.core.bots.CreatedBy
 import com.ai.assistance.operit.core.bots.TriggerSpec
 import com.ai.assistance.operit.core.bots.TriggerType
 import kotlinx.coroutines.flow.MutableStateFlow
