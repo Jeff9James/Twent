@@ -35,9 +35,9 @@ import java.util.concurrent.atomic.AtomicReference
  *   so the user knows the bot won't auto-fire
  *
  * Why we don't ship a default event source: there's no standard "subscribe to events"
- * verb in the MCP spec. The standard MCP protocol exposes `tools/list`, `tools/call`,
- * `resources/list`, `resources/read`, and `prompts/*` — none of which are event
- * subscriptions. Custom event-subscription semantics are a per-server extension.
+ * verb in the MCP spec. The standard MCP protocol exposes tools/list, tools/call,
+ * resources/list, resources/read, and prompts/(asterisk) — none of which are event
+ * subscriptions. Custom event-ubscription semantics are a per-server extension.
  */
 object McpEventDispatcher {
 
