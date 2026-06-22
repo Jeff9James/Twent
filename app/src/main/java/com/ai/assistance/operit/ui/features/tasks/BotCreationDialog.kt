@@ -32,42 +32,57 @@ import com.ai.assistance.operit.core.bots.CreatedBy
 import com.ai.assistance.operit.core.bots.CronParser
 import com.ai.assistance.operit.core.bots.TriggerSpec
 import com.ai.assistance.operit.core.bots.TriggerType
+import com.ai.assistance.operit.core.agentrun.AgentRunStatus
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import java.util.TimeZone
 
 /**
- * Bot creation form for technical users. Per the user's spec: "these 'bots', can either be
- * created by the user (if technical) or by the AI Agent in the AI Chat page (if user=non-
- * technical)". Today only the AI path works (create_bot tool); this dialog closes the
- * user path.
+ * Bot form for both creating and editing bots. Per the user's spec: "these 'bots', can
+ * either be created by the user (if technical) or by the AI Agent in the AI Chat page".
+ * For v1 the user-driven path is this dialog. The AI path is the `create_bot` tool.
  *
- * Supported trigger types in v1:
+ * Supported trigger types:
  * - MANUAL: bot exists, fires only when user/chat-agent triggers it explicitly.
  * - SCHEDULED: bot fires on a cron expression. WorkManager schedules via BotScheduler.
+ * - WEBHOOK: bot fires on a local HTTP POST with valid X-Bot-Token. NanoHTTPD + WebhookServer.
  *
- * WEBHOOK / MCP_EVENT / COMPOSIO_EVENT are intentionally not exposed in the form yet
- * because their dispatchers aren't built (those need HTTP server / MCP event subscriptions
- * / Composio Triggers API). The form only offers what the system can actually fire today.
- * Adding the rest is a follow-on once those subsystems ship.
+ * WEBHOOK / MCP_EVENT / COMPOSIO_EVENT trigger types (other than WEBHOOK) are intentionally
+ * blocked with explicit errors — those dispatchers aren't built yet. The form only offers
+ * what the system can actually fire today.
+ *
+ * @param initial Optional existing bot. If non-null, the form pre-fills with the bot's
+ * current values and submits via updateBot (preserving id + createdAt + createdBy).
+ * If null, the form is in "create" mode and generates a fresh UUID on submit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BotCreationDialog(
+fun BotFormDialog(
+    initial: Bot? = null,
     onDismiss: () -> Unit,
-    onCreated: (Bot) -> Unit = {},
+    onSaved: (Bot) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { BotRepository.getInstance(context) }
 
-    var name by remember { mutableStateOf("") }
-    var prompt by remember { mutableStateOf("") }
-    var triggerType by remember { mutableStateOf(TriggerType.MANUAL) }
-    var cronExpression by remember { mutableStateOf("0 9 * * *") }
-    var timezone by remember { mutableStateOf(TimeZone.getDefault().id) }
-    var webhookPath by remember { mutableStateOf("/my-bot") }
-    var webhookSecret by remember { mutableStateOf("") }
+    val isEdit = initial != null
+
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var prompt by remember { mutableStateOf(initial?.prompt ?: "") }
+    var triggerType by remember { mutableStateOf(initial?.triggerType ?: TriggerType.MANUAL) }
+    var cronExpression by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.Schedule)?.cronExpression ?: "0 9 * * *"
+    ) }
+    var timezone by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.Schedule)?.timezone ?: TimeZone.getDefault().id
+    ) }
+    var webhookPath by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.Webhook)?.path ?: "/my-bot"
+    ) }
+    var webhookSecret by remember { mutableStateOf(
+        (initial?.triggerSpec as? TriggerSpec.Webhook)?.secret ?: ""
+    ) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
@@ -106,12 +121,19 @@ fun BotCreationDialog(
                 return null
             }
         }
+        // Preserve id, createdBy, createdAt on edit; generate fresh on create.
         return Bot(
+            id = initial?.id ?: java.util.UUID.randomUUID().toString(),
             name = name.trim(),
             prompt = prompt.trim(),
             triggerType = triggerType,
             triggerSpec = spec,
-            createdBy = CreatedBy.USER,
+            createdBy = initial?.createdBy ?: CreatedBy.USER,
+            memoryEnabled = initial?.memoryEnabled ?: false,
+            status = initial?.status ?: AgentRunStatus.DORMANT,
+            lastRunAt = initial?.lastRunAt,
+            nextRunAt = initial?.nextRunAt,
+            createdAt = initial?.createdAt ?: System.currentTimeMillis(),
         )
     }
 
@@ -231,18 +253,32 @@ fun BotCreationDialog(
                     saving = true
                     error = null
                     scope.launch {
-                        val result = repository.createBot(bot)
-                        result.fold(
-                            onSuccess = { created ->
-                                if (created.triggerType == TriggerType.SCHEDULED) {
-                                    BotScheduler.scheduleBot(context, created)
-                                }
-                                if (created.triggerType == TriggerType.WEBHOOK) {
+                        val result = if (isEdit) {
+                            // On edit: tear down old dispatcher wiring FIRST so a race
+                            // doesn't re-create the previous schedule after update.
+                            when (initial?.triggerType) {
+                                TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, bot.id)
+                                TriggerType.WEBHOOK ->
                                     com.ai.assistance.operit.core.bots.WebhookServer
-                                        .getInstance(context)
-                                        .reconcileRoutes()
+                                        .getInstance(context).reconcileRoutes()
+                                else -> {}
+                            }
+                            repository.updateBot(bot)
+                        } else {
+                            repository.createBot(bot)
+                        }
+                        result.fold(
+                            onSuccess = { saved ->
+                                // Wire up new dispatchers for the saved bot.
+                                when (saved.triggerType) {
+                                    TriggerType.SCHEDULED ->
+                                        BotScheduler.scheduleBot(context, saved)
+                                    TriggerType.WEBHOOK ->
+                                        com.ai.assistance.operit.core.bots.WebhookServer
+                                            .getInstance(context).reconcileRoutes()
+                                    else -> {}
                                 }
-                                onCreated(created)
+                                onSaved(saved)
                                 onDismiss()
                             },
                             onFailure = { e ->
@@ -252,7 +288,7 @@ fun BotCreationDialog(
                         )
                     }
                 },
-            ) { Text("Create") }
+            ) { Text(if (isEdit) "Save" else "Create") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }

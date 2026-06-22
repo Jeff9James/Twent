@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
@@ -89,6 +90,7 @@ fun TasksPage() {
     var bots by remember { mutableStateOf<List<Bot>>(emptyList()) }
     var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
     var showCreateForm by remember { mutableStateOf(false) }
+    var botToEdit by remember { mutableStateOf<Bot?>(null) }
     var botToDelete by remember { mutableStateOf<Bot?>(null) }
     var selectedRunId by remember { mutableStateOf<String?>(null) }
     var selectedDayOffset by remember { mutableStateOf(0) } // 0 = today, -1 = yesterday, +1 = tomorrow
@@ -188,6 +190,7 @@ fun TasksPage() {
                                     )
                                 }
                             },
+                            onEdit = { botToEdit = bot },
                             onDelete = { botToDelete = bot },
                         )
                     }
@@ -197,7 +200,14 @@ fun TasksPage() {
     }
 
     if (showCreateForm) {
-        BotCreationDialog(onDismiss = { showCreateForm = false })
+        BotFormDialog(onDismiss = { showCreateForm = false })
+    }
+
+    botToEdit?.let { bot ->
+        BotFormDialog(
+            initial = bot,
+            onDismiss = { botToEdit = null },
+        )
     }
 
     botToDelete?.let { bot ->
@@ -307,7 +317,12 @@ private fun EmptyTasksState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BotCard(bot: Bot, onTrigger: () -> Unit, onDelete: () -> Unit) {
+private fun BotCard(
+    bot: Bot,
+    onTrigger: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -354,6 +369,13 @@ private fun BotCard(bot: Bot, onTrigger: () -> Unit, onDelete: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            androidx.compose.material.icons.Icons.Outlined.Edit,
+                            contentDescription = "Edit ${bot.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     IconButton(onClick = onDelete) {
                         Icon(
                             androidx.compose.material.icons.Icons.Outlined.Delete,
