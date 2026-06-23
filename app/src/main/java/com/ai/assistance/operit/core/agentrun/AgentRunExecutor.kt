@@ -19,49 +19,21 @@ import kotlinx.coroutines.flow.flowOn
  * the ONLY difference from chat is the initial user message comes from the bot config instead
  * of the user's keyboard.
  *
- * On run start, the chat session is registered with [ChatHistoryManager] so the bot/subagent
- * conversation appears as a clickable session in the AI Chat page's chat list, identifiable
- * by a "🤖 Bot: <name>" or "🧠 Subagent" title and source="bot_run"/"subagent_run".
+ * On run completion the conversation is persisted as a [ChatHistory] via [ChatHistoryManager]
+ * so the bot/subagent conversation appears as a clickable session in the AI Chat page's
+ * session list with a "🤖 Bot: <name>" or "🧠 Subagent" title.
  */
 class AgentRunExecutor(private val context: Context) {
 
-    /**
-     * Run the agent to completion. Returns when the model's final message has been received
-     * and the run terminates in [AgentRunStatus.COMPLETED], [FAILED], or [CANCELLED].
-     *
-     * This call is blocking for the duration of the LLM conversation (including any tool calls
-     * the model makes). For multi-minute runs, callers should run this on a background
-     * dispatcher.
-     *
-     * The returned [Flow] emits exactly one [AgentRunResult] then completes.
-     */
     fun execute(run: AgentRun): Flow<AgentRunResult> = flow {
         val startedAt = run.startedAt
         val repository = AgentRunRepository.getInstance(context)
         val chatHistoryManager = ChatHistoryManager.getInstance(context)
+        val title = buildChatTitle(run)
+        val source = if (run.botId != null) "bot_run" else "subagent_run"
 
         // Persist the start of the run so the calendar page can show it as LIVE.
         repository.createRun(run)
-
-        // Build the chat title for the session list
-        val title = buildChatTitle(run)
-
-        // The source discriminator so the UI can show an icon / badge
-        val source = if (run.botId != null) "bot_run" else "subagent_run"
-
-        // Save the chat entity so it appears in the AI Chat page session list
-        runCatching {
-            chatHistoryManager.saveChatHistory(
-                ChatHistory(
-                    id = run.chatId,
-                    title = title,
-                    messages = emptyList(),
-                    source = source,
-                )
-            )
-        }.onFailure { e ->
-            AppLogger.w(TAG, "Failed to register bot run chat: ${e.message}")
-        }
 
         val service = EnhancedAIService.getChatInstance(context, run.chatId)
         val stream: Stream<String> = service.sendMessage(
@@ -69,36 +41,13 @@ class AgentRunExecutor(private val context: Context) {
             chatId = run.chatId,
             chatHistory = emptyList(),
             isSubTask = run.isSubTask,
-            maxTokens = 32768,
+            maxTokens = 131072,
             tokenUsageThreshold = 0.95,
             onConversationUpdate = { history ->
                 val entries = history.map { (role, content) ->
                     TranscriptEntry(role, content)
                 }
                 repository.updateRun(run.copy(transcript = entries))
-                // Also persist the transcript as ChatMessages so the session is readable
-                // in the AI Chat page. Each turn becomes one ChatMessage.
-                runCatching {
-                    val messages = history.mapNotNull { (role, content) ->
-                        when (role) {
-                            "user" -> ChatMessage(sender = "user", content = content)
-                            "assistant" -> ChatMessage(sender = "ai", content = content)
-                            else -> null // skip system / tool messages for the readable view
-                        }
-                    }
-                    if (messages.isNotEmpty()) {
-                        chatHistoryManager.saveChatHistory(
-                            ChatHistory(
-                                id = run.chatId,
-                                title = title,
-                                messages = messages,
-                                source = source,
-                            )
-                        )
-                    }
-                }.onFailure { e ->
-                    AppLogger.w(TAG, "Failed to persist bot run transcript: ${e.message}")
-                }
             },
         )
 
@@ -119,6 +68,30 @@ class AgentRunExecutor(private val context: Context) {
                 finalMessage = response.toString(),
             )
             repository.updateRun(finalRun)
+
+            // After the run completes, save a readable chat session so the user can
+            // open it from the AI Chat page session list and see what happened.
+            runCatching {
+                val messages = mutableListOf<ChatMessage>()
+                // 1) The bot's initial prompt (user message)
+                messages.add(ChatMessage(sender = "user", content = run.initialMessage))
+                // 2) The AI's final response
+                val finalText = response.toString()
+                if (finalText.isNotBlank()) {
+                    messages.add(ChatMessage(sender = "ai", content = finalText))
+                }
+                chatHistoryManager.saveChatHistory(
+                    ChatHistory(
+                        id = run.chatId,
+                        title = title,
+                        messages = messages,
+                        source = source,
+                    )
+                )
+            }.onFailure { e ->
+                AppLogger.w(TAG, "Failed to persist bot chat session: ${e.message}")
+            }
+
             AppLogger.d(TAG, "AgentRun ${run.runId} ended with status=$finalStatus (${endedAt - startedAt}ms)")
         }
 
@@ -136,12 +109,6 @@ class AgentRunExecutor(private val context: Context) {
         )
     }.flowOn(Dispatchers.IO)
 
-    /**
-     * Build a human-readable chat-title for the session list.
-     *
-     * - Bot runs: "🤖 Bot: <name>"
-     * - Subagent runs: "🧠 Subagent: <prompt preview>"
-     */
     private suspend fun buildChatTitle(run: AgentRun): String {
         if (run.botId != null) {
             val botName = runCatching {
@@ -149,7 +116,6 @@ class AgentRunExecutor(private val context: Context) {
             }.getOrNull()
             if (!botName.isNullOrBlank()) return "🤖 Bot: $botName"
         }
-        // Fallback: use a preview of the initial message
         val preview = run.initialMessage.take(80).replace("\n", " ").trim()
         val prefix = if (run.botId != null) "🤖 Bot" else "🧠 Subagent"
         return "$prefix: $preview"
