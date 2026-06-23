@@ -182,7 +182,12 @@ sealed class Screen(
                 onError: (String) -> Unit,
                 onGestureConsumed: (Boolean) -> Unit
         ) {
-            com.ai.assistance.operit.ui.features.tasks.TasksPage()
+            com.ai.assistance.operit.ui.features.tasks.TasksPage(
+                onNavigateToChat = { chatId ->
+                    com.ai.assistance.operit.util.AppLogger.d("OperitScreens", "Navigate to bot chat: $chatId")
+                    navigateTo(com.ai.assistance.operit.ui.main.screens.OperitScreens.AiChat)
+                }
+            )
         }
     }
 

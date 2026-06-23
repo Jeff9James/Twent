@@ -86,7 +86,9 @@ private enum class ViewMode { DAY, WEEK, MONTH }
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TasksPage() {
+fun TasksPage(
+    onNavigateToChat: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { BotRepository.getInstance(context) }
@@ -188,7 +190,7 @@ fun TasksPage() {
                     today = today,
                     dayOffset = selectedDayOffset,
                     modifier = Modifier.weight(1f),
-                    onRunClick = { run -> selectedRunId = run.runId },
+                    onRunClick = { run -> onNavigateToChat(run.chatId) },
                 )
                 ViewMode.WEEK -> WeekView(
                     runs = runs,
@@ -196,7 +198,7 @@ fun TasksPage() {
                     today = today,
                     weekOffset = calendarNavOffset,
                     modifier = Modifier.weight(1f),
-                    onRunClick = { run -> selectedRunId = run.runId },
+                    onRunClick = { run -> onNavigateToChat(run.chatId) },
                 )
                 ViewMode.MONTH -> MonthView(
                     runs = runs,
