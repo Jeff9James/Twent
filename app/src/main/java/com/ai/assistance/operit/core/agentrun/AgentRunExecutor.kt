@@ -142,7 +142,7 @@ class AgentRunExecutor(private val context: Context) {
      * - Bot runs: "🤖 Bot: <name>"
      * - Subagent runs: "🧠 Subagent: <prompt preview>"
      */
-    private fun buildChatTitle(run: AgentRun): String {
+    private suspend fun buildChatTitle(run: AgentRun): String {
         if (run.botId != null) {
             val botName = runCatching {
                 BotRepository.getInstance(context).getBotById(run.botId!!).getOrNull()?.name
