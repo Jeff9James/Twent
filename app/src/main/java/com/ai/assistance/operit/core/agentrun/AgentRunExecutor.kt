@@ -87,7 +87,28 @@ class AgentRunExecutor(private val context: Context) {
         val response = StringBuilder()
         var failed = false
         try {
-            stream.collect { chunk -> response.append(chunk) }
+            stream.collect { chunk ->
+                response.append(chunk)
+                // Stream each chunk to Room — the ChatHistoryDelegate observes
+                // chatUpdateEvents and reloads the StateFlow, making the bot's
+                // response appear in real-time in the chat UI.
+                val currentText = response.toString()
+                runCatching {
+                    chatHistoryManager.saveChatHistory(
+                        ChatHistory(
+                            id = run.chatId,
+                            title = title,
+                            messages = listOf(
+                                ChatMessage(sender = "user", content = run.initialMessage, timestamp = baseTimestamp),
+                                ChatMessage(sender = "ai", content = currentText, timestamp = baseTimestamp + 1),
+                            ),
+                            source = source,
+                        )
+                    )
+                }.onFailure { e ->
+                    AppLogger.w(TAG, "Failed to stream chunk to chat: ${e.message}")
+                }
+            }
         } catch (e: Throwable) {
             failed = true
             AppLogger.e(TAG, "AgentRun ${run.runId} failed during collection", e)

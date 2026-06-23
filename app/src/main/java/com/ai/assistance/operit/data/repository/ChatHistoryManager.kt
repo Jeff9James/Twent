@@ -32,7 +32,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -95,6 +98,14 @@ class ChatHistoryManager private constructor(private val context: Context) {
     // 互斥锁用于同步操作
     private val globalMutex = Mutex()
     private val chatMutexes = ConcurrentHashMap<String, Mutex>()
+
+    /**
+     * Emitted whenever a chat's messages are saved/updated via [saveChatHistory].
+     * UI surfaces (the chat history delegate) collect this and reload their
+     * StateFlow, enabling real-time streaming for bot run responses.
+     */
+    val chatUpdateEvents: SharedFlow<Unit> = _chatUpdateEvents.asSharedFlow()
+    private val _chatUpdateEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private fun chatMutex(chatId: String): Mutex {
         return chatMutexes.getOrPut(chatId) { Mutex() }
@@ -242,6 +253,8 @@ class ChatHistoryManager private constructor(private val context: Context) {
                         MessageEntity.fromChatMessage(chatEntity.id, message, index)
                     }
                 messageDao.insertMessages(messageEntities)
+                // Notify UI observers that messages changed (for bot streaming)
+                _chatUpdateEvents.tryEmit(Unit)
             } catch (e: Exception) {
                 throw e
             }

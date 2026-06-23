@@ -60,6 +60,18 @@ class ChatHistoryDelegate(
     private val _chatHistory = MutableStateFlow<List<ChatMessage>>(emptyList())
     val chatHistory: StateFlow<List<ChatMessage>> = _chatHistory.asStateFlow()
 
+    /**
+     * Reload messages from Room for the given [chatId] and push to the StateFlow.
+     * Called externally by AgentRunExecutor after each streaming chunk so the UI
+     * reactively shows the updated bot response in real-time.
+     */
+    fun notifyMessagesChanged(chatId: String) {
+        coroutineScope.launch {
+            val messages = chatHistoryManager.loadChatMessages(chatId)
+            _chatHistory.value = messages
+        }
+    }
+
     suspend fun getChatHistory(chatId: String): List<ChatMessage> {
         return if (chatId == _currentChatId.value) {
             _chatHistory.value
@@ -105,6 +117,16 @@ class ChatHistoryDelegate(
                 } else if (chatId == null && _currentChatId.value == null) {
                     // 首次初始化且没有当前聊天ID
                     AppLogger.d(TAG, "首次初始化，没有当前聊天")
+                }
+            }
+        }
+
+        // 监听聊天更新事件（来自bot运行的流式响应），实时刷新UI
+        coroutineScope.launch {
+            chatHistoryManager.chatUpdateEvents.collect {
+                val currentChatId = _currentChatId.value
+                if (currentChatId != null) {
+                    loadChatMessages(currentChatId)
                 }
             }
         }
