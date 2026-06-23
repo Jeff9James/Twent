@@ -77,8 +77,8 @@ class AgentRunExecutor(private val context: Context) {
             chatId = run.chatId,
             chatHistory = emptyList(),
             isSubTask = run.isSubTask,
-            maxTokens = 4096,
-            tokenUsageThreshold = 0.8,
+            maxTokens = 32768,
+            tokenUsageThreshold = 0.95,
             // Transcript capture: EnhancedAIService calls this once with the complete
             // conversation history after the stream terminates (success or failure).
             // We update the AgentRun record in-place so the Run detail dialog can

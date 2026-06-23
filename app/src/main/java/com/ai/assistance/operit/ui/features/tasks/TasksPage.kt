@@ -68,6 +68,7 @@ import com.ai.assistance.operit.core.bots.BotScheduler
 import com.ai.assistance.operit.core.bots.TriggerSpec
 import com.ai.assistance.operit.core.bots.TriggerType
 import com.ai.assistance.operit.core.bots.WebhookServer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -231,7 +232,7 @@ fun TasksPage() {
                         BotCard(
                             bot = bot,
                             onTrigger = {
-                                scope.launch {
+                                scope.launch(Dispatchers.IO) {
                                     com.ai.assistance.operit.core.bots.BotTools(context).triggerBot(
                                         com.ai.assistance.operit.data.model.AITool(
                                             name = "trigger_bot",
