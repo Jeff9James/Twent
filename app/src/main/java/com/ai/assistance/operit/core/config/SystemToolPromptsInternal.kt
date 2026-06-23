@@ -1940,7 +1940,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "trigger_spec",
                                         type = "string",
-                                        description = "MANUAL对应: {\"type\":\"None\"}. SCHEDULED对应: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. WEBHOOK对应: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. MCP_EVENT对应: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. COMPOSIO_EVENT对应: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. 注意: type值必须是类名(None/Schedule/Webhook/McpEvent/ComposioEvent)，字段名使用驼峰命名",
+                                        description = "MANUAL对应: {\"type\":\"None\"}. SCHEDULED对应: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. WEBHOOK对应: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. MCP_EVENT对应: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. COMPOSIO_EVENT对应: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. 注意: type值必须是类名(None/Schedule/Webhook/McpEvent/ComposioEvent)，字段名使用驼峰命名(cronExpression)",
                                         required = true
                                     )
                                 )
