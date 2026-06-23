@@ -691,7 +691,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "trigger_spec",
                                         type = "string",
-                                        description = "JSON-encoded TriggerSpec matching trigger_type: {} for MANUAL, {cron_expression, timezone} for SCHEDULED, {path, secret} for WEBHOOK, {mcp_server_id, event_name} for MCP_EVENT, {toolkit, trigger_name} for COMPOSIO_EVENT",
+                                        description = "EXACT JSON for trigger_type. For MANUAL: {\"type\":\"None\"}. For SCHEDULED: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. For WEBHOOK: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. For MCP_EVENT: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. For COMPOSIO_EVENT: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. CRITICAL: use EXACTLY these JSON keys — type must be the class name (None/Schedule/Webhook/McpEvent/ComposioEvent), not the trigger_type enum value. Use camelCase field names (cronExpression not cron_expression).",
                                         required = true
                                     )
                                 )
@@ -1940,7 +1940,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "trigger_spec",
                                         type = "string",
-                                        description = "JSON格式的TriggerSpec",
+                                        description = "MANUAL对应: {\"type\":\"None\"}. SCHEDULED对应: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. WEBHOOK对应: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. MCP_EVENT对应: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. COMPOSIO_EVENT对应: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. 注意: type值必须是类名(None/Schedule/Webhook/McpEvent/ComposioEvent)，字段名使用驼峰命名",
                                         required = true
                                     )
                                 )
