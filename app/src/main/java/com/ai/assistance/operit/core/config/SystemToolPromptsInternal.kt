@@ -781,6 +781,68 @@ object SystemToolPromptsInternal {
             ),
 
             SystemToolPromptCategory(
+                categoryName = "Approval Tools",
+                tools =
+                    listOf(
+                        ToolPrompt(
+                            name = "request_approval",
+                            description = "Request human or head-agent approval for a consequential decision. The request appears in the Tasks page Pending Approvals section. The user (or a running head-agent) responds, and a follow-up run in the same chatId carries the response.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "question",
+                                        type = "string",
+                                        description = "the decision you need approved (required)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "run_id",
+                                        type = "string",
+                                        description = "your current run id (from the [Run context] block in your initial message)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "chat_id",
+                                        type = "string",
+                                        description = "your current chat id (from the [Run context] block)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "your current bot id, or empty string for head-agent runs (from [Run context])",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "provide_approval",
+                            description = "Answer a pending approval request. Use this when you (the head chat agent) see a pending request from another run and want to decide on the user behalf. The original requesting run continues via a follow-up run in the same chatId.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "approval_id",
+                                        type = "string",
+                                        description = "the id of the pending approval to answer (from list_pending_approvals)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "response",
+                                        type = "string",
+                                        description = "your decision (required)",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "list_pending_approvals",
+                            description = "List all approval requests awaiting human or head-agent decision.",
+                            parametersStructured = listOf()
+                        )
+                    )
+            ),
+
+            SystemToolPromptCategory(
                 categoryName = "Internal File Tools",
                 tools =
                     listOf(
