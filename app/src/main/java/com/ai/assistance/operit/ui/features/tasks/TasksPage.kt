@@ -501,15 +501,24 @@ private fun WeekView(
 
         Spacer(Modifier.height(4.dp))
 
+        // Pre-compute cached values outside LazyColumn (LazyListScope is not @Composable)
+        val allScheduled = remember(bots) {
+            bots.values.filter { it.triggerType == TriggerType.SCHEDULED }
+        }
+        val hasRuns = runsByDay.values.any { it.isNotEmpty() }
+        val liveBots = remember(bots) {
+            bots.values.filter { it.status == AgentRunStatus.LIVE }
+        }
+        val dormantBots = remember(bots) {
+            bots.values.filter { it.status == AgentRunStatus.DORMANT }
+        }
+
         // Runs grid
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = 4.dp),
         ) {
             // Upcoming scheduled items
-            val allScheduled = remember(bots) {
-                bots.values.filter { it.triggerType == TriggerType.SCHEDULED }
-            }
             if (allScheduled.isNotEmpty()) {
                 item {
                     Surface(
@@ -545,7 +554,6 @@ private fun WeekView(
             }
 
             // Runs this week
-            val hasRuns = runsByDay.values.any { it.isNotEmpty() }
             if (hasRuns) {
                 item {
                     Row(modifier = Modifier.fillMaxWidth()) {
@@ -590,9 +598,6 @@ private fun WeekView(
             }
 
             // LIVE bots section
-            val liveBots = remember(bots) {
-                bots.values.filter { it.status == AgentRunStatus.LIVE }
-            }
             if (liveBots.isNotEmpty()) {
                 item {
                     Surface(
@@ -621,9 +626,6 @@ private fun WeekView(
             }
 
             // Dormant bots section
-            val dormantBots = remember(bots) {
-                bots.values.filter { it.status == AgentRunStatus.DORMANT }
-            }
             if (dormantBots.isNotEmpty()) {
                 item {
                     Surface(
