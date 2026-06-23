@@ -35,15 +35,20 @@ class AgentRunExecutor(private val context: Context) {
         // Persist the start of the run so the calendar page can show it as LIVE.
         repository.createRun(run)
 
-        // Create the chat session immediately so it appears in the AI Chat page
-        // session list while the bot is still running. Messages are updated below
-        // once the run completes.
+        // Create the chat session with an initial user message and an empty AI message.
+        // The AI message content is updated incrementally as stream chunks arrive, giving
+        // the user a real-time streaming experience in the AI Chat page.
+        val aiMessageTimestamp = System.currentTimeMillis()
         runCatching {
+            val initialMessages = mutableListOf(
+                ChatMessage(sender = "user", content = run.initialMessage),
+                ChatMessage(sender = "ai", content = "", timestamp = aiMessageTimestamp),
+            )
             chatHistoryManager.saveChatHistory(
                 ChatHistory(
                     id = run.chatId,
                     title = title,
-                    messages = emptyList(),
+                    messages = initialMessages,
                     source = source,
                 )
             )
@@ -71,7 +76,23 @@ class AgentRunExecutor(private val context: Context) {
         val response = StringBuilder()
         var failed = false
         try {
-            stream.collect { chunk -> response.append(chunk) }
+            stream.collect { chunk ->
+                response.append(chunk)
+                // Stream each chunk to Room so the chat UI shows the response in real-time
+                val currentText = response.toString()
+                runCatching {
+                    chatHistoryManager.updateMessage(
+                        chatId = run.chatId,
+                        message = ChatMessage(
+                            sender = "ai",
+                            content = currentText,
+                            timestamp = aiMessageTimestamp,
+                        ),
+                    )
+                }.onFailure { e ->
+                    AppLogger.w(TAG, "Failed to stream chunk to chat: ${e.message}")
+                }
+            }
         } catch (e: Throwable) {
             failed = true
             AppLogger.e(TAG, "AgentRun ${run.runId} failed during collection", e)
@@ -86,17 +107,12 @@ class AgentRunExecutor(private val context: Context) {
             )
             repository.updateRun(finalRun)
 
-            // After the run completes, save a readable chat session so the user can
-            // open it from the AI Chat page session list and see what happened.
+            // Final save: persist the complete message content as the definitive snapshot
             runCatching {
-                val messages = mutableListOf<ChatMessage>()
-                // 1) The bot's initial prompt (user message)
-                messages.add(ChatMessage(sender = "user", content = run.initialMessage))
-                // 2) The AI's final response
-                val finalText = response.toString()
-                if (finalText.isNotBlank()) {
-                    messages.add(ChatMessage(sender = "ai", content = finalText))
-                }
+                val messages = mutableListOf(
+                    ChatMessage(sender = "user", content = run.initialMessage),
+                    ChatMessage(sender = "ai", content = response.toString(), timestamp = aiMessageTimestamp),
+                )
                 chatHistoryManager.saveChatHistory(
                     ChatHistory(
                         id = run.chatId,
@@ -106,7 +122,7 @@ class AgentRunExecutor(private val context: Context) {
                     )
                 )
             }.onFailure { e ->
-                AppLogger.w(TAG, "Failed to persist bot chat session: ${e.message}")
+                AppLogger.w(TAG, "Failed to persist bot chat final snapshot: ${e.message}")
             }
 
             AppLogger.d(TAG, "AgentRun ${run.runId} ended with status=$finalStatus (${endedAt - startedAt}ms)")

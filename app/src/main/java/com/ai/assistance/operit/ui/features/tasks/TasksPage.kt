@@ -234,6 +234,7 @@ fun TasksPage(
                         BotCard(
                             bot = bot,
                             onTrigger = {
+                                onNavigateToChat("")
                                 scope.launch(Dispatchers.IO) {
                                     com.ai.assistance.operit.core.bots.BotTools(context).triggerBot(
                                         com.ai.assistance.operit.data.model.AITool(
