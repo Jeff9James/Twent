@@ -7,6 +7,7 @@ import com.ai.assistance.operit.core.tools.StringResultData
 import com.ai.assistance.operit.data.model.AITool
 import com.ai.assistance.operit.data.model.ToolResult
 import com.ai.assistance.operit.util.AppLogger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -140,12 +141,12 @@ class BotTools(private val context: Context) {
         val run = AgentRun(
             botId = bot.id,
             initialMessage = bot.prompt,
-            isSubTask = false,  // bot is a top-level run, claims the AI service slot
+            isSubTask = true,  // bot is triggered from chat — the chat already owns the foreground service slot
         )
         AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId}")
 
         return runCatching {
-            runBlocking { executor.execute(run).first() }
+            runBlocking(Dispatchers.IO) { executor.execute(run).first() }
         }.fold(
             onSuccess = { result ->
                 AppLogger.d(TAG, "trigger_bot: ${bot.id} completed in ${result.durationMs}ms")

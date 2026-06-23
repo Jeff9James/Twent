@@ -534,6 +534,19 @@ object SystemToolPrompts {
     private val internalToolCategoriesEn: List<SystemToolPromptCategory> = SystemToolPromptsInternal.internalToolCategoriesEn
 
     /**
+     * Agent-facing tool categories extracted from [internalToolCategoriesEn] — the AI Agent
+     * in the AI Chat page should see these alongside the standard AI-visible tools.
+     */
+    private val agentToolCategoriesEn: List<SystemToolPromptCategory> =
+        internalToolCategoriesEn.filter { cat ->
+            cat.categoryName in setOf(
+                "Bot Management Tools",
+                "Approval Tools",
+                "Subagent Delegation Tools",
+            )
+        }
+
+    /**
      * Get all English tool categories for AI-visible tools
      */
     fun getAIAllCategoriesEn(
@@ -586,7 +599,7 @@ object SystemToolPrompts {
             miniAppTools,
             composioToolsEn,
             mcpToolsEn
-        )
+        ) + agentToolCategoriesEn
     }
 
     /**
