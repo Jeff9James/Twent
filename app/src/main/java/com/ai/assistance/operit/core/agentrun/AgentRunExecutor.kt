@@ -36,13 +36,13 @@ class AgentRunExecutor(private val context: Context) {
         repository.createRun(run)
 
         // Create the chat session with an initial user message and an empty AI message.
-        // The AI message content is updated incrementally as stream chunks arrive, giving
-        // the user a real-time streaming experience in the AI Chat page.
-        val aiMessageTimestamp = System.currentTimeMillis()
+        // The user message gets timestamp = T, the AI message gets T+1 so it appears
+        // BELOW the user prompt in the chat UI (messages sorted by timestamp ascending).
+        val baseTimestamp = System.currentTimeMillis()
         runCatching {
             val initialMessages = mutableListOf(
-                ChatMessage(sender = "user", content = run.initialMessage),
-                ChatMessage(sender = "ai", content = "", timestamp = aiMessageTimestamp),
+                ChatMessage(sender = "user", content = run.initialMessage, timestamp = baseTimestamp),
+                ChatMessage(sender = "ai", content = "", timestamp = baseTimestamp + 1),
             )
             chatHistoryManager.saveChatHistory(
                 ChatHistory(
@@ -86,7 +86,7 @@ class AgentRunExecutor(private val context: Context) {
                         message = ChatMessage(
                             sender = "ai",
                             content = currentText,
-                            timestamp = aiMessageTimestamp,
+                            timestamp = baseTimestamp + 1,
                         ),
                     )
                 }.onFailure { e ->
@@ -110,8 +110,8 @@ class AgentRunExecutor(private val context: Context) {
             // Final save: persist the complete message content as the definitive snapshot
             runCatching {
                 val messages = mutableListOf(
-                    ChatMessage(sender = "user", content = run.initialMessage),
-                    ChatMessage(sender = "ai", content = response.toString(), timestamp = aiMessageTimestamp),
+                    ChatMessage(sender = "user", content = run.initialMessage, timestamp = baseTimestamp),
+                    ChatMessage(sender = "ai", content = response.toString(), timestamp = baseTimestamp + 1),
                 )
                 chatHistoryManager.saveChatHistory(
                     ChatHistory(
