@@ -92,9 +92,9 @@ class BotTools(private val context: Context) {
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
         )
-    /**
-     * Tool executor: list_bots. Returns a one-line-per-bot summary.
-     */
+    }
+
+    /** Tool executor: list_bots. Returns a one-line-per-bot summary. */
     fun listBots(tool: AITool): ToolResult {
         val bots = runBlocking { repository.getAllBots() }.getOrNull().orEmpty()
         if (bots.isEmpty()) {
@@ -105,6 +105,60 @@ class BotTools(private val context: Context) {
             sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
         }
         return success(tool, sb.toString().trim())
+    }
+
+    /** Tool executor: get_bot. Returns the full config including trigger spec JSON. */
+    fun getBot(tool: AITool): ToolResult {
+        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+        if (id.isBlank()) return failure(tool, "bot_id is required")
+        val bot = runBlocking { repository.getBotById(id) }.getOrNull()
+            ?: return failure(tool, "Bot not found: $id")
+        val specJson = JsonLenient.encodeToString(TriggerSpec.serializer(), bot.triggerSpec)
+        val promptPreview = bot.prompt.take(200) + if (bot.prompt.length > 200) "…" else ""
+        return success(
+            tool,
+            "Bot ${bot.id}\n  name=${bot.name}\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
+        )
+    }
+
+    /**
+     * Tool executor: trigger_bot. Fires a bot immediately by starting a new [AgentRun] and
+     * collecting the response. Returns the bot's final message.
+     *
+     * Note: the chat agent's tool call is BLOCKING on this — it awaits the full run. For
+     * long-running bots the chat agent should be patient (the LLM runtime handles timeouts
+     * on its own end). If a bot fires and pauses for `request_approval`, this call returns
+     * a status message instead of hanging — full pause/resume comes in the approval-
+     * mechanism iteration.
+     */
+    fun triggerBot(tool: AITool): ToolResult {
+        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
+        if (id.isBlank()) return failure(tool, "bot_id is required")
+        val bot = runBlocking { repository.getBotById(id) }.getOrNull()
+            ?: return failure(tool, "Bot not found: $id")
+
+        val run = AgentRun(
+            botId = bot.id,
+            initialMessage = bot.prompt,
+            isSubTask = false,  // bot is a top-level run, claims the AI service slot
+        )
+        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId}")
+
+        return runCatching {
+            runBlocking { executor.execute(run).first() }
+        }.fold(
+            onSuccess = { result ->
+                AppLogger.d(TAG, "trigger_bot: ${bot.id} completed in ${result.durationMs}ms")
+                success(
+                    tool,
+                    "Bot fired: run_id=${result.runId}\nStatus: ${result.status}\nDuration: ${result.durationMs}ms\n\n${result.finalMessage}"
+                )
+            },
+            onFailure = { e ->
+                AppLogger.e(TAG, "trigger_bot: ${bot.id} failed", e)
+                failure(tool, "firing bot ${bot.id}: ${e.message ?: "unknown error"}")
+            },
+        )
     }
 
     /**
@@ -193,60 +247,6 @@ class BotTools(private val context: Context) {
                 }
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
-        )
-    }
-
-    /** Tool executor: get_bot. Returns the full config including trigger spec JSON. */
-    fun getBot(tool: AITool): ToolResult {
-        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
-        if (id.isBlank()) return failure(tool, "bot_id is required")
-        val bot = runBlocking { repository.getBotById(id) }.getOrNull()
-            ?: return failure(tool, "Bot not found: $id")
-        val specJson = JsonLenient.encodeToString(TriggerSpec.serializer(), bot.triggerSpec)
-        val promptPreview = bot.prompt.take(200) + if (bot.prompt.length > 200) "…" else ""
-        return success(
-            tool,
-            "Bot ${bot.id}\n  name=${bot.name}\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
-        )
-    }
-
-    /**
-     * Tool executor: trigger_bot. Fires a bot immediately by starting a new [AgentRun] and
-     * collecting the response. Returns the bot's final message.
-     *
-     * Note: the chat agent's tool call is BLOCKING on this — it awaits the full run. For
-     * long-running bots the chat agent should be patient (the LLM runtime handles timeouts
-     * on its own end). If a bot fires and pauses for `request_approval`, this call returns
-     * a status message instead of hanging — full pause/resume comes in the approval-
-     * mechanism iteration.
-     */
-    fun triggerBot(tool: AITool): ToolResult {
-        val id = tool.parameters.find { it.name == "bot_id" }?.value ?: ""
-        if (id.isBlank()) return failure(tool, "bot_id is required")
-        val bot = runBlocking { repository.getBotById(id) }.getOrNull()
-            ?: return failure(tool, "Bot not found: $id")
-
-        val run = AgentRun(
-            botId = bot.id,
-            initialMessage = bot.prompt,
-            isSubTask = false,  // bot is a top-level run, claims the AI service slot
-        )
-        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId}")
-
-        return runCatching {
-            runBlocking { executor.execute(run).first() }
-        }.fold(
-            onSuccess = { result ->
-                AppLogger.d(TAG, "trigger_bot: ${bot.id} completed in ${result.durationMs}ms")
-                success(
-                    tool,
-                    "Bot fired: run_id=${result.runId}\nStatus: ${result.status}\nDuration: ${result.durationMs}ms\n\n${result.finalMessage}"
-                )
-            },
-            onFailure = { e ->
-                AppLogger.e(TAG, "trigger_bot: ${bot.id} failed", e)
-                failure(tool, "firing bot ${bot.id}: ${e.message ?: "unknown error"}")
-            },
         )
     }
 

@@ -675,117 +675,6 @@ object SystemToolPromptsInternal {
                                         type = "string",
                                         description = "human-readable bot name",
                                         required = true
-                        ToolPrompt(
-                            name = "update_bot",
-                            description = "Update an existing bot's configuration. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec. Unspecified fields keep their current values. Dispatcher wiring is rebuilt automatically.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "bot_id",
-                                        type = "string",
-                                        description = "the bot id to update (required)",
-                                        required = true
-                                    ),
-            SystemToolPromptCategory(
-                categoryName = "Approval Tools",
-                tools =
-                    listOf(
-                        ToolPrompt(
-                            name = "request_approval",
-                            description = "Request human or head-agent approval for a consequential decision. The request appears in the Tasks page's Pending Approvals section. The user (or a running head-agent) responds, and a follow-up run in the same chatId carries the response.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "question",
-                                        type = "string",
-                                        description = "the decision you need approved (required)",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "run_id",
-                                        type = "string",
-                                        description = "your current run id (from [Run context] block in initial message)",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "chat_id",
-                                        type = "string",
-                                        description = "your current chat id (from [Run context] block)",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "bot_id",
-                                        type = "string",
-                                        description = "your current bot id, or "(none)" if you're a head-agent run (from [Run context])",
-                                        required = true
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "provide_approval",
-                            description = "Answer a pending approval request. Use this when you (the head chat agent) see a pending request from another run and want to decide on the user's behalf. The original requesting run continues via a follow-up run in the same chatId.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "approval_id",
-                                        type = "string",
-                                        description = "the id of the pending approval to answer (from list_pending_approvals)",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "response",
-                                        type = "string",
-                                        description = "your decision (required)",
-                                        required = true
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "list_pending_approvals",
-                            description = "List all approval requests awaiting human or head-agent decision. Use to find decisions that need attention.",
-                            parametersStructured = listOf()
-                        )
-                    )
-            ),
-                                    ToolParameterSchema(
-                                        name = "name",
-                                        type = "string",
-                                        description = "new bot name (optional; keeps current if omitted)",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "prompt",
-                                        type = "string",
-                                        description = "new bot prompt (optional)",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "trigger_type",
-                                        type = "string",
-                                        description = "new trigger type (optional): MANUAL, SCHEDULED, WEBHOOK, MCP_EVENT, COMPOSIO_EVENT",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "trigger_spec",
-                                        type = "string",
-                                        description = "new trigger spec as JSON, matching the new trigger_type (optional)",
-                                        required = false
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "delete_bot",
-                            description = "Delete a bot. Cancels any pending SCHEDULED / WEBHOOK triggers. Past runs remain visible on the Tasks page timeline. Irreversible.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "bot_id",
-                                        type = "string",
-                                        description = "the bot id to delete (required)",
-                                        required = true
-                                    )
-                                )
-                        ),
                                     ),
                                     ToolParameterSchema(
                                         name = "prompt",
@@ -837,6 +726,117 @@ object SystemToolPromptsInternal {
                                         required = true
                                     )
                                 )
+                        )
+                        ToolPrompt(
+                            name = "update_bot",
+                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec. Unspecified fields keep their current values. Dispatcher wiring is rebuilt automatically.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "the bot id to update (required)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "name",
+                                        type = "string",
+                                        description = "new bot name (optional; keeps current if omitted)",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "prompt",
+                                        type = "string",
+                                        description = "new bot prompt (optional)",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_type",
+                                        type = "string",
+                                        description = "new trigger type (optional): MANUAL, SCHEDULED, WEBHOOK, MCP_EVENT, COMPOSIO_EVENT",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_spec",
+                                        type = "string",
+                                        description = "new trigger spec as JSON, matching the new trigger_type (optional)",
+                                        required = false
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "delete_bot",
+                            description = "Delete a bot. Cancels any pending SCHEDULED / WEBHOOK triggers. Past runs remain visible on the Tasks page timeline. Irreversible.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "the bot id to delete (required)",
+                                        required = true
+                                    )
+                                )
+                        ),
+                    )
+            ),
+            SystemToolPromptCategory(
+                categoryName = "Approval Tools",
+                tools =
+                    listOf(
+                        ToolPrompt(
+                            name = "request_approval",
+                            description = "Request human or head-agent approval for a consequential decision. The request appears in the Tasks page Pending Approvals section. The user (or a running head-agent) responds, and a follow-up run in the same chatId carries the response.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "question",
+                                        type = "string",
+                                        description = "the decision you need approved (required)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "run_id",
+                                        type = "string",
+                                        description = "your current run id (from the [Run context] block in your initial message)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "chat_id",
+                                        type = "string",
+                                        description = "your current chat id (from the [Run context] block)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "your current bot id, or (none) for head-agent runs (from [Run context])",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "provide_approval",
+                            description = "Answer a pending approval request. Use this when you (the head chat agent) see a pending request from another run and want to decide on the user's behalf. The original requesting run continues via a follow-up run in the same chatId.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "approval_id",
+                                        type = "string",
+                                        description = "the id of the pending approval to answer (from list_pending_approvals)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "response",
+                                        type = "string",
+                                        description = "your decision (required)",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "list_pending_approvals",
+                            description = "List all approval requests awaiting human or head-agent decision.",
+                            parametersStructured = listOf()
                         )
                     )
             ),
@@ -1923,117 +1923,6 @@ object SystemToolPromptsInternal {
                                         type = "string",
                                         description = "bot名称",
                                         required = true
-                        ToolPrompt(
-                            name = "update_bot",
-                            description = "更新bot配置。传 bot_id 和任意要修改的字段（name、prompt、trigger_type、trigger_spec）。未指定的字段保持当前值。调度器自动重连。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "bot_id",
-                                        type = "string",
-                                        description = "要更新的bot id（必填）",
-                                        required = true
-                                    ),
-            SystemToolPromptCategory(
-                categoryName = "审批工具",
-                tools =
-                    listOf(
-                        ToolPrompt(
-                            name = "request_approval",
-                            description = "请求人类或上级Agent对重大决策的审批。请求显示在Tasks页面的待审批区域。用户（或运行中的上级Agent）响应后，相同chatId的follow-up run会传递响应。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "question",
-                                        type = "string",
-                                        description = "需要审批的决策（必填）",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "run_id",
-                                        type = "string",
-                                        description = "当前run id（从初始消息的[Run context]块获取）",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "chat_id",
-                                        type = "string",
-                                        description = "当前chat id（从[Run context]块）",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "bot_id",
-                                        type = "string",
-                                        description = "当前bot id，或"(none)"（如果是head-agent run）",
-                                        required = true
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "provide_approval",
-                            description = "回应一个待处理的审批请求。当你是head chat agent，看到其他run的待处理请求并想代用户决策时使用。原始run会通过相同chatId的follow-up run继续。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "approval_id",
-                                        type = "string",
-                                        description = "待审批的id（从list_pending_approvals获取）",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "response",
-                                        type = "string",
-                                        description = "你的决策（必填）",
-                                        required = true
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "list_pending_approvals",
-                            description = "列出所有等待人类或上级Agent决策的审批请求。",
-                            parametersStructured = listOf()
-                        )
-                    )
-            ),
-                                    ToolParameterSchema(
-                                        name = "name",
-                                        type = "string",
-                                        description = "新名称（可选）",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "prompt",
-                                        type = "string",
-                                        description = "新prompt（可选）",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "trigger_type",
-                                        type = "string",
-                                        description = "新trigger type（可选）：MANUAL/SCHEDULED/WEBHOOK/MCP_EVENT/COMPOSIO_EVENT",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "trigger_spec",
-                                        type = "string",
-                                        description = "新trigger spec的JSON（可选）",
-                                        required = false
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "delete_bot",
-                            description = "删除bot。取消所有待执行的SCHEDULED/WEBHOOK触发器。过去的runs保留在Tasks页面时间线上。不可撤销。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "bot_id",
-                                        type = "string",
-                                        description = "要删除的bot id（必填）",
-                                        required = true
-                                    )
-                                )
-                        ),
                                     ),
                                     ToolParameterSchema(
                                         name = "prompt",
@@ -2085,6 +1974,117 @@ object SystemToolPromptsInternal {
                                         required = true
                                     )
                                 )
+                        )
+                        ToolPrompt(
+                            name = "update_bot",
+                            description = "更新bot配置。传 bot_id 和任意要修改的字段（name、prompt、trigger_type、trigger_spec）。未指定的字段保持当前值。调度器自动重连。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "要更新的bot id（必填）",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "name",
+                                        type = "string",
+                                        description = "新名称（可选）",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "prompt",
+                                        type = "string",
+                                        description = "新prompt（可选）",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_type",
+                                        type = "string",
+                                        description = "新trigger type（可选）：MANUAL/SCHEDULED/WEBHOOK/MCP_EVENT/COMPOSIO_EVENT",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "trigger_spec",
+                                        type = "string",
+                                        description = "新trigger spec的JSON（可选）",
+                                        required = false
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "delete_bot",
+                            description = "删除bot。取消所有待执行的SCHEDULED/WEBHOOK触发器。过去的runs保留在Tasks页面时间线上。不可撤销。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "要删除的bot id（必填）",
+                                        required = true
+                                    )
+                                )
+                        ),
+                    )
+            ),
+            SystemToolPromptCategory(
+                categoryName = "审批工具",
+                tools =
+                    listOf(
+                        ToolPrompt(
+                            name = "request_approval",
+                            description = "Request human or head-agent approval for a consequential decision. The request appears in the Tasks page Pending Approvals section. The user (or a running head-agent) responds, and a follow-up run in the same chatId carries the response.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "question",
+                                        type = "string",
+                                        description = "the decision you need approved (required)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "run_id",
+                                        type = "string",
+                                        description = "your current run id (from the [Run context] block in your initial message)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "chat_id",
+                                        type = "string",
+                                        description = "your current chat id (from the [Run context] block)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "bot_id",
+                                        type = "string",
+                                        description = "your current bot id, or (none) for head-agent runs (from [Run context])",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "provide_approval",
+                            description = "Answer a pending approval request. Use this when you (the head chat agent) see a pending request from another run and want to decide on the user's behalf. The original requesting run continues via a follow-up run in the same chatId.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "approval_id",
+                                        type = "string",
+                                        description = "the id of the pending approval to answer (from list_pending_approvals)",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "response",
+                                        type = "string",
+                                        description = "your decision (required)",
+                                        required = true
+                                    )
+                                )
+                        ),
+                        ToolPrompt(
+                            name = "list_pending_approvals",
+                            description = "List all approval requests awaiting human or head-agent decision.",
+                            parametersStructured = listOf()
                         )
                     )
             ),
@@ -2203,19 +2203,19 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "将子任务委派给子Agent（Hermes风格）。子Agent拥有与你相同的系统提示词、工具和LLM配置。不同的仅是初始用户消息（即任务描述）。适用于一个步骤需要自己专注运行的场景。返回子Agent的最终消息。递归深度限制为3。",
+                            description = "Delegate a sub-task to a subagent (Hermes-style). The subagent has the SAME system prompts, tools, and LLM config as you. Only the initial user message differs (it becomes the task description). Returns the subagent's final message. Recursion bounded to depth 3.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "task_description",
                                         type = "string",
-                                        description = "委派给子Agent的子任务（成为其初始用户消息）",
+                                        description = "the sub-task for the subagent (becomes its initial user message)",
                                         required = true
                                     ),
                                     ToolParameterSchema(
                                         name = "parent_depth",
                                         type = "string",
-                                        description = "当前嵌套深度（head agent为1）。如果你是head agent可省略。",
+                                        description = "current nesting depth (1 for head agent). Omit if you are the head agent.",
                                         required = false
                                     )
                                 )
