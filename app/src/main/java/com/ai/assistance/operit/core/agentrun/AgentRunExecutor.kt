@@ -35,6 +35,23 @@ class AgentRunExecutor(private val context: Context) {
         // Persist the start of the run so the calendar page can show it as LIVE.
         repository.createRun(run)
 
+        // Create the chat session immediately so it appears in the AI Chat page
+        // session list while the bot is still running. Messages are updated below
+        // once the run completes.
+        runCatching {
+            chatHistoryManager.saveChatHistory(
+                ChatHistory(
+                    id = run.chatId,
+                    title = title,
+                    messages = emptyList(),
+                    source = source,
+                )
+            )
+            AppLogger.d(TAG, "Bot chat session registered: $title ($source)")
+        }.onFailure { e ->
+            AppLogger.w(TAG, "Failed to register bot chat at start: ${e.message}")
+        }
+
         val service = EnhancedAIService.getChatInstance(context, run.chatId)
         val stream: Stream<String> = service.sendMessage(
             message = "[Run context: runId=${run.runId} chatId=${run.chatId} botId=${run.botId ?: "(none)"}\nWhen calling request_approval, pass run_id and chat_id from this context.]\n\n${run.initialMessage}",
