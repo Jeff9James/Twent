@@ -104,8 +104,8 @@ class ChatHistoryManager private constructor(private val context: Context) {
      * UI surfaces (the chat history delegate) collect this and reload their
      * StateFlow, enabling real-time streaming for bot run responses.
      */
-    val chatUpdateEvents: SharedFlow<Unit> = _chatUpdateEvents.asSharedFlow()
     private val _chatUpdateEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val chatUpdateEvents: SharedFlow<Unit> = _chatUpdateEvents.asSharedFlow()
 
     private fun chatMutex(chatId: String): Mutex {
         return chatMutexes.getOrPut(chatId) { Mutex() }

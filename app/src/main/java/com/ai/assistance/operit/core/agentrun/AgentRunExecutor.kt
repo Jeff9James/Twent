@@ -64,7 +64,7 @@ class AgentRunExecutor(private val context: Context) {
         // (the bot's own EnhancedAIService is a separate instance whose state the UI
         // doesn't observe).
         val mainService = EnhancedAIService.getInstance(context)
-        mainService.updateProcessingState(com.ai.assistance.operit.api.chat.InputProcessingState.Processing(
+        mainService.updateProcessingState(com.ai.assistance.operit.data.model.InputProcessingState.Processing(
             context.getString(com.ai.assistance.operit.R.string.enhanced_processing_message)
         ))
 
@@ -124,7 +124,7 @@ class AgentRunExecutor(private val context: Context) {
             repository.updateRun(finalRun)
 
             // Reset the main service's processing state back to Idle
-            mainService.updateProcessingState(com.ai.assistance.operit.api.chat.InputProcessingState.Idle)
+            mainService.updateProcessingState(com.ai.assistance.operit.data.model.InputProcessingState.Idle)
 
             // Final save: persist the complete message content
             runCatching {
