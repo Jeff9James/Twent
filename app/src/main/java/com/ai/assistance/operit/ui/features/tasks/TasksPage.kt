@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -527,7 +527,7 @@ private fun WeekView(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Spacer(Modifier.height(4.dp))
-                            allScheduled.forEach { bot ->
+                            for (bot in allScheduled) {
                                 val nextRun = bot.nextRunAt?.let {
                                     val sdf = SimpleDateFormat("MMM d HH:mm", Locale.getDefault())
                                     sdf.format(Date(it))
@@ -549,7 +549,7 @@ private fun WeekView(
             if (hasRuns) {
                 item {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        (0..6).forEach { dayOff ->
+                        for (dayOff in 0..6) {
                             val dayRuns = runsByDay[dayOff].orEmpty()
                             Column(
                                 modifier = Modifier
@@ -558,7 +558,7 @@ private fun WeekView(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
-                                dayRuns.take(5).forEach { run ->
+                                for (run in dayRuns.take(5)) {
                                     val color = runStatusColor(run.status)
                                     Surface(
                                         onClick = { onRunClick(run) },
@@ -609,7 +609,7 @@ private fun WeekView(
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF1B5E20),
                             )
-                            liveBots.forEach { bot ->
+                            for (bot in liveBots) {
                                 Text(
                                     "${bot.name} — running",
                                     style = MaterialTheme.typography.bodySmall,
@@ -640,7 +640,7 @@ private fun WeekView(
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            dormantBots.forEach { bot ->
+                            for (bot in dormantBots) {
                                 Text(
                                     bot.name,
                                     style = MaterialTheme.typography.bodySmall,
@@ -947,6 +947,7 @@ private fun StatusDot(status: AgentRunStatus) {
     }
 }
 
+@Composable
 private fun runStatusColor(status: AgentRunStatus): Color = when (status) {
     AgentRunStatus.LIVE -> MaterialTheme.colorScheme.primary
     AgentRunStatus.WAITING_APPROVAL -> MaterialTheme.colorScheme.tertiary
