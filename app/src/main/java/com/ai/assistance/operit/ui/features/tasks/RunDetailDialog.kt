@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.ui.features.tasks
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.core.agentrun.AgentRun
@@ -54,7 +56,10 @@ fun RunDetailDialog(
     bot: Bot?,
     onDismiss: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    // Guard: don't show dialog if the activity is finishing (prevents BadTokenException)
+    if ((LocalContext.current as? Activity)?.isFinishing == true) return
+
+    val context = LocalContext.current
     val repository = remember { AgentRunRepository.getInstance(context) }
 
     var run by remember { mutableStateOf<AgentRun?>(null) }

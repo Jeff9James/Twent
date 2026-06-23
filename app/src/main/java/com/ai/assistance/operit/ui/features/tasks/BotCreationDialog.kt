@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.ui.features.tasks
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,9 @@ fun BotFormDialog(
     onDismiss: () -> Unit,
     onSaved: (Bot) -> Unit = {},
 ) {
+    // Guard: don't show dialog if the activity is finishing (prevents BadTokenException)
+    if ((LocalContext.current as? Activity)?.isFinishing == true) return
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { BotRepository.getInstance(context) }

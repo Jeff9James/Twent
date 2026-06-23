@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.ui.features.tasks
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +53,10 @@ fun ApprovalResponseDialog(
     approval: ApprovalRequest,
     onDismiss: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    // Guard: don't show dialog if the activity is finishing (prevents BadTokenException)
+    if ((LocalContext.current as? Activity)?.isFinishing == true) return
+
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val approvalRepo = remember { ApprovalRepository.getInstance(context) }
     val runRepo = remember { AgentRunRepository.getInstance(context) }
