@@ -38,6 +38,9 @@ class AgentRunExecutor(private val context: Context) {
         // Create the chat session with an initial user message and an empty AI message.
         // The user message gets timestamp = T, the AI message gets T+1 so it appears
         // BELOW the user prompt in the chat UI (messages sorted by timestamp ascending).
+        // Note: per-chunk Room updates DON'T trigger UI refreshes because the chat UI
+        // uses a StateFlow, not a room Flow. The final saveChatHistory below is what
+        // makes the response user-visible after the run completes.
         val baseTimestamp = System.currentTimeMillis()
         runCatching {
             val initialMessages = mutableListOf(
@@ -56,6 +59,14 @@ class AgentRunExecutor(private val context: Context) {
         }.onFailure { e ->
             AppLogger.w(TAG, "Failed to register bot chat at start: ${e.message}")
         }
+
+        // Update the main service's processing state so the chat UI shows progress
+        // (the bot's own EnhancedAIService is a separate instance whose state the UI
+        // doesn't observe).
+        val mainService = EnhancedAIService.getInstance(context)
+        mainService.updateProcessingState(com.ai.assistance.operit.api.chat.InputProcessingState.Processing(
+            context.getString(com.ai.assistance.operit.R.string.enhanced_processing_message)
+        ))
 
         val service = EnhancedAIService.getChatInstance(context, run.chatId)
         val stream: Stream<String> = service.sendMessage(
@@ -76,23 +87,7 @@ class AgentRunExecutor(private val context: Context) {
         val response = StringBuilder()
         var failed = false
         try {
-            stream.collect { chunk ->
-                response.append(chunk)
-                // Stream each chunk to Room so the chat UI shows the response in real-time
-                val currentText = response.toString()
-                runCatching {
-                    chatHistoryManager.updateMessage(
-                        chatId = run.chatId,
-                        message = ChatMessage(
-                            sender = "ai",
-                            content = currentText,
-                            timestamp = baseTimestamp + 1,
-                        ),
-                    )
-                }.onFailure { e ->
-                    AppLogger.w(TAG, "Failed to stream chunk to chat: ${e.message}")
-                }
-            }
+            stream.collect { chunk -> response.append(chunk) }
         } catch (e: Throwable) {
             failed = true
             AppLogger.e(TAG, "AgentRun ${run.runId} failed during collection", e)
@@ -107,7 +102,10 @@ class AgentRunExecutor(private val context: Context) {
             )
             repository.updateRun(finalRun)
 
-            // Final save: persist the complete message content as the definitive snapshot
+            // Reset the main service's processing state back to Idle
+            mainService.updateProcessingState(com.ai.assistance.operit.api.chat.InputProcessingState.Idle)
+
+            // Final save: persist the complete message content
             runCatching {
                 val messages = mutableListOf(
                     ChatMessage(sender = "user", content = run.initialMessage, timestamp = baseTimestamp),

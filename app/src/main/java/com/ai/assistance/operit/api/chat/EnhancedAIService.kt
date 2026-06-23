@@ -307,6 +307,14 @@ class EnhancedAIService private constructor(private val context: Context) {
     val inputProcessingState = _inputProcessingState.asStateFlow()
 
     /**
+     * Allow subTask runs (bots, subagents) to update the main service's processing state,
+     * so the chat UI shows progress even for background bot runs.
+     */
+    fun updateProcessingState(state: InputProcessingState) {
+        _inputProcessingState.value = state
+    }
+
+    /**
      * 设置当前的输入处理状态
      * @param newState 新的状态
      */
@@ -481,8 +489,10 @@ class EnhancedAIService private constructor(private val context: Context) {
 
 
                     // Update state to show we're processing
+                    if (!isSubTask) {
                     withContext(Dispatchers.Main) {
                         _inputProcessingState.value = InputProcessingState.Processing(context.getString(R.string.enhanced_processing_message))
+                        }
                     }
 
                     // Prepare conversation history with system prompt
@@ -519,8 +529,10 @@ class EnhancedAIService private constructor(private val context: Context) {
                     execContext.conversationHistory.addAll(finalHistory)
 
                     // Update UI state to connecting
+                    if (!isSubTask) {
                     withContext(Dispatchers.Main) {
                         _inputProcessingState.value = InputProcessingState.Connecting(context.getString(R.string.enhanced_connecting_service))
+                    }
                     }
 
                     // Get all model parameters from preferences (with enabled state)
@@ -574,11 +586,13 @@ class EnhancedAIService private constructor(private val context: Context) {
                     responseStream.collect { content ->
                         // 第一次收到响应，更新状态
                         if (isFirstChunk) {
+                            if (!isSubTask) {
                             withContext(Dispatchers.Main) {
                                 _inputProcessingState.value =
                                     InputProcessingState.Receiving(
                                         context.getString(R.string.enhanced_receiving_response)
                                     )
+                            }
                             }
                             isFirstChunk = false
                             AppLogger.d(TAG, "首次响应耗时: ${System.currentTimeMillis() - streamStartTime}ms")
