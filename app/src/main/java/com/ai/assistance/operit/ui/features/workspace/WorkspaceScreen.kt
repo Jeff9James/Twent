@@ -10,9 +10,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -25,9 +27,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+
+private val DirQuickAccess = listOf(
+    "/storage/emulated/0/Download",
+    "/storage/emulated/0/Documents",
+    "/storage/emulated/0/DCIM",
+    "/storage/emulated/0/Music",
+    "/storage/emulated/0/Pictures",
+    "/storage/emulated/0/Movies",
+    "/storage/emulated/0/Android/data",
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +53,8 @@ fun WorkspaceScreen(
     val workspaceDir by viewModel.workspaceDir.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCommitDialog by remember { mutableStateOf(false) }
+    var showManualPath by remember { mutableStateOf(false) }
+    var manualPath by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         viewModel.init(context)
@@ -65,6 +80,13 @@ fun WorkspaceScreen(
                         Icon(Icons.Default.ArrowBack, "Back")
                     }
                 },
+                actions = {
+                    if (workspaceDir.isNotBlank()) {
+                        IconButton(onClick = { dirPickerLauncher.launch(null) }) {
+                            Icon(Icons.Outlined.FolderOpen, "Change directory", tint = Color(0xFF4FC3F7))
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color(0xFF1A1A1A),
                     titleContentColor = Color.White,
@@ -74,64 +96,80 @@ fun WorkspaceScreen(
         },
         containerColor = Color(0xFF1A1A1A)
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            // Workspace directory bar
-            Row(
+        if (workspaceDir.isBlank()) {
+            // NO DIRECTORY SELECTED — show full-screen picker prompt
+            DirectoryPickerScreen(
+                onBrowse = { dirPickerLauncher.launch(null) },
+                onManualPath = { path ->
+                    if (path.isNotBlank()) {
+                        viewModel.setWorkspaceDir(context, path.trim())
+                        showManualPath = false
+                        manualPath = ""
+                    }
+                },
+                showManualPath = showManualPath,
+                onToggleManual = { showManualPath = !showManualPath },
+                manualPath = manualPath,
+                onManualPathChange = { manualPath = it },
+                modifier = Modifier.padding(padding)
+            )
+        } else {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF2D2D2D))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .padding(padding)
             ) {
-                Icon(
-                    Icons.Outlined.Folder,
-                    contentDescription = null,
-                    tint = Color(0xFFFFA000),
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (workspaceDir.isNotBlank()) workspaceDir else "No directory selected",
-                    color = if (workspaceDir.isNotBlank()) Color.White else Color.Gray,
-                    fontSize = 13.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = { dirPickerLauncher.launch(null) }) {
-                    Text("Select", color = Color(0xFF4FC3F7), fontSize = 13.sp)
+                // Directory bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF2D2D2D))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Outlined.Folder,
+                        contentDescription = null,
+                        tint = Color(0xFFFFA000),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = workspaceDir,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-            }
 
-            // Tabs
-            TabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = Color(0xFF2D2D2D),
-                contentColor = Color.White
-            ) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = { Text("Files", color = if (selectedTab == 0) Color.White else Color.Gray) },
-                    icon = { Icon(Icons.Outlined.Description, "Files", tint = if (selectedTab == 0) Color.White else Color.Gray) }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = {
-                        selectedTab = 1
-                        viewModel.loadGitStatus()
-                    },
-                    text = { Text("Git", color = if (selectedTab == 1) Color.White else Color.Gray) },
-                    icon = { Icon(Icons.Outlined.Code, "Git", tint = if (selectedTab == 1) Color.White else Color.Gray) }
-                )
-            }
+                // Tabs
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = Color(0xFF2D2D2D),
+                    contentColor = Color.White
+                ) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = { Text("Files", color = if (selectedTab == 0) Color.White else Color.Gray) },
+                        icon = { Icon(Icons.Outlined.Description, "Files", tint = if (selectedTab == 0) Color.White else Color.Gray) }
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = {
+                            selectedTab = 1
+                            viewModel.loadGitStatus()
+                        },
+                        text = { Text("Git", color = if (selectedTab == 1) Color.White else Color.Gray) },
+                        icon = { Icon(Icons.Outlined.Code, "Git", tint = if (selectedTab == 1) Color.White else Color.Gray) }
+                    )
+                }
 
-            // Content
-            when (selectedTab) {
-                0 -> FileTreeTab(uiState, viewModel)
-                1 -> GitTab(uiState, viewModel, showCommitDialog = { showCommitDialog = true })
+                // Content
+                when (selectedTab) {
+                    0 -> FileTreeTab(uiState, viewModel)
+                    1 -> GitTab(uiState, viewModel, showCommitDialog = { showCommitDialog = true })
+                }
             }
         }
     }
@@ -149,12 +187,158 @@ fun WorkspaceScreen(
 }
 
 @Composable
+private fun DirectoryPickerScreen(
+    onBrowse: () -> Unit,
+    onManualPath: (String) -> Unit,
+    showManualPath: Boolean,
+    onToggleManual: () -> Unit,
+    manualPath: String,
+    onManualPathChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(48.dp))
+
+        Icon(
+            Icons.Outlined.FolderOpen,
+            contentDescription = null,
+            tint = Color(0xFFFFA000),
+            modifier = Modifier.size(80.dp)
+        )
+        Spacer(Modifier.height(24.dp))
+
+        Text(
+            text = "Select a Workspace Directory",
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Choose a folder on your device to browse files and run git commands.",
+            color = Color.Gray,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(Modifier.height(32.dp))
+
+        // Browse button — opens SAF picker
+        Button(
+            onClick = onBrowse,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
+        ) {
+            Icon(Icons.Outlined.Folder, null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Browse Folders", fontSize = 16.sp)
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        // OR divider
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFF444444))
+            Text(
+                "  or enter path manually  ",
+                color = Color(0xFF888888),
+                fontSize = 13.sp
+            )
+            HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFF444444))
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Manual path input
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = manualPath,
+                onValueChange = onManualPathChange,
+                placeholder = { Text("/storage/emulated/0/...", color = Color(0xFF666666)) },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF4FC3F7),
+                    unfocusedBorderColor = Color(0xFF555555),
+                    cursorColor = Color.White,
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedContainerColor = Color(0xFF333333),
+                    unfocusedContainerColor = Color(0xFF333333)
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = {
+                    if (manualPath.isNotBlank()) onManualPath(manualPath)
+                })
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = { if (manualPath.isNotBlank()) onManualPath(manualPath) },
+                enabled = manualPath.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+            ) {
+                Text("Go", fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // Quick-access shortcuts
+        Text("Quick access", color = Color(0xFF888888), fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+
+        for (dir in DirQuickAccess) {
+            TextButton(
+                onClick = { onManualPath(dir) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.Folder,
+                    null,
+                    tint = Color(0xFFFFA000),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = dir,
+                    color = Color(0xFFB0B0B0),
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun FileTreeTab(
     uiState: WorkspaceUiState,
     viewModel: WorkspaceViewModel
 ) {
     when (val state = uiState) {
-        is WorkspaceUiState.Idle, is WorkspaceUiState.Loading -> {
+        is WorkspaceUiState.Idle -> {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Select a workspace directory to browse files", color = Color.Gray, fontSize = 14.sp)
+            }
+        }
+        is WorkspaceUiState.Loading -> {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Color(0xFF4FC3F7))
@@ -191,13 +375,7 @@ private fun FileTreeTab(
             ErrorState(state.message)
         }
         else -> {
-            if (state is WorkspaceUiState.Idle || state is WorkspaceUiState.GitNotInitialized) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Select a workspace directory to browse files", color = Color.Gray, fontSize = 14.sp)
-                }
-            } else {
-                ErrorState("Please select a workspace directory first")
-            }
+            ErrorState("Please select a workspace directory first")
         }
     }
 }
