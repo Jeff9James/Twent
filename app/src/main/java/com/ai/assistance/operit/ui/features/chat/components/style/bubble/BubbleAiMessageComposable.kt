@@ -243,8 +243,10 @@ fun BubbleAiMessageComposable(
                         color = backgroundColor,
                         tonalElevation = 2.dp
                     ) {
-                    // 使用 message.timestamp 作为 key，确保在重组期间，
-                    // 只要是同一条消息，StreamMarkdownRenderer就不会被销毁和重建。
+                    // Strip delegate_subagent XML from rendered content
+                    val cleanContent = stripSubagentXml(message.content)
+
+                    // 使用 message.timestamp 作为 key
                     key(message.timestamp) {
                         val stream = message.contentStream
                         if (stream != null) {
@@ -261,10 +263,10 @@ fun BubbleAiMessageComposable(
                                 fillMaxWidth = false  // bubble模式：横向缩紧
                             )
                         } else {
-                            // 对于已完成的静态消息，使用 content 参数的渲染器以支持Markdown
+                            // 对于已完成的静态消息，使用清理后的内容（去除subagent XML）
                             // 共享相同的state，避免重新计算nodes等状态
                             StreamMarkdownRenderer(
-                                content = message.content,
+                                content = cleanContent,
                                 textColor = textColor,
                                 backgroundColor = backgroundColor,
                                 onLinkClick = rememberedOnLinkClick,
@@ -298,4 +300,28 @@ fun BubbleAiMessageComposable(
             }
         )
     }
+}
+
+/**
+ * Removes [delegate_subagent] tool call and tool_result XML blocks from [content]
+ * so they are NOT rendered inline by the main AI message renderer.
+ * Subagent internals are instead shown via [SubagentCard] below the message.
+ */
+private fun stripSubagentXml(content: String): String {
+    if (!content.contains("delegate_subagent")) return content
+
+    var cleaned = content
+    // Remove <tool name="delegate_subagent">...</tool> blocks
+    cleaned = Regex(
+        "<tool name=\"delegate_subagent\">.*?</tool>",
+        RegexOption.DOT_MATCHES_ALL
+    ).replace(cleaned, "")
+    // Remove <tool_result name="delegate_subagent" ...>...</tool_result> blocks
+    cleaned = Regex(
+        "<tool_result name=\"delegate_subagent\"[^>]*>.*?</tool_result>",
+        RegexOption.DOT_MATCHES_ALL
+    ).replace(cleaned, "")
+    // Collapse excessive newlines left by removal
+    cleaned = cleaned.replace(Regex("\\n{3,}"), "\n\n")
+    return cleaned.trim()
 }

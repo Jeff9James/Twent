@@ -293,6 +293,16 @@ private fun extractToolResult(content: String, toolName: String): String? {
         }
     }
 
+    // Strip StringResultData(value=...) wrapper from tool results
+    val srdPrefix = "StringResultData(value="
+    if (raw.startsWith(srdPrefix) && raw.endsWith(")")) {
+        raw = raw.substring(srdPrefix.length, raw.length - 1).trim()
+        // Handle nested quotes inside the value
+        if (raw.startsWith("\"") && raw.endsWith("\"")) {
+            raw = raw.substring(1, raw.length - 1)
+        }
+    }
+
     return raw
 }
 

@@ -31,6 +31,11 @@ class AgentRunExecutor(private val context: Context) {
         val chatHistoryManager = ChatHistoryManager.getInstance(context)
         val title = buildChatTitle(run)
         val source = if (run.botId != null) "bot_run" else "subagent_run"
+        val group = when (source) {
+            "bot_run" -> "Bots"
+            "subagent_run" -> "Subagents"
+            else -> null
+        }
 
         // Persist the start of the run so the calendar page can show it as LIVE.
         repository.createRun(run)
@@ -53,6 +58,7 @@ class AgentRunExecutor(private val context: Context) {
                     title = title,
                     messages = initialMessages,
                     source = source,
+                    group = group,
                 )
             )
             AppLogger.d(TAG, "Bot chat session registered: $title ($source)")
@@ -103,6 +109,7 @@ class AgentRunExecutor(private val context: Context) {
                                 ChatMessage(sender = "ai", content = currentText, timestamp = baseTimestamp + 1),
                             ),
                             source = source,
+                            group = group,
                         )
                     )
                 }.onFailure { e ->
@@ -138,6 +145,7 @@ class AgentRunExecutor(private val context: Context) {
                         title = title,
                         messages = messages,
                         source = source,
+                        group = group,
                     )
                 )
             }.onFailure { e ->
