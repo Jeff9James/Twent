@@ -59,10 +59,10 @@ fun WorkspaceScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("工作空间") },
+                title = { Text("Workspace") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, "返回")
+                        Icon(Icons.Default.ArrowBack, "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -95,13 +95,13 @@ fun WorkspaceScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (workspaceDir.isNotBlank()) workspaceDir else "未选择工作目录",
+                    text = if (workspaceDir.isNotBlank()) workspaceDir else "No directory selected",
                     color = if (workspaceDir.isNotBlank()) Color.White else Color.Gray,
                     fontSize = 13.sp,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { dirPickerLauncher.launch(null) }) {
-                    Text("选择", color = Color(0xFF4FC3F7), fontSize = 13.sp)
+                    Text("Select", color = Color(0xFF4FC3F7), fontSize = 13.sp)
                 }
             }
 
@@ -114,8 +114,8 @@ fun WorkspaceScreen(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("文件", color = if (selectedTab == 0) Color.White else Color.Gray) },
-                    icon = { Icon(Icons.Outlined.Description, "文件", tint = if (selectedTab == 0) Color.White else Color.Gray) }
+                    text = { Text("Files", color = if (selectedTab == 0) Color.White else Color.Gray) },
+                    icon = { Icon(Icons.Outlined.Description, "Files", tint = if (selectedTab == 0) Color.White else Color.Gray) }
                 )
                 Tab(
                     selected = selectedTab == 1,
@@ -159,7 +159,7 @@ private fun FileTreeTab(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Color(0xFF4FC3F7))
                     Spacer(Modifier.height(12.dp))
-                    Text("加载中...", color = Color.Gray, fontSize = 14.sp)
+                    Text("Loading...", color = Color.Gray, fontSize = 14.sp)
                 }
             }
         }
@@ -174,7 +174,7 @@ private fun FileTreeTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { viewModel.navigateBack() }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.ArrowUpward, "上级", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowUpward, "Go up", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(state.currentDir, color = Color(0xFFB0B0B0), fontSize = 12.sp, maxLines = 1)
@@ -193,11 +193,10 @@ private fun FileTreeTab(
         else -> {
             if (state is WorkspaceUiState.Idle || state is WorkspaceUiState.GitNotInitialized) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("选择工作目录以浏览文件", color = Color.Gray, fontSize = 14.sp)
+                    Text("Select a workspace directory to browse files", color = Color.Gray, fontSize = 14.sp)
                 }
             } else {
-                // Show error fallback
-                ErrorState("请先选择一个工作目录")
+                ErrorState("Please select a workspace directory first")
             }
         }
     }
@@ -246,7 +245,7 @@ private fun GitTab(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Color(0xFF4FC3F7))
                     Spacer(Modifier.height(12.dp))
-                    Text("正在安装 Git...", color = Color.Gray, fontSize = 14.sp)
+                    Text("Installing Git...", color = Color.Gray, fontSize = 14.sp)
                 }
             }
         }
@@ -255,15 +254,15 @@ private fun GitTab(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Outlined.FolderOff, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(12.dp))
-                    Text("当前目录不是 Git 仓库", color = Color.Gray, fontSize = 14.sp)
+                    Text("Not a Git repository", color = Color.Gray, fontSize = 14.sp)
                     Spacer(Modifier.height(16.dp))
                     Button(
                         onClick = { viewModel.initGitRepo() },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006400))
                     ) {
-                        Icon(Icons.Default.Add, "初始化", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Add, "Init", modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("初始化 Git 仓库", color = Color.White)
+                        Text("Init Git Repository", color = Color.White)
                     }
                 }
             }
@@ -283,10 +282,10 @@ private fun GitTab(
                     Text(state.branch, color = Color(0xFF4FC3F7), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { viewModel.stageAll() }) {
-                        Text("全选暂存", color = Color(0xFF81C784), fontSize = 12.sp)
+                        Text("Stage All", color = Color(0xFF81C784), fontSize = 12.sp)
                     }
                     TextButton(onClick = showCommitDialog) {
-                        Text("提交", color = Color(0xFFFFA726), fontSize = 12.sp)
+                        Text("Commit", color = Color(0xFFFFA726), fontSize = 12.sp)
                     }
                 }
 
@@ -295,7 +294,7 @@ private fun GitTab(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Outlined.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(48.dp))
                             Spacer(Modifier.height(8.dp))
-                            Text("工作区干净，没有变更", color = Color.Gray, fontSize = 14.sp)
+                            Text("Working tree clean, no changes", color = Color.Gray, fontSize = 14.sp)
                         }
                     }
                 } else {
@@ -321,7 +320,7 @@ private fun GitTab(
         is WorkspaceUiState.Files -> {
             // Fallback: shouldn't reach here in Git tab
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("加载 Git 状态...", color = Color.Gray, fontSize = 14.sp)
+                Text("Loading Git status...", color = Color.Gray, fontSize = 14.sp)
             }
         }
     }
@@ -383,18 +382,18 @@ private fun GitStatusRow(
         // Stage/Unstage button
         if (isStaged) {
             TextButton(onClick = { viewModel.unstageFile(entry.filePath) }) {
-                Text("撤销暂存", color = Color(0xFF90A4AE), fontSize = 11.sp)
+                Text("Unstage", color = Color(0xFF90A4AE), fontSize = 11.sp)
             }
         } else if (entry.status != '?') {
             TextButton(onClick = { viewModel.stageFile(entry.filePath) }) {
-                Text("暂存", color = Color(0xFF81C784), fontSize = 11.sp)
+                Text("Stage", color = Color(0xFF81C784), fontSize = 11.sp)
             }
         }
 
         // Diff button
         if (entry.status != '?') {
             IconButton(onClick = { viewModel.loadDiff(entry.filePath) }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Outlined.FindInPage, "差异", tint = Color(0xFF90CAF9), modifier = Modifier.size(16.dp))
+                Icon(Icons.Outlined.FindInPage, "Diff", tint = Color(0xFF90CAF9), modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -415,7 +414,7 @@ private fun DiffViewer(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { viewModel.loadGitStatus() }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.ArrowBack, "返回", tint = Color.White, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(8.dp))
             Text(state.filePath, color = Color(0xFFB0B0B0), fontSize = 13.sp, maxLines = 1)
@@ -473,12 +472,12 @@ private fun CommitDialog(
         containerColor = Color(0xFF2D2D2D),
         titleContentColor = Color.White,
         textContentColor = Color.White,
-        title = { Text("提交更改", color = Color.White) },
+        title = { Text("Commit Changes", color = Color.White) },
         text = {
             OutlinedTextField(
                 value = message,
                 onValueChange = { message = it },
-                placeholder = { Text("提交信息", color = Color.Gray) },
+                placeholder = { Text("Commit message", color = Color.Gray) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Color(0xFF4FC3F7),
@@ -500,12 +499,12 @@ private fun CommitDialog(
                 enabled = message.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF006400))
             ) {
-                Text("提交", color = Color.White)
+                Text("Commit", color = Color.White)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消", color = Color.Gray)
+                Text("Cancel", color = Color.Gray)
             }
         }
     )

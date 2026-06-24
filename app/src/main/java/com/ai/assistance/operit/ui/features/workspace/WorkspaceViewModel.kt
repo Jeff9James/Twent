@@ -70,7 +70,7 @@ class WorkspaceViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 Log.e("WorkspaceVM", "Failed to create session", e)
-                _uiState.value = WorkspaceUiState.Error("终端会话创建失败: ${e.message}")
+                _uiState.value = WorkspaceUiState.Error("Terminal session failed: ${e.message}")
             }
         }
     }
@@ -88,7 +88,7 @@ class WorkspaceViewModel : ViewModel() {
             _uiState.value = WorkspaceUiState.Loading
             val result = executeShellCommand("ls -1a \"$dirPath\"")
             if (result == null) {
-                _uiState.value = WorkspaceUiState.Error("无法读取目录: $dirPath")
+                _uiState.value = WorkspaceUiState.Error("Cannot read directory: $dirPath")
                 return@launch
             }
 
@@ -132,7 +132,7 @@ class WorkspaceViewModel : ViewModel() {
                 // Re-check
                 val recheck = executeShellCommand("command -v git")
                 if (recheck.isNullOrBlank()) {
-                    _uiState.value = WorkspaceUiState.Error("Git 安装失败，请在环境配置中手动安装")
+                    _uiState.value = WorkspaceUiState.Error("Git install failed. Install git via Setup first")
                     return@launch
                 }
             }
@@ -208,7 +208,7 @@ class WorkspaceViewModel : ViewModel() {
             val dir = _workspaceDir.value
             val result = executeShellCommand("git -C \"$dir\" diff \"$filePath\"")
                 ?: executeShellCommand("git -C \"$dir\" diff --cached \"$filePath\"")
-                ?: "无差异内容"
+                ?: "No diff content"
             _uiState.value = WorkspaceUiState.Diff(result, filePath)
         }
     }
