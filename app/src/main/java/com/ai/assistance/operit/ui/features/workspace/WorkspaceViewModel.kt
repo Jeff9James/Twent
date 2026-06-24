@@ -45,12 +45,16 @@ class WorkspaceViewModel : ViewModel() {
 
     private var terminalManager: TerminalManager? = null
     private var sessionId: String? = null
+    private var sessionReady = false
 
     private val prefsName = "workspace_prefs"
     private val keyWorkspaceUri = "workspace_uri"
     private val keyWorkspacePath = "workspace_path"
 
     private val fileStack = mutableListOf<String>()
+
+    // Higher timeout for shell commands (git ops can be slow)
+    private val commandTimeoutMs = 60000L
 
     fun init(context: Context) {
         terminalManager = TerminalManager.getInstance(context)
@@ -64,6 +68,7 @@ class WorkspaceViewModel : ViewModel() {
             try {
                 val session = terminalManager!!.createNewSession("workspace")
                 sessionId = session.id
+                sessionReady = true
                 Log.d("WorkspaceVM", "Created session: ${session.id}")
                 if (savedPath.isNotBlank()) {
                     loadFileTree(savedPath)
@@ -94,7 +99,7 @@ class WorkspaceViewModel : ViewModel() {
 
             val names = result.lines().filter { it.isNotBlank() && it != "." && it != ".." }
 
-            // Batch all file-type checks into a SINGLE shell command (was N commands)
+            // Batch all file-type checks into a SINGLE shell command
             val typeScript = names.joinToString(";") { name ->
                 "test -d \"$dirPath/$name\" && echo D:$name || echo F:$name"
             }
@@ -125,62 +130,88 @@ class WorkspaceViewModel : ViewModel() {
         }
     }
 
+    // ---------- GIT ----------
+
     fun loadGitStatus() {
         val dir = _workspaceDir.value
         if (dir.isBlank()) return
-
         viewModelScope.launch {
-            _uiState.value = WorkspaceUiState.Loading
-
-            // Check if git is available
-            val gitCheck = executeShellCommand("command -v git")
-            if (gitCheck.isNullOrBlank()) {
-                _uiState.value = WorkspaceUiState.GitInstalling
-                // Install git
-                executeShellCommand("apt update -y && apt install -y git")
-                // Re-check
-                val recheck = executeShellCommand("command -v git")
-                if (recheck.isNullOrBlank()) {
-                    _uiState.value = WorkspaceUiState.Error("Git install failed. Install git via Setup first")
-                    return@launch
-                }
-            }
-
-            // Check if git repo is initialized
-            val gitDirCheck = executeShellCommand("test -d \"$dir/.git\" && echo YES || echo NO")
-            val isGitRepo = gitDirCheck?.trim() == "YES"
-
-            if (!isGitRepo) {
-                _uiState.value = WorkspaceUiState.GitNotInitialized
-                return@launch
-            }
-
-            val combined = executeShellCommand(
-                "cd \"$dir\" && git branch --show-current 2>/dev/null && echo '==BRANCH_END==' && git status --porcelain"
-            ) ?: ""
-            val parts = combined.split("==BRANCH_END==\n")
-            val branch = parts.getOrNull(0)?.trim()?.ifBlank { "unknown" } ?: "unknown"
-            val statusRaw = parts.getOrNull(1) ?: ""
-
-            val entries = mutableListOf<GitStatusEntry>()
-            for (line in statusRaw.lines()) {
-                if (line.isBlank()) continue
-                val xy = line.getOrNull(0) ?: ' '
-                val staged = line.getOrNull(1)?.takeIf { it != ' ' }
-                val filePath = line.substring(3).trim()
-                entries.add(GitStatusEntry(xy, filePath, staged))
-            }
-
-            _uiState.value = WorkspaceUiState.GitStatus(branch, entries, dir)
+            refreshGitStatus(dir)
         }
+    }
+
+    /** Shared git-status refresh logic — cancellable, awaitable. */
+    private suspend fun refreshGitStatus(dir: String) {
+        _uiState.value = WorkspaceUiState.Loading
+
+        // Check if git CLI is available
+        val gitCheck = executeShellCommand("command -v git")
+        if (gitCheck.isNullOrBlank()) {
+            _uiState.value = WorkspaceUiState.GitInstalling
+            Log.d("WorkspaceVM", "Git not found, installing...")
+            val installResult = executeShellCommand("apt update -y && apt install -y git", timeoutMs = 120000L)
+            if (installResult == null) {
+                _uiState.value = WorkspaceUiState.Error("Git install timed out. Install git via Setup first")
+                return
+            }
+            val recheck = executeShellCommand("command -v git")
+            if (recheck.isNullOrBlank()) {
+                _uiState.value = WorkspaceUiState.Error("Git install failed. Install git via Setup first")
+                return
+            }
+            Log.d("WorkspaceVM", "Git installed: $recheck")
+        }
+
+        // Check if .git exists
+        val gitDirCheck = executeShellCommand("test -d \"$dir/.git\" && echo YES || echo NO")
+        val isGitRepo = gitDirCheck?.trim() == "YES"
+
+        if (!isGitRepo) {
+            _uiState.value = WorkspaceUiState.GitNotInitialized
+            return
+        }
+
+        // Fetch branch + status in one combined command
+        val combined = executeShellCommand(
+            "cd \"$dir\" && git branch --show-current 2>/dev/null && echo '==BRANCH_END==' && git status --porcelain",
+            timeoutMs = 120000L
+        ) ?: ""
+        val parts = combined.split("==BRANCH_END==\n")
+        val branch = parts.getOrNull(0)?.trim()?.ifBlank { "unknown" } ?: "unknown"
+        val statusRaw = parts.getOrNull(1) ?: ""
+
+        val entries = mutableListOf<GitStatusEntry>()
+        for (line in statusRaw.lines()) {
+            if (line.isBlank()) continue
+            val xy = line.getOrNull(0) ?: ' '
+            val staged = line.getOrNull(1)?.takeIf { it != ' ' }
+            val filePath = line.substring(3).trim()
+            entries.add(GitStatusEntry(xy, filePath, staged))
+        }
+
+        _uiState.value = WorkspaceUiState.GitStatus(branch, entries, dir)
     }
 
     fun initGitRepo() {
         viewModelScope.launch {
-            _uiState.value = WorkspaceUiState.Loading
             val dir = _workspaceDir.value
-            executeShellCommand("cd \"$dir\" && git init && git add -A && git commit -m \"Initial commit\"")
-            loadGitStatus()
+            if (dir.isBlank()) {
+                _uiState.value = WorkspaceUiState.Error("No workspace directory selected")
+                return@launch
+            }
+
+            _uiState.value = WorkspaceUiState.Loading
+
+            // Only git init — NOT add + commit (those should be separate user actions)
+            val result = executeShellCommand("cd \"$dir\" && git init", timeoutMs = 30000L)
+
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Git init failed (timed out or session not ready). Try again.")
+                return@launch
+            }
+
+            // Refresh git status to show the new repo state
+            refreshGitStatus(dir)
         }
     }
 
@@ -188,7 +219,7 @@ class WorkspaceViewModel : ViewModel() {
         viewModelScope.launch {
             val dir = _workspaceDir.value
             executeShellCommand("git -C \"$dir\" add \"$filePath\"")
-            loadGitStatus()
+            refreshGitStatus(dir)
         }
     }
 
@@ -196,7 +227,7 @@ class WorkspaceViewModel : ViewModel() {
         viewModelScope.launch {
             val dir = _workspaceDir.value
             executeShellCommand("git -C \"$dir\" reset HEAD \"$filePath\"")
-            loadGitStatus()
+            refreshGitStatus(dir)
         }
     }
 
@@ -204,15 +235,18 @@ class WorkspaceViewModel : ViewModel() {
         viewModelScope.launch {
             val dir = _workspaceDir.value
             executeShellCommand("git -C \"$dir\" add -A")
-            loadGitStatus()
+            refreshGitStatus(dir)
         }
     }
 
     fun commit(message: String) {
         viewModelScope.launch {
             val dir = _workspaceDir.value
-            executeShellCommand("git -C \"$dir\" commit -m \"${message.replace("\"", "\\\"")}\"")
-            loadGitStatus()
+            executeShellCommand(
+                "git -C \"$dir\" commit -m \"${message.replace("\"", "\\\"")}\"",
+                timeoutMs = 120000L
+            )
+            refreshGitStatus(dir)
         }
     }
 
@@ -226,9 +260,20 @@ class WorkspaceViewModel : ViewModel() {
         }
     }
 
-    private suspend fun executeShellCommand(command: String): String? {
-        val sessionId = sessionId ?: return null
+    // ---------- SHELL COMMAND EXECUTION ----------
+
+    /**
+     * Execute a shell command in the workspace terminal session.
+     * Waits up to [timeoutMs] for completion. Returns output text, or null on failure/timeout.
+     */
+    private suspend fun executeShellCommand(
+        command: String,
+        timeoutMs: Long = commandTimeoutMs
+    ): String? {
+        // Wait for the terminal session to be ready (up to 5s)
+        val sid = waitForSession() ?: return null
         val tm = terminalManager ?: return null
+
         val deferred = CompletableDeferred<String>()
         val output = StringBuilder()
         val commandId = UUID.randomUUID().toString()
@@ -236,7 +281,7 @@ class WorkspaceViewModel : ViewModel() {
 
         val job = viewModelScope.launch {
             tm.commandExecutionEvents
-                .filter { it.sessionId == sessionId && it.commandId == commandId }
+                .filter { it.sessionId == sid && it.commandId == commandId }
                 .onStart { collectorReady.complete(Unit) }
                 .collect { event ->
                     output.append(event.outputChunk)
@@ -248,16 +293,31 @@ class WorkspaceViewModel : ViewModel() {
                 }
         }
 
-        collectorReady.await()
-        tm.switchToSession(sessionId)
-        tm.sendCommandToSession(sessionId, command, commandId)
+        try {
+            collectorReady.await()
+            tm.switchToSession(sid)
+            tm.sendCommandToSession(sid, command, commandId)
 
-        val result = withTimeoutOrNull(15000L) {
-            deferred.await()
+            return withTimeoutOrNull(timeoutMs) {
+                deferred.await()
+            }
+        } finally {
+            job.cancel()
         }
+    }
 
-        job.cancel()
-        return result
+    /**
+     * Block until the terminal session is created. Returns sessionId or null after 5s.
+     */
+    private suspend fun waitForSession(): String? {
+        if (sessionReady && sessionId != null) return sessionId
+        return withTimeoutOrNull(5000L) {
+            while (sessionId == null) {
+                delay(100)
+            }
+            sessionReady = true
+            sessionId
+        }
     }
 
     override fun onCleared() {
