@@ -21,6 +21,7 @@ sealed class NavItem(val route: String, val titleResId: Int, val icon: ImageVect
     object Mcp           : NavItem("mcp",               R.string.mcp,                   Icons.Outlined.Hub)
     object Integrations : NavItem("integrations", R.string.nav_integrations, Icons.Outlined.Extension)
     object Workspace : NavItem("workspace", R.string.nav_workspace, Icons.Outlined.Folder)
+    object Terminal : NavItem("terminal", R.string.terminal, Icons.Outlined.Code)
     
     // Config pages
     object TokenConfig : NavItem("token_config", R.string.token_config, Icons.Outlined.Key)

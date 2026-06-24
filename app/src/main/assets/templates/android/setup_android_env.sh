@@ -230,10 +230,7 @@ ensure_android_tools() {
     cmdline_url=$(select_download_url \
       "Android command line tools" \
       "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" \
-      "dl.google.com" \
-      "mirrors.tuna.tsinghua.edu.cn" "https://mirrors.tuna.tsinghua.edu.cn/android/repository/commandlinetools-linux-11076708_latest.zip" \
-      "mirrors.bfsu.edu.cn" "https://mirrors.bfsu.edu.cn/android/repository/commandlinetools-linux-11076708_latest.zip" \
-      "mirrors.aliyun.com" "https://mirrors.aliyun.com/android/repository/commandlinetools-linux-11076708_latest.zip")
+      "dl.google.com")
     download_file "$cmdline_url" "$zip_path"
     unzip -q "$zip_path" -d "$ANDROID_HOME/cmdline-tools"
     mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
@@ -275,9 +272,7 @@ ensure_gradle() {
     gradle_url=$(select_download_url \
       "Gradle distribution" \
       "https://services.gradle.org/distributions/${GRADLE_DIST}-bin.zip" \
-      "services.gradle.org" \
-      "mirrors.cloud.tencent.com" "https://mirrors.cloud.tencent.com/gradle/${GRADLE_DIST}-bin.zip" \
-      "mirrors.aliyun.com" "https://mirrors.aliyun.com/gradle/${GRADLE_DIST}-bin.zip")
+      "services.gradle.org")
     download_file "$gradle_url" "$GRADLE_ZIP"
   else
     log "Gradle zip already present: $GRADLE_ZIP"
@@ -469,13 +464,7 @@ replace_aapt2() {
   aapt2_url=$(select_download_url \
     "ARM64 aapt2" \
     "https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a" \
-    "github.com" \
-    "ghfast.top" "https://ghfast.top/https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a" \
-    "ghproxy.com" "https://ghproxy.com/https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a" \
-    "mirror.ghproxy.com" "https://mirror.ghproxy.com/https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a" \
-    "ghproxy.net" "https://ghproxy.net/https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a" \
-    "gh-proxy.com" "https://gh-proxy.com/https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a" \
-    "gitclone.com" "https://gitclone.com/github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a")
+    "github.com")
   local tmp_dir
   tmp_dir=$(mktemp -d)
   local aapt2_path="$tmp_dir/aapt2"

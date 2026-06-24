@@ -278,7 +278,7 @@
     <string name="about_version">Version: %1$s</string>
     <string name="about_description">Twent is an intelligent assistant application that helps users use their devices more efficiently, providing interface analysis, chat conversations, and more.</string>
     <string name="about_developer">Developer: &lt;a href="https://github.com/AAswordman"&gt;AAswordman&lt;/a&gt;</string>
-    <string name="about_contact">Contact Us: aaswordsman@foxmail.com</string>
+    <string name="about_contact">Contact Us</string>
     <string name="about_website">&lt;a href="https://github.com/AAswordman/Twent"&gt;GitHub: https://github.com/AAswordman/Twent&lt;/a&gt;</string>
     <string name="about_copyright">© 2025 - 2026 Twent. All Rights Reserved.</string>
     <string name="star_on_github">Star on GitHub</string>
@@ -1063,8 +1063,8 @@
     <string name="select_download_source">Select Download Source</string>
     <string name="select_download_source_desc">Please select a download source suitable for your network:</string>
     <string name="mirror_download">%1$s Mirror Download</string>
-    <string name="china_mirror">China Accelerated Mirror</string>
-    <string name="china_mirror_desc">Accelerated download for mainland China</string>
+    <string name="china_mirror">Mirror Download</string>
+    <string name="china_mirror_desc">Mirror download server</string>
     <string name="github_source">GitHub Original Link</string>
     <string name="github_source_desc">Download from GitHub official servers</string>
     <string name="main_github_login_success">Login successful, welcome %1$s!</string>
@@ -1617,9 +1617,9 @@
     <string name="start_termux_first">Please start Termux first</string>
     <string name="termux_not_found">Termux app not found</string>
     <string name="termux_auth_failed">Termux authorization failed, please check Termux settings</string>
-    <string name="tsinghua_source_success">Tsinghua source configured successfully</string>
-    <string name="tsinghua_source_failed">Tsinghua source configuration failed</string>
-    <string name="tsinghua_source_error">Error configuring Tsinghua source</string>
+    <string name="mirror_source_success">Mirror source configured successfully</string>
+    <string name="mirror_source_failed">Mirror source configuration failed</string>
+    <string name="mirror_source_error">Error configuring mirror source</string>
     <string name="termux_battery_optimization">Please allow Termux battery optimization exemption in system settings</string>
     <string name="termux_battery_settings_failed">Failed to open Termux battery optimization settings</string>
     <string name="permission_settings_failed">Failed to open permission settings</string>

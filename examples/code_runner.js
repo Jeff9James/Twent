@@ -269,7 +269,7 @@
 }
 */
 const codeRunner = (function () {
-    const CARGO_MIRROR_ENV = 'export CARGO_REGISTRIES_CRATES_IO_REPLACE_WITH="ustc" && export CARGO_REGISTRIES_USTC_INDEX="https://mirrors.ustc.edu.cn/crates.io-index"';
+    const CARGO_MIRROR_ENV = '';
     // Helper function to execute a terminal command using the new session-based API
     async function executeTerminalCommand(command, timeoutMs) {
         // Use a consistent session name to allow for session reuse
@@ -559,7 +559,7 @@ func main() {
         }
         // 如果未配置默认工具链，则尝试设置
         if (rustCheckResult.output.includes("no default is configured")) {
-            const setupResult = await executeTerminalCommand('export RUSTUP_DIST_SERVER="https://mirrors.ustc.edu.cn/rust-static" && export RUSTUP_UPDATE_ROOT="https://mirrors.ustc.edu.cn/rust-static/rustup" && rustup default stable');
+            const setupResult = await executeTerminalCommand('rustup default stable');
             if (setupResult.exitCode !== 0 || hasError(setupResult.output)) {
                 return { success: false, message: `运行 'rustup default stable' 失败: ${setupResult.output}` };
             }

@@ -63,8 +63,8 @@ class MCPCommandGenerator {
             ProjectType.TYPESCRIPT -> {
                 // TypeScript项目部署命令
                 if (projectStructure.hasPackageJson) {
-                    // 添加pnpm换源命令 - 使用国内淘宝镜像提高安装速度和成功率
-                    commands.add("pnpm config set registry https://registry.npmmirror.com")
+                    // Use official npm registry
+                    commands.add("pnpm config set registry https://registry.npmjs.org")
                     commands.add("# 如果换源失败，将继续使用默认源")
 
                     // 安装依赖，禁用脚本执行
@@ -147,9 +147,8 @@ class MCPCommandGenerator {
             ProjectType.NODEJS -> {
                 // Node.js项目部署命令
                 if (projectStructure.hasPackageJson) {
-                    // 同样为Node.js项目添加换源设置
-                    commands.add("pnpm config set registry https://registry.npmmirror.com")
-                    commands.add("# 如果换源失败，将继续使用默认源")
+                    // Use official npm registry
+                    commands.add("pnpm config set registry https://registry.npmjs.org")
                     commands.add("pnpm install")
                 }
 

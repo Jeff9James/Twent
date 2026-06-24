@@ -12,36 +12,21 @@ class SourceManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("source_settings", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
-    // 定义所有内置的源
+    // Official sources only
     private val builtInAptSources = listOf(
-        MirrorSource("tuna_apt", "清华源", "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports/", true),
-        MirrorSource("bfsu_apt", "北外源", "https://mirrors.bfsu.edu.cn/ubuntu-ports/", true),
-        MirrorSource("aliyun_apt", "阿里源", "https://mirrors.aliyun.com/ubuntu-ports/", true),
-        MirrorSource("ustc_apt", "中科大源", "https://mirrors.ustc.edu.cn/ubuntu-ports/", true),
-        MirrorSource("official_apt", "官方源", "http://ports.ubuntu.com/ubuntu-ports/", false)
+        MirrorSource("official_apt", "Official Source", "http://ports.ubuntu.com/ubuntu-ports/", false)
     )
 
     private val builtInPipSources = listOf(
-        MirrorSource("tuna_pip", "清华源", "https://pypi.tuna.tsinghua.edu.cn/simple", true),
-        MirrorSource("bfsu_pip", "北外源", "https://mirrors.bfsu.edu.cn/pypi/web/simple", true),
-        MirrorSource("aliyun_pip", "阿里源", "https://mirrors.aliyun.com/pypi/simple/", true),
-        MirrorSource("ustc_pip", "中科大源", "https://pypi.mirrors.ustc.edu.cn/simple/", true),
-        MirrorSource("official_pip", "官方源", "https://pypi.org/simple", true)
+        MirrorSource("official_pip", "Official Source", "https://pypi.org/simple", true)
     )
     
     private val builtInNpmSources = listOf(
-        MirrorSource("taobao_npm", "淘宝源", "https://registry.npmmirror.com/", true),
-        MirrorSource("tencent_npm", "腾讯源", "https://mirrors.cloud.tencent.com/npm/", true),
-        MirrorSource("huawei_npm", "华为源", "https://repo.huaweicloud.com/repository/npm/", true),
-        MirrorSource("official_npm", "官方源", "https://registry.npmjs.org/", true)
+        MirrorSource("official_npm", "Official Source", "https://registry.npmjs.org/", true)
     )
     
     private val builtInRustSources = listOf(
-        MirrorSource("ustc_rust", "中科大源", "https://mirrors.ustc.edu.cn/rust-static", true),
-        MirrorSource("tuna_rust", "清华源", "https://mirrors.tuna.tsinghua.edu.cn/rustup", true),
-        MirrorSource("bfsu_rust", "北外源", "https://mirrors.bfsu.edu.cn/rustup", true),
-        MirrorSource("sjtu_rust", "上海交大源", "https://mirrors.sjtug.sjtu.edu.cn/rust-static", true),
-        MirrorSource("official_rust", "官方源", "https://static.rust-lang.org", true)
+        MirrorSource("official_rust", "Official Source", "https://static.rust-lang.org", true)
     )
 
     // 获取自定义源
@@ -110,10 +95,10 @@ class SourceManager(context: Context) {
     // 获取当前为特定包管理器选择的源ID
     fun getSelectedSourceId(pm: PackageManagerType): String {
         return when (pm) {
-            PackageManagerType.APT -> prefs.getString("selected_apt_source", "tuna_apt") ?: "tuna_apt"
-            PackageManagerType.PIP -> prefs.getString("selected_pip_source", "tuna_pip") ?: "tuna_pip"
-            PackageManagerType.NPM -> prefs.getString("selected_npm_source", "taobao_npm") ?: "taobao_npm"
-            PackageManagerType.RUST -> prefs.getString("selected_rust_source", "ustc_rust") ?: "ustc_rust"
+            PackageManagerType.APT -> prefs.getString("selected_apt_source", "official_apt") ?: "official_apt"
+            PackageManagerType.PIP -> prefs.getString("selected_pip_source", "official_pip") ?: "official_pip"
+            PackageManagerType.NPM -> prefs.getString("selected_npm_source", "official_npm") ?: "official_npm"
+            PackageManagerType.RUST -> prefs.getString("selected_rust_source", "official_rust") ?: "official_rust"
         }
     }
     

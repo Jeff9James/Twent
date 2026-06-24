@@ -34,17 +34,7 @@ class GithubReleaseUtil(private val context: Context) {
     )
 
     companion object {
-        private val GITHUB_MIRRORS = mapOf(
-            "Ghfast" to "https://ghfast.top/",
-            "GhProxy" to "https://ghproxy.com/",
-            "GhProxyNet" to "https://ghproxy.net/",
-            "GhProxyMirror" to "https://mirror.ghproxy.com/",
-            "Flash" to "https://flash.aaswordsman.org/",
-            "Gh-Proxy" to "https://gh-proxy.com/",
-            "GitMirror" to "https://hub.gitmirror.com/",
-            "Moeyy" to "https://github.moeyy.xyz/",
-            "Workers" to "https://github.abskoop.workers.dev/"
-        )
+        private val GITHUB_MIRRORS = mapOf<String, String>()
 
         /**
          * 获取镜像加速 URL

@@ -64,6 +64,9 @@ import com.ai.assistance.operit.ui.features.token.TokenConfigWebViewScreen
 import com.ai.assistance.operit.ui.features.update.screens.UpdateScreen
 import com.ai.assistance.operit.ui.features.agents.screens.AgentSessionsScreen
 import com.ai.assistance.operit.ui.features.agents.screens.AgentCommandsScreen
+import com.ai.assistance.operit.terminal.TerminalManager
+import com.ai.assistance.operit.terminal.main.TerminalScreen
+import com.ai.assistance.operit.terminal.rememberTerminalEnv
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.net.Uri
@@ -116,7 +119,7 @@ sealed class Screen(
                     navigateTo(Screen.AgentCommands(agentId))
                 },
                 onNavigateToTerminal = { command ->
-                    // Terminal screen removed - terminal feature deleted with toolbox
+                    navigateTo(Screen.Terminal(command))
                 }
             )
         }
@@ -1014,6 +1017,30 @@ sealed class Screen(
                 onGestureConsumed: (Boolean) -> Unit
         ) {
             com.ai.assistance.operit.ui.features.workspace.WorkspaceScreen(onBack = onGoBack)
+        }
+    }
+
+    // Terminal screen - can accept an optional initial command
+    data class Terminal(val initialCommand: String? = null) :
+            Screen(navItem = NavItem.Terminal, titleRes = R.string.screen_title_terminal) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            val context = LocalContext.current
+            val terminalManager = remember { TerminalManager.getInstance(context) }
+            val env = rememberTerminalEnv(
+                terminalManager = terminalManager,
+                initialCommand = initialCommand
+            )
+            TerminalScreen(env = env)
         }
     }
 

@@ -69,7 +69,7 @@
     <string name="about_version">Versión: %1$s</string>
     <string name="about_description">Twent es una aplicación de asistente inteligente que ayuda a los usuarios a utilizar sus dispositivos de manera más eficiente, proporcionando funciones como análisis de interfaz y chat.</string>
     <string name="about_developer">Desarrollador: &lt;a href="https://github.com/AAswordman"&gt;AAswordman&lt;/a&gt;</string>
-    <string name="about_contact">Contáctenos: aaswordsman@foxmail.com</string>
+    <string name="about_contact">Contacto</string>
     <string name="about_website">&lt;a href="https://github.com/AAswordman/Twent"&gt;GitHub: https://github.com/AAswordman/Twent&lt;/a&gt;</string>
     <string name="about_copyright">© 2025 - 2026 Twent. Todos los derechos reservados.</string>
     <!-- AI Chat Screen -->

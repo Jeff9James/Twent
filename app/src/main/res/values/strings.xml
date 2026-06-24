@@ -826,7 +826,7 @@
 <string name="check_failed">Check Failed</string>
 <string name="check_for_updates">Check For Updates</string>
 <string name="checking_updates">Checking Updates</string>
-<string name="china_mirror_desc">China Mirror Desc</string>
+<string name="china_mirror_desc">Mirror Download Server</string>
 <string name="choose_delete_method">Choose Delete Method</string>
 <string name="choose_mcp_plugin_zip">Choose Mcp Plugin Zip</string>
 <string name="chunk_read_test">Chunk Read Test</string>
