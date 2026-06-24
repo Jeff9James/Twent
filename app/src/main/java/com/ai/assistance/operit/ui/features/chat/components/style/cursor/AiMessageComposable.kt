@@ -195,6 +195,13 @@ fun AiMessageComposable(
             }
         }
 
+        // Add a collapsible Card for subagent delegation (delegate_subagent tool calls)
+        // This keeps the main chat view clean — subagent internals are hidden by default.
+        SubagentCard(
+            message = message,
+            textColor = textColor,
+        )
+
         // 链接预览弹窗 - 仅在启用弹窗时显示
         if (showLinkDialog && linkToPreview.isNotEmpty() && enableDialogs) {
             LinkPreviewDialog(

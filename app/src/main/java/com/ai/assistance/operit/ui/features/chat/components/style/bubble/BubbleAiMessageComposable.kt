@@ -30,6 +30,7 @@ import com.ai.assistance.operit.ui.common.markdown.StreamMarkdownRenderer
 import com.ai.assistance.operit.ui.common.markdown.StreamMarkdownRendererState
 import com.ai.assistance.operit.ui.features.chat.components.part.CustomXmlRenderer
 import com.ai.assistance.operit.ui.features.chat.components.part.ThinkToolsXmlNodeGrouper
+import com.ai.assistance.operit.ui.features.chat.components.style.cursor.SubagentCard
 import com.ai.assistance.operit.ui.features.chat.components.LinkPreviewDialog
 import com.ai.assistance.operit.util.markdown.toCharStream
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
@@ -278,6 +279,12 @@ fun BubbleAiMessageComposable(
                     }
                 }
             }
+        // Add a collapsible Card for subagent delegation (delegate_subagent tool calls)
+        // This keeps the main chat view clean — subagent internals are hidden by default.
+        SubagentCard(
+            message = message,
+            textColor = textColor,
+        )
         }
     }
 
