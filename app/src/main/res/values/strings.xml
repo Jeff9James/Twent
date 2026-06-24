@@ -2395,6 +2395,7 @@
 <string name="nav_about">Nav About</string>
 <string name="nav_agent_clis">Agent CLIs</string>
 <string name="nav_integrations">Integrations</string>
+    <string name="nav_workspace">Workspace</string>
 <string name="nav_mini_apps">Mini Apps</string>
 <string name="integrations_title">Integrations</string>
 <string name="integrations_description">Connect external services like GitHub, Gmail, Slack, and 1000+ more. Your AI agent can use tools from connected services.</string>

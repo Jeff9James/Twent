@@ -139,6 +139,14 @@ PackageCategory(
                     packages = listOf(
                         PackageItem("go", context.getString(com.ai.assistance.operit.terminal.R.string.package_go_name), "golang-go", context.getString(com.ai.assistance.operit.terminal.R.string.package_go_desc))
                     )
+                ),
+                PackageCategory(
+                    id = "git",
+                    name = "Git",
+                    description = "版本控制系统",
+                    packages = listOf(
+                        PackageItem("git", "Git", "git", "分布式版本控制系统")
+                    )
                 )
             )
         }
@@ -651,6 +659,7 @@ private suspend fun checkPackageInstalled(
         "sshpass" -> "command -v sshpass"
         "openssh-server" -> "command -v sshd"
         "gradle" -> "command -v gradle"
+        "git" -> "command -v git"
         else -> "dpkg -s ${pkg.command.split(" ").first()}"
     }
 
@@ -665,7 +674,7 @@ private suspend fun checkPackageInstalled(
             val majorVersion = versionMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
             majorVersion >= 24
         }
-        "rust", "uv", "go", "ssh", "sshpass", "openssh-server", "gradle" -> output.isNotBlank() && !output.contains("not found")
+        "rust", "uv", "go", "ssh", "sshpass", "openssh-server", "gradle", "git" -> output.isNotBlank() && !output.contains("not found")
         "pnpm" -> output.contains("FOUND_PNPM")
         else -> output.contains("Status: install ok installed")
     }

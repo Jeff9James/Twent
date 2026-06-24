@@ -1001,6 +1001,22 @@ sealed class Screen(
         }
     }
 
+    data object Workspace : Screen(navItem = NavItem.Workspace) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            com.ai.assistance.operit.ui.features.workspace.WorkspaceScreen(onBack = onGoBack)
+        }
+    }
+
     // 获取屏幕标题
     @Composable
     fun getTitle(): String = titleRes?.let { stringResource(it) } ?: ""
@@ -1033,6 +1049,7 @@ object OperitRouter {
             NavItem.AgentCLIs -> Screen.AgentCLIs
         NavItem.MiniApps -> Screen.MiniApps
         NavItem.Integrations -> Screen.Integrations
+        NavItem.Workspace -> Screen.Workspace
         else -> Screen.AiChat
         }
     }

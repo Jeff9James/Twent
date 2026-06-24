@@ -1361,6 +1361,7 @@
     <string name="common_collapse">Collapse</string>
     <string name="common_expand_more">Expand More</string>
     <string name="nav_memory_base">AI\'s Memory</string>
+    <string name="nav_workspace">Workspace</string>
     <!-- Manual Memory Update -->
     <string name="manual_memory_update">Manual Memory Update</string>
     <string name="manual_memory_update_desc">When AI forgets to summarize after task completion, manually trigger memory saving to store valuable content from this conversation into long-term memory.</string>
