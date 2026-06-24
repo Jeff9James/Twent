@@ -3729,6 +3729,7 @@
 <string name="temperature_name">Temperature Name</string>
 <string name="temperature_recommendation">Temperature Recommendation</string>
 <string name="terminal">Terminal</string>
+<string name="screen_title_terminal">Command Terminal</string>
 <string name="terminal_environment_setup_description">Terminal Environment Setup Description</string>
 <string name="terminal_error_close_session">Terminal Error Close Session</string>
 <string name="terminal_error_command_failed">Terminal Error Command Failed</string>

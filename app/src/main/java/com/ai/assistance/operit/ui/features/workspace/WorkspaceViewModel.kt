@@ -109,7 +109,7 @@ class WorkspaceViewModel : ViewModel() {
                     entries.add(FileEntry(name, isDir, "$dirPath/$name"))
                 }
             }
-            _uiState.value = WorkspaceUiState.Files(entries.sortedByDescending { it.isDirectory }.thenBy { it.name }, dirPath)
+            _uiState.value = WorkspaceUiState.Files(entries.sortedWith(compareByDescending<FileEntry> { it.isDirectory }.thenBy { it.name }), dirPath)
         }
     }
 
