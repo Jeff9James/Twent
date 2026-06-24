@@ -112,7 +112,7 @@ PackageCategory(
                     packages = listOf(
                         PackageItem("ssh", context.getString(com.ai.assistance.operit.terminal.R.string.package_ssh_client_name), "ssh", context.getString(com.ai.assistance.operit.terminal.R.string.package_ssh_client_desc)),
                         PackageItem("sshpass", context.getString(com.ai.assistance.operit.terminal.R.string.package_sshpass_name), "sshpass", context.getString(com.ai.assistance.operit.terminal.R.string.package_sshpass_desc)),
-                        PackageItem("openssh-server", "OpenSSH 服务器", "openssh-server", "用于反向隧道挂载本地文件系统")
+                        PackageItem("openssh-server", "OpenSSH Server", "openssh-server", "Reverse tunnel filesystem mounting")
                     )
                 ),
                 PackageCategory(
@@ -143,9 +143,9 @@ PackageCategory(
                 PackageCategory(
                     id = "git",
                     name = "Git",
-                    description = "版本控制系统",
+                    description = "Version control system",
                     packages = listOf(
-                        PackageItem("git", "Git", "git", "分布式版本控制系统")
+                        PackageItem("git", "Git", "git", "Distributed version control system")
                     )
                 )
             )
@@ -307,14 +307,14 @@ PackageCategory(
                     )
                     Column {
                         Text(
-                            text = "SSH 模式警告",
+                            text = "SSH Mode Warning",
                             color = Color(0xFFFFA500),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "本页面在 SSH 模式下检测不准确，请自行手动配置 pnpm 和 python。",
+                            text = "Detection is inaccurate in SSH mode. Configure pnpm and python manually.",
                             color = Color.White,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -370,14 +370,14 @@ PackageCategory(
                     // 系统升级
                     commands.add("apt upgrade -y")
                     
-                    // 为 pip/pipx 设置国内镜像（永久配置）
+                    // Configure pip/pipx to use official PyPI
                     commands.add("mkdir -p ~/.config/pip")
                     commands.add("echo '[global]' > ~/.config/pip/pip.conf")
-                    commands.add("echo 'index-url = https://pypi.tuna.tsinghua.edu.cn/simple' >> ~/.config/pip/pip.conf")
+                    commands.add("echo 'index-url = https://pypi.org/simple' >> ~/.config/pip/pip.conf")
                     
-                    // 为 uv/uvx 设置国内镜像（永久配置）
+                    // Configure uv/uvx to use official PyPI
                     commands.add("mkdir -p ~/.config/uv")
-                    commands.add("echo 'index-url = \"https://pypi.tuna.tsinghua.edu.cn/simple\"' > ~/.config/uv/uv.toml")
+                    commands.add("echo 'index-url = \"https://pypi.org/simple\"' > ~/.config/uv/uv.toml")
                     
                     // 收集选中的包
                     val selectedAptPackages = mutableListOf<String>()
@@ -439,8 +439,8 @@ PackageCategory(
                     
                     // 安装 NPM 包（如果 nodejs 已经安装或被选中）
                     if (selectedNpmPackages.isNotEmpty()) {
-                        // 更换为淘宝源
-                        commands.add("npm config set registry https://registry.npmmirror.com/")
+                        // Use official npm registry
+                        commands.add("npm config set registry https://registry.npmjs.org/")
                         // 清理 npm 缓存
                         commands.add("npm cache clean --force")
                         // 安装pnpm (先尝试corepack，再fallback到npm)

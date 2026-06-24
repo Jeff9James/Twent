@@ -53,3 +53,16 @@ nul
 
 # Windows null device artifact when running .bat from Git Bash
 nul
+
+# Generated junk files at project root
+/youtube_comments_results.json
+/youtube_comments_summary.txt
+/android_ai_agents_contacts.md
+/extract_comments.py
+/process_comments.py
+
+# Ignore junk JSON at root but keep project JSONs
+/*.json
+!/package.json
+!/skills-lock.json
+!/tsconfig.json

@@ -92,15 +92,24 @@ class WorkspaceViewModel : ViewModel() {
                 return@launch
             }
 
-            val lines = result.lines().filter { it.isNotBlank() && it != "." && it != ".." }
-            val entries = mutableListOf<FileEntry>()
-            for (name in lines) {
-                val fullPath = "$dirPath/$name"
-                val typeResult = executeShellCommand("test -d \"$fullPath\" && echo DIR || echo FILE")
-                val isDir = typeResult?.trim() == "DIR"
-                entries.add(FileEntry(name, isDir, fullPath))
+            val names = result.lines().filter { it.isNotBlank() && it != "." && it != ".." }
+
+            // Batch all file-type checks into a SINGLE shell command (was N commands)
+            val typeScript = names.joinToString(";") { name ->
+                "test -d \"$dirPath/$name\" && echo D:$name || echo F:$name"
             }
-            _uiState.value = WorkspaceUiState.Files(entries.sortedByDescending { it.isDirectory }.sortedBy { it.name }, dirPath)
+            val typeResult = executeShellCommand(typeScript)
+
+            val entries = mutableListOf<FileEntry>()
+            if (typeResult != null) {
+                for (line in typeResult.lines()) {
+                    if (line.length < 2 || line[1] != ':') continue
+                    val isDir = line[0] == 'D'
+                    val name = line.substring(2)
+                    entries.add(FileEntry(name, isDir, "$dirPath/$name"))
+                }
+            }
+            _uiState.value = WorkspaceUiState.Files(entries.sortedByDescending { it.isDirectory }.thenBy { it.name }, dirPath)
         }
     }
 
@@ -146,8 +155,12 @@ class WorkspaceViewModel : ViewModel() {
                 return@launch
             }
 
-            val branch = executeShellCommand("git -C \"$dir\" branch --show-current")?.trim() ?: "unknown"
-            val statusRaw = executeShellCommand("git -C \"$dir\" status --porcelain") ?: ""
+            val combined = executeShellCommand(
+                "cd \"$dir\" && git branch --show-current 2>/dev/null && echo '==BRANCH_END==' && git status --porcelain"
+            ) ?: ""
+            val parts = combined.split("==BRANCH_END==\n")
+            val branch = parts.getOrNull(0)?.trim()?.ifBlank { "unknown" } ?: "unknown"
+            val statusRaw = parts.getOrNull(1) ?: ""
 
             val entries = mutableListOf<GitStatusEntry>()
             for (line in statusRaw.lines()) {
