@@ -63,14 +63,24 @@ class SubagentTools(private val context: Context) {
         )
         AppLogger.d(TAG, "delegate_subagent: spawning depth-${run.depth} subagent, run=${run.runId}")
 
+        // Register with the UI tracker so SubagentCard shows a spinner
+        SubagentRunTracker.register(
+            runId = run.runId,
+            chatId = run.chatId,
+            taskDescription = taskDescription,
+            depth = run.depth,
+        )
+
         return runCatching {
             runBlocking { executor.execute(run).first() }
         }.fold(
             onSuccess = { result ->
+                SubagentRunTracker.unregister(run.runId)
                 AppLogger.d(TAG, "delegate_subagent: depth-${run.depth} completed in ${result.durationMs}ms")
                 success(tool, result.finalMessage)
             },
             onFailure = { e ->
+                SubagentRunTracker.unregister(run.runId)
                 AppLogger.e(TAG, "delegate_subagent: depth-${run.depth} failed", e)
                 failure(tool, "subagent failed: ${e.message ?: "unknown error"}")
             },

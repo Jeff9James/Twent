@@ -1,5 +1,6 @@
 package com.ai.assistance.operit.ui.features.chat.components.style.cursor
 
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -15,22 +16,29 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ai.assistance.operit.core.agents.SubagentRunTracker
 import com.ai.assistance.operit.data.model.ChatMessage
+import com.ai.assistance.operit.data.repository.ChatHistoryManager
 
 /**
  * A collapsible Card that appears below an AI message when it contains a
- * [delegate_subagent] tool call. When collapsed, only the header ("🤖 Subagent")
- * and the task description are visible. When expanded, the full subagent response
- * content is shown, including tool calls and results made by the subagent.
+ * [delegate_subagent] tool call.
  *
- * This keeps the main chat clean — subagent internals are one click away.
+ * **While the subagent is running** (tool call present but no tool result yet):
+ *   - A [CircularProgressIndicator] spinner appears next to the header
+ *   - When expanded, the subagent's chat messages are loaded from Room and
+ *     displayed in real-time (polling every ~1.5s), showing what tools the
+ *     subagent is calling and what it's saying.
  *
- * Detects:
- *   <tool name="delegate_subagent">🔧 Tool: delegate_subagent\nParameters: {"task_description":"...",...}</tool>
- *   <tool_result name="delegate_subagent" status="...">...</tool_result>
+ * **After the subagent completes** (both tool call and tool result present):
+ *   - No spinner
+ *   - When expanded, the completed result is shown
+ *
+ * Collapsed header always shows "🤖 Subagent" + task description (one-line).
  */
 @Composable
 fun SubagentCard(
@@ -38,11 +46,41 @@ fun SubagentCard(
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
+    val context = LocalContext.current
+    val activeRuns by SubagentRunTracker.activeRuns.collectAsState()
+
     val result = remember(message.content, message.timestamp) {
         extractSubagentInfo(message.content)
     } ?: return
 
+    // Determine if the subagent is still running: the message has a
+    // delegate_subagent tool call but NO tool_result yet.
+    val isRunning = remember(message.content, message.timestamp, activeRuns) {
+        val taskDesc = extractToolParam(message.content, "task_description")
+        taskDesc != null && SubagentRunTracker.findByTaskDescription(taskDesc) != null
+    }
+
+    // Find the subagent's chat ID (for live output when running)
+    val subagentChatId = remember(message.content, message.timestamp, activeRuns) {
+        val taskDesc = extractToolParam(message.content, "task_description")
+        taskDesc?.let { SubagentRunTracker.findByTaskDescription(it) }?.chatId
+    }
+
     var expanded by remember { mutableStateOf(false) }
+
+    // Load live output from Room when the card is expanded + subagent running
+    var liveMessages by remember(message.content, message.timestamp) {
+        mutableStateOf<List<ChatMessage>>(emptyList())
+    }
+    LaunchedEffect(expanded, subagentChatId, isRunning) {
+        if (expanded && subagentChatId != null && isRunning) {
+            val chatHistoryManager = ChatHistoryManager.getInstance(context)
+            while (true) {
+                liveMessages = chatHistoryManager.loadChatMessages(subagentChatId)
+                kotlinx.coroutines.delay(1500)
+            }
+        }
+    }
 
     Card(
         modifier = modifier
@@ -61,19 +99,31 @@ fun SubagentCard(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Default.SmartToy,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
+            // Spinner when running
+            if (isRunning) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            } else {
+                Icon(
+                    imageVector = Icons.Default.SmartToy,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Subagent",
+                    text = if (isRunning) "Subagent • Running" else "Subagent",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (isRunning) MaterialTheme.colorScheme.tertiary
+                            else MaterialTheme.colorScheme.primary,
                 )
                 if (result.taskDescription.isNotBlank()) {
                     Text(
@@ -107,23 +157,58 @@ fun SubagentCard(
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )
 
-                // Tool call line
-                if (result.toolCallDescription.isNotBlank()) {
+                if (isRunning && subagentChatId != null) {
+                    // LIVE MODE: show subagent's current chat messages
                     Text(
-                        text = result.toolCallDescription,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor.copy(alpha = 0.5f),
+                        text = "Live output (${liveMessages.size} messages so far)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                }
+                    if (liveMessages.isEmpty()) {
+                        Text(
+                            text = "Waiting for subagent to start...",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textColor.copy(alpha = 0.5f),
+                        )
+                    } else {
+                        liveMessages.forEach { msg ->
+                            val label = when (msg.sender) {
+                                "user" -> "Prompt"
+                                "ai" -> "Response"
+                                else -> msg.sender
+                            }
+                            val msgColor = if (msg.sender == "user")
+                                textColor.copy(alpha = 0.6f)
+                            else textColor
+                            Text(
+                                text = "$label: ${msg.content}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = msgColor,
+                                maxLines = 5,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
+                } else {
+                    // COMPLETED MODE: show tool call + result
+                    if (result.toolCallDescription.isNotBlank()) {
+                        Text(
+                            text = result.toolCallDescription,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textColor.copy(alpha = 0.5f),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
 
-                // Tool result as the main body
-                if (result.toolResultContent.isNotBlank()) {
-                    Text(
-                        text = result.toolResultContent,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor,
-                    )
+                    if (result.toolResultContent.isNotBlank()) {
+                        Text(
+                            text = result.toolResultContent,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textColor,
+                        )
+                    }
                 }
             }
         }
