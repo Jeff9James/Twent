@@ -492,8 +492,7 @@ fun ShizukuDemoScreen(
 
                                     TwentButton(
                                             onClick = {
-                                                // Screen.TerminalSetup removed with the terminal/toolbox feature.
-                                                // No-op until the terminal setup flow is reintroduced.
+                                                navigateTo?.invoke(Screen.Terminal(forceShowSetup = true))
                                             },
                                             text = if (isOperitTerminalInstalled) "Open Setup" else "Start Setup",
                                             modifier = Modifier.fillMaxWidth()

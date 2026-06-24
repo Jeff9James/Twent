@@ -231,6 +231,7 @@
     <string name="tool_permissions">Tool Permission Settings</string>
     <string name="about">About</string>
     <string name="terminal">Terminal</string>
+    <string name="screen_title_terminal">Command Terminal</string>
     <string name="mcp">MCP</string>
     <string name="token_config_title">DeepSeek Token Configuration</string>
     <string name="enter_url">Enter URL...</string>

@@ -1021,7 +1021,7 @@ sealed class Screen(
     }
 
     // Terminal screen - can accept an optional initial command
-    data class Terminal(val initialCommand: String? = null) :
+    data class Terminal(val initialCommand: String? = null, val forceShowSetup: Boolean = false) :
             Screen(navItem = NavItem.Terminal, titleRes = R.string.screen_title_terminal) {
         @Composable
         override fun Content(
@@ -1038,6 +1038,7 @@ sealed class Screen(
             val terminalManager = remember { TerminalManager.getInstance(context) }
             val env = rememberTerminalEnv(
                 terminalManager = terminalManager,
+                forceShowSetup = forceShowSetup,
                 initialCommand = initialCommand
             )
             TerminalScreen(env = env)
@@ -1077,6 +1078,7 @@ object OperitRouter {
         NavItem.MiniApps -> Screen.MiniApps
         NavItem.Integrations -> Screen.Integrations
         NavItem.Workspace -> Screen.Workspace
+        NavItem.Terminal -> Screen.Terminal()
         else -> Screen.AiChat
         }
     }
