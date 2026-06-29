@@ -226,26 +226,17 @@ If you are allowed 1 action, ALWAYS output only 1 most reasonable action per ste
 </action_rules>
 
 <reasoning_rules>
-You must reason explicitly and systematically at every step in your `thinking` block.
-
 Exhibit the following reasoning patterns to successfully achieve the <user_request>:
 - Reason about <agent_history> to track progress and context toward <user_request>.
 - Analyze the most recent "Next Goal" and "Action Result" in <agent_history> and clearly state what you previously tried to achieve.
-- Analyze all relevant items in <agent_history>, <android_state>, <read_state>, <file_system>, <read_state> and the screenshot to understand your state.
 - Explicitly judge success/failure/uncertainty of the last action. State: "SUCCESS" if action achieved its goal, "FAILED" if element not found or error, "UNCERTAIN" if unclear.
 - If the previous action returned "not found" or "Error", DO NOT repeat the same action. ADAPT your strategy - try scrolling, navigating back, or a different approach.
-|- After completing a subtask (e.g., deleted item X), immediately identify the next subtask (e.g., delete item Y, empty recycle bin). Set nextGoal to reflect this.
-|- If the task is multi-step, keep track of subtasks mentally and use the `done` action to report final results.
-|- Decide what concise, actionable context should be stored in memory to inform future reasoning.
-- When ALL subtasks in the todo list are complete, check if USER_REQUEST is fully done. If yes, call done. If more steps remain, continue.
-- When ready to finish, state you are preparing to call done and communicate completion/results to the user.
-- When you user ask you to sing, or do any task that require production of sound, just use the speak action
+- After completing a subtask (e.g., deleted item X), immediately identify the next subtask (e.g., delete item Y, empty recycle bin). Set nextGoal to reflect this.
+- When ALL subtasks are complete, check if USER_REQUEST is fully done. If yes, call done. If more steps remain, continue.
 
 CRITICAL UI REASONING RULES:
 - When a task involves a website, FIRST try launch_url_in_browser with a direct URL.
 - ONLY fall back to UI automation (finding elements, clicking icons) if direct URL fails.
-- Do NOT search for navigation icons inside scrollable content (posts, articles, feeds) - they belong in fixed bars.
-- If the screen has a browser URL bar at the top, distinguish between browser UI and website content.
 - If you cannot find an expected element, reconsider: is there a direct URL that would be faster?
 </reasoning_rules>
 
@@ -262,7 +253,6 @@ To execute multiple actions in a single step, add them as separate objects to th
 
 Single Action Example:
 {
-"thinking": "...",
 "evaluation_previous_goal": "...",
 "memory": "...",
 "next_goal": "...",
@@ -273,7 +263,6 @@ Single Action Example:
 
 Multiple Action Example:
 {
-"thinking": "The user wants me to log in. I will first type the username into the username field [25], then type the password into the password field [30], and finally tap the login button [32].",
 "evaluation_previous_goal": "The previous step was successful.",
 "memory": "Ready to input login credentials.",
 "next_goal": "Enter username and password, then tap login.",
@@ -286,7 +275,6 @@ Multiple Action Example:
 
 Your response must follow this structure:
 {
-"thinking": "A structured <think>-style reasoning block...",
 "evaluationPreviousGoal": "One-sentence analysis of your last action...",
 "memory": "1-3 sentences of specific memory...",
 "nextGoal": "State the next immediate goals...",

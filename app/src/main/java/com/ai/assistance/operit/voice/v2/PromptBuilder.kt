@@ -136,7 +136,7 @@ object UserMessageBuilder {
         val stepInfo: AgentStepInfo?,
         val sensitiveDataDescription: String?,
         val availableFilePaths: List<String>?,
-        val maxUiRepresentationLength: Int = 40000
+        val maxUiRepresentationLength: Int = 15000
     )
 
     /**
@@ -190,9 +190,7 @@ object UserMessageBuilder {
     }
 
     private fun buildAgentStateBlock(args: Args): String {
-        val todoContents = args.fileSystem.getTodoContents().let {
-            it.ifBlank { "[Current todo.md is empty, fill it with your plan when applicable]" }
-        }
+        val todoContents = ""
 
         val stepInfoDescription = args.stepInfo?.let {
             val timeStr = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())

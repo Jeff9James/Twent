@@ -761,121 +761,27 @@ Format your response clearly with headings and bullet points.
                     visualFeedbackManager.updateStatusText("🧠 Processing your request...")
                 }
 
-                val defaultJsonResponse = """{"Type": "Reply", "Reply": "I couldn't reach the AI service. Please check your API provider configuration in Models & Parameters settings, and make sure your API key is valid.", "Instruction": "", "Should End": "Continue"}"""
-                val rawModelResponse = try {
-                    Log.d("ConvAgent", "Calling LLM API with conversation history size: ${conversationHistory.size}")
-                    val apiResult = getReasoningModelApiResponse(conversationHistory, this@ConversationalAgentService)
-                    if (apiResult == null) {
-                        Log.e("ConvAgent", "LLM API returned null — most likely cause: invalid API key (needs a Google Gemini key, not a DeepSeek key)")
-                    } else {
-                        Log.d("ConvAgent", "LLM API returned successfully (first 200 chars): ${apiResult.take(200)}")
-                    }
-                    apiResult ?: defaultJsonResponse
-                } catch (e: Exception) {
-                    Log.e("ConvAgent", "LLM call failed with exception: ${e.message}", e)
-                    defaultJsonResponse
-                }
-
+                // Skip reasoning LLM — always treat as Task (direct delegation)
                 visualFeedbackManager.hideThinkingIndicator()
-                val decision = parseModelResponse(rawModelResponse)
-                Log.d("ConvAgent", "Reply received from LLM: -->${rawModelResponse}<--")
 
-                when (decision.type) {
-                    "Task" -> {
-                        if (AgentService.isRunning) {
-                            val busyMessage = "I'm already working on '${AgentService.currentTask}'. Please let me finish that first, or you can ask me to stop it."
-                            speakAndThenListen(busyMessage)
-                            conversationHistory = addResponse("model", busyMessage, conversationHistory)
-                            return@launch
-                        }
-
-                        if (!servicePermissionManager.isAccessibilityServiceEnabled()) {
-                            speakAndThenListen(getString(R.string.accessibility_permission_needed_for_task))
-                            conversationHistory = addResponse("model", getString(R.string.accessibility_permission_needed_for_task), conversationHistory)
-                            return@launch
-                        }
-
-                        Log.d("ConvAgent", "Model identified a task. Checking for clarification...")
-                        removeClarificationQuestions()
-
-                        if (clarificationAttempts < maxClarificationAttempts) {
-                                val (needsClarification, questions) = checkIfClarificationNeeded(decision.instruction)
-                                Log.d("ConvAgent", "Needs clarification: $needsClarification")
-                                Log.d("ConvAgent", "Questions: $questions")
-
-                                if (needsClarification) {
-                                    clarificationAttempts++
-                                    displayClarificationQuestions(questions)
-                                    val questionToAsk = "I can help with that, but first: ${questions.joinToString(" and ")}"
-                                    Log.d("ConvAgent", "Task needs clarification. Asking: '$questionToAsk' (Attempt $clarificationAttempts/$maxClarificationAttempts)")
-                                    conversationHistory = addResponse("model", "Clarification needed for task: ${decision.instruction}", conversationHistory)
-                                    speakAndThenListen(questionToAsk, false)
-                                } else {
-                                    Log.d("ConvAgent", "Task is clear. Executing: ${decision.instruction}")
-                                    AgentService.start(applicationContext, decision.instruction)
-                                    conversationHistory = addResponse("model", decision.reply, conversationHistory)
-                                    gracefulShutdown(decision.reply, "task_executed")
-                                }
-                            } else {
-                                Log.d("ConvAgent", "Max clarification attempts reached. Proceeding with task execution.")
-                                AgentService.start(applicationContext, decision.instruction)
-                                conversationHistory = addResponse("model", decision.reply, conversationHistory)
-                                gracefulShutdown(decision.reply, "task_executed")
-                            }
-                    }
-                    "KillTask" -> {
-                        Log.d("ConvAgent", "Model requested to kill the running agent service.")
-                        if (AgentService.isRunning) {
-                            AgentService.stop(applicationContext)
-                            conversationHistory = addResponse("model", decision.reply, conversationHistory)
-                            gracefulShutdown(decision.reply, "task_killed")
-                        } else {
-                            val noTaskMessage = "There was no automation running, but I can help with something else."
-                            conversationHistory = addResponse("model", noTaskMessage, conversationHistory)
-                            speakAndThenListen(noTaskMessage)
-                        }
-                    }
-                    else -> {
-                        if (decision.shouldEnd) {
-                            Log.d("ConvAgent", "Model decided to end the conversation.")
-                            // Accumulate AI response (save happens at shutdown)
-                            val aiMsg = ChatMessage(
-                                sender = "ai",
-                                content = decision.reply,
-                                timestamp = System.currentTimeMillis()
-                            )
-                            overlayChatMessageList.add(aiMsg)
-                            gracefulShutdown(decision.reply, "model_ended")
-                        } else {
-                            conversationHistory = addResponse("model", rawModelResponse, conversationHistory)
-
-                            // Accumulate AI response (save happens at shutdown)
-                            val aiMsg = ChatMessage(
-                                sender = "ai",
-                                content = decision.reply,
-                                timestamp = System.currentTimeMillis()
-                            )
-                            overlayChatMessageList.add(aiMsg)
-
-                            speakAndThenListen(decision.reply)
-                            
-                            // Show top-left controls during Reply conversations
-                            visualFeedbackManager.showTopLeftTaskControls(
-                                onStopClicked = {
-                                    serviceScope.launch { instantShutdown() }
-                                },
-                                onPauseClicked = {
-                                    speechCoordinator.pause()
-                                    visualFeedbackManager.updateTaskPauseButtonIcon(isPaused = true)
-                                },
-                                onResumeClicked = {
-                                    speechCoordinator.resume()
-                                    visualFeedbackManager.updateTaskPauseButtonIcon(isPaused = false)
-                                }
-                            )
-                        }
-                    }
+                if (AgentService.isRunning) {
+                    val busyMessage = "I'm already working on '${AgentService.currentTask}'. Please let me finish that first, or you can ask me to stop it."
+                    speakAndThenListen(busyMessage)
+                    conversationHistory = addResponse("model", busyMessage, conversationHistory)
+                    return@launch
                 }
+
+                if (!servicePermissionManager.isAccessibilityServiceEnabled()) {
+                    speakAndThenListen(getString(R.string.accessibility_permission_needed_for_task))
+                    conversationHistory = addResponse("model", getString(R.string.accessibility_permission_needed_for_task), conversationHistory)
+                    return@launch
+                }
+
+                Log.d("ConvAgent", "Direct task delegation (no reasoning): $userInput")
+                AgentService.start(applicationContext, userInput)
+                val confirmMessage = "On it."
+                conversationHistory = addResponse("model", confirmMessage, conversationHistory)
+                gracefulShutdown(confirmMessage, "task_executed")
 
             } catch (e: Exception) {
                 Log.e("ConvAgent", "Error processing user input: ${e.message}", e)

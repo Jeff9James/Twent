@@ -127,7 +127,7 @@ class MemoryManager(
                 val label = pm.getApplicationLabel(app).toString()
                 result.add("$label (${app.packageName})")
             }
-            result.sortedBy { s -> s.lowercase() }.take(100)
+            result.sortedBy { s -> s.lowercase() }.take(40)
         } catch (e: Exception) {
             emptyList()
         }

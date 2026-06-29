@@ -90,7 +90,7 @@ class MemoryManager(
     }
 
     private fun loadSystemPromptFromAssets(): String {
-        val appsList = installedApps.take(100).joinToString("\n") { (name, pkg) ->
+        val appsList = installedApps.take(40).joinToString("\n") { (name, pkg) ->
             "  - $name ($pkg)"
         }
         val appsSection = if (installedApps.isNotEmpty()) {
@@ -100,7 +100,7 @@ class MemoryManager(
 You can open ANY app below by using the open_app action with the app name.
 This includes hidden apps and system apps - no need to navigate app drawer!
 $appsList
-${if (installedApps.size > 100) "  ... and ${installedApps.size - 100} more apps" else ""}
+${if (installedApps.size > 40) "  ... and ${installedApps.size - 40} more apps" else ""}
             """.trimIndent()
         } else ""
 
@@ -196,7 +196,7 @@ $actionsDescription
         screenState: ScreenState
     ) {
         val historyText = buildHistoryDescription()
-        val todoText = try { fileSystem.getTodoContents() } catch (e: Exception) { "" }
+        val todoText = ""
         
         stateMessage = buildString {
             append("Current Task: $task\n")

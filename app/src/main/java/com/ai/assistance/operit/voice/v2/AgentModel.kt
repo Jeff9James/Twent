@@ -59,7 +59,7 @@ data class AgentSettings(
 
     // Action & Behavior Configuration
     val maxActionsPerStep: Int = 10,
-    val useThinking: Boolean = true,
+    val useThinking: Boolean = false,
     val flashMode: Boolean = false,
     val toolCallingMethod: ToolCallingMethod? = ToolCallingMethod.AUTO,
     val includeToolCallExamples: Boolean = false,
