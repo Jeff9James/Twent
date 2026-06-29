@@ -1,8 +1,10 @@
 package com.ai.assistance.operit.core.tools.defaultTool.standard
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.Cursor
 import android.os.BatteryManager
+import android.os.Build
 import android.provider.CallLog
 import android.provider.Telephony
 import android.telephony.SmsManager
