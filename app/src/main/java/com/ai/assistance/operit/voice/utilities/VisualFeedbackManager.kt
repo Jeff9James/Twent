@@ -57,13 +57,6 @@ class VisualFeedbackManager private constructor(private val context: Context) {
     private var onPausePlayClicked: ((isPaused: Boolean) -> Unit)? = null
     private var isAudioPaused = false
 
-    // Callbacks for attach functionality
-    private var onAttachClicked: (() -> Unit)? = null
-    private var onAttachImageClicked: (() -> Unit)? = null
-    private var onAttachFileClicked: (() -> Unit)? = null
-    private var onAttachAudioClicked: (() -> Unit)? = null
-    private var onAttachScreenClicked: (() -> Unit)? = null
-
     // Track spoken text for display
     private val spokenTextHistory = StringBuilder()
 
@@ -330,12 +323,7 @@ class VisualFeedbackManager private constructor(private val context: Context) {
         onActivated: () -> Unit,
         onSubmit: (String) -> Unit,
         onOutsideTap: () -> Unit,
-        placeholderText: String = "Ask Twent",
-        onAttachClicked: (() -> Unit)? = null,
-        onAttachImageClicked: (() -> Unit)? = null,
-        onAttachFileClicked: (() -> Unit)? = null,
-        onAttachAudioClicked: (() -> Unit)? = null,
-        onAttachScreenClicked: (() -> Unit)? = null
+        placeholderText: String = "Ask Twent"
     ) {
         mainHandler.post {
             if (inputBoxView?.isAttachedToWindow == true) {
@@ -361,13 +349,6 @@ class VisualFeedbackManager private constructor(private val context: Context) {
 
             val inflater = LayoutInflater.from(context)
             inputBoxView = inflater.inflate(R.layout.overlay_input_box, null)
-
-            // Store the callbacks for later use
-            this.onAttachClicked = onAttachClicked
-            this.onAttachImageClicked = onAttachImageClicked
-            this.onAttachFileClicked = onAttachFileClicked
-            this.onAttachAudioClicked = onAttachAudioClicked
-            this.onAttachScreenClicked = onAttachScreenClicked
 
             val inputField = inputBoxView?.findViewById<EditText>(R.id.overlayInputField)
             val rootLayout = inputBoxView?.findViewById<View>(R.id.overlayRootLayout)
@@ -427,11 +408,9 @@ class VisualFeedbackManager private constructor(private val context: Context) {
                 false
             }
 
-            // Set up attach button - shows selection menu
+            // Attach button removed — overlay agent does not support file attachments
             val attachButton = inputBoxView?.findViewById<android.widget.ImageButton>(R.id.attachButton)
-            attachButton?.setOnClickListener {
-                showAttachSelectionMenu()
-            }
+            attachButton?.visibility = android.view.View.GONE
 
             rootLayout?.setOnTouchListener { _, event ->
                 if (event.action == MotionEvent.ACTION_OUTSIDE) {
@@ -1015,113 +994,10 @@ edgeGlowViewLeft = null
             pausePlayButton = null
             simplifyButton = null
         }
-    }
 
-    /**
-     * Show attach selection menu (file or screen)
-     */
-    private fun showAttachSelectionMenu() {
-        mainHandler.post {
-            val options = arrayOf(
-                "🖼️  Image",
-                "📁  File (PDF, DOC, etc.)",
-                "🎵  Audio",
-                "📱  Current Screen"
-            )
-
-            // Create a custom view for the menu
-            val layout = android.widget.LinearLayout(context).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 20f
-                    setColor(0xFF1A1A2E.toInt())
-                }
-                setPadding(0, 0, 0, 0)
-
-                // Title
-                addView(android.widget.TextView(context).apply {
-                    text = "📎 Attach Content"
-                    textSize = 18f
-                    setTextColor(0xFF00D4AA.toInt())
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    setPadding(48, 32, 48, 24)
-                })
-
-                // Options
-                options.forEachIndexed { index, option ->
-                    addView(android.widget.TextView(context).apply {
-                        text = option
-                        textSize = 16f
-                        setTextColor(0xFFE8E8E8.toInt())
-                        setPadding(48, 24, 48, 24)
-                        setOnClickListener {
-                            // Remove this view first
-                            (parent as? android.view.ViewGroup)?.removeView(this@apply)
-                            when (index) {
-                                0 -> onAttachImageClicked?.invoke()
-                                1 -> onAttachFileClicked?.invoke()
-                                2 -> onAttachAudioClicked?.invoke()
-                                3 -> captureAndAttachCurrentScreen()
-                            }
-                        }
-                    })
-                }
-
-                // Cancel button
-                addView(android.widget.TextView(context).apply {
-                    text = "Cancel"
-                    textSize = 16f
-                    setTextColor(0xFFFF6B6B.toInt())
-                    gravity = android.view.Gravity.CENTER
-                    setPadding(48, 32, 48, 32)
-                    setOnClickListener {
-                        (parent as? android.view.ViewGroup)?.removeView(this@apply)
-                    }
-                })
-            }
-
-            // Create AlertDialog with custom view
-            val dialog = android.app.AlertDialog.Builder(context)
-                .setView(layout)
-                .create()
-
-            dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-            dialog.window?.setLayout(
-                (context.resources.displayMetrics.widthPixels * 0.85).toInt(),
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            dialog.show()
-        }
-    }
-
-    /**
-     * Capture current screen content using the same logic as Simplify Page button
-     */
-    private fun captureAndAttachCurrentScreen() {
-        try {
-            // Use FullPageCapture to get screen content (same as simplify page)
-            val fullPageCapture = com.ai.assistance.operit.voice.utilities.FullPageCapture.getInstance(context)
-
-            // Get screen text content
-            val screenText = fullPageCapture.getCurrentScreenText()
-
-            // Notify that screen content is captured
-            mainHandler.post {
-                android.widget.Toast.makeText(context, "Screen content captured (${screenText.length} chars)", android.widget.Toast.LENGTH_SHORT).show()
-            }
-
-            // The actual attachment would be handled by the callback in ConversationalAgentService
-            onAttachScreenClicked?.invoke()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to capture screen", e)
-            mainHandler.post {
-                android.widget.Toast.makeText(context, "Failed to capture screen", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    /**
-     * Check if audio is currently paused
+        // --- Thinking indicator ---
+        /**
+         * Check if audio is currently paused
      */
     fun isAudioPaused(): Boolean = isAudioPaused
 
