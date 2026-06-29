@@ -176,4 +176,8 @@ object ToolGetter {
     fun getSpeechToTextToolExecutor(context: Context): StandardSpeechToTextToolExecutor {
         return StandardSpeechToTextToolExecutor(context)
     }
+
+    fun getDeviceControlTools(context: Context): StandardDeviceControlTools {
+        return StandardDeviceControlTools(context)
+    }
 }

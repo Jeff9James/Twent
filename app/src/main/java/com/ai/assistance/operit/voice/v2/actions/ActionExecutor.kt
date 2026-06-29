@@ -408,6 +408,8 @@ class ActionExecutor(private val finger: Finger) {
             is Action.GetCurrentActivity -> {
                 executeViaAIToolHandler("get_current_activity", emptyMap(), context)
             }
+
+
         }
     }
 

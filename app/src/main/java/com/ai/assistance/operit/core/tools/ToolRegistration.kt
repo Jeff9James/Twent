@@ -1414,6 +1414,92 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
+    // Device Control Tools
+    val deviceControlTools = ToolGetter.getDeviceControlTools(context)
+
+    handler.registerTool(
+            name = "get_battery_status",
+            descriptionGenerator = { _ -> "Get current battery status including level, charging state, health, and temperature." },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.getBatteryStatus(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "take_photo",
+            dangerCheck = { true },
+            descriptionGenerator = { tool ->
+                val facing = tool.parameters.find { it.name == "facing" }?.value ?: "back"
+                "Take a photo using the device camera (facing: $facing)."
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.takePhoto(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "send_sms",
+            dangerCheck = { true },
+            descriptionGenerator = { tool ->
+                val number = tool.parameters.find { it.name == "phone_number" }?.value ?: ""
+                val msg = tool.parameters.find { it.name == "message" }?.value ?: ""
+                val preview = if (msg.length > 30) "${msg.take(30)}..." else msg
+                "Send SMS to $number: $preview"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.sendSms(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "read_sms",
+            descriptionGenerator = { tool ->
+                val limit = tool.parameters.find { it.name == "limit" }?.value ?: "10"
+                val filter = tool.parameters.find { it.name == "filter_address" }?.value
+                if (filter != null) "Read up to $limit SMS messages from $filter" else "Read up to $limit recent SMS messages"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.readSms(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "make_call",
+            dangerCheck = { true },
+            descriptionGenerator = { tool ->
+                val number = tool.parameters.find { it.name == "phone_number" }?.value ?: ""
+                "Initiate phone call to $number"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.makeCall(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "read_call_log",
+            descriptionGenerator = { tool ->
+                val limit = tool.parameters.find { it.name == "limit" }?.value ?: "20"
+                val filter = tool.parameters.find { it.name == "filter_type" }?.value
+                if (filter != null) "Read up to $limit $filter call log entries" else "Read up to $limit recent call log entries"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.readCallLog(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "get_clipboard",
+            descriptionGenerator = { _ -> "Get the current content of the system clipboard." },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.getClipboard(tool) }
+            }
+    )
+    handler.registerTool(
+            name = "set_clipboard",
+            descriptionGenerator = { tool ->
+                val text = tool.parameters.find { it.name == "text" }?.value ?: ""
+                val preview = if (text.length > 30) "${text.take(30)}..." else text
+                "Set clipboard to: $preview"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.setClipboard(tool) }
+            }
+    )
+
     // FFmpeg工具 - 执行通用FFmpeg命令
     handler.registerTool(
             name = "ffmpeg_execute",
