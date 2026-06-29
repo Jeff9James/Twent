@@ -91,6 +91,7 @@ fun ShizukuDemoScreen(
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
     val hasLocationPermission by remember { derivedStateOf { uiState.hasLocationPermission.value } }
     val isOperitTerminalInstalled by remember { derivedStateOf { uiState.isOperitTerminalInstalled.value } }
+    val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
     val showAccessibilityWizard by remember { derivedStateOf { uiState.showAccessibilityWizard.value } }
     val showOperitTerminalWizard by remember { derivedStateOf { uiState.showOperitTerminalWizard.value } }
 
@@ -367,7 +368,7 @@ fun ShizukuDemoScreen(
                         name = "Digital Assistant",
                         description = "Set Twent as default assistant",
                         icon = Icons.Outlined.Assistant,
-                        isGranted = false,
+                        isGranted = hasDigitalAssistantPermission,
                         isRequired = false,
                         onClick = {
                             try {

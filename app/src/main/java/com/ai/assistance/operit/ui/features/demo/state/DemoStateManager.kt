@@ -165,6 +165,9 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
                     },
                     updateAccessibilityServiceEnabled = {
                         _uiState.value.hasAccessibilityServiceEnabled.value = it
+                    },
+                    updateDigitalAssistantPermission = {
+                        _uiState.value.hasDigitalAssistantPermission.value = it
                     }
             )
 
@@ -256,7 +259,8 @@ suspend fun refreshPermissionsAndStatus(
     updateLocationPermission: (Boolean) -> Unit,
     updateOverlayPermission: (Boolean) -> Unit,
     updateBatteryOptimizationExemption: (Boolean) -> Unit,
-    updateAccessibilityServiceEnabled: (Boolean) -> Unit
+    updateAccessibilityServiceEnabled: (Boolean) -> Unit,
+    updateDigitalAssistantPermission: (Boolean) -> Unit
 ) {
     AppLogger.d(TAG, "Refreshing app permission status...")
 
@@ -334,6 +338,20 @@ suspend fun refreshPermissionsAndStatus(
     // Check accessibility service status
     val hasAccessibilityServiceEnabled = UIHierarchyManager.isAccessibilityServiceEnabled(context)
     updateAccessibilityServiceEnabled(hasAccessibilityServiceEnabled)
+
+    // Check digital assistant permission
+    val hasDigitalAssistantPermission = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = context.getSystemService(Context.ROLE_SERVICE) as android.app.role.RoleManager
+            roleManager.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT)
+        } else {
+            val assistant = Settings.Secure.getString(context.contentResolver, "assistant")
+            assistant != null && assistant.contains(context.packageName)
+        }
+    } catch (e: Exception) {
+        false
+    }
+    updateDigitalAssistantPermission(hasDigitalAssistantPermission)
 }
 
 /** Data class to hold all UI state */
@@ -345,6 +363,7 @@ data class DemoScreenState(
         val hasBatteryOptimizationExemption: MutableState<Boolean> = mutableStateOf(false),
         val hasAccessibilityServiceEnabled: MutableState<Boolean> = mutableStateOf(false),
         val hasLocationPermission: MutableState<Boolean> = mutableStateOf(false),
+        val hasDigitalAssistantPermission: MutableState<Boolean> = mutableStateOf(false),
 
         // UI states
         val isRefreshing: MutableState<Boolean> = mutableStateOf(false),
