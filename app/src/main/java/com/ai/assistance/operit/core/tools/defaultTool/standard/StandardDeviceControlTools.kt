@@ -485,7 +485,7 @@ class StandardDeviceControlTools(private val context: Context) {
                 val item = clip.getItemAt(0)
                 val text = item.text?.toString() ?: "Non-text content"
 
-                val label = clip.description?.labelAt(0) ?: "No label"
+                val label = clip.description?.label?.toString() ?: "No label"
 
                 val resultText = buildString {
                     appendLine("Clipboard Content:")
