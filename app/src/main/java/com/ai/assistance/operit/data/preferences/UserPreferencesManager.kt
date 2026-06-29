@@ -176,6 +176,12 @@ class UserPreferencesManager private constructor(private val context: Context) {
         // 最近使用颜色
         private val RECENT_COLORS = stringPreferencesKey("recent_colors")
 
+        // PetDex settings
+        private val PETDEX_ENABLED = booleanPreferencesKey("petdex_enabled")
+        private val PETDEX_PET_SLUG = stringPreferencesKey("petdex_pet_slug")
+        private val PETDEX_SPRITESHEET_URL = stringPreferencesKey("petdex_spritesheet_url")
+        private val PETDEX_PET_DISPLAY_NAME = stringPreferencesKey("petdex_pet_display_name")
+
 
         const val AVATAR_SHAPE_CIRCLE = "circle"
         const val AVATAR_SHAPE_SQUARE = "square"
@@ -479,6 +485,27 @@ class UserPreferencesManager private constructor(private val context: Context) {
     val bubbleShowAvatar: Flow<Boolean> =
             context.userPreferencesDataStore.data.map { preferences ->
                 preferences[BUBBLE_SHOW_AVATAR] ?: true
+            }
+
+    // PetDex preferences
+    val petdexEnabled: Flow<Boolean> =
+            context.userPreferencesDataStore.data.map { preferences ->
+                preferences[PETDEX_ENABLED] ?: false
+            }
+
+    val petdexPetSlug: Flow<String?> =
+            context.userPreferencesDataStore.data.map { preferences ->
+                preferences[PETDEX_PET_SLUG]
+            }
+
+    val petdexSpritesheetUrl: Flow<String?> =
+            context.userPreferencesDataStore.data.map { preferences ->
+                preferences[PETDEX_SPRITESHEET_URL]
+            }
+
+    val petdexPetDisplayName: Flow<String?> =
+            context.userPreferencesDataStore.data.map { preferences ->
+                preferences[PETDEX_PET_DISPLAY_NAME]
             }
 
     val showThinkingProcess: Flow<Boolean> =
@@ -873,7 +900,11 @@ class UserPreferencesManager private constructor(private val context: Context) {
             fontType: String? = null,
             systemFontName: String? = null,
             customFontPath: String? = null,
-            fontScale: Float? = null
+            fontScale: Float? = null,
+            petdexEnabled: Boolean? = null,
+            petdexPetSlug: String? = null,
+            petdexSpritesheetUrl: String? = null,
+            petdexPetDisplayName: String? = null
     ) {
         context.userPreferencesDataStore.edit { preferences ->
             themeMode?.let { preferences[THEME_MODE] = it }
@@ -925,6 +956,10 @@ class UserPreferencesManager private constructor(private val context: Context) {
             systemFontName?.let { preferences[SYSTEM_FONT_NAME] = it }
             customFontPath?.let { preferences[CUSTOM_FONT_PATH] = it }
             fontScale?.let { preferences[FONT_SCALE] = it }
+            petdexEnabled?.let { preferences[PETDEX_ENABLED] = it }
+            petdexPetSlug?.let { preferences[PETDEX_PET_SLUG] = it }
+            petdexSpritesheetUrl?.let { preferences[PETDEX_SPRITESHEET_URL] = it }
+            petdexPetDisplayName?.let { preferences[PETDEX_PET_DISPLAY_NAME] = it }
         }
     }
 

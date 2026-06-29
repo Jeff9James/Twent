@@ -182,6 +182,13 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     // Collect chat area horizontal padding from preferences
     val chatAreaHorizontalPadding by preferencesManager.chatAreaHorizontalPadding.collectAsState(initial = 16f)
 
+    // PetDex pet state
+    val petdexEnabled by preferencesManager.petdexEnabled.collectAsState(initial = false)
+    val petdexPetSlug by preferencesManager.petdexPetSlug.collectAsState(initial = null)
+    val petdexSpritesheetUrl by preferencesManager.petdexSpritesheetUrl.collectAsState(initial = null)
+    val petdexPetDisplayName by preferencesManager.petdexPetDisplayName.collectAsState(initial = null)
+    var showPetdexPicker by remember { mutableStateOf(false) }
+
     // 添加编辑按钮和编辑状态
     val editingMessageIndex = remember { mutableStateOf<Int?>(null) }
     val editingMessageContent = remember { mutableStateOf("") }
@@ -783,6 +790,33 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                 onManualMemoryUpdate = { actualViewModel.manuallyUpdateMemory() },
                                 onManualSummarizeConversation = { actualViewModel.manuallySummarizeConversation() }
                         )
+
+                        // PetDex pet mascot overlay
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 16.dp, bottom = 8.dp)
+                        ) {
+                            if (petdexEnabled && petdexSpritesheetUrl != null) {
+                                PetSprite(
+                                    spritesheetUrl = petdexSpritesheetUrl!!,
+                                    displaySize = 80,
+                                    state = if (isLoading) "running" else "idle",
+                                    frameDurationMs = 150,
+                                    onPetTapped = { showPetdexPicker = true }
+                                )
+                            } else {
+                                // Small pet button to open picker when no pet is selected
+                                FloatingActionButton(
+                                    onClick = { showPetdexPicker = true },
+                                    modifier = Modifier.size(48.dp),
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ) {
+                                    Text("🐾", style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1075,4 +1109,33 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             actualViewModel.captureMemoryFolders(selectedFolders)
         }
     )
+
+    // PetDex pet picker dialog
+    if (showPetdexPicker) {
+        PetdexPickerDialog(
+            onDismiss = { showPetdexPicker = false },
+            onPetSelected = { slug, displayName, spritesheetUrl ->
+                coroutineScope.launch {
+                    preferencesManager.updateUserPreferences(
+                        petdexEnabled = true,
+                        petdexPetSlug = slug,
+                        petdexSpritesheetUrl = spritesheetUrl,
+                        petdexPetDisplayName = displayName
+                    )
+                }
+                showPetdexPicker = false
+            },
+            onPetDisabled = {
+                coroutineScope.launch {
+                    preferencesManager.updateUserPreferences(
+                        petdexEnabled = false,
+                        petdexPetSlug = null,
+                        petdexSpritesheetUrl = null,
+                        petdexPetDisplayName = null
+                    )
+                }
+            },
+            currentPetSlug = petdexPetSlug
+        )
+    }
 }
