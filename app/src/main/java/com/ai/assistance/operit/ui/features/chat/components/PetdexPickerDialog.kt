@@ -167,6 +167,7 @@ fun PetdexPickerDialog(
                     }
                 }
             }
+        },
         confirmButton = {
             if (currentPetSlug != null && onPetDisabled != null) {
                 TextButton(onClick = {
