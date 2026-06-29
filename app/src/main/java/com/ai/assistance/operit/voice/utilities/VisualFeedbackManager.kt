@@ -995,9 +995,11 @@ edgeGlowViewLeft = null
             simplifyButton = null
         }
 
-        // --- Thinking indicator ---
-        /**
-         * Check if audio is currently paused
+    }
+
+    // --- Thinking indicator ---
+    /**
+     * Check if audio is currently paused
      */
     fun isAudioPaused(): Boolean = isAudioPaused
 
