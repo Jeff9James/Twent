@@ -1470,6 +1470,16 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 runBlocking(Dispatchers.IO) { deviceControlTools.readCallLog(tool) }
             }
     )
+    handler.registerTool(
+            name = "search_contacts",
+            descriptionGenerator = { tool ->
+                val query = tool.parameters.find { it.name == "query" }?.value ?: ""
+                "Search contacts matching '$query'"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) { deviceControlTools.searchContacts(tool) }
+            }
+    )
     // FFmpeg工具 - 执行通用FFmpeg命令
     handler.registerTool(
             name = "ffmpeg_execute",

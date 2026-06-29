@@ -135,16 +135,60 @@ fun ShizukuDemoScreen(
                 ).show()
             }
         }
+        // Check initial microphone permission
+        LaunchedEffect(Unit) {
+            hasMicrophonePermission = ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        }
 
-    // Check initial microphone permission
-    LaunchedEffect(Unit) {
-        hasMicrophonePermission = ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
+    // Call Log permission launcher
+    var hasCallLogPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.READ_CALL_LOG
+            ) == PackageManager.PERMISSION_GRANTED
+        )
     }
+    val callLogPermissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+            hasCallLogPermission = isGranted
+            if (!isGranted) {
+                android.widget.Toast.makeText(
+                    context,
+                    "Call log permission denied",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
 
-    // Initialize ViewModel
+    // Contacts permission launcher
+    var hasContactsPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.READ_CONTACTS
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val contactsPermissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+            hasContactsPermission = isGranted
+            if (!isGranted) {
+                android.widget.Toast.makeText(
+                    context,
+                    "Contacts permission denied",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        // Initialize ViewModel
     LaunchedEffect(Unit) {
         viewModel.setLoading(true)
         viewModel.initializeAsync(context)
@@ -378,6 +422,26 @@ fun ShizukuDemoScreen(
                             } catch (e: Exception) {
                                 Toast.makeText(context, "Cannot open assistant settings", Toast.LENGTH_SHORT).show()
                             }
+                        }
+                    )
+                    PermissionCard(
+                        name = "Call Logs",
+                        description = "Read call history",
+                        icon = Icons.Outlined.Phone,
+                        isGranted = hasCallLogPermission,
+                        isRequired = false,
+                        onClick = {
+                            callLogPermissionLauncher.launch(android.Manifest.permission.READ_CALL_LOG)
+                        }
+                    )
+                    PermissionCard(
+                        name = "Contacts",
+                        description = "Look up phone numbers",
+                        icon = Icons.Outlined.Contacts,
+                        isGranted = hasContactsPermission,
+                        isRequired = false,
+                        onClick = {
+                            contactsPermissionLauncher.launch(android.Manifest.permission.READ_CONTACTS)
                         }
                     )
                 }

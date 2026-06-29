@@ -71,6 +71,7 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- Contacts (read is already implicitly present, add write) -->
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <!-- Call log -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />

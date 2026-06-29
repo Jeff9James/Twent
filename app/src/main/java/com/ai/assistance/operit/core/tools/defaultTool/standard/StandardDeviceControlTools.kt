@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.CallLog
+import android.provider.ContactsContract
 import android.provider.Telephony
 import android.telephony.SmsManager
 import com.ai.assistance.operit.core.tools.StringResultData
@@ -184,7 +185,7 @@ class StandardDeviceControlTools(private val context: Context) {
                     null
                 }
 
-                val sortOrder = "${Telephony.Sms.DATE} DESC LIMIT $limit"
+                val sortOrder = "${Telephony.Sms.DATE} DESC"
 
                 val cursor: Cursor? = context.contentResolver.query(
                     Telephony.Sms.CONTENT_URI,
@@ -202,6 +203,7 @@ class StandardDeviceControlTools(private val context: Context) {
                     val typeIndex = it.getColumnIndexOrThrow(Telephony.Sms.TYPE)
 
                     while (it.moveToNext()) {
+                        if (smsList.size >= limit) break
                         val address = it.getString(addressIndex) ?: "Unknown"
                         val body = it.getString(bodyIndex) ?: ""
                         val date = it.getLong(dateIndex)
@@ -323,7 +325,7 @@ class StandardDeviceControlTools(private val context: Context) {
                     null
                 }
 
-                val sortOrder = "${CallLog.Calls.DATE} DESC LIMIT $limit"
+                val sortOrder = "${CallLog.Calls.DATE} DESC"
 
                 val cursor: Cursor? = context.contentResolver.query(
                     CallLog.Calls.CONTENT_URI,
@@ -340,8 +342,8 @@ class StandardDeviceControlTools(private val context: Context) {
                     val dateIndex = it.getColumnIndexOrThrow(CallLog.Calls.DATE)
                     val durationIndex = it.getColumnIndexOrThrow(CallLog.Calls.DURATION)
                     val typeIndex = it.getColumnIndexOrThrow(CallLog.Calls.TYPE)
-
                     while (it.moveToNext()) {
+                        if (callList.size >= limit) break
                         val number = it.getString(numberIndex) ?: "Unknown"
                         val name = it.getString(nameIndex) ?: "Unknown"
                         val date = it.getLong(dateIndex)
@@ -388,4 +390,89 @@ class StandardDeviceControlTools(private val context: Context) {
         }
     }
 
+    /**
+     * Search contacts by name and return matching phone numbers.
+     * Params: query (required), limit (default 10)
+     */
+    suspend fun searchContacts(tool: AITool): ToolResult {
+        return withContext(Dispatchers.IO) {
+            try {
+                val query = tool.parameters.find { it.name == "query" }?.value
+                if (query.isNullOrBlank()) {
+                    return@withContext ToolResult(
+                        toolName = tool.name,
+                        success = false,
+                        result = StringResultData(""),
+                        error = "Missing required parameter: query"
+                    )
+                }
+
+                val limit = tool.parameters.find { it.name == "limit" }?.value?.toIntOrNull() ?: 10
+
+                val projection = arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.TYPE
+                )
+
+                val selection = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?"
+                val selectionArgs = arrayOf("%$query%")
+                val sortOrder = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+
+                val cursor: Cursor? = context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    sortOrder
+                )
+
+                val contactsList = mutableListOf<String>()
+                cursor?.use {
+                    val nameIndex = it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                    val numberIndex = it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                    val typeIndex = it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.TYPE)
+
+                    while (it.moveToNext()) {
+                        if (contactsList.size >= limit) break
+                        val name = it.getString(nameIndex) ?: "Unknown"
+                        val number = it.getString(numberIndex) ?: "No number"
+                        val type = it.getInt(typeIndex)
+
+                        val typeText = when (type) {
+                            ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE -> "Mobile"
+                            ContactsContract.CommonDataKinds.Phone.TYPE_HOME -> "Home"
+                            ContactsContract.CommonDataKinds.Phone.TYPE_WORK -> "Work"
+                            else -> "Other"
+                        }
+
+                        contactsList.add("$name ($typeText): $number")
+                    }
+                }
+
+                val resultText = if (contactsList.isEmpty()) {
+                    "No contacts found matching '$query'"
+                } else {
+                    "Contacts matching '$query' (${contactsList.size}):\n${contactsList.joinToString("\n")}"
+                }
+
+                ToolResult(toolName = tool.name, success = true, result = StringResultData(resultText))
+            } catch (e: SecurityException) {
+                ToolResult(
+                    toolName = tool.name,
+                    success = false,
+                    result = StringResultData(""),
+                    error = "Missing permission to read contacts: ${e.message}"
+                )
+            } catch (e: Exception) {
+                ToolResult(
+                    toolName = tool.name,
+                    success = false,
+                    result = StringResultData(""),
+                    error = "Error searching contacts: ${e.message}"
+                )
+            }
+        }
+    }
 }
