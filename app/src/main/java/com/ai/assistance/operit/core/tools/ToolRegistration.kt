@@ -1425,17 +1425,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
     handler.registerTool(
-            name = "take_photo",
-            dangerCheck = { true },
-            descriptionGenerator = { tool ->
-                val facing = tool.parameters.find { it.name == "facing" }?.value ?: "back"
-                "Take a photo using the device camera (facing: $facing)."
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.takePhoto(tool) }
-            }
-    )
-    handler.registerTool(
             name = "send_sms",
             dangerCheck = { true },
             descriptionGenerator = { tool ->
@@ -1481,25 +1470,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 runBlocking(Dispatchers.IO) { deviceControlTools.readCallLog(tool) }
             }
     )
-    handler.registerTool(
-            name = "get_clipboard",
-            descriptionGenerator = { _ -> "Get the current content of the system clipboard." },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.getClipboard(tool) }
-            }
-    )
-    handler.registerTool(
-            name = "set_clipboard",
-            descriptionGenerator = { tool ->
-                val text = tool.parameters.find { it.name == "text" }?.value ?: ""
-                val preview = if (text.length > 30) "${text.take(30)}..." else text
-                "Set clipboard to: $preview"
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.setClipboard(tool) }
-            }
-    )
-
     // FFmpeg工具 - 执行通用FFmpeg命令
     handler.registerTool(
             name = "ffmpeg_execute",

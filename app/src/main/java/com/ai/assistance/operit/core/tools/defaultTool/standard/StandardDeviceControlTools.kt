@@ -1,17 +1,9 @@
 package com.ai.assistance.operit.core.tools.defaultTool.standard
-
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.ContentValues
-import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.Cursor
 import android.os.BatteryManager
-import android.os.Build
-import android.os.Environment
 import android.provider.CallLog
-import android.provider.MediaStore
 import android.provider.Telephony
 import android.telephony.SmsManager
 import com.ai.assistance.operit.core.tools.StringResultData
@@ -98,78 +90,7 @@ class StandardDeviceControlTools(private val context: Context) {
         }
     }
 
-    /**
-     * Take a photo using the device camera.
-     * Params: facing (front/back, default back)
-     */
-    suspend fun takePhoto(tool: AITool): ToolResult {
-        return withContext(Dispatchers.IO) {
-            try {
-                val facing = tool.parameters.find { it.name == "facing" }?.value?.lowercase() ?: "back"
 
-                val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-                if (facing == "front") {
-                    intent.putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
-                } else {
-                    intent.putExtra("android.intent.extra.USE_FRONT_CAMERA", false)
-                }
-
-                val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                val imageTitle = "IMG_${timeStamp}"
-
-                val imageCollection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                } else {
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                }
-
-                val imageDetails = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, "$imageTitle.jpg")
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
-                        put(MediaStore.Images.Media.IS_PENDING, 1)
-                    }
-                }
-
-                val resolver = context.contentResolver
-                val imageUri = resolver.insert(imageCollection, imageDetails)
-
-                if (imageUri != null) {
-                    intent.putExtra(MediaStore.EXTRA_OUTPUT, imageUri)
-                    context.startActivity(intent)
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        imageDetails.clear()
-                        imageDetails.put(MediaStore.Images.Media.IS_PENDING, 0)
-                        resolver.update(imageUri, imageDetails, null, null)
-                    }
-
-                    ToolResult(
-                        toolName = tool.name,
-                        success = true,
-                        result = StringResultData("Photo capture initiated. Image saved to: $imageUri")
-                    )
-                } else {
-                    ToolResult(
-                        toolName = tool.name,
-                        success = false,
-                        result = StringResultData(""),
-                        error = "Failed to create image file"
-                    )
-                }
-            } catch (e: Exception) {
-                ToolResult(
-                    toolName = tool.name,
-                    success = false,
-                    result = StringResultData(""),
-                    error = "Error taking photo: ${e.message}"
-                )
-            }
-        }
-    }
 
     /**
      * Send an SMS message.
@@ -465,82 +386,4 @@ class StandardDeviceControlTools(private val context: Context) {
         }
     }
 
-    /**
-     * Get the current clipboard content.
-     */
-    suspend fun getClipboard(tool: AITool): ToolResult {
-        return withContext(Dispatchers.IO) {
-            try {
-                val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = clipboardManager.primaryClip
-
-                if (clip == null || clip.itemCount == 0) {
-                    return@withContext ToolResult(
-                        toolName = tool.name,
-                        success = true,
-                        result = StringResultData("Clipboard is empty")
-                    )
-                }
-
-                val item = clip.getItemAt(0)
-                val text = item.text?.toString() ?: "Non-text content"
-
-                val label = clip.description?.label?.toString() ?: "No label"
-
-                val resultText = buildString {
-                    appendLine("Clipboard Content:")
-                    appendLine("Label: $label")
-                    appendLine("Text: $text")
-                }
-
-                ToolResult(toolName = tool.name, success = true, result = StringResultData(resultText))
-            } catch (e: Exception) {
-                ToolResult(
-                    toolName = tool.name,
-                    success = false,
-                    result = StringResultData(""),
-                    error = "Error getting clipboard: ${e.message}"
-                )
-            }
-        }
-    }
-
-    /**
-     * Set the clipboard content.
-     * Params: text (required), label
-     */
-    suspend fun setClipboard(tool: AITool): ToolResult {
-        return withContext(Dispatchers.IO) {
-            try {
-                val text = tool.parameters.find { it.name == "text" }?.value
-                if (text.isNullOrBlank()) {
-                    return@withContext ToolResult(
-                        toolName = tool.name,
-                        success = false,
-                        result = StringResultData(""),
-                        error = "Missing required parameter: text"
-                    )
-                }
-
-                val label = tool.parameters.find { it.name == "label" }?.value ?: "AI Clipboard"
-
-                val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText(label, text)
-                clipboardManager.setPrimaryClip(clip)
-
-                ToolResult(
-                    toolName = tool.name,
-                    success = true,
-                    result = StringResultData("Clipboard set to: $text")
-                )
-            } catch (e: Exception) {
-                ToolResult(
-                    toolName = tool.name,
-                    success = false,
-                    result = StringResultData(""),
-                    error = "Error setting clipboard: ${e.message}"
-                )
-            }
-        }
-    }
 }
