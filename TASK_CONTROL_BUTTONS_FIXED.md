@@ -56,7 +56,7 @@ Added `placeholderText` parameter to `showInputBox()`:
 ```kotlin
 fun showInputBox(
     ...
-    placeholderText: String = "Ask Operit",  // New parameter with default
+    placeholderText: String = "Ask Twent",  // New parameter with default
     ...
 ) {
     inputField?.hint = placeholderText  // Applied to EditText
