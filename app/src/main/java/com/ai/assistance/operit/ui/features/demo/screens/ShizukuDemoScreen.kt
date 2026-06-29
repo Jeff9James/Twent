@@ -375,13 +375,7 @@ fun ShizukuDemoScreen(
                                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 context.startActivity(intent)
                             } catch (e: Exception) {
-                                try {
-                                    val intent = Intent(Settings.ACTION_ASSIST)
-                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(intent)
-                                } catch (e2: Exception) {
-                                    Toast.makeText(context, "Cannot open assistant settings", Toast.LENGTH_SHORT).show()
-                                }
+                                Toast.makeText(context, "Cannot open assistant settings", Toast.LENGTH_SHORT).show()
                             }
                         }
                     )
