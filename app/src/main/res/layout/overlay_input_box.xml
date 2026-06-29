@@ -17,14 +17,15 @@
         android:textColor="@android:color/white"
         android:textColorHint="#A0A0A0" />
 
-    <!-- Attach file button row -->
+    <!-- Attach file button row — hidden: overlay agent does not support file attachments -->
     <LinearLayout
         android:id="@+id/attachButtonRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingTop="8dp">
+        android:paddingTop="8dp"
+        android:visibility="gone">
 
         <!-- Attach button (paperclip icon) -->
         <ImageButton
