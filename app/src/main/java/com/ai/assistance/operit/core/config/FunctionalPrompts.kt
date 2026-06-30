@@ -121,8 +121,7 @@ object FunctionalPrompts {
         }
 
         val joined = existingFolders.joinToString(", ")
-        return "Existing folder categories (prefer reusing them):
-$joined"
+        return "Existing folder categories (prefer reusing them):\n$joined"
     }
 
     fun knowledgeGraphDuplicateTitleInstruction(title: String, count: Int, useEnglish: Boolean): String {
