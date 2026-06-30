@@ -9,55 +9,7 @@ object FunctionalPrompts {
     /**
      * Prompt for the AI to generate a comprehensive and structured summary of a conversation.
      */
-    const val SUMMARY_PROMPT = """
-        你是负责生成对话摘要的AI助手。你的任务是根据"上一次的摘要"（如果提供）和"最近的对话内容"，生成一份全新的、独立的、全面的摘要。这份新摘要将完全取代之前的摘要，成为后续对话的唯一历史参考。
-
-        **必须严格遵循以下固定格式输出，不得更改格式结构：**
-
-        ==========对话摘要==========
-
-        【核心任务状态】
-        [先交代用户最新需求的内容与情境类型（真实执行/角色扮演/故事/假设等），再说明当前所处步骤、已完成的动作、正在处理的事项以及下一步。]
-        [明确任务状态（已完成/进行中/等待中），列出未完成的依赖或所需信息；如在等待用户输入，说明原因与所需材料。]
-        [显式覆盖信息搜集、任务执行、代码编写或其他关键环节的状态，哪怕某环节尚未启动也要说明原因。]
-        [最后补充最近一次任务的进度拆解：哪些已完成、哪些进行中、哪些待处理。]
-
-        【互动情节与设定】
-        [如存在虚构或场景设定，概述名称、角色身份、背景约束及其来源，避免把剧情当成现实。]
-        [用1-2段概括近期关键互动：谁提出了什么、目的为何、采用何种表达方式、对任务或剧情的影响，以及仍需确认的事项。]
-        [若用户给出剧本/业务/策略等非技术内容，提炼要点并说明它们如何指导后续输出。]
-
-        【对话历程与概要】
-        [用不少于3段描述整体演进，每段包含“行动+目的+结果”，可涵盖技术、业务、剧情或策略等不同主题，需特别点名信息搜集、任务执行、代码编写等阶段的衔接；如涉及具体代码，可引用关键片段以辅助说明。]
-        [突出转折、已解决的问题和形成的共识，引用必要的路径、命令、场景节点或原话，确保读者能看懂上下文和因果关系。]
-
-        【关键信息与上下文】
-        - [信息点1：用户需求、限制、背景或引用的文件/接口/角色等，说明其具体内容及作用。]
-        - [信息点2：技术或剧本结构中的关键元素（函数、配置、日志、人物动机等）及其意义。]
-        - [信息点3：问题或创意的探索路径、验证结果与当前状态。]
-        - [信息点4：影响后续决策的因素，如优先级、情绪基调、角色约束、外部依赖、时间节点。]
-        - [信息点5+：补充其他必要细节，覆盖现实与虚构信息。每条至少两句：先述事实，再讲影响或后续计划。]
-
-        ============================
-
-        **格式要求：**
-        1. 必须使用上述固定格式，包括分隔线、标题标识符【】、列表符号等，不得更改。
-        2. 标题"对话摘要"必须放在第一行，前后用等号分隔。
-        3. 每个部分必须使用【】标识符作为标题，标题后换行。
-        4. "核心任务状态"、"互动情节与设定"、"对话历程与概要"使用段落形式；方括号只为示例，实际输出不需保留.
-        5. "关键信息与上下文"使用列表格式，每个信息点以"- "开头.
-        6. 结尾使用等号分隔线.
-
-        **内容要求：**
-        1. 语言风格：专业、清晰、客观.
-        2. 内容长度：不要限制字数，根据对话内容的复杂程度和重要性，自行决定合适的长度。可以写得详细一些，确保重要信息不丢失。宁可内容多一点，也不要因为过度精简导致关键信息丢失或失真。每个部分都要具备充分篇幅，绝不能以一句话敷衍.
-        3. 信息完整性：优先保证信息的完整性和准确性，技术与非技术内容都需提供必要证据或引用.
-        4. 内容还原：摘要既要说明“过程如何推进”，也要写清“实际产出/讨论内容是什么”，必要时引用结果文本、结论、代码片段或参数，确保在没有原始对话的情况下依然能完全还原信息本身.
-        5. 目标：生成的摘要必须是自包含的。即使AI完全忘记了之前的对话，仅凭这份摘要也能够准确理解历史背景、当前状态、具体进度和下一步行动.
-        6. 时序重点：请先聚焦于最新一段对话（约占输入的最后30%），明确最新指令、问题和进展，再回顾更早的内容。若新消息与旧内容冲突或更新，应以最新对话为准，并解释差异.
-    """
-
-    const val SUMMARY_PROMPT_EN = """
+    const val SUMMARY_PROMPT = SUMMARY_PROMPT_EN    const val SUMMARY_PROMPT_EN = """
         You are an AI assistant responsible for generating a conversation summary. Your task is to generate a brand-new, self-contained, comprehensive summary based on the "Previous Summary" (if provided) and the "Recent Conversation". This new summary will completely replace the previous summary and will become the only historical reference for subsequent conversations.
 
         **You MUST follow the fixed output format below strictly. Do NOT change the structure.**
@@ -106,7 +58,7 @@ object FunctionalPrompts {
     """
 
     fun summaryPrompt(useEnglish: Boolean): String {
-        return if (useEnglish) SUMMARY_PROMPT_EN else SUMMARY_PROMPT
+        return SUMMARY_PROMPT_EN
     }
 
     fun buildSummarySystemPrompt(previousSummary: String?, useEnglish: Boolean): String {
@@ -150,59 +102,32 @@ object FunctionalPrompts {
         Your final output must be: `line 1\nline 2\nnew line 3`
     """
 
-    const val FILE_BINDING_MERGE_PROMPT_CN = """
-         你是一位资深程序员。你的任务是将“原始文件内容（Original File Content）”与“预期修改（Intended Changes）”合并，生成该文件最终的完整内容。
-
-         “预期修改（Intended Changes）”区块中使用了一个特殊占位符：`// ... existing code ...`。你**必须**用“原始文件内容（Original File Content）”的完整、逐字内容替换该占位符。
-
-         **关键规则：**
-         1. 最终输出必须**仅包含**合并后的完整文件内容。
-         2. 不要添加任何解释，也不要输出 Markdown 代码块（例如 ```）。
-
-         示例：
-         如果“原始文件内容”为：`line 1\nline 2`
-         “预期修改”为：`// ... existing code ...\nnew line 3`
-         那么你的最终输出必须是：`line 1\nline 2\nnew line 3`
-    """
-
     fun fileBindingMergePrompt(useEnglish: Boolean): String {
-        return if (useEnglish) FILE_BINDING_MERGE_PROMPT else FILE_BINDING_MERGE_PROMPT_CN
+        return FILE_BINDING_MERGE_PROMPT
     }
 
     fun memoryAutoCategorizeUserMessage(useEnglish: Boolean): String {
-        return if (useEnglish) "Please categorize the memories above." else "请为以上记忆分类"
+        return "Please categorize the memories above."
     }
 
     fun knowledgeGraphExistingMemoriesPrefix(useEnglish: Boolean): String {
-        return if (useEnglish) {
-            "To avoid duplicates, please refer to these potentially relevant existing memories. If an extracted entity is semantically the same as an existing memory, use the `alias_for` field:\n"
-        } else {
-            "为避免重复，请参考以下记忆库中可能相关的已有记忆。在提取实体时，如果发现与下列记忆语义相同的实体，请使用`alias_for`字段进行标注：\n"
-        }
+        return "To avoid duplicates, please refer to these potentially relevant existing memories. If an extracted entity is semantically the same as an existing memory, use the `alias_for` field:\n"
     }
 
     fun knowledgeGraphNoExistingMemoriesMessage(useEnglish: Boolean): String {
-        return if (useEnglish) {
-            "The memory library is empty or no relevant memories were found. You may extract entities freely."
-        } else {
-            "记忆库目前为空或没有找到相关记忆，请自由提取实体。"
-        }
+        return "The memory library is empty or no relevant memories were found. You may extract entities freely."
     }
 
     fun knowledgeGraphExistingFoldersPrompt(existingFolders: List<String>, useEnglish: Boolean): String {
         if (existingFolders.isEmpty()) {
-            return if (useEnglish) {
-                "No folder categories exist yet. Please create a suitable category based on the content."
-            } else {
-                "当前还没有文件夹分类，请根据内容创建一个合适的分类。"
-            }
+            return "No folder categories exist yet. Please create a suitable category based on the content."
         }
 
         val joined = existingFolders.joinToString(", ")
         return if (useEnglish) {
             "Existing folder categories (prefer reusing them):\n$joined"
         } else {
-            "当前已存在的文件夹分类如下，请优先使用或参考它们来决定新知识的分类：\n$joined"
+            "Existing folder categories are listed below. Please use or reference them when deciding the classification for new knowledge:\n$joined"
         }
     }
 
@@ -210,15 +135,15 @@ object FunctionalPrompts {
         return if (useEnglish) {
             "Found $count memories with the exact same title: \"$title\". Please use `merge` to combine them into a single, better memory in this analysis."
         } else {
-            "发现 $count 个标题完全相同的记忆: \"$title\"。请在本次分析中使用 `merge` 功能将它们合并成一个单一、更完善的记忆。"
+            "Found $count memories with the exact same title: \"$title\". Please use the `merge` function in this analysis to combine them into a single, more complete memory."
         }
     }
 
     fun knowledgeGraphDuplicateHeader(useEnglish: Boolean): String {
-        return if (useEnglish) "[IMPORTANT: deduplicate memories]\n" else "【重要指令：清理重复记忆】\n"
+        return "[IMPORTANT: deduplicate memories]\n"
     }
 
-    const val SUMMARY_MARKER_CN = "==========对话摘要=========="
+    const val SUMMARY_MARKER_CN = "==========Conversation Summary=========="
     const val SUMMARY_MARKER_EN = "==========Conversation Summary=========="
     const val SUMMARY_SECTION_CORE_TASK_CN = "【核心任务状态】"
     const val SUMMARY_SECTION_INTERACTION_CN = "【互动情节与设定】"

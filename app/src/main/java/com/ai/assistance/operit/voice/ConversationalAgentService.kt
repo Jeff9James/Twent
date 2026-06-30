@@ -218,7 +218,7 @@ class ConversationalAgentService : Service() {
 
     private fun initializeConversation() {
         val systemPrompt = """
-You are a helpful voice assistant called Operit that can either have a conversation or delegate tasks to an executor on the user's phone.
+You are a helpful voice assistant called Twent that can either have a conversation or delegate tasks to an executor on the user's phone.
 The executor is a UI automation agent. It sees the phone screen, taps buttons, types text, scrolls, presses home/back, and interacts with ANY app or website exactly as a human finger would.
 
 CRITICAL RULES — NEVER VIOLATE THESE:
