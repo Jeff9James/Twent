@@ -100,7 +100,7 @@ object FunctionalPrompts {
 
 
     fun fileBindingMergePrompt(useEnglish: Boolean): String {
-        return if (useEnglish) FILE_BINDING_MERGE_PROMPT else FILE_BINDING_MERGE_PROMPT_CN
+        return FILE_BINDING_MERGE_PROMPT
     }
 
     fun memoryAutoCategorizeUserMessage(useEnglish: Boolean): String {
@@ -121,9 +121,8 @@ object FunctionalPrompts {
         }
 
         val joined = existingFolders.joinToString(", ")
-        return if (useEnglish) {
-            "Existing folder categories (prefer reusing them):\n$joined"
-        return "Existing folder categories (prefer reusing them):\n$joined"
+        return "Existing folder categories (prefer reusing them):
+$joined"
     }
 
     fun knowledgeGraphDuplicateTitleInstruction(title: String, count: Int, useEnglish: Boolean): String {
