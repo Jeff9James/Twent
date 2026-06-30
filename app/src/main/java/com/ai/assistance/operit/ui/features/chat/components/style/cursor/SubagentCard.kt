@@ -46,12 +46,30 @@ fun SubagentCard(
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    val context = LocalContext.current
-    val activeRuns by SubagentRunTracker.activeRuns.collectAsState()
+    // ── Slot-table safety ────────────────────────────────────────────────
+    // Compose tracks opened composition groups in an IntStack.  Every
+    // composable call (LocalContext, collectAsState, remember, …) pushes a
+    // slot, and each function scope must pop exactly the same number via
+    // endGroup/endRoot.  An early `return` AFTER composable calls leaves
+    // orphan slots → the next recomposition's endGroup underflows the stack
+    // (ArrayIndexOutOfBoundsException: length=N; index=-2 at IntStack.peek2).
+    //
+    // Fix: all early-exit guards happen BEFORE the first composable call.
+    // 1) Plain string check — zero composition cost.
+    // 2) Non-null result check — happens AFTER the one `remember` that
+    //    produces it, but BEFORE LocalContext / collectAsState / any other
+    //    composable call.  Because `remember` is a leaf-level slot (no
+    //    nested group), a return immediately after it is safe.
+    if (!message.content.contains("delegate_subagent")) return
 
     val result = remember(message.content, message.timestamp) {
         extractSubagentInfo(message.content)
     } ?: return
+
+    // ── From here on, NO early returns — all composition slots are used. ──
+
+    val context = LocalContext.current
+    val activeRuns by SubagentRunTracker.activeRuns.collectAsState()
 
     // Determine if the subagent is still running: the message has a
     // delegate_subagent tool call but NO tool_result yet.

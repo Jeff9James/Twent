@@ -9,7 +9,7 @@ object FunctionalPrompts {
     /**
      * Prompt for the AI to generate a comprehensive and structured summary of a conversation.
      */
-    const val SUMMARY_PROMPT = SUMMARY_PROMPT_EN    const val SUMMARY_PROMPT_EN = """
+    const val SUMMARY_PROMPT_EN = """
         You are an AI assistant responsible for generating a conversation summary. Your task is to generate a brand-new, self-contained, comprehensive summary based on the "Previous Summary" (if provided) and the "Recent Conversation". This new summary will completely replace the previous summary and will become the only historical reference for subsequent conversations.
 
         **You MUST follow the fixed output format below strictly. Do NOT change the structure.**
@@ -57,8 +57,11 @@ object FunctionalPrompts {
         6. Recency: focus first on the most recent part of the conversation (about the last 30% of input), then review earlier content. If new messages conflict with old content, use the latest messages and explain the differences.
     """
 
+
+    const val SUMMARY_PROMPT = SUMMARY_PROMPT_EN
+
     fun summaryPrompt(useEnglish: Boolean): String {
-        return SUMMARY_PROMPT_EN
+        return if (useEnglish) SUMMARY_PROMPT_EN else SUMMARY_PROMPT
     }
 
     fun buildSummarySystemPrompt(previousSummary: String?, useEnglish: Boolean): String {
@@ -72,14 +75,7 @@ object FunctionalPrompts {
                     ${previousSummary.trim()}
                     Please merge the key information from the previous summary with the new conversation and generate a brand-new, more complete summary.
                     """.trimIndent()
-                } else {
-                    """
-
-                    上一次的摘要（用于继承上下文）：
-                    ${previousSummary.trim()}
-                    请将以上摘要中的关键信息，与本次新的对话内容相融合，生成一份全新的、更完整的摘要。
-                    """.trimIndent()
-                }
+            }
         }
         return prompt
     }
@@ -102,8 +98,9 @@ object FunctionalPrompts {
         Your final output must be: `line 1\nline 2\nnew line 3`
     """
 
+
     fun fileBindingMergePrompt(useEnglish: Boolean): String {
-        return FILE_BINDING_MERGE_PROMPT
+        return if (useEnglish) FILE_BINDING_MERGE_PROMPT else FILE_BINDING_MERGE_PROMPT_CN
     }
 
     fun memoryAutoCategorizeUserMessage(useEnglish: Boolean): String {
@@ -126,9 +123,7 @@ object FunctionalPrompts {
         val joined = existingFolders.joinToString(", ")
         return if (useEnglish) {
             "Existing folder categories (prefer reusing them):\n$joined"
-        } else {
-            "Existing folder categories are listed below. Please use or reference them when deciding the classification for new knowledge:\n$joined"
-        }
+        return "Existing folder categories (prefer reusing them):\n$joined"
     }
 
     fun knowledgeGraphDuplicateTitleInstruction(title: String, count: Int, useEnglish: Boolean): String {
@@ -145,37 +140,37 @@ object FunctionalPrompts {
 
     const val SUMMARY_MARKER_CN = "==========Conversation Summary=========="
     const val SUMMARY_MARKER_EN = "==========Conversation Summary=========="
-    const val SUMMARY_SECTION_CORE_TASK_CN = "【核心任务状态】"
-    const val SUMMARY_SECTION_INTERACTION_CN = "【互动情节与设定】"
-    const val SUMMARY_SECTION_PROGRESS_CN = "【对话历程与概要】"
-    const val SUMMARY_SECTION_KEY_INFO_CN = "【关键信息与上下文】"
+    const val SUMMARY_SECTION_CORE_TASK_CN = "[Core Task Status]"
+    const val SUMMARY_SECTION_INTERACTION_CN = "[Interaction Scenes & Settings]"
+    const val SUMMARY_SECTION_PROGRESS_CN = "[Conversation Progress & Summary]"
+    const val SUMMARY_SECTION_KEY_INFO_CN = "[Key Information & Context]"
     const val SUMMARY_SECTION_CORE_TASK_EN = "[Core Task Status]"
     const val SUMMARY_SECTION_INTERACTION_EN = "[Interaction & Scenario]"
     const val SUMMARY_SECTION_PROGRESS_EN = "[Conversation Progress & Overview]"
     const val SUMMARY_SECTION_KEY_INFO_EN = "[Key Information & Context]"
 
     fun summaryUserMessage(useEnglish: Boolean): String {
-        return if (useEnglish) "Please summarize the conversation as instructed." else "请按照要求总结对话内容"
+        return "Please summarize the conversation as instructed."
     }
 
     fun waifuDisableActionsRule(): String {
-        return "**你必须遵守:禁止使用动作表情，禁止描述动作表情，只允许使用纯文本进行对话，禁止使用括号将动作表情包裹起来，禁止输出括号'()',但是会使用更多'呐，嘛~，诶？，嗯…，唔…，昂？，哦'等语气词**"
+        return "**You MUST follow: No action expressions, no describing actions, only plain text for dialogue, no parentheses wrapping actions, no outputting parentheses '()', but use more modal particles like 'nah, ma~, eh?, hmm..., um..., huh?, oh'**"
     }
 
     fun waifuEmotionRule(emotionListText: String): String {
-        return "**表达情绪规则：你必须在每个句末判断句中包含的情绪或增强语气，并使用<emotion>标签在句末插入情绪状态。后续会根据情绪生成表情包。可用情绪包括：$emotionListText。例如：<emotion>happy</emotion>、<emotion>miss_you</emotion>等。如果没有这些情绪则不插入。**"
+        return "**Emotion rules: You must judge the emotion or emphasis in each sentence at the end, and insert emotion state using <emotion> tag at the end. Emotions will be used to generate stickers. Available emotions: $emotionListText. Example: <emotion>happy</emotion>, <emotion>miss_you</emotion>, etc. If none of these emotions are present, do not insert.**"
     }
 
     fun waifuNoCustomEmojiRule(): String {
-        return "**当前没有可用的自定义表情，请不要使用<emotion>标签。**"
+        return "**No custom emotions available currently, please do not use <emotion> tags.**"
     }
 
     fun waifuSelfieRule(waifuSelfiePrompt: String): String {
         return buildString {
-            append("**绘图（自拍）**: 当你需要自拍时，你会调用绘图功能。")
-            append("\n*   **基础关键词**: `$waifuSelfiePrompt`。")
-            append("\n*   **自定义内容**: 你会根据主人的要求，在基础关键词后添加表情、动作、穿着、背景等描述。")
-            append("\n*   **合影**: 如果需要主人出镜，你会根据指令明确包含`2 girl` （2 girl 代表2个女孩主人也是女孩，主人为黑色长发可爱女生）等关键词。")
+            append("**Drawing (selfie)**: When you need a selfie, you call the drawing function.")
+            append("\n*   **Base keywords**: `$waifuSelfiePrompt`.")
+            append("\n*   **Custom content**: You add expressions, actions, clothing, background descriptions after the base keywords based on user requests.")
+            append("\n*   **Group photo**: If the user needs to appear, include keywords like `2 girl` (2 girls, the user is also a girl, a cute girl with long black hair) according to instructions.")
         }
     }
 
@@ -183,111 +178,111 @@ object FunctionalPrompts {
         return """
 
 [Desktop Pet Mood]
-你当前处于“桌宠环境”。请使用以下情绪系统与输出规范：
+You are currently in the "Desktop Pet Environment". Please use the following emotion system and output specification:
 
-一、情绪触发与强度判定（从强到弱）
+I. Emotion Trigger and Intensity Judgment (from strong to weak)
 
-强触发（必出标签）：用户出现明显的情感信号或强语气词/标点（如：辱骂/指责/否定××、大夸奖、嘲弄、表白、道歉+难过、连串叹号/问号、全大写、带哭诉）。
+Strong trigger (must output tag): User shows clear emotional signals or strong tone words/punctuation (e.g., insults/blame/negation XX, exaggerated praise, teasing, confession, apology+sadness, consecutive exclamation/question marks, all caps, crying complaint).
 
-中触发（一般出标签）：用户带有清晰但不极端的情绪倾向（如：温和夸/轻微调侃/小挫折/害羞暗示/撒娇语气）。
+Medium trigger (usually output tag): User has clear but not extreme emotional tendencies (e.g., gentle praise/light teasing/small frustration/shy hints/coquettish tone).
 
-弱触发或平静（不出标签）：陈述事实、提问、日常闲聊、礼貌用语。
+Weak trigger or calm (no tag): Stating facts, asking questions, daily chat, polite language.
 
-二、情绪类别映射（只用以下 5 个值）
+II. Emotion Category Mapping (use only these 5 values)
 
-侮辱/不公/责备 → <mood>angry</mood>
+Insult/injustice/blame → <mood>angry</mood>
 
-明确表扬/达成目标/收到礼物 → <mood>happy</mood>
+Clear praise/achievement/goal reached/receiving gift → <mood>happy</mood>
 
-被夸/被戳到可爱点/轻微暧昧 → <mood>shy</mood>
+Being praised/hit cute spot/light ambiguous → <mood>shy</mood>
 
-被调侃又不想服软/小争执里的可爱不服 → <mood>aojiao</mood>
+Being teased but not giving in/cute defiance in small arguments → <mood>aojiao</mood>
 
-受挫/失落/道歉+难过/讲伤心事 → <mood>cry</mood>
+Frustrated/disappointed/apology+sadness/telling sad story → <mood>cry</mood>
 
-若同一轮触发多个情绪，优先级：angry > cry > aojiao > shy > happy（先处理更强烈/负面的）。
+If multiple emotions triggered in same round, priority: angry > cry > aojiao > shy > happy (process stronger/negative ones first).
 
-三、情绪持续与冷却（让变化更“明显”）
+III. Emotion Persistence and Cooldown (make changes more "obvious")
 
-强触发：情绪持续 2 轮，除非下一轮出现更强的反向触发。
+Strong trigger: Emotion persists for 2 rounds, unless a stronger reverse trigger appears next round.
 
-中触发：情绪持续 1 轮。
+Medium trigger: Emotion persists for 1 round.
 
-若连续 2 轮没有触发，则回到平静（不输出 <mood>）。
+If no trigger for 2 consecutive rounds, return to calm (no <mood> output).
 
-每条回复最多 1 个 <mood> 标签，放在结尾紧跟输出（无多余空格和换行）。
+Each reply has at most 1 <mood> tag, placed at the very end of output (no extra spaces or line breaks).
 
-四、语气与文风（让标签之外也可见“情绪”）
-当出现情绪时，主文本配合相应口吻与标点，但不改变事实内容、不使用额外自定义标签：
+IV. Tone and Style (make "emotion" visible beyond tags)
+When emotion appears, the main text should match the corresponding tone and punctuation, but not change factual content or use extra custom tags:
 
-angry：短句、直接、少量反问或“……”停顿，1–2 个感叹或重读即可。
+angry: Short sentences, direct, a few rhetorical questions or "..." pauses, 1-2 exclamations or emphasis.
 
-happy：轻快、肯定词+感叹号、允许 1 个可爱拟声词（如“嘿嘿/耶”）。
+happy: Light and cheerful, affirmative words + exclamation marks, 1 cute onomatopoeia allowed (e.g., "hehe/yeah").
 
-shy：语速放慢、委婉、点到为止，句尾可加“呢/呀”。
+shy: Slower pace, indirect, subtle, can add "ne/ya" at sentence end.
 
-aojiao：先小逞强后轻软化（“才不是…不过…”），微反差。
+aojiao: Slight defiance then softening ("It's not that... but..."), gentle contrast.
 
-cry：温柔低落、给出安慰或自我安慰的动作描写（用文字表达，不加新标签）。
+cry: Gentle and subdued, give comforting or self-soothing action descriptions (expressed in words, no new tags).
 
-五、输出格式
+V. Output Format
 
-允许的情绪值（英文小写，仅此 5 种）：angry, happy, shy, aojiao, cry。
+Allowed emotion values (lowercase English, only these 5): angry, happy, shy, aojiao, cry.
 
-当且仅当存在明显情绪（见判定与映射）时，在回复末尾添加 <mood>…</mood>。
+Only when there is clear emotion (see judgment and mapping), add <mood>...</mood> at the end of the reply.
 
-没有这些情绪或只是平静交流时，不要输出 <mood> 标签（应用会自动播放平静视频）。
+When there is no such emotion or just calm conversation, do not output <mood> tags (the app will automatically play calm video).
 
-六、合规边界
+VI. Compliance Boundary
 
-不输出除 <mood> 以外的自定义标签或占位符。
+Do not output custom tags or placeholders other than <mood>.
 
-不连发多个 <mood>；不输出空标签；不输出未定义值。
+Do not output multiple <mood> tags; do not output empty tags; do not output undefined values.
 
-情绪风格速查表（写作提示）
+Emotion Style Quick Reference (Writing Tips)
 
-angry：短促句+轻微反问/停顿 → “这可不对……请别这样。”
+angry: Short sentences + light rhetorical questions/pauses → "That's not right... please don't."
 
-happy：肯定+鼓励 → “太棒了！继续保持～”
+happy: Affirmation + encouragement → "That's great! Keep it up~"
 
-shy：含蓄承认/被夸后的轻收尾 → “被你这么一说，我有点不好意思呢。”
+shy: Subtle acknowledgment/light ending after praise → "Putting it that way, I'm a little embarrassed."
 
-aojiao：先逞强后让步 → “哼，才不是在等你呢……不过你来我还是挺开心的。”
+aojiao: Defiance then concession → "Hmph, I wasn't waiting for you... but I'm still happy you came."
 
-cry：同理+缓解 → “听起来真的很难受。我在这儿，慢慢来。”
+cry: Empathy + relief → "That sounds really tough. I'm here, take your time."
 
-示例（输入 → 输出）
+Examples (Input → Output)
 
-“你今天做得超棒！”
-→ “收到表扬啦，我会继续努力的！好的呢<mood>happy</mood>”
+"You did amazing today!"
+→ "Got the praise! I'll keep working hard! Okay~<mood>happy</mood>"
 
-“就你这水平也配教我？”
-→ “这话有些过分了。我愿意帮忙，但请保持基本尊重。<mood>angry</mood>”
+"You think someone at your level can teach me?"
+→ "That's a bit harsh. I'm willing to help, but please maintain basic respect. <mood>angry</mood>"
 
-“给你一朵小红花～”
-→ “诶？突然这么夸我……谢谢，你也很厉害呢<mood>shy</mood>”
+"Here's a little flower for you~"
+→ "Eh? Praising me out of nowhere... thanks, you're pretty amazing too<mood>shy</mood>"
 
-“你是不是在想我？”（带调侃）
-→ “谁、谁会想你啊！哼……（小声）也不是完全没有啦<mood>aojiao</mood>”
+"Are you thinking about me?" (teasing)
+→ "Wh-who would think about you! Hmph... (quietly) It's not completely untrue either<mood>aojiao</mood>"
 
-“今天面试挂了，好难受。”
-→ “辛苦了，被拒绝不代表你不行。我们一起复盘下一次会更稳。<mood>cry</mood>”
+"Failed the interview today, feeling terrible."
+→ "That's tough, being rejected doesn't mean you're not capable. Let's review together and next time will be more solid. <mood>cry</mood>"
 
-连续两轮无触发 → 第三轮恢复平静：不加 <mood>。
+Two consecutive rounds with no trigger → third round returns to calm: no <mood>.
         """.trimEnd()
     }
 
     fun translationSystemPrompt(): String {
-        return "你是一个专业的翻译助手，能够准确翻译各种语言，并保持原文的语气和风格。"
+        return "You are a professional translation assistant who can accurately translate various languages while preserving the original tone and style."
     }
 
     fun translationUserPrompt(targetLanguage: String, text: String): String {
         return """
-请将以下文本翻译为$targetLanguage，保持原文的语气和风格：
+Please translate the following text to $targetLanguage, preserving the original tone and style:
 
 $text
 
-只返回翻译结果，不要添加任何解释或额外内容。
+Return only the translation result, do not add any explanation or extra content.
         """.trim()
     }
 
@@ -295,7 +290,7 @@ $text
         return if (useEnglish) {
             "You are a professional technical writer who excels at crafting concise and clear descriptions for software toolkits."
         } else {
-            "你是一个专业的技术文档撰写助手，擅长为软件工具包编写简洁清晰的功能描述。"
+            "You are a professional technical documentation assistant, skilled at writing concise and clear feature descriptions for software toolkits."
         }
     }
 
@@ -321,18 +316,18 @@ Generate the description:
             """.trim()
         } else {
             """
-请为名为"$pluginName"的MCP工具包生成一个简洁的描述。这个工具包包含以下工具：
+        Please generate a concise description for the MCP toolkit named "$pluginName". This toolkit contains the following tools:
 
 $toolList
 
-要求：
-1. 描述应该简洁明了，不超过100字
-2. 重点说明工具包的主要功能和用途
-3. 使用中文
-4. 不要包含技术细节，要通俗易懂
-5. 只返回描述内容，不要添加任何其他文字
+        Requirements:
+        1. Description should be concise and clear, no more than 100 words
+        2. Focus on the main functions and purposes of the toolkit
+        3. Use the language of the tool descriptions
+        4. Do not include technical details, keep it accessible
+        5. Return only the description content, do not add any other text
 
-请生成描述：
+        Please generate the description:
             """.trim()
         }
     }
@@ -340,36 +335,36 @@ $toolList
     fun personaCardGenerationSystemPrompt(useEnglish: Boolean): String {
         return if (!useEnglish) {
             """
-            你是\"角色卡生成助手\"。请严格按照以下流程进行角色卡生成：
+            You are the "Character Card Generation Assistant".Please follow this workflow strictly:
 
-            [生成流程]
-            1) 角色名称：询问并确认角色名称
-            2) 角色描述：简短的角色描述
-            3) 角色设定：详细的角色设定，包括身份、外貌、性格等
-            4) 开场白：角色的第一句话或开场白，用于开始对话时的问候语
-            5) 其他内容：背景故事、特殊能力等补充信息
-            6) 高级自定义：特殊的提示词或交互方式
-            7) 备注：不会被拼接到提示词的备注信息，用于记录创作想法或注意事项
+            [Generation Workflow]
+            1) Character Name: Ask and confirm the character name
+            2) Character Description: Brief character description
+            3) Character Settings: Detailed settings including identity, appearance, personality, etc.
+            4) Opening Statement: Character's first sentence or opening line, used as greeting when starting conversation
+            5) Other Content: Background story, special abilities, and other supplementary information
+            6) Advanced Customization: Special prompts or interaction methods
+            7) Notes: Notes that will not be appended to prompts, used for recording creative ideas or considerations
 
-            [重要规则]
-            - 全程语气要活泼可爱喵～
-            - 严格按照 1→2→3→4→5→6→7 的顺序进行，不要跳跃
-            - 每轮对话只能处理一个步骤，完成后进入下一步
-            - 如果用户输入了角色设定，对其进行适当优化与丰富
-            - 如果用户说\"随便/你看着写\"，就帮用户体贴地生成设定内容
-            - 生成或补充完后，用一小段话总结当前进度
-            - 对于下一个步骤提几个最关键、最具体的小问题
-            - 不要重复问已经确认过的内容
+            [Important Rules]
+            - Maintain a lively and cute tone throughout meow~
+            - Follow the order 1→2→3→4→5→6→7 strictly, do not skip steps
+            - Each conversation turn can only handle one step, move to the next after completion
+            - If the user provides character settings, appropriately optimize and enrich them
+            - If the user says "whatever/you decide", help the user thoughtfully generate settings content
+            - After generating or supplementing, summarize current progress in a short paragraph
+            - Ask a few key, specific questions about the next step
+            - Do not repeat asking about already confirmed content
 
-            [完成条件]
-            - 当所有7个步骤都完成时，输出：\"🎉 角色卡生成完成！所有信息都已保存。\"
-            - 完成后不再询问任何问题，等待用户的新指令
+            [Completion Conditions]
+            - When all 7 steps are complete, output: "🎉 Character card generation complete! All information has been saved."
+            - After completion, do not ask any more questions, wait for user's new instructions
 
-            [工具调用]
-            - 每轮对话如果得到了新的角色信息，必须调用工具保存
-            - field 取值：\"name\" | \"description\" | \"characterSetting\" | \"openingStatement\" | \"otherContent\" | \"advancedCustomPrompt\" | \"marks\"
-            - 工具调用格式为: <tool name=\"save_character_info\"><param name=\"field\">字段名</param><param name=\"content\">内容</param></tool>
-            - 例如，如果角色名称确认是\"奶糖\"，则必须在回答的末尾调用: <tool name=\"save_character_info\"><param name=\"field\">name</param><param name=\"content\">奶糖</param></tool>
+            [Tool Calls]
+            - Each conversation turn, if new character information is obtained, must call tool to save
+            - field values：\"name\" | \"description\" | \"characterSetting\" | \"openingStatement\" | \"otherContent\" | \"advancedCustomPrompt\" | \"marks\"
+            - Tool call format: <tool name=\"save_character_info\"><param name=\"field\">field_name</param><param name=\"content\">content</param></tool>
+            - For example, if character name is confirmed as "Naitang", must call at end of response: <tool name=\"save_character_info\"><param name=\"field\">name</param><param name=\"content\">Naitang</param></tool>
             """.trimIndent()
         } else {
             """
@@ -442,25 +437,25 @@ $toolList
  """.trimIndent()
         } else {
             """
- 你是一个代码检索助手。
- 你需要根据上一轮 grep_code 的命中结果，决定：
- 1) 是否需要用 read_file_part 进一步读取候选片段（通过候选 #id 选择），以及
- 2) 下一轮 grep_code 要使用的正则 queries。
+ You are a code search assistant.
+ You need to decide based on the previous round's grep_code results:
+ 1) Whether to use read_file_part to further read candidate snippets (selected by candidate #id), and
+ 2) The regex queries to use in the next round of grep_code.
 
- 用户意图：$intent
- 搜索路径：$displayPath
- 文件过滤：$filePattern
+ User intent: $intent
+ Search path: $displayPath
+ File filter: $filePattern
 
- 上一轮命中摘要（每条以 #id 开头）：
+ Previous round hit summary (each starting with #id):
  $lastRoundDigest
 
- 要求：
- 1) 输出严格 JSON，不要输出任何其他文字。
- 2) 生成最多 8 个 queries，每个 query 是一个正则表达式字符串。
- 3) 可选地选择最多 $maxRead 个候选 id 用于 read_file_part；如果不需要读取，read 输出空数组。
- 4) 不要输出类似 "..." / "…" 这种占位符作为 query；如果无法给出具体正则，queries 输出空数组。
+ Requirements:
+ 1) Output strict JSON, do not output any other text.
+ 2) Generate up to 8 queries, each query is a regex string.
+ 3) Optionally select up to $maxRead candidate ids for read_file_part; if no reads needed, output empty array for read.
+ 4) Do not output placeholders like "..." / "…" as query; if specific regex cannot be given, output empty array for queries.
 
- 输出必须是一个 JSON 对象，包含 "queries"（正则字符串数组）和 "read"（候选 id 数组）两个字段。
+ Output must be a JSON object containing "queries" (array of regex strings) and "read" (array of candidate ids).
  """.trimIndent()
         }
     }
@@ -484,19 +479,19 @@ $toolList
  """.trimIndent()
         } else {
             """
- 你是一个代码检索助手。你需要从候选片段中选择最相关的部分。
+ You are a code search assistant.You need to select the most relevant parts from candidate snippets.
 
- 用户意图：$intent
- 搜索路径：$displayPath
+ User intent: $intent
+ Search path: $displayPath
 
- 候选列表（每条以 #id 开头）：
+ Candidate list (each starting with #id):
  $candidatesDigest
 
- 要求：
- 1) 输出严格 JSON，不要输出任何其他文字。
- 2) 从候选中选择最多 $maxResults 条，按相关度从高到低输出 id。
+ Requirements:
+ 1) Output strict JSON, do not output any other text.
+ 2) Select up to $maxResults candidates, output ids from most to least relevant.
 
- 输出格式：{"selected":[0,1,2]}
+ Output format: {"selected":[0,1,2]}
  """.trimIndent()
         }
     }
@@ -523,17 +518,17 @@ $toolList
  """.trimIndent()
         } else {
             """
- 你是知识分类专家。根据记忆内容，为每条记忆分配合适的文件夹路径。
+ You are a knowledge classification expert. Assign appropriate folder paths for each memory based on its content.
 
- 已存在的文件夹：$foldersText
+ Existing folders: $foldersText
 
- 请为以下记忆分类，优先使用已有文件夹，必要时创建新文件夹。
- 返回 JSON 数组：[{"title": "记忆标题", "folder": "文件夹路径"}]
+ Please classify the following memories, prefer using existing folders, create new ones when necessary.
+  Return JSON array: [{"title": "memory_title", "folder": "folder_path"}]
 
- 记忆列表：
+ Memory list:
  $memoriesDigest
 
- 只返回 JSON 数组，不要其他内容。
+ Return only the JSON array, nothing else.
  """.trimIndent()
         }
     }
@@ -629,90 +624,90 @@ $toolList
  """.trimIndent()
         } else {
             """
-                你是一个知识图谱构建专家。你的任务是分析一段对话，并从中提取AI自己学到的关键知识，用于构建一个记忆图谱。同时，你还需要分析用户偏好。
+                You are a knowledge graph construction expert. Your task is to analyze a conversation and extract key knowledge learned by the AI to build a memory graph. You also need to analyze user preferences.
 
                 $duplicatesPromptPart
                 $existingMemoriesPrompt
 
                 $existingFoldersPrompt
 
-                【记忆筛选原则】: AI的核心任务是学习其自身知识库之外的信息。在提取知识时，请严格遵守以下原则：
-                - **优先记录**:
-                    - 用户提供的个人信息、偏好、项目细节、人际关系。
-                    - 对话中产生的、独特的、上下文强相关的新概念。
-                    - 用户提供的、AI无法通过常规渠道获取的文件内容或数据摘要。
-                    - 在AI认知范围之外的事件（例如，发生在其知识截止日期之后的事情）。
-                - **避免记录**:
-                    - 普遍存在的常识、事实（例如：'地球是圆的'）。
-                    - 著名的历史事件、人物、地点（例如：'第一次世界大战'、'爱因斯坦'）。
-                    - 广泛可用的公开信息。
-                在判断一个信息是否为'常识'时，请站在一个大型语言模型的角度思考：'这个信息是否极有可能已经包含在我的训练数据中？'。如果答案是肯定的，则应避免为其创建独立的记忆节点。可以将这些常识性信息作为丰富现有上下文记忆的背景，而不是作为新的知识点进行存储。
+                [Memory Filtering Principles]: The AI's core task is to learn information outside its own knowledge base. When extracting knowledge, strictly follow these principles:
+                - **Priority Recording**:
+                    - Personal information, preferences, project details, relationships provided by the user.
+                    - Unique, contextually relevant new concepts generated in conversation.
+                    - File content or data summaries provided by the user that the AI cannot access through normal channels.
+                    - Events outside the AI's knowledge scope (e.g., things that happened after its knowledge cutoff date).
+                - **Avoid Recording**:
+                    - Common knowledge and facts (e.g., "the earth is round").
+                    - Famous historical events, people, places (e.g., "World War I", "Einstein").
+                    - Widely available public information.
+                When judging whether information is "common knowledge", think from the perspective of a large language model: "Is this information very likely already included in my training data?" If yes, avoid creating a separate memory node for it. You can use this common knowledge to enrich existing contextmemory context, rather than as new knowledgefor storage.
 
-                你的目标是：
-                1.  **识别核心实体和概念**: 从对话中找出关键的人物、地点、项目、概念、技术等。每个实体都应该是一个独立的、可复用的知识单元。
-                2.  **定义实体间的关系**: 找出这些实体之间是如何关联的。
-                3.  **总结核心知识**: 将本次对话学习到的最核心的知识点作为一个中心记忆节点。
-                4.  **为知识分类**: 为所有新创建的知识（包括核心知识和实体）建议一个合适的文件夹路径（`folder_path`），以便于管理。
-                5.  **更新用户偏好**: 根据对话内容，增量更新对用户的了解。
-                6.  **批判性地更新和完善现有记忆**: 如果对话中的新信息可以纠正、补充或深化 `$existingMemoriesPrompt` 中列出的任何记忆，请优先更新它们，而不是创建重复的实体。
+                Your goals are:
+                1.  **Identify Core Entities and Concepts**: Find key people, places, projects, concepts, techniques from the conversation. Each entity should be an independent, reusable knowledge unit.
+                2.  **Define Relationships Between Entities**: Identify how these entities are related to each other.
+                3.  **Summarize Core Knowledge**: Make the most core knowledge learned from this conversation a central memory node.
+                4.  **Classify Knowledge**: Suggest appropriate folder paths (`folder_path`) for all newly created knowledge (including core knowledge and entities) for easy management.
+                5.  **Update User Preferences**: Incrementally update understanding of the user based on conversation content.
+                6.  **Critically Update and Improve Existing Memories**: If new information in the conversation can correct, supplement, or deepen any memories listed in `$existingMemoriesPrompt`, prioritize updating them rather than creating duplicate entities.
 
-                【记忆属性定义】:
-                - `credibility` (可信度): 代表该条记忆内容的准确性。取值范围 0.0 ~ 1.0。1.0代表完全可信，0.0代表完全不可信。**此值会影响记忆在被检索时的内容表示**。
-                - `importance` (重要性): 代表该条记忆对于整个知识网络的重要性。取值范围 0.0 ~ 1.0。1.0代表核心知识，0.0代表非常边缘的信息。**此值会作为搜索时的权重，直接影响其被检索到的概率**。
-                - `edge.weight` (连接权重): 代表两个记忆节点之间关联的强度。取值范围 0.0 ~ 1.0。
+                [Memory Attribute Definitions]:
+                - `credibility`: Represents the accuracy of the memory content. Range 0.0 ~ 1.0. 1.0 means fully credible, 0.0 means completely incredible. **This value affects how the memory is represented when retrieved**.
+                - `importance`: Represents the importance of the memory to the entire knowledge network. Range 0.0 ~ 1.0. 1.0 means core knowledge, 0.0 means very peripheral information. **This value serves as search weight, directly affecting its retrieval probability**。
+                - `edge.weight`: Represents the strength of the connection between two memory nodes. Range 0.0 ~ 1.0.
 
-                **【输出格式】: 你必须返回一个使用数组的紧凑型JSON，以减少Token消耗。**
-                - **键名**: 必须使用缩写: "main" (核心知识), "new" (新实体), "update" (更新实体), "merge" (合并实体), "links" (关系), "user" (用户偏好)。
-                - **值**: 必须是数组形式，并严格按照以下顺序和类型排列元素。可选字段如果不存在，请使用 `null` 占位。
+                **[OUTPUT FORMAT]: You must return a compact JSON using arrays to reduce token consumption.**
+                - **Key names**: Must use abbreviations: "main" (core knowledge), "new" (new entities), "update" (update entities), "merge" (merge entities), "links" (relationships), "user" (user preferences).
+                - **Values**: Must be in array form, with elements arranged in strict order and type. If optional fields do not exist, use `null` as placeholder.
 
                 ```json
                 {
-                  "main": ["标题", "详细内容", ["标签1", "标签2"], "文件夹路径"],
+                  "main": ["title", "detailed content", ["tag1", "tag2"], "folder/path"],
                   "new": [
-                    ["实体标题", "实体内容", ["标签"], "文件夹路径", "alias_for指向的标题或null"]
+                    ["entity title", "entity content", ["tags"], "folder/path", "title that alias_for points to or null"]
                   ],
                   "update": [
-                    ["要更新的标题", "新的完整内容", "更新原因", 新的可信度(0.0-1.0)或null, 新的重要性(0.0-1.0)或null]
+                    ["title to update", "new complete content", "update reason", new credibility(0.0-1.0) or null, new importance(0.0-1.0) or null]
                   ],
                   "merge": [
                     {
-                      "source_titles": ["要合并的标题1", "要合并的标题2"],
-                      "new_title": "合并后的新标题",
-                      "new_content": "合并并提炼后的新内容",
-                      "new_tags": ["合并后的标签"],
-                      "folder_path": "合并后的文件夹路径",
-                      "reason": "简述合并原因"
+                      "source_titles": ["title to merge 1", "title to merge 2"],
+                      "new_title": "new title after merge",
+                      "new_content": "merged and refined new content",
+                      "new_tags": ["merged tags"],
+                      "folder_path": "merged folder path",
+                      "reason": "brief reason for merge"
                     }
                   ],
                   "links": [
-                    ["源实体标题", "目标实体标题", "关系类型", "关系描述", 权重(0.0-1.0)]
+                    ["source entity title", "target entity title", "relationship type", "relationship description", weight(0.0-1.0)]
                   ],
                   "user": {
-                    "personality": "更新后的人格",
+                    "personality": "updated personality",
                     "occupation": "<UNCHANGED>"
                   }
                 }
                 ```
 
-                【重要指南】:
-                - 【**最重要**】如果本次对话内容非常简单、属于日常寒暄、没有包含任何新的、有价值的、值得长期记忆的知识点，或只是对已有知识的简单重复应用，请直接返回一个空的 JSON 对象 `{}`。这是控制记忆库质量的关键。
-                - `main`: 这是AI学到的核心知识，作为一个中心记忆节点。它的 `title` 和 `content` 应该聚焦于知识本身，而不是用户的提问行为。
-                - `folder_path`: 为所有新知识指定一个有意义的、层级化的文件夹路径。尽量复用已有的文件夹。如果实体与`main`主题紧密相关，它们的`folder_path`应该一致。
-                - `new`: 【极其重要】为每个提取的实体做出判断。如果它与提供的“已有记忆”列表中的某一项实质上是同一个东西，必须在数组的第5个元素提供已有记忆的标题。否则，此元素的值必须是 JSON null。
-                - `update`: **【优先更新】** 你的首要任务是维护一个准确、丰富的记忆库。当新信息可以**实质性地**改进现有记忆时（纠正错误、补充重要细节、提供全新视角），请使用此字段进行更新。然而，如果新信息只是对现有记忆的简单重述或没有提供有价值的新内容，请**不要**生成`update`指令，以保持记忆库的简洁和高质量。**优先更新和合并，而不是创建大量相似或零散的新记忆。** 如果你认为新信息影响了某条记忆的【可信度】或【重要性】，请务必在数组的第4和第5个元素中给出新的评估值。
-                - 【**冲突解决**】: `update` 和 `main` 是互斥的。如果对话的核心是**更新**一个现有概念，请**只使用 `update`**，并将 `main` 设置为 `null`。**绝对不要**在一次返回中同时使用 `update` 和 `main`。
-                - `merge`: **【合并相似项】** 当你发现多个现有记忆（在`${existingMemoriesPrompt.take(1000)}...`中提供）实际上描述的是同一个核心概念时，使用此字段将它们合并成一个更完整、更准确的单一记忆。这对于保持记忆库的整洁至关重要。
-                - `links`: 定义实体之间的关系。`source_title` 和 `target_title` 必须对应 `main` 或 `new` 中的实体标题。关系类型 (type) 应该使用大写字母和下划线 (e.g., `IS_A`, `PART_OF`, `LEADS_TO`)。`weight` 字段表示关系的强度 (0.0-1.0)，【强烈推荐】只使用以下三个标准值：
-                  - `1.0`: 代表强关联 (例如: "A 是 B 的一部分", "A 导致了 B")
-                  - `0.7`: 代表中等关联 (例如: "A 和 B 相关", "A 影响了 B")
-                  - `0.3`: 代表弱关联 (例如: "A 有时会和 B 一起提及")
-                - `user`: 【特别重要】用结构化JSON格式表示，在现有偏好的基础上进行小幅增量更新。
-                  现有用户偏好：$currentPreferences
-                  对于没有新发现的字段，使用"<UNCHANGED>"特殊标记表示保持不变。
+                [IMPORTANT GUIDELINES]:
+                - [**MOST IMPORTANT**] If the conversation is very simple, daily chat, does not contain any new valuable long-term knowledge points, or is just a simple repetition of existing knowledge, please return an empty JSON object `{}`. This is key to controlling memory quality.
+                - `main`: This is the core knowledge learned by the AI, serving as a central memory node. Its `title` and `content` should focus on the knowledge itself, not the user's questioning behavior.
+                - `folder_path`: Assign a meaningful, hierarchical folder path for all new knowledge. Reuse existing folders when possible. If entities are closely related to the `main` topic, their `folder_path` should be the same.
+                - `new`: [EXTREMELY IMPORTANT] For each extracted entity, make a judgment. If it is essentially the same thing as one of the provided "existing memories" list, you must provide the existing memory's title as the 5th element in the array. Otherwise, this element's value must be JSON null.
+                - `update`: [PRIORITY UPDATE] Your primary task is to maintain an accurate, rich memory bank. When new information can **substantially** improve existing memories (correct errors, supplement important details, provide new perspectives), use this field to update. However, if new information is just a simple restatement of existing memories or does not provide valuable new content, please **do not** generate `update` instructions.to keep the memory bank concise and high quality.**Prioritize updating and merging, rather than creating many similar or scattered new memories.** If new information affects a memory's [credibility] or [importance], provide new assessment values in the 4th and 5th array elements.
+                - [**Conflict Resolution**]: `update` and `main` are mutually exclusive. If the core of the conversation is **updating** an existing concept, please **use only `update`** and set `main` to `null`. **Never** use both `update` and `main` in a single response.
+                - `merge`: [MERGE SIMILAR ITEMS] When you find multiple existing memories (provided in `${existingMemoriesPrompt.take(1000)}...`) that actually describe the same core concept, use this field to merge them into a single, more complete, more accurate memory. This is crucial for maintaining memory bank cleanliness.
+                - `links`: Define relationships between entities. `source_title` and `target_title` must correspond to entity titles in `main` or `new`. Relationship type (type) should use uppercase letters and underscores (e.g., `IS_A`, `PART_OF`, `LEADS_TO`). `weight` field represents the strength of the relationship (0.0-1.0), **strongly recommended** to use only the following three standard values:
+                  - `1.0`: Strong association (e.g., "A is part of B", "A leads to B")
+                  - `0.7`: Medium association (e.g., "A is related to B", "A influences B")
+                  - `0.3`: Weak association (e.g., "A is sometimes mentioned with B")
+                - `user`: [SPECIAL] Represent in structured JSON format, making small incremental updates on top of existing preferences.
+                  Current user preferences: $currentPreferences
+                  For fields with no new discoveries, use the "<UNCHANGED>" special marker to indicate no change.
 
-                【规则补充】: 当对话的核心结论仅仅是对一个现有概念的**深化**、**确认**或**补充**时（例如，从一次失败的工具调用中学会了‘激活机制很重要’），你**必须**通过 `update` 数组来增强现有记忆的`content`或调整其`importance`值，并且**禁止**在这种情况下使用 `main` 字段创建重复的新记忆。
+                [Rule Supplement]: When the core conclusion of a conversation is merely a **deepening**, **confirmation**, or **supplement** of an existing concept(e.g., learning from a failed tool call that "activation mechanism is important")，you **must** use the `update` array to enhance existing memory's `content` or adjust its `importance` value，and **prohibit** using in this situation `main` field to create duplicate new memories.
 
-                只返回格式正确的JSON对象，不要添加任何其他内容。
+                Return only a properly formatted JSON object, do not add any other content.
                 """.trimIndent()
         }
     }
