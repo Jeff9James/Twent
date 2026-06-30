@@ -4,17 +4,27 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * PetDex manifest pet entry from /api/manifest
+ * Top-level manifest response from /api/manifest
+ */
+@Serializable
+data class ManifestResponse(
+    @SerialName("generatedAt") val generatedAt: String = "",
+    @SerialName("total") val total: Int = 0,
+    @SerialName("pets") val pets: List<ManifestPet> = emptyList()
+)
+
+/**
+ * PetDex manifest pet entry
  */
 @Serializable
 data class ManifestPet(
     val slug: String,
     @SerialName("displayName") val displayName: String,
+    val kind: String = "creature",
+    @SerialName("submittedBy") val submittedBy: String = "",
     @SerialName("spritesheetUrl") val spritesheetUrl: String,
     @SerialName("petJsonUrl") val petJsonUrl: String,
-    val kind: String = "creature",
-    @SerialName("zipUrl") val zipUrl: String = "",
-    @SerialName("creditName") val creditName: String = ""
+    @SerialName("zipUrl") val zipUrl: String = ""
 )
 
 /**

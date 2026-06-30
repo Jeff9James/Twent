@@ -61,7 +61,8 @@ class PetdexService private constructor() {
             }
 
             val body = response.body?.string() ?: return@withContext Result.failure(Exception("Empty response body"))
-            val manifest = json.decodeFromString<List<ManifestPet>>(body)
+            val response = json.decodeFromString<ManifestResponse>(body)
+            val manifest = response.pets
             cachedManifest = manifest
             AppLogger.d(TAG, "Fetched ${manifest.size} pets from manifest")
             Result.success(manifest)
