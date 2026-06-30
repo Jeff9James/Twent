@@ -68,14 +68,12 @@ object FunctionalPrompts {
         var prompt = summaryPrompt(useEnglish).trimIndent()
         if (!previousSummary.isNullOrBlank()) {
             prompt +=
-                if (useEnglish) {
                     """
 
                     Previous Summary (to inherit context):
                     ${previousSummary.trim()}
                     Please merge the key information from the previous summary with the new conversation and generate a brand-new, more complete summary.
                     """.trimIndent()
-            }
         }
         return prompt
     }
