@@ -101,7 +101,7 @@ class VirtualKeyboardConfigManager private constructor(private val context: Cont
 
     companion object {
         const val PREFS_NAME = "terminal_settings"
-        const val PREF_KEY_VIRTUAL_KEYBOARD_LAYOUT = "virtual_keyboard_layout_v1"
+        const val PREF_KEY_VIRTUAL_KEYBOARD_LAYOUT = "virtual_keyboard_layout_v2"
 
         private const val JSON_KEY_ROWS = "rows"
         private const val JSON_KEY_LABEL = "label"
@@ -123,7 +123,7 @@ class VirtualKeyboardConfigManager private constructor(private val context: Cont
                     listOf(
                         VirtualKeyboardButtonConfig(label = "ESC", value = "\\e"),
                         VirtualKeyboardButtonConfig(label = "/", value = "/"),
-                        VirtualKeyboardButtonConfig(label = "-", value = "-"),
+                        VirtualKeyboardButtonConfig(label = "⏎", value = "\\r"),
                         VirtualKeyboardButtonConfig(label = "HOME", value = "\\e[H"),
                         VirtualKeyboardButtonConfig(label = "↑", value = "\\e[A"),
                         VirtualKeyboardButtonConfig(label = "END", value = "\\e[F"),

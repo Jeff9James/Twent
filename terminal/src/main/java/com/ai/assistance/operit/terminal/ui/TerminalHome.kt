@@ -265,6 +265,12 @@ fun TerminalHome(
             env.onSendInput(output, false)
             env.onCommandChange("")
             consumeModifiers()
+        } else if (commandText.isEmpty()) {
+            // Bare Enter (no text typed) — send a carriage return directly.
+            // This is essential for TUI/CLI confirmations (e.g. pressing Enter
+            // to accept a default value in hermes-agent, claude-code, etc.).
+            env.onSendInput("
+", false)
         } else {
             env.onSendInput(commandText, true)
         }
@@ -388,6 +394,8 @@ fun TerminalHome(
                 TerminalToolbar(
                     onInterrupt = env::onInterrupt,
                     onSendCommand = { env.onSendInput(it, true) },
+                    onSendEnter = { env.onSendInput("
+", false) },
                     fontSize = fontSize * 0.8f,
                     padding = padding,
                     onNavigateToSetup = onNavigateToSetup,
@@ -660,6 +668,7 @@ private fun SessionTab(
 private fun TerminalToolbar(
     onInterrupt: () -> Unit,
     onSendCommand: (String) -> Unit,
+    onSendEnter: () -> Unit,
     fontSize: androidx.compose.ui.unit.TextUnit,
     padding: androidx.compose.ui.unit.Dp,
     onNavigateToSetup: () -> Unit,
@@ -703,6 +712,33 @@ private fun TerminalToolbar(
                         )
                         Text(
                             text = context.getString(com.ai.assistance.operit.terminal.R.string.interrupt),
+                            color = Color.Gray,
+                            fontFamily = FontFamily.Default,
+                            fontSize = fontSize * 0.9f
+                        )
+                    }
+                }
+
+                // Enter / Return 按钮
+                Surface(
+                    modifier = Modifier.clickable { onSendEnter() },
+                    color = TerminalColors.PromptBg,
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = padding * 0.75f, vertical = padding * 0.4f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(padding * 0.3f)
+                    ) {
+                        Text(
+                            text = "⏎",
+                            color = Color.White,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = fontSize,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "Enter",
                             color = Color.Gray,
                             fontFamily = FontFamily.Default,
                             fontSize = fontSize * 0.9f

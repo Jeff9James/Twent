@@ -1884,8 +1884,19 @@ class CanvasTerminalView @JvmOverloads constructor(
         
         return object : BaseInputConnection(this, true) {
             override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
-                text?.let {
-                    inputCallback?.invoke(it.toString())
+                text?.let { t ->
+                    val str = t.toString()
+                    // Many Android IMEs send Enter via commitText("\n") instead of
+                    // sendKeyEvent(KEYCODE_ENTER).  Convert to 
+ so the PTY sees a
+                    // proper carriage-return, which is what terminal programs expect.
+                    if (str == "\n" || str == "
+\n") {
+                        inputCallback?.invoke("
+")
+                    } else if (str.isNotEmpty()) {
+                        inputCallback?.invoke(str)
+                    }
                 }
                 return true
             }
