@@ -269,8 +269,7 @@ fun TerminalHome(
             // Bare Enter (no text typed) — send a carriage return directly.
             // This is essential for TUI/CLI confirmations (e.g. pressing Enter
             // to accept a default value in hermes-agent, claude-code, etc.).
-            env.onSendInput("
-", false)
+            env.onSendInput("\r", false)
         } else {
             env.onSendInput(commandText, true)
         }
@@ -394,8 +393,7 @@ fun TerminalHome(
                 TerminalToolbar(
                     onInterrupt = env::onInterrupt,
                     onSendCommand = { env.onSendInput(it, true) },
-                    onSendEnter = { env.onSendInput("
-", false) },
+                    onSendEnter = { env.onSendInput("\r", false) },
                     fontSize = fontSize * 0.8f,
                     padding = padding,
                     onNavigateToSetup = onNavigateToSetup,

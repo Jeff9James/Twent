@@ -1887,13 +1887,10 @@ class CanvasTerminalView @JvmOverloads constructor(
                 text?.let { t ->
                     val str = t.toString()
                     // Many Android IMEs send Enter via commitText("\n") instead of
-                    // sendKeyEvent(KEYCODE_ENTER).  Convert to 
- so the PTY sees a
+                    // sendKeyEvent(KEYCODE_ENTER).  Convert to \r so the PTY sees a
                     // proper carriage-return, which is what terminal programs expect.
-                    if (str == "\n" || str == "
-\n") {
-                        inputCallback?.invoke("
-")
+                    if (str == "\n" || str == "\r\n") {
+                        inputCallback?.invoke("\r")
                     } else if (str.isNotEmpty()) {
                         inputCallback?.invoke(str)
                     }
