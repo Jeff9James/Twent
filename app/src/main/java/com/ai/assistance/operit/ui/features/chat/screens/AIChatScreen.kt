@@ -789,16 +789,20 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                 disableStreamOutput = disableStreamOutput,
                                 onToggleDisableStreamOutput = { actualViewModel.toggleDisableStreamOutput() },
                                 onManualMemoryUpdate = { actualViewModel.manuallyUpdateMemory() },
-                                onManualSummarizeConversation = { actualViewModel.manuallySummarizeConversation() }
+                                onManualSummarizeConversation = { actualViewModel.manuallySummarizeConversation() },
+                                // PetDex picker (paw button moved from floating overlay)
+                                petdexEnabled = petdexEnabled,
+                                petdexSpritesheetUrl = petdexSpritesheetUrl,
+                                onPetdexPickerToggle = { showPetdexPicker = true }
                         )
 
-                        // PetDex pet mascot overlay
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(start = 16.dp, bottom = 8.dp)
-                        ) {
-                            if (petdexEnabled && petdexSpritesheetUrl != null) {
+                        // PetDex pet mascot overlay (position stays bottom-left)
+                        if (petdexEnabled && petdexSpritesheetUrl != null) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = 16.dp, bottom = 8.dp)
+                            ) {
                                 PetSprite(
                                     spritesheetUrl = petdexSpritesheetUrl!!,
                                     displaySize = 80,
@@ -806,16 +810,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     frameDurationMs = 150,
                                     onPetTapped = { showPetdexPicker = true }
                                 )
-                            } else {
-                                // Small pet button to open picker when no pet is selected
-                                FloatingActionButton(
-                                    onClick = { showPetdexPicker = true },
-                                    modifier = Modifier.size(48.dp),
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ) {
-                                    Text("🐾", style = MaterialTheme.typography.titleMedium)
-                                }
                             }
                         }
                     }

@@ -111,7 +111,11 @@ fun ChatSettingsBar(
     disableStreamOutput: Boolean,
     onToggleDisableStreamOutput: () -> Unit,
     onManualMemoryUpdate: () -> Unit,
-    onManualSummarizeConversation: () -> Unit
+    onManualSummarizeConversation: () -> Unit,
+    // PetDex picker button (moved from floating overlay)
+    petdexEnabled: Boolean,
+    petdexSpritesheetUrl: String?,
+    onPetdexPickerToggle: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val iconScale by
@@ -255,6 +259,13 @@ fun ChatSettingsBar(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+
+                 // PetDex picker button (moved from floating overlay)
+                if (!petdexEnabled || petdexSpritesheetUrl == null) {
+                    IconButton(onClick = { onPetdexPickerToggle() }, modifier = Modifier.size(28.dp)) {
+                        Text("🐾", style = MaterialTheme.typography.titleSmall)
+                    }
                 }
 
                  IconButton(onClick = { showMenu = !showMenu }, modifier = Modifier.size(28.dp)) {
