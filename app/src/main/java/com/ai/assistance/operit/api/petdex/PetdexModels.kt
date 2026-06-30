@@ -21,7 +21,7 @@ data class ManifestPet(
     val slug: String,
     @SerialName("displayName") val displayName: String,
     val kind: String = "creature",
-    @SerialName("submittedBy") val submittedBy: String = "",
+    @SerialName("submittedBy") val submittedBy: String? = null,
     @SerialName("spritesheetUrl") val spritesheetUrl: String,
     @SerialName("petJsonUrl") val petJsonUrl: String,
     @SerialName("zipUrl") val zipUrl: String = ""
