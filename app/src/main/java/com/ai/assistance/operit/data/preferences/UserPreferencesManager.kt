@@ -901,10 +901,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             systemFontName: String? = null,
             customFontPath: String? = null,
             fontScale: Float? = null,
-            petdexEnabled: Boolean? = null,
-            petdexPetSlug: String? = null,
-            petdexSpritesheetUrl: String? = null,
-            petdexPetDisplayName: String? = null
     ) {
         context.userPreferencesDataStore.edit { preferences ->
             themeMode?.let { preferences[THEME_MODE] = it }
@@ -956,10 +952,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             systemFontName?.let { preferences[SYSTEM_FONT_NAME] = it }
             customFontPath?.let { preferences[CUSTOM_FONT_PATH] = it }
             fontScale?.let { preferences[FONT_SCALE] = it }
-            petdexEnabled?.let { preferences[PETDEX_ENABLED] = it }
-            petdexPetSlug?.let { preferences[PETDEX_PET_SLUG] = it }
-            petdexSpritesheetUrl?.let { preferences[PETDEX_SPRITESHEET_URL] = it }
-            petdexPetDisplayName?.let { preferences[PETDEX_PET_DISPLAY_NAME] = it }
         }
     }
 
@@ -1101,6 +1093,21 @@ class UserPreferencesManager private constructor(private val context: Context) {
         return runBlocking {
             val lockStatusMap = categoryLockStatusFlow.first()
             lockStatusMap[category] ?: false
+        }
+    }
+
+    // PetDex pet settings
+    suspend fun savePetdexSettings(
+        enabled: Boolean? = null,
+        petSlug: String? = null,
+        spritesheetUrl: String? = null,
+        petDisplayName: String? = null
+    ) {
+        context.userPreferencesDataStore.edit { preferences ->
+            enabled?.let { preferences[PETDEX_ENABLED] = it }
+            petSlug?.let { preferences[PETDEX_PET_SLUG] = it }
+            spritesheetUrl?.let { preferences[PETDEX_SPRITESHEET_URL] = it }
+            petDisplayName?.let { preferences[PETDEX_PET_DISPLAY_NAME] = it }
         }
     }
 

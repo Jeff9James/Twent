@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -103,7 +104,7 @@ fun PetSprite(
         targetValue = columns.toFloat(),
         animationSpec = infiniteRepeatable(
             animation = tween(
-                durationMs = frameDurationMs * columns,
+                durationMillis = frameDurationMs * columns,
                 easing = LinearEasing
             ),
             repeatMode = RepeatMode.Restart
@@ -131,30 +132,14 @@ fun PetSprite(
         val srcLeft = currentFrame * frameWidth
         val srcTop = rowIndex * frameHeight
 
-        drawImage(
-            bitmap = bmp,
-            srcOffset = IntOffset(srcLeft.toInt(), srcTop.toInt()),
-            srcSize = IntSize(frameWidth.toInt(), frameHeight.toInt()),
-            dstSize = IntSize(size.width.toInt(), size.height.toInt())
-        )
-    }
-}
-
-/**
- * Extension to draw a bitmap section onto the canvas
- */
-private fun DrawScope.drawImage(
-    bitmap: Bitmap,
-    srcOffset: IntOffset,
-    srcSize: IntSize,
-    dstSize: IntSize
-) {
-    drawContext.canvas.nativeCanvas.apply {
-        val srcRect = Rect(
-            srcOffset.x, srcOffset.y,
-            srcOffset.x + srcSize.width, srcOffset.y + srcSize.height
-        )
-        val dstRect = Rect(0, 0, dstSize.width, dstSize.height)
-        drawBitmap(bitmap, srcRect, dstRect, null)
+        drawIntoCanvas { canvas ->
+            val nativeCanvas = canvas.nativeCanvas as android.graphics.Canvas
+            val srcRect = Rect(
+                srcLeft.toInt(), srcTop.toInt(),
+                srcLeft.toInt() + frameWidth.toInt(), srcTop.toInt() + frameHeight.toInt()
+            )
+            val dstRect = Rect(0, 0, size.width.toInt(), size.height.toInt())
+            nativeCanvas.drawBitmap(bmp, srcRect, dstRect, null)
+        }
     }
 }

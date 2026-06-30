@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -1116,22 +1117,22 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             onDismiss = { showPetdexPicker = false },
             onPetSelected = { slug, displayName, spritesheetUrl ->
                 coroutineScope.launch {
-                    preferencesManager.updateUserPreferences(
-                        petdexEnabled = true,
-                        petdexPetSlug = slug,
-                        petdexSpritesheetUrl = spritesheetUrl,
-                        petdexPetDisplayName = displayName
+                    preferencesManager.savePetdexSettings(
+                        enabled = true,
+                        petSlug = slug,
+                        spritesheetUrl = spritesheetUrl,
+                        petDisplayName = displayName
                     )
                 }
                 showPetdexPicker = false
             },
             onPetDisabled = {
                 coroutineScope.launch {
-                    preferencesManager.updateUserPreferences(
-                        petdexEnabled = false,
-                        petdexPetSlug = null,
-                        petdexSpritesheetUrl = null,
-                        petdexPetDisplayName = null
+                    preferencesManager.savePetdexSettings(
+                        enabled = false,
+                        petSlug = null,
+                        spritesheetUrl = null,
+                        petDisplayName = null
                     )
                 }
             },
