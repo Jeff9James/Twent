@@ -33,6 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.ui.main.screens.Screen
@@ -192,6 +194,11 @@ fun ShizukuDemoScreen(
     LaunchedEffect(Unit) {
         viewModel.setLoading(true)
         viewModel.initializeAsync(context)
+    }
+
+    // Refresh permissions when returning from system settings (e.g. battery, digital assistant)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        scope.launch(Dispatchers.IO) { viewModel.refreshStatus(context) }
     }
 
     // REDESIGNED LAYOUT - Completely different from original

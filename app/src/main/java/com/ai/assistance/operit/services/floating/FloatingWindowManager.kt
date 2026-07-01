@@ -226,6 +226,19 @@ class FloatingWindowManager(
             val params = createLayoutParams()
             windowManager.addView(composeView, params)
             isViewAdded = true
+
+            // For DYNAMIC_ISLAND mode: dismiss overlay on any touch outside the pill
+            if (state.currentMode.value == FloatingMode.DYNAMIC_ISLAND) {
+                composeView?.setOnTouchListener { _, event ->
+                    if (event.action == android.view.MotionEvent.ACTION_OUTSIDE) {
+                        AppLogger.d(TAG, "Outside touch detected in DYNAMIC_ISLAND mode, dismissing.")
+                        callback.onClose()
+                        return@setOnTouchListener true
+                    }
+                    false
+                }
+            }
+
             AppLogger.d(TAG, "Floating view added at (${params.x}, ${params.y})")
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error creating floating view", e)
@@ -693,7 +706,8 @@ class FloatingWindowManager(
                 params.height = pillHeight
                 params.flags =
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 
                 // Center on the camera cutout, or center of screen
                 val cutoutCenterX = cutout?.centerXPx ?: (screenWidth / 2)
