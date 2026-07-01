@@ -750,29 +750,47 @@ private var edgeGlowViewTop: View? = null
 
             isGlowLinkedToAudio = linkToAudio
             if (!linkToAudio) {
-                startEdgeGlowShimmer()
+                startEdgeGlowBreathe()
             }
             Log.d(TAG, "=== showEdgeGlowInternal END (linkToAudio=$linkToAudio) ===")
         }
     }
 
-    private fun startEdgeGlowShimmer() {
-        // Shimmer animation: moves the gradient offset along the 4 edges
-        shimmerAnimator = android.animation.ValueAnimator.ofFloat(0f, screenWidthF()).apply {
-            duration = 3000L
-            repeatCount = android.animation.ValueAnimator.INFINITE
-            repeatMode = android.animation.ValueAnimator.RESTART
-            interpolator = android.view.animation.LinearInterpolator()
-            addUpdateListener { animator ->
-                val offset = animator.animatedValue as Float
-                updateGradientOffset(offset)
-            }
-            start()
+    private fun startEdgeGlowBreathe() {
+        // Static fade-out gradient at each edge, no traveling shimmer
+        shimmerAnimator?.cancel()
+        shimmerAnimator = null
+
+        val sw = screenWidthF()
+        val sh = screenHeightF()
+        val center = 0x8800D4AA.toInt()
+        val edge = 0x00000000.toInt()
+
+        edgeGlowViewTop?.let { v ->
+            (v.background as? android.graphics.drawable.PaintDrawable)?.paint?.shader =
+                android.graphics.LinearGradient(0f, 0f, sw, 0f, intArrayOf(edge, center, edge), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            v.invalidate()
+        }
+        edgeGlowViewBottom?.let { v ->
+            (v.background as? android.graphics.drawable.PaintDrawable)?.paint?.shader =
+                android.graphics.LinearGradient(0f, 0f, sw, 0f, intArrayOf(edge, center, edge), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            v.invalidate()
+        }
+        edgeGlowViewLeft?.let { v ->
+            (v.background as? android.graphics.drawable.PaintDrawable)?.paint?.shader =
+                android.graphics.LinearGradient(0f, 0f, 0f, sh, intArrayOf(edge, center, edge), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            v.invalidate()
+        }
+        edgeGlowViewRight?.let { v ->
+            (v.background as? android.graphics.drawable.PaintDrawable)?.paint?.shader =
+                android.graphics.LinearGradient(0f, 0f, 0f, sh, intArrayOf(edge, center, edge), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            v.invalidate()
         }
 
-        // Alpha pulse for subtle breathing effect
-        edgeGlowAnimator = android.animation.ValueAnimator.ofFloat(0.6f, 1f, 0.6f).apply {
-            duration = 2000L
+        // Alpha pulse for gentle breathing effect on the overall glow brightness
+        edgeGlowAnimator?.cancel()
+        edgeGlowAnimator = android.animation.ValueAnimator.ofFloat(0.4f, 0.9f, 0.4f).apply {
+            duration = 2200L
             repeatCount = android.animation.ValueAnimator.INFINITE
             repeatMode = android.animation.ValueAnimator.REVERSE
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
