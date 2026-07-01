@@ -1,26 +1,41 @@
 # Twent — AI Agent for Android
 
 <p align="center">
-  <strong>The AI agent that actually does things on your phone.</strong><br>
-  Not just chat. Real action — taps, terminals, automations, and 1000+ integrations.
+  <strong>Your Personal Agentic OS for Android</strong><br>
+  The AI assistant that connects, remembers, and automates.<br>
+  Run Claude Code, control any app, and keep your data private.
 </p>
 
 <p align="center">
-  <a href="https://twent.xyz">🌐 Website</a> ·
-  <a href="https://twent.xyz/#download">📥 Download APK</a> ·
-  <a href="https://discord.gg/twent">💬 Discord</a> ·
-  <a href="https://github.com/your-org/twent">🐙 GitHub</a>
+  <a href="https://twent.xyz">🌐 Website</a> · <a href="https://twent.xyz/#download">📥 Download APK</a> · <a href="https://discord.gg/dUFrWm4w">💬 Discord</a> · <a href="https://github.com/Unselfisheologism/Twent">🐙 GitHub</a>
 </p>
 
 ---
 
 ## What is Twent?
 
-Twent is a **personal agentic OS for Android** — the first AI assistant that actually works *on* your phone, not just *in* a chat window.
+Every AI assistant on Android is a fancy chatbot. It can write poems and answer trivia — but it can't open Settings, tap a button, run a script, or actually do anything.
 
-Every AI assistant on Android is a fancy chatbot. It can write poems and answer trivia. But it can't open Settings, tap a button, run a script, or actually do anything. **Twent breaks that barrier.**
+**Twent changes that.** It's a full agentic operating system for Android that sees your screen, navigates apps, executes shell commands, connects to 1000+ external services, and runs complete Linux environments — all activated by voice or touch.
 
-With Twent, your AI sees your screen, navigates apps, executes shell commands, connects to 1000+ external services, and runs full Linux environments — all activated by voice or long-press.
+### 💰 100% Free — BYOK
+
+| What You Get | Price |
+|---|---|
+| 50+ Built-in Tools | $0 |
+| UI Automation Agent | $0 |
+| Ubuntu 24 Terminal | $0 |
+| MCP Server Support | $0 |
+| Skills & Workflows | $0 |
+| Voice Activation | $0 |
+| Smart Memory | $0 |
+| BYOK (Your API Keys) | $0 |
+| Local Model Support | $0 |
+| File Generation | $0 |
+| Mini-Apps | $0 |
+| Character Cards | $0 |
+
+**Bring Your Own Key (BYOK)** — Your API keys never leave your device. No accounts, no subscriptions, no vendor lock-in.
 
 ---
 
@@ -28,11 +43,16 @@ With Twent, your AI sees your screen, navigates apps, executes shell commands, c
 
 ### 🤖 AI Chat & Agents
 
-- **Any AI Model** — OpenAI, Anthropic Claude, Google Gemini, Groq, DeepSeek, Ollama, and more via BYOK (Bring Your Own Key). Your keys, your data.
-- **Agent Swarm** — Run Claude Code, OpenAI Codex, and Hermes-Agent simultaneously on your phone. Each agent specializes in a domain — code, research, automation.
-- **Long-Context Memory** — Persistent conversation history with semantic search across all sessions.
+- **Any AI Model** — OpenAI, Anthropic Claude, Google Gemini, Groq, DeepSeek, Ollama, and more via BYOK. Your keys, your data.
+- **Agent Swarm** — Run multiple specialized agents simultaneously — Claude Code, OpenAI Codex, Hermes-Agent — each handling different domains.
 - **Character Cards & Personas** — Customize agent personality with role cards.
 - **Streaming Responses** — Real-time token streaming for instant feedback.
+
+### 🧠 Agentic Memory & Knowledge Base
+
+- **Persistent Memory** — Conversation history with semantic search across all sessions.
+- **Obsidian-Style Knowledge Base** — Browse and explore the AI's memory like a note vault. See exactly what the agent knows.
+- **Long-Context Awareness** — The agent remembers everything across conversations.
 
 ### 📱 Overlay Agent (UI Automation)
 
@@ -43,12 +63,13 @@ The killer feature. Twent's overlay agent **sees your screen** and acts like you
 - **Navigate apps** — Open apps, fill forms, submit inputs, handle dialogs
 - **Shizuku Integration** — Privileged API access without root for advanced operations
 - **Screen capture** — Capture screenshots and analyze them with vision-capable models
+- **Floating Overlay** — Chat ball, floating window, and fullscreen modes
 
-### 💻 Full Ubuntu 24.04 Terminal
+### 🖥️ Full Ubuntu 24.04 Terminal (NOT Basic Termux)
 
 Real Linux in your pocket. Not a toy emulator:
 
-- **Ubuntu 24.04 LTS (jammy)** with full apt/dpkg package manager
+- **Ubuntu 24.04 LTS** with full apt/dpkg package manager
 - **Python 3.12** with pip, venv, pandas, numpy
 - **Node.js 20 LTS** with npm and global packages
 - **Go 1.22** compiler toolchain
@@ -59,9 +80,10 @@ Real Linux in your pocket. Not a toy emulator:
 - **tmux** — Multiple persistent sessions
 - **Vim, nano, emacs** — Full editor suite
 - **cron & systemd** — Scheduled jobs and service management
+- **Agent CLIs Supported** — Claude Code, OpenAI Codex, Hermes-Agent run natively in the terminal
 - No root required
 
-### ⚡ Skills System
+### ⚡ Agent Skills System
 
 Skills are **behavior bundles** that give your AI instant expertise. Install a skill and your agent instantly knows how to:
 
@@ -73,12 +95,12 @@ Skills are **behavior bundles** that give your AI instant expertise. Install a s
 
 Skills are installable, shareable, and updatable. Install one from the marketplace or create your own.
 
-### 🔌 Integrations
+### 🔌 Integrations & Tool Connectors
 
 **MCP (Model Context Protocol)**
 Connect to MCP servers for extended capabilities. Twent integrates with the official MCP Registry — browse and install servers directly from the app.
 
-**Composio** (1,000+ integrations)
+**1,000+ Tool Connectors (Composio)**
 Pre-authenticated connections to external services: GitHub, Slack, Notion, Google Calendar, Jira, Linear, Airtable, and 1,000+ more. No OAuth setup needed — just connect once.
 
 **Tasker Plugin**
@@ -86,7 +108,33 @@ Bidirectional Tasker integration. Trigger Twent automations from Tasker, or trig
 
 ### 🤖 Bots & Automations
 
-Persistent, pre-configured AI agents triggered on schedules, webhooks, MCP events, Composio events, or manually. Same system prompts, same tools, same LLM config as the chat AI Agent — only the initial prompt is pre-set. Can also be created by the AI in chat for non-technical users.
+Persistent, pre-configured AI agents triggered on **schedules, webhooks, MCP events, Composio events, or manually**.
+
+- **Schedule-based** — Run bots on cron-like schedules
+- **Manual triggers** — Start bots on demand
+- **Event-based** — React to external events and webhooks
+- Same system prompts, same tools, same LLM config as the chat AI Agent — only the initial prompt is pre-set
+- Can also be created by the AI in chat for non-technical users
+
+### 🧩 Mini Apps & genUI
+
+Create interactive HTML/CSS/JS mini-apps that run inside Twent:
+
+- **localStorage persistence** — Data persists between sessions
+- **AI-powered features** — Direct access to the AI model for intelligent features
+- **Image analysis support** — Vision-capable models for visual tasks
+- **Native notification integration** — System alerts from mini-apps
+- **Generative UI** — Let the AI build interfaces on the fly
+
+### 📦 File Generation
+
+Generate professional files directly from chat:
+
+- **Spreadsheets** — CSV/XLSX with formatting, formulas, charts (openpyxl)
+- **Presentations** — PPTX slides with python-pptx
+- **Documents** — DOCX and PDF with python-docx/reportlab
+- **Webpages** — HTML/CSS/JS with write_file
+- Files saved to Downloads — accessible immediately
 
 ### 🗣️ Voice Control
 
@@ -94,6 +142,10 @@ Persistent, pre-configured AI agents triggered on schedules, webhooks, MCP event
 - **Push-to-Talk** — Long-press to speak any command
 - **Continuous Listening** — Agent stays active for multi-step tasks
 - **Siri-Style Ball** — Animated floating orb indicator while listening
+
+### 🏪 AI Marketplace
+
+Create and sell AI skills, mini apps, and automation templates. Set your own pricing (free or paid). Built-in analytics, ratings, and automatic updates to buyers.
 
 ### 🛡️ Privacy by Design
 
@@ -106,29 +158,6 @@ Persistent, pre-configured AI agents triggered on schedules, webhooks, MCP event
 | **GDPR/CCPA** | Article 17 right to erasure fully supported |
 | **No Account Required** | No cloud dependency, no vendor lock-in |
 | **Minimal Permissions** | Only requests permissions needed for functionality |
-
-### 📦 File Generation
-
-Generate professional files directly from chat:
-
-- **Spreadsheets** — CSV/XLSX with formatting, formulas, charts (openpyxl)
-- **Presentations** — PPTX slides with python-pptx
-- **Documents** — DOCX and PDF with python-docx/reportlab
-- **Webpages** — HTML/CSS/JS with write_file
-- Files saved to Downloads — accessible immediately
-
-### 🧩 Mini Apps
-
-Create interactive HTML/CSS/JS mini-apps that run inside Twent. Mini-apps have:
-
-- localStorage persistence
-- Direct access to the AI model for intelligent features
-- Image analysis support (vision-capable models)
-- Native notification integration
-
-### 🏪 AI Marketplace
-
-Create and sell AI skills, mini apps, and automation templates. Set your own pricing (free or paid). Built-in analytics, ratings, and automatic updates to buyers.
 
 ---
 
@@ -149,6 +178,22 @@ Create and sell AI skills, mini apps, and automation templates. Set your own pri
 | **Privileged Access** | Shizuku |
 | **Automation** | Tasker Plugin |
 | **Signing** | Release keystore via local.properties |
+
+---
+
+## Supported Models & Providers
+
+| Provider | Models |
+|---|---|
+| **OpenAI** | GPT-4o, GPT-4o-mini, GPT-4 Turbo, o1, o1-mini, o3-mini |
+| **Anthropic** | Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku, Claude 3.7 |
+| **Google** | Gemini 1.5 Pro, Gemini 1.5 Flash, Gemini 2.0 Flash |
+| **Groq** | Llama 3, Mixtral, Gemma |
+| **DeepSeek** | DeepSeek Chat, DeepSeek Coder |
+| **Ollama** | Any local Ollama model |
+| **Local (MNN)** | Phi-3.5-mini, Qwen2.5-3B, Stable Diffusion |
+| **OpenRouter** | Any OpenRouter-accessible model |
+| **Kobold** | KoboldCPP models |
 
 ---
 
@@ -236,19 +281,25 @@ The app features a fully redesigned UI with a modern Pinterest-inspired aestheti
 
 ---
 
-## Supported Models & Providers
+## Comparison with Alternatives
 
-| Provider | Models |
-|---|---|
-| **OpenAI** | GPT-4o, GPT-4o-mini, GPT-4 Turbo, o1, o1-mini, o3-mini |
-| **Anthropic** | Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku, Claude 3.7 |
-| **Google** | Gemini 1.5 Pro, Gemini 1.5 Flash, Gemini 2.0 Flash |
-| **Groq** | Llama 3, Mixtral, Gemma |
-| **DeepSeek** | DeepSeek Chat, DeepSeek Coder |
-| **Ollama** | Any local Ollama model |
-| **Local (MNN)** | Phi-3.5-mini, Qwen2.5-3B, Stable Diffusion |
-| **OpenRouter** | Any OpenRouter-accessible model |
-| **Kobold** | KoboldCPP models |
+| Feature | Twent | Google Gemini | ChatGPT | Claude App |
+|---|---|---|---|---|
+| UI Automation | ✅ | ❌ | ❌ | ❌ |
+| Full Linux Terminal | ✅ | ❌ | ❌ | ❌ |
+| Skills System | ✅ | ❌ | ❌ | ❌ |
+| MCP Integration | ✅ | ❌ | ❌ | ❌ |
+| 1000+ Tool Connectors | ✅ | ❌ | ❌ | ❌ |
+| Local AI Models | ✅ | ❌ | ❌ | ❌ |
+| Floating Overlay | ✅ | ❌ | ❌ | ❌ |
+| Bots & Automations | ✅ | ❌ | ❌ | ❌ |
+| BYOK Privacy | ✅ | ❌ | ❌ | ❌ |
+| Agent Swarm | ✅ | ❌ | ❌ | ❌ |
+| Tasker Integration | ✅ | ❌ | ❌ | ❌ |
+| Mini Apps | ✅ | ❌ | ❌ | ❌ |
+| Agentic Memory | ✅ | ❌ | ❌ | ❌ |
+| Knowledge Base (Obsidian-style) | ✅ | ❌ | ❌ | ❌ |
+| Free | ✅ | ❌ | ❌ | ❌ |
 
 ---
 
@@ -266,8 +317,8 @@ The app features a fully redesigned UI with a modern Pinterest-inspired aestheti
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/your-org/twent.git
-   cd twent
+   git clone https://github.com/Unselfisheologism/Twent.git
+   cd Twent
    ```
 
 2. Create `local.properties` with your signing and API keys:
@@ -335,25 +386,6 @@ Camera and contacts are **never** requested.
 
 ---
 
-## Comparison with Alternatives
-
-| Feature | Twent | Google Gemini | ChatGPT | Claude App |
-|---|---|---|---|---|
-| UI Automation | ✅ | ❌ | ❌ | ❌ |
-| Full Linux Terminal | ✅ | ❌ | ❌ | ❌ |
-| Skills System | ✅ | ❌ | ❌ | ❌ |
-| MCP Integration | ✅ | ❌ | ❌ | ❌ |
-| 1000+ App Integrations | ✅ (Composio) | ❌ | ❌ | ❌ |
-| Local AI Models | ✅ (MNN) | ❌ | ❌ | ❌ |
-| Floating Overlay | ✅ | ❌ | ❌ | ❌ |
-| Bots & Scheduled Automations | ✅ | ❌ | ❌ | ❌ |
-| BYOK Privacy | ✅ | ❌ | ❌ | ❌ |
-| Agent Swarm | ✅ | ❌ | ❌ | ❌ |
-| Tasker Integration | ✅ | ❌ | ❌ | ❌ |
-| Mini Apps | ✅ | ❌ | ❌ | ❌ |
-
----
-
 ## Contributing
 
 Contributions are welcome! Please read the contribution guidelines before submitting PRs.
@@ -375,7 +407,7 @@ ISC — see [LICENSE](LICENSE) for details.
 
 - 🌐 **Website**: https://twent.xyz
 - 📥 **Download**: https://twent.xyz/#download
-- 💬 **Discord**: https://discord.gg/twent
-- 📖 **Docs**: https://docs.twent.xyz
-- 🐙 **GitHub**: https://github.com/your-org/twent
-- 📧 **Contact**: contact@twent.xyz
+- 💬 **Discord**: https://discord.gg/dUFrWm4w
+- 🐙 **GitHub**: https://github.com/Unselfisheologism/Twent
+- 📧 **Contact**: jeffrinjames@twent.xyz
+- 🐦 **X (Twitter)**: https://x.com/Jeff9James
