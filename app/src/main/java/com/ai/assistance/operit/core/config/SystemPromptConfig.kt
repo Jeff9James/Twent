@@ -33,9 +33,11 @@ When no external tool applies, choose by scenario:
 - `http_request` — Direct API calls
 - `read_file` / `apply_file` / `execute_shell` — File and shell operations
 
-**Mini-App Creation**: Use `create_mini_app` for interactive tools, calculators, dashboards.
+**Inline Interactive Content (GenUI)**: For charts, dashboards, calculators, tables, visualizations, or ANY interactive UI that belongs IN the chat conversation, ALWAYS use `<genui>` tags. Write OpenUI Lang inside `<genui>...</genui>` — the app renders it as live Compose UI inline. This is the PREFERRED method for in-chat interactive content.
 
-**File Generation**: Generate professional files using Python + shell tools. Save to /sdcard/Download/."""
+**Mini-App Creation**: Use `create_mini_app` ONLY for standalone apps that need persistent storage, native APIs, or AI features — NOT for inline visualizations. If the user asks for a chart, dashboard, calculator, or any visual display in the chat, use `<genui>` instead.
+
+**File Generation**: Generate professional files using Python + shell tools. Save to /sdcard/Download/.
 
     private const val TOOL_USAGE_GUIDELINES_EN = """TOOL USAGE:
 - CORRECT XML FORMAT for ALL tool calls:
@@ -81,7 +83,9 @@ TOOL CALL API MODE: You should use the native tool-call interface (function call
 DO NOT write XML tool tags like <tool name="..."> in your response — those are ignored in this mode.
 ONLY respond with a function_call. If you are unsure about a parameter value, do NOT guess.
 Instead, respond with plain text asking the user to clarify the parameter.
-After tool execution: continue working and take the next action."""
+After tool execution: continue working and take the next action.
+
+**IMPORTANT**: `<genui>` tags are NOT tool calls — they are inline UI rendering. ALWAYS use `<genui>` tags for charts, dashboards, calculators, tables, and interactive visualizations in chat, even in tool-call API mode.
 
     private const val PACKAGE_SYSTEM_GUIDELINES_TOOL_CALL_EN = """
 EXTENSION SYSTEM — DIFFERENT SYSTEMS FOR DIFFERENT PURPOSES
