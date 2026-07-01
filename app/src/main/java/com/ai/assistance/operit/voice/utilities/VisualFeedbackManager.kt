@@ -328,9 +328,8 @@ class VisualFeedbackManager private constructor(private val context: Context) {
     private fun detectCameraCutout(): Pair<Int, Int>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
         try {
-            // Try WindowManager root insets first (works even for overlay windows on most devices)
             val rootView = inputBoxView ?: return null
-            val insets = ViewCompat.getWindowInsets(rootView) ?: return null
+            val insets = ViewCompat.getRootWindowInsets(rootView) ?: return null
             val cutout = insets.displayCutout ?: return null
             val rects = cutout.boundingRects
             if (rects.isEmpty()) return null

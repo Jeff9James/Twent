@@ -13,7 +13,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,8 +39,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -132,15 +136,15 @@ class FloatingWindowManager(
             return detectCutoutFromWindowManager()
         }
 
-        val cutoutInsets = insets.getInsets(WindowInsetsCompat.Type.cameraCutouts())
-        if (cutoutInsets.isEmpty) return null
-
-        // On most Android devices, the camera cutout is at the top center
-        val cutoutWidth = cutoutInsets.right - cutoutInsets.left
+        val cutout = insets.displayCutout ?: return null
+        val rects = cutout.boundingRects
+        if (rects.isEmpty()) return null
+        val largest = rects.maxByOrNull { it.width() * it.height() } ?: return null
+        val cutoutWidth = largest.width()
         if (cutoutWidth <= 0) return null
 
         val screenWidth = context.resources.displayMetrics.widthPixels
-        val cutoutCenterX = (cutoutInsets.left + cutoutInsets.right) / 2
+        val cutoutCenterX = (largest.left + largest.right) / 2
 
         cachedCutoutInfo = CutoutInfo(cutoutWidth, cutoutCenterX)
         return cachedCutoutInfo
@@ -814,6 +818,9 @@ class FloatingWindowManager(
             }
             FloatingMode.RESULT_DISPLAY -> {
                 // Leaving result display, no special state to save
+            }
+            FloatingMode.DYNAMIC_ISLAND -> {
+                // Leaving dynamic island, no special state to save
             }
         }
 

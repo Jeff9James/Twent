@@ -1388,7 +1388,8 @@ fun sendUserMessage(
                 }
                 FloatingMode.BALL,
                 FloatingMode.VOICE_BALL,
-                FloatingMode.RESULT_DISPLAY -> {
+                FloatingMode.RESULT_DISPLAY,
+                FloatingMode.DYNAMIC_ISLAND -> {
                     // 这些模式暂时不处理，或者可以添加默认行为
                     AppLogger.d(TAG, "未实现的悬浮窗模式: $mode")
                 }
