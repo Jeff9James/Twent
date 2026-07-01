@@ -124,22 +124,15 @@ class VisualFeedbackManager private constructor(private val context: Context) {
         onPauseClicked: () -> Unit = {},
         onResumeClicked: () -> Unit = {}
     ) {
-        showEdgeGlow()
-        // Show buttons immediately after glow - they'll be at same z-order level
-        // Since both are posted to mainHandler, they'll execute in order
+        Log.d(TAG, "showTaskActiveGlow suppressed for overlay agent.")
         showTopLeftTaskControls(
             onStopClicked = onStopClicked,
             onPauseClicked = onPauseClicked,
             onResumeClicked = onResumeClicked
         )
-        Log.d(TAG, "=== showTaskActiveGlow: Called both showEdgeGlow + showTopLeftTaskControls ===")
     }
 
-    /**
-     * Call this when a task is completed - hides the edge glow AND top-left controls
-     */
     fun hideTaskActiveGlow() {
-        hideEdgeGlow()
         hideTopLeftTaskControls()
         hideTtsWave()
     }
@@ -611,85 +604,15 @@ class VisualFeedbackManager private constructor(private val context: Context) {
 
     // --- Thinking indicator ---
     fun showThinkingIndicator(initialText: String = "Thinking...") {
-        if (thinkingIndicatorView != null) {
-            updateThinking(initialText)
-            return
-        }
-
-        showEdgeGlow() // Show edge glow during thinking/processing
-
-        mainHandler.post {
-            if (!hasOverlayPermission()) {
-                Log.e(TAG, "Cannot show thinking indicator: SYSTEM_ALERT_WINDOW permission not granted")
-                return@post
-            }
-
-            thinkingIndicatorView?.let {
-                try { if (it.isAttachedToWindow) windowManager.removeView(it) } catch (_: Exception) {}
-            }
-
-            // Operit: Clean dark card with pulsing teal border
-            val textView = TextView(context).apply {
-                text = initialText
-                val bgDrawable = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(0xFF1A1A2E.toInt(), 0xFF16213E.toInt())
-                ).apply {
-                    cornerRadius = 16f
-                    setStroke(2, 0xFF00D4AA.toInt()) // Teal border
-                }
-                background = bgDrawable
-                setTextColor(0xFFE8E8E8.toInt())
-                textSize = 15f
-                setPadding(32, 20, 32, 20)
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-                ViewCompat.setElevation(this, 8f)
-            }
-
-            thinkingIndicatorView = textView
-
-            val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-                PixelFormat.TRANSLUCENT
-            ).apply {
-                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                y = (280 * context.resources.displayMetrics.density).toInt()
-            }
-
-            try {
-                windowManager.addView(textView, params)
-                Log.d(TAG, "Thinking indicator added.")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error adding thinking indicator", e)
-                thinkingIndicatorView = null
-            }
-        }
+        Log.d(TAG, "showThinkingIndicator suppressed for overlay agent.")
     }
 
     fun updateThinking(text: String) {
-        mainHandler.post {
-            (thinkingIndicatorView as? TextView)?.text = text
-        }
+        Log.d(TAG, "updateThinking suppressed for overlay agent.")
     }
 
     fun hideThinkingIndicator() {
-        mainHandler.post {
-            thinkingIndicatorView?.let { view ->
-                if (view.isAttachedToWindow) {
-                    try {
-                        windowManager.removeView(view)
-                        Log.d(TAG, "Thinking indicator removed.")
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error removing thinking indicator", e)
-                    }
-                }
-            }
-            thinkingIndicatorView = null
-            hideEdgeGlow() // Hide edge glow when thinking is done
-        }
+        Log.d(TAG, "hideThinkingIndicator suppressed for overlay agent.")
     }
 
     // ========== 4-Edge Screen Glow with Subtle Traveling Shimmer ==========
