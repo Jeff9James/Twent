@@ -1,6 +1,7 @@
 package com.ai.assistance.operit.voice.utilities
 
 import android.annotation.SuppressLint
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -15,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -319,6 +321,34 @@ class VisualFeedbackManager private constructor(private val context: Context) {
 
 
     @SuppressLint("ClickableViewAccessibility")
+    /**
+     * Detect the camera cutout (punch-hole / notch) bounds.
+     * Returns Pair(cutoutCenterX, cutoutWidth) in pixels, or null if no cutout.
+     */
+    private fun detectCameraCutout(): Pair<Int, Int>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        try {
+            // Try WindowManager root insets first (works even for overlay windows on most devices)
+            val rootView = inputBoxView ?: return null
+            val insets = ViewCompat.getWindowInsets(rootView) ?: return null
+            val cutout = insets.displayCutout ?: return null
+            val rects = cutout.boundingRects
+            if (rects.isEmpty()) return null
+            val largest = rects.maxByOrNull { it.width() * it.height() } ?: return null
+            val w = largest.width()
+            if (w <= 0) return null
+            val cx = (largest.left + largest.right) / 2
+            return Pair(cx, w)
+        } catch (e: Exception) {
+            Log.w(TAG, "Cutout detection failed", e)
+            return null
+        }
+    }
+
+    /**
+     * Show the input box as a Dynamic Island-style pill centered on the camera cutout.
+     * Compact pill → tap to expand → type → submit → collapse back.
+     */
     fun showInputBox(
         onActivated: () -> Unit,
         onSubmit: (String) -> Unit,
@@ -347,74 +377,205 @@ class VisualFeedbackManager private constructor(private val context: Context) {
                 try { windowManager.removeView(inputBoxView) } catch (e: Exception) {}
             }
 
-            val inflater = LayoutInflater.from(context)
-            inputBoxView = inflater.inflate(R.layout.overlay_input_box, null)
+            val density = context.resources.displayMetrics.density
+            val screenWidth = context.resources.displayMetrics.widthPixels
 
-            val inputField = inputBoxView?.findViewById<EditText>(R.id.overlayInputField)
-            val rootLayout = inputBoxView?.findViewById<View>(R.id.overlayRootLayout)
-
-            // Set custom placeholder text
-            inputField?.hint = placeholderText
-
-            // Operit: Redesign input box with teal accent (not purple)
-            val cardBackground = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF1A1A2E.toInt(), 0xFF16213E.toInt())
-            ).apply {
-                cornerRadius = 20f
-                setStroke(2, 0xFF00D4AA.toInt()) // Teal border
+            // --- Build the Dynamic Island pill programmatically ---
+            val rootLayout = android.widget.FrameLayout(context).apply {
+                id = View.generateViewId()
             }
-            rootLayout?.background = cardBackground
 
-            // Ensure the EditText is focusable in touch mode (critical for overlay windows)
-            inputField?.isFocusable = true
-            inputField?.isFocusableInTouchMode = true
-            inputField?.isClickable = true
-            inputField?.isLongClickable = true
+            // Pill container — compact rounded pill
+            val pillContainer = android.widget.FrameLayout(context).apply {
+                val pillBg = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    setColor(0xFF1A1A2E.toInt()) // dark background
+                    setStroke((2 * density).toInt(), 0xFF00D4AA.toInt()) // teal border
+                    cornerRadius = 20f * density
+                }
+                background = pillBg
+                elevation = 8f * density
+            }
 
+            // Collapsed state: small pill with "Ask Twent" hint
+            val collapsedView = android.widget.FrameLayout(context).apply {
+                val hint = android.widget.TextView(context).apply {
+                    text = placeholderText
+                    setTextColor(0xFF00D4AA.toInt())
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    isSingleLine = true
+                }
+                addView(hint, android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                ).apply { gravity = Gravity.CENTER })
+            }
+
+            // Expanded state: full EditText (hidden initially)
+            val inputField = EditText(context).apply {
+                id = View.generateViewId()
+                hint = placeholderText
+                setTextColor(0xFFE8E8E8.toInt())
+                setHintTextColor(0xFFA0A0A0.toInt())
+                textSize = 15f
+                isSingleLine = true
+                imeOptions = EditorInfo.IME_ACTION_DONE
+                inputType = android.text.InputType.TYPE_CLASS_TEXT
+                isFocusable = true
+                isFocusableInTouchMode = true
+                isClickable = true
+                isLongClickable = true
+                setPadding(
+                    (12 * density).toInt(),
+                    (8 * density).toInt(),
+                    (12 * density).toInt(),
+                    (8 * density).toInt()
+                )
+                // Remove default background, we use the pill container
+                setBackgroundColor(0x00000000)
+                visibility = View.GONE
+            }
+
+            pillContainer.addView(collapsedView, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                (36 * density).toInt()
+            ).apply { gravity = Gravity.CENTER })
+
+            pillContainer.addView(inputField, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                (36 * density).toInt()
+            ).apply { gravity = Gravity.CENTER })
+
+            rootLayout.addView(pillContainer)
+
+            // --- Detect cutout and calculate position ---
+            val cutoutInfo = detectCameraCutout()
+            val pillWidth: Int
+            val pillX: Int
+            val pillY: Int
+
+            if (cutoutInfo != null) {
+                val (cutoutCenterX, cutoutWidth) = cutoutInfo
+                // Pill is wider than cutout for aesthetics, but not too wide
+                pillWidth = ((cutoutWidth + 80 * density).toInt()).coerceAtMost((280 * density).toInt())
+                pillX = cutoutCenterX - pillWidth / 2
+                pillY = 0 // top of screen, just below/around the cutout
+            } else {
+                // Fallback: center of screen, top
+                pillWidth = (260 * density).toInt()
+                pillX = (screenWidth - pillWidth) / 2
+                pillY = (8 * density).toInt()
+            }
+
+            val collapsedHeight = (36 * density).toInt()
+            val expandedHeight = (52 * density).toInt()
+
+            // Window params — starts compact
             val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                pillWidth,
+                collapsedHeight,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                        WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT
             ).apply {
-                gravity = Gravity.TOP
-                y = (80 * context.resources.displayMetrics.density).toInt()
+                gravity = Gravity.TOP or Gravity.START
+                x = pillX
+                y = pillY
                 softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
             }
 
-            inputField?.setOnEditorActionListener { v, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_DONE) {
-                    val inputText = v.text.toString().trim()
-                    // Hide keyboard first
-                    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                    imm.hideSoftInputFromWindow(v.windowToken, 0)
+            inputBoxView = rootLayout
 
-                    if (inputText.isNotEmpty()) {
-                        onSubmit(inputText)
-                        v.text = ""
-                    } else {
-                        hideInputBox()
-                    }
-                    true
-                } else {
-                    false
+            // --- State: collapsed → expanded ---
+            var isExpanded = false
+
+            fun collapse() {
+                if (!isExpanded) return
+                isExpanded = false
+                collapsedView.visibility = View.VISIBLE
+                inputField.visibility = View.GONE
+                inputField.setText("")
+
+                // Hide keyboard
+                val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.hideSoftInputFromWindow(inputField.windowToken, 0)
+
+                // Animate height back to compact
+                val animator = ValueAnimator.ofInt(expandedHeight, collapsedHeight)
+                animator.duration = 200
+                animator.interpolator = DecelerateInterpolator()
+                animator.addUpdateListener { anim ->
+                    val h = anim.animatedValue as Int
+                    params.height = h
+                    params.x = pillX
+                    pillContainer.layoutParams = android.widget.FrameLayout.LayoutParams(
+                        pillWidth, h
+                    )
+                    try {
+                        windowManager.updateViewLayout(inputBoxView, params)
+                    } catch (_: Exception) {}
                 }
+                animator.start()
             }
 
-            inputField?.setOnTouchListener { _, _ ->
+            fun expand() {
+                if (isExpanded) return
+                isExpanded = true
+                onActivated()
+                collapsedView.visibility = View.GONE
+                inputField.visibility = View.VISIBLE
+
+                // Animate height to expanded
+                val animator = ValueAnimator.ofInt(collapsedHeight, expandedHeight)
+                animator.duration = 250
+                animator.interpolator = DecelerateInterpolator()
+                animator.addUpdateListener { anim ->
+                    val h = anim.animatedValue as Int
+                    params.height = h
+                    try {
+                        windowManager.updateViewLayout(inputBoxView, params)
+                    } catch (_: Exception) {}
+                }
+                animator.start()
+
+                // Focus and show keyboard after animation
+                inputField.postDelayed({
+                    inputField.requestFocus()
+                    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                    imm.showSoftInput(inputField, InputMethodManager.SHOW_IMPLICIT)
+                }, 100)
+            }
+
+            // --- Click handlers ---
+            collapsedView.setOnClickListener { expand() }
+
+            inputField.setOnEditorActionListener { v, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    val inputText = v.text.toString().trim()
+                    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                    imm.hideSoftInputFromWindow(v.windowToken, 0)
+                    if (inputText.isNotEmpty()) {
+                        onSubmit(inputText)
+                        collapse()
+                    } else {
+                        collapse()
+                    }
+                    true
+                } else false
+            }
+
+            inputField.setOnTouchListener { _, _ ->
                 onActivated()
                 false
             }
 
-            // Attach button removed — overlay agent does not support file attachments
-            val attachButton = inputBoxView?.findViewById<android.widget.ImageButton>(R.id.attachButton)
-            attachButton?.visibility = android.view.View.GONE
-
-            rootLayout?.setOnTouchListener { _, event ->
+            // Outside tap → dismiss
+            rootLayout.setOnTouchListener { _, event ->
                 if (event.action == MotionEvent.ACTION_OUTSIDE) {
                     Log.d(TAG, "Outside touch detected.")
+                    collapse()
                     onOutsideTap()
                     return@setOnTouchListener true
                 }
@@ -423,9 +584,9 @@ class VisualFeedbackManager private constructor(private val context: Context) {
 
             try {
                 windowManager.addView(inputBoxView, params)
-                Log.d(TAG, "Input box overlay added.")
+                Log.d(TAG, "Dynamic Island input box added at x=$pillX y=$pillY w=$pillWidth")
             } catch (e: Exception) {
-                Log.e(TAG, "Error adding input box overlay", e)
+                Log.e(TAG, "Error adding Dynamic Island input box", e)
             }
         }
     }

@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.ai.assistance.operit.util.AppLogger
@@ -12,6 +13,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -111,6 +113,67 @@ class FloatingWindowManager(
     private var indicatorDisplayEnabled: Boolean = true
     private var indicatorPersistentEnabled: Boolean = false
 
+    // Camera cutout (Dynamic Island) detection
+    data class CutoutInfo(val widthPx: Int, val centerXPx: Int)
+    private var cachedCutoutInfo: CutoutInfo? = null
+
+    /**
+     * Detect the camera cutout (punch-hole / notch) bounds.
+     * Returns CutoutInfo with the cutout width and horizontal center in screen pixels,
+     * or null if no cutout is detected.
+     */
+    private fun detectCameraCutout(): CutoutInfo? {
+        if (cachedCutoutInfo != null) return cachedCutoutInfo
+
+        val rootView = composeView ?: return null
+        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(rootView)
+        if (insets == null) {
+            // Fallback: use WindowManager-based detection
+            return detectCutoutFromWindowManager()
+        }
+
+        val cutoutInsets = insets.getInsets(WindowInsetsCompat.Type.cameraCutouts())
+        if (cutoutInsets.isEmpty) return null
+
+        // On most Android devices, the camera cutout is at the top center
+        val cutoutWidth = cutoutInsets.right - cutoutInsets.left
+        if (cutoutWidth <= 0) return null
+
+        val screenWidth = context.resources.displayMetrics.widthPixels
+        val cutoutCenterX = (cutoutInsets.left + cutoutInsets.right) / 2
+
+        cachedCutoutInfo = CutoutInfo(cutoutWidth, cutoutCenterX)
+        return cachedCutoutInfo
+    }
+
+    /**
+     * Fallback cutout detection using WindowManager when ViewCompat isn't available.
+     */
+    @Suppress("DEPRECATION")
+    private fun detectCutoutFromWindowManager(): CutoutInfo? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+
+        val window = (context as? android.app.Activity)?.window
+            ?: return null
+
+        val displayCutout = window.decorView.rootWindowInsets?.displayCutout
+            ?: return null
+
+        val cutoutRects = displayCutout.boundingRects
+        if (cutoutRects.isEmpty()) return null
+
+        // Find the largest cutout (usually the camera)
+        val largestCutout = cutoutRects.maxByOrNull { it.width() * it.height() } ?: return null
+        val cutoutWidth = largestCutout.width()
+        if (cutoutWidth <= 0) return null
+
+        val screenWidth = context.resources.displayMetrics.widthPixels
+        val cutoutCenterX = (largestCutout.left + largestCutout.right) / 2
+
+        cachedCutoutInfo = CutoutInfo(cutoutWidth, cutoutCenterX)
+        return cachedCutoutInfo
+    }
+
     private fun cancelFocusBeforeExit() {
         val view = composeView ?: return
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -183,6 +246,14 @@ class FloatingWindowManager(
 
     @Composable
     private fun FloatingChatUi() {
+        val cutoutInfo = remember { mutableStateOf<CutoutInfo?>(null) }
+        val screenWidthPx = context.resources.displayMetrics.widthPixels
+
+        // Detect cutout after first composition
+        LaunchedEffect(Unit) {
+            cutoutInfo.value = detectCameraCutout()
+        }
+
         FloatingChatWindow(
                 messages = callback.getMessages(),
                 width = state.windowWidth.value,
@@ -219,7 +290,11 @@ class FloatingWindowManager(
                 onRemoveAttachment = { callback.onRemoveAttachment(it) },
                 chatService = context as? FloatingChatService,
                 windowState = state,
-                inputProcessingState = callback.getInputProcessingState()
+                inputProcessingState = callback.getInputProcessingState(),
+                // Dynamic Island cutout info
+                cutoutWidthPx = cutoutInfo.value?.widthPx ?: 0,
+                cutoutCenterXPx = cutoutInfo.value?.centerXPx ?: (screenWidthPx / 2),
+                screenWidthPx = screenWidthPx
         )
     }
 
@@ -257,11 +332,18 @@ class FloatingWindowManager(
             v.visibility = if (windowVisible) View.VISIBLE else View.GONE
             if (windowVisible) {
                 // Maintain non-blocking flags in fullscreen mode
-                if (state.currentMode.value == FloatingMode.FULLSCREEN || state.currentMode.value == FloatingMode.SCREEN_OCR) {
+                if (state.currentMode.value == FloatingMode.FULLSCREEN ||
+                    state.currentMode.value == FloatingMode.SCREEN_OCR) {
                     updateViewLayout { params ->
                         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                    }
+                } else if (state.currentMode.value == FloatingMode.DYNAMIC_ISLAND) {
+                    // Dynamic Island: touchable (user taps to type) but not focusable by default
+                    updateViewLayout { params ->
+                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                     }
                 } else {
@@ -276,7 +358,7 @@ class FloatingWindowManager(
             !indicatorDisplayEnabled && !indicatorPersistentEnabled -> false
             indicatorPersistentEnabled -> true
             else -> !windowVisible &&
-                    (currentMode == FloatingMode.FULLSCREEN || currentMode == FloatingMode.WINDOW)
+                    (currentMode == FloatingMode.FULLSCREEN || currentMode == FloatingMode.WINDOW || currentMode == FloatingMode.DYNAMIC_ISLAND)
         }
 
         if (indicatorShouldShow) {
@@ -593,6 +675,31 @@ class FloatingWindowManager(
                 state.x = state.x.coerceIn(-ballSizeInPx + minVisible, screenWidth - minVisible)
                 state.y = state.y.coerceIn(0, screenHeight - minVisible)
             }
+            FloatingMode.DYNAMIC_ISLAND -> {
+                // Dynamic Island: compact pill at the top, centered on the camera cutout
+                val cutout = cachedCutoutInfo
+                val pillWidth = if (cutout != null) {
+                    // Pill is wider than cutout for aesthetics
+                    ((cutout.widthPx * density + 80 * density).toInt()).coerceAtMost((280 * density).toInt())
+                } else {
+                    (260 * density).toInt()
+                }
+                val pillHeight = (36 * density).toInt()
+                params.width = pillWidth
+                params.height = pillHeight
+                params.flags =
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+
+                // Center on the camera cutout, or center of screen
+                val cutoutCenterX = cutout?.centerXPx ?: (screenWidth / 2)
+                params.x = cutoutCenterX - pillWidth / 2
+                // Position just below the status bar / cutout area
+                params.y = 0
+
+                state.x = params.x
+                state.y = params.y
+            }
         }
 
         params.x = state.x
@@ -845,6 +952,23 @@ class FloatingWindowManager(
                     finalGravity
                 )
             }
+            FloatingMode.DYNAMIC_ISLAND -> {
+                val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+
+                val cutout = cachedCutoutInfo
+                val pillWidth = if (cutout != null) {
+                    ((cutout.widthPx * density + 80 * density).toInt()).coerceAtMost((280 * density).toInt())
+                } else {
+                    (260 * density).toInt()
+                }
+                val pillHeight = (36 * density).toInt()
+
+                val cutoutCenterX = cutout?.centerXPx ?: (screenWidth / 2)
+                val finalX = cutoutCenterX - pillWidth / 2
+
+                TargetParams(pillWidth, pillHeight, finalX, 0, flags)
+            }
         }
 
         // 判断是否在球模式和其他模式之间切换
@@ -940,7 +1064,9 @@ class FloatingWindowManager(
     }
 
     private fun onMove(dx: Float, dy: Float, scale: Float) {
-        if (state.currentMode.value == FloatingMode.FULLSCREEN) return // Disable move in fullscreen
+        // Disable move in fullscreen and Dynamic Island modes
+        if (state.currentMode.value == FloatingMode.FULLSCREEN) return
+        if (state.currentMode.value == FloatingMode.DYNAMIC_ISLAND) return
 
         updateViewLayout { params ->
             val displayMetrics = context.resources.displayMetrics
@@ -1019,7 +1145,9 @@ class FloatingWindowManager(
                     {
                         updateViewLayout { params ->
                             // 在非全屏模式下，恢复FLAG_NOT_FOCUSABLE，以便与窗口下的内容交互
-                            if (state.currentMode.value != FloatingMode.FULLSCREEN && state.currentMode.value != FloatingMode.SCREEN_OCR) {
+                                        if (state.currentMode.value != FloatingMode.FULLSCREEN &&
+                                            state.currentMode.value != FloatingMode.SCREEN_OCR &&
+                                            state.currentMode.value != FloatingMode.DYNAMIC_ISLAND) {
                                 params.flags =
                                         params.flags or
                                                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE

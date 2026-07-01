@@ -26,6 +26,8 @@ import com.ai.assistance.operit.ui.floating.ui.ball.FloatingResultDisplay
 // import com.ai.assistance.operit.ui.floating.ui.fullscreen.FloatingFullscreenMode — removed with the in-app FULLSCREEN voice overlay
 import com.ai.assistance.operit.ui.floating.ui.screenocr.FloatingScreenOcrMode
 import com.ai.assistance.operit.ui.floating.ui.window.screen.FloatingChatWindowMode
+import com.ai.assistance.operit.ui.floating.ui.window.components.DynamicIslandInputBar
+import com.ai.assistance.operit.ui.floating.ui.window.viewmodel.rememberFloatingChatWindowModeViewModel
 
 /**
  * 悬浮聊天窗口的主要UI组件 - 重构版
@@ -87,7 +89,11 @@ fun FloatingChatWindow(
         onInputFocusRequest: ((Boolean) -> Unit)? = null,
         chatService: FloatingChatService? = null,
         windowState: FloatingWindowState? = null,
-        inputProcessingState: State<InputProcessingState> = mutableStateOf(InputProcessingState.Idle)
+        inputProcessingState: State<InputProcessingState> = mutableStateOf(InputProcessingState.Idle),
+        // Dynamic Island cutout parameters
+        cutoutWidthPx: Int = 0,
+        cutoutCenterXPx: Int = 0,
+        screenWidthPx: Int = 1080
 ) {
     val floatContext =
             rememberFloatContext(
@@ -189,6 +195,16 @@ fun FloatingChatWindow(
             FloatingMode.FULLSCREEN -> FloatingChatWindowMode(floatContext = floatContext)
             FloatingMode.RESULT_DISPLAY -> FloatingResultDisplay(floatContext = floatContext)
             FloatingMode.SCREEN_OCR -> FloatingScreenOcrMode(floatContext = floatContext)
+            FloatingMode.DYNAMIC_ISLAND -> {
+                // Dynamic Island: compact pill input bar at the camera cutout
+                DynamicIslandInputBar(
+                    floatContext = floatContext,
+                    viewModel = rememberFloatingChatWindowModeViewModel(floatContext),
+                    cutoutWidthPx = cutoutWidthPx,
+                    cutoutCenterXPx = cutoutCenterXPx,
+                    screenWidthPx = screenWidthPx
+                )
+            }
         }
     }
 }
