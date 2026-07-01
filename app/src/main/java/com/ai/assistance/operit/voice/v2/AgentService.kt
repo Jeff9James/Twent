@@ -220,6 +220,8 @@ class AgentService : Service() {
             visualFeedbackManager.hideTaskActiveGlow()
             visualFeedbackManager.hideInputBox()
             visualFeedbackManager.hideFullScreenTapOverlay()
+            visualFeedbackManager.hideThinkingIndicator()
+            OverlayDispatcher.clearAll()
             stopSelf()
         }
 
@@ -230,6 +232,8 @@ class AgentService : Service() {
             isFollowUpShowing = true
             visualFeedbackManager.hideFullScreenTapOverlay()
             visualFeedbackManager.hideInputBox()
+            visualFeedbackManager.hideThinkingIndicator()
+            OverlayDispatcher.clearAll()
             visualFeedbackManager.showInputBox(
                 placeholderText = "Ask Follow-up",
                 onActivated = {},
@@ -352,6 +356,8 @@ class AgentService : Service() {
             visualFeedbackManager.hideTopLeftTaskControls()
             visualFeedbackManager.hideTaskActiveGlow()
             visualFeedbackManager.hideFullScreenTapOverlay()
+            visualFeedbackManager.hideThinkingIndicator()
+            OverlayDispatcher.clearAll()
 
             visualFeedbackManager.showInputBox(
                 placeholderText = "Ask Follow-up",
