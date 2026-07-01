@@ -389,7 +389,7 @@ class VisualFeedbackManager private constructor(private val context: Context) {
                 val pillBg = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     setColor(0xFF1A1A2E.toInt()) // dark background
-                    setStroke((2 * density).toInt(), 0xFF00D4AA.toInt()) // teal border
+                    setStroke((2 * density).toInt(), 0xFFFF8C00.toInt()) // orange border (gradient in Compose version)
                     cornerRadius = 20f * density
                 }
                 background = pillBg
