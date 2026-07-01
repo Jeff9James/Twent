@@ -91,6 +91,8 @@ class Agent(
                 speechCoordinator.speakToUser("Task stopped by user.")
                 state.stopped = true
                 visualFeedbackManager.hideTaskActiveGlow()
+                visualFeedbackManager.hideThinkingIndicator()
+                OverlayDispatcher.clearAll()
                 break
             }
 
@@ -102,6 +104,8 @@ class Agent(
                     speechCoordinator.speakToUser("Task stopped by user.")
                     state.stopped = true
                     visualFeedbackManager.hideTaskActiveGlow()
+                    visualFeedbackManager.hideThinkingIndicator()
+                    OverlayDispatcher.clearAll()
                     return
                 }
                 Log.d(TAG, "--- ⏸️ Task paused, waiting for resume... ---")
@@ -152,6 +156,17 @@ class Agent(
             Log.d(TAG, agentOutput.toString())
             Log.d(TAG,"🤖 LLM decided: ${agentOutput.nextGoal}")
 
+            // Check if stop was requested while LLM was thinking
+            if (com.ai.assistance.operit.voice.v2.AgentService.shouldStopTask) {
+                Log.d(TAG, "--- ⛔ External stop requested after LLM call - stopping ---")
+                speechCoordinator.speakToUser("Task stopped by user.")
+                state.stopped = true
+                visualFeedbackManager.hideTaskActiveGlow()
+                visualFeedbackManager.hideThinkingIndicator()
+                OverlayDispatcher.clearAll()
+                return
+            }
+
             // Show thoughts overlay - PERSISTENT during task execution
             val thoughtText = buildString {
                     agentOutput.thinking?.let { if (it.isNotEmpty()) append("Thinking: ${agentOutput.thinking}\n") }
@@ -199,6 +214,8 @@ class Agent(
                     speechCoordinator.speakToUser("Task stopped by user.")
                     state.stopped = true
                     visualFeedbackManager.hideTaskActiveGlow()
+                    visualFeedbackManager.hideThinkingIndicator()
+                    OverlayDispatcher.clearAll()
                     return
                 }
                 
