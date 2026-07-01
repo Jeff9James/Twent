@@ -86,6 +86,10 @@ class AgentService : Service() {
         var shouldStopTask: Boolean = false
             private set
 
+        @Volatile
+        var isFollowUpShowing: Boolean = false
+            private set
+
         /**
          * A public method to request the service to stop from outside.
          */
@@ -200,50 +204,121 @@ class AgentService : Service() {
         isStarting = false
         shouldStopTask = false
         isTaskPaused = false
+        isFollowUpShowing = false
 
         Log.i(TAG, "Starting task processing loop.")
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         startForeground(NOTIFICATION_ID, createNotification("Agent is starting..."))
 
-        // Show top-left task controls when task starts (along with edge glow)
-        // IMMEDIATE stop on red cross button - single click terminates immediately
-        // Also show full-screen tap-to-stop overlay
+        // --- Two-stage dismiss: 1st click stops task + shows input, 2nd click dismisses overlay ---
+        val dismissAll: () -> Unit = {
+            Log.i(TAG, "Dismissing all overlays and stopping service")
+            shouldStopTask = true
+            isTaskPaused = false
+            isFollowUpShowing = false
+            visualFeedbackManager.hideTopLeftTaskControls()
+            visualFeedbackManager.hideTaskActiveGlow()
+            visualFeedbackManager.hideInputBox()
+            visualFeedbackManager.hideFullScreenTapOverlay()
+            stopSelf()
+        }
 
+        val stopTaskAndShowFollowUp: () -> Unit = {
+            Log.i(TAG, "Stopping task and showing follow-up input")
+            shouldStopTask = true
+            isTaskPaused = false
+            isFollowUpShowing = true
+            visualFeedbackManager.hideFullScreenTapOverlay()
+            visualFeedbackManager.hideInputBox()
+            visualFeedbackManager.showInputBox(
+                placeholderText = "Ask Follow-up",
+                onActivated = {},
+                onSubmit = { submittedText ->
+                    Log.i(TAG, "Follow-up message: $submittedText")
+                    start(this@AgentService, submittedText)
+                },
+                onOutsideTap = {
+                    Log.i(TAG, "Follow-up input outside tap - dismissing all")
+                    dismissAll()
+                }
+            )
+        }
+
+        // Show top-left task controls when task starts (along with edge glow)
         visualFeedbackManager.showTaskActiveGlow(
             onStopClicked = {
-                // IMMEDIATE stop - no two-stage behavior
-                Log.i(TAG, "Stop button clicked - IMMEDIATE termination")
-                shouldStopTask = true  // Signal to Agent loop to stop
-                isTaskPaused = false   // Unpause if it was paused
-                visualFeedbackManager.hideTopLeftTaskControls()
-                visualFeedbackManager.hideTaskActiveGlow()
-                visualFeedbackManager.hideInputBox()
-                visualFeedbackManager.hideFullScreenTapOverlay()
-                stopSelf()
+                if (!isFollowUpShowing) {
+                    // 1st click: stop task, show follow-up input, overlay stays
+                    Log.i(TAG, "Stop button clicked - stopping task, showing follow-up")
+                    stopTaskAndShowFollowUp()
+                } else {
+                    // 2nd click: dismiss everything
+                    Log.i(TAG, "Stop button clicked again - dismissing all")
+                    dismissAll()
+                }
             },
             onPauseClicked = {
                 Log.i(TAG, "Pause button clicked")
                 isTaskPaused = true
                 visualFeedbackManager.updateTaskPauseButtonIcon(isPaused = true)
+                // Show follow-up input while paused
+                visualFeedbackManager.hideFullScreenTapOverlay()
+                visualFeedbackManager.hideInputBox()
+                visualFeedbackManager.showInputBox(
+                    placeholderText = "Ask Follow-up",
+                    onActivated = {},
+                    onSubmit = { submittedText ->
+                        Log.i(TAG, "Follow-up during pause: $submittedText")
+                        isTaskPaused = false
+                        visualFeedbackManager.updateTaskPauseButtonIcon(isPaused = false)
+                        start(this@AgentService, submittedText)
+                    },
+                    onOutsideTap = {
+                        Log.i(TAG, "Follow-up input outside tap during pause - hiding input only")
+                        visualFeedbackManager.hideInputBox()
+                        // Re-show full-screen overlay for continued execution
+                        visualFeedbackManager.showFullScreenTapToStopOverlay(
+                            onTap = {
+                                if (!isFollowUpShowing) {
+                                    stopTaskAndShowFollowUp()
+                                } else {
+                                    dismissAll()
+                                }
+                            }
+                        )
+                    }
+                )
             },
             onResumeClicked = {
                 Log.i(TAG, "Resume button clicked")
                 isTaskPaused = false
                 visualFeedbackManager.updateTaskPauseButtonIcon(isPaused = false)
+                visualFeedbackManager.hideInputBox()
+                // Re-show full-screen overlay for continued execution
+                visualFeedbackManager.showFullScreenTapToStopOverlay(
+                    onTap = {
+                        if (!isFollowUpShowing) {
+                            stopTaskAndShowFollowUp()
+                        } else {
+                            dismissAll()
+                        }
+                    }
+                )
             }
         )
 
-        // Show full-screen tap overlay - tapping anywhere stops the task immediately
+        // Show full-screen tap overlay - tapping anywhere stops the task
         visualFeedbackManager.showFullScreenTapToStopOverlay(
             onTap = {
-                Log.i(TAG, "Screen tap detected - IMMEDIATE termination")
-                shouldStopTask = true
-                isTaskPaused = false
-                visualFeedbackManager.hideTopLeftTaskControls()
-                visualFeedbackManager.hideTaskActiveGlow()
-                visualFeedbackManager.hideInputBox()
-                visualFeedbackManager.hideFullScreenTapOverlay()
-                stopSelf()
+                if (!isFollowUpShowing) {
+                    // 1st tap: stop task, show follow-up input
+                    Log.i(TAG, "Screen tap detected - stopping task, showing follow-up")
+                    stopTaskAndShowFollowUp()
+                } else {
+                    // 2nd tap: dismiss everything
+                    Log.i(TAG, "Screen tap detected again - dismissing all")
+                    dismissAll()
+                }
             }
         )
 
@@ -272,26 +347,27 @@ class AgentService : Service() {
         Log.i(TAG, "Task queue empty or stop requested. Cleaning up.")
         currentTask = null
 
-        // Hide top-left controls after task completes
-        visualFeedbackManager.hideTopLeftTaskControls()
-        visualFeedbackManager.hideTaskActiveGlow()
-        visualFeedbackManager.hideFullScreenTapOverlay()
+        if (!isFollowUpShowing) {
+            // Task completed naturally — hide controls and show follow-up input
+            visualFeedbackManager.hideTopLeftTaskControls()
+            visualFeedbackManager.hideTaskActiveGlow()
+            visualFeedbackManager.hideFullScreenTapOverlay()
 
-        // Show input box for follow-up message with custom placeholder
-        visualFeedbackManager.showInputBox(
-            placeholderText = "Ask Follow-up",
-            onActivated = {},
-            onSubmit = { submittedText ->
-                Log.i(TAG, "Follow-up message: $submittedText")
-                // Start a new task with the follow-up
-                start(this@AgentService, submittedText)
-            },
-            onOutsideTap = {
-                Log.i(TAG, "Follow-up input outside tap - hiding input box and stopping service")
-                visualFeedbackManager.hideInputBox()
-                stopSelf()
-            }
-        )
+            visualFeedbackManager.showInputBox(
+                placeholderText = "Ask Follow-up",
+                onActivated = {},
+                onSubmit = { submittedText ->
+                    Log.i(TAG, "Follow-up message: $submittedText")
+                    start(this@AgentService, submittedText)
+                },
+                onOutsideTap = {
+                    Log.i(TAG, "Follow-up input outside tap - hiding input box and stopping service")
+                    visualFeedbackManager.hideInputBox()
+                    stopSelf()
+                }
+            )
+        }
+        // If isFollowUpShowing, the stop/follow-up handler already set up the input box and controls
     }
 
     /**
