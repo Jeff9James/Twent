@@ -431,26 +431,6 @@ fun ShizukuDemoScreen(
                             }
                         }
                     )
-                    PermissionCard(
-                        name = "Call Logs",
-                        description = "Read call history",
-                        icon = Icons.Outlined.Phone,
-                        isGranted = hasCallLogPermission,
-                        isRequired = false,
-                        onClick = {
-                            callLogPermissionLauncher.launch(android.Manifest.permission.READ_CALL_LOG)
-                        }
-                    )
-                    PermissionCard(
-                        name = "Contacts",
-                        description = "Look up phone numbers",
-                        icon = Icons.Outlined.Contacts,
-                        isGranted = hasContactsPermission,
-                        isRequired = false,
-                        onClick = {
-                            contactsPermissionLauncher.launch(android.Manifest.permission.READ_CONTACTS)
-                        }
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(TwentSpacing.xl))

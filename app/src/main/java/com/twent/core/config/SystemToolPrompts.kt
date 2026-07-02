@@ -380,11 +380,8 @@ object SystemToolPrompts {
             "  STORAGE_READ / STORAGE_WRITE — app's private files (no permission needed on modern Android)\n" +
             "  STORAGE_MANAGE — full storage; MANAGE_EXTERNAL_STORAGE\n\n" +
             "Personal data:\n" +
-            "  CONTACTS_READ / CONTACTS_WRITE — READ_CONTACTS / WRITE_CONTACTS\n" +
             "  CALENDAR_READ / CALENDAR_WRITE — READ_CALENDAR / WRITE_CALENDAR\n" +
-            "  SMS_READ / SMS_SEND — READ_SMS / SEND_SMS\n" +
-            "  CALL_LOG — READ_CALL_LOG\n" +
-            "  PHONE_STATE — READ_PHONE_STATE\n\n" +
+            "  PHONE_STATE — READ_PHONE_STATE\n" +
             "Health (Health Connect / sensors):\n" +
             "  HEALTH_STEPS / HEALTH_DISTANCE / HEALTH_CALORIES — ACTIVITY_RECOGNITION\n" +
             "  HEALTH_HEARTRATE — BODY_SENSORS\n" +
@@ -414,18 +411,16 @@ object SystemToolPrompts {
             "  OperitMiniApp.native.battery.getLevel()                  → {level, isCharging}\n" +
             "  OperitMiniApp.native.network.getInfo()                   → {type, isConnected, isWifi, isMobile}\n" +
             "  OperitMiniApp.native.wifi.getInfo()                      → {ssid, rssi, linkSpeed}\n" +
-            "  OperitMiniApp.native.contacts.read(limit?)               → {contacts: [{id, name, phones, emails}]}\n" +
             "  OperitMiniApp.native.calendar.read(beginMs?, endMs?, limit?)\n" +
             "  OperitMiniApp.native.media.listImages(limit?)            → {images: [{id, uri, name, size, dateAdded}]}\n" +
             "  OperitMiniApp.native.notifications.show(title, body, channelId?)\n" +
             "  OperitMiniApp.native.system.vibrate(ms) / setFlashlight(on) / setAlarm(triggerAt, label?)\n" +
-            "  OperitMiniApp.native.communication.sendSms(to, body) / dial(number)\n" +
             "  OperitMiniApp.native.sensors.getReading(sensor, timeoutMs?)\n" +
             "    // sensor ∈: light, proximity, pressure, step_counter, accelerometer, gyroscope\n" +
             "  OperitMiniApp.native.health.getSteps()                   → {count}\n" +
             "  OperitMiniApp.native.bluetooth.getInfo()                 → {enabled, name, paired[]}\n" +
             "  OperitMiniApp.native.nfc.isAvailable()                   → {available}\n" +
-            "  OperitMiniApp.native.storage.read(fileName) / write(fileName, contentBase64, mime?)\n\n" +
+            "  OperitMiniApp.native.storage.read(fileName) / write(fileName, contentBase64, mime?)\n" +
             "AI (enabled per-feature via `ai_types`; no model/key needed in the mini-app):\n" +
             "  await OperitMiniApp.ai.sendMessage(prompt, images?)   → {success, content, error?}\n" +
             "    // images = array of data URIs (e.g. 'data:image/png;base64,...') for vision\n" +
@@ -536,11 +531,6 @@ object SystemToolPrompts {
         categoryName = "Device Control Tools",
         tools = listOf(
             ToolPrompt(name = "get_battery_status", description = "Get current battery status including level, charging state, health, and temperature.", parametersStructured = listOf(ToolParameterSchema(name = "detailed", type = "boolean", description = "optional, include detailed info like health and temperature", required = false, default = "false"))),
-            ToolPrompt(name = "send_sms", description = "Send an SMS text message to a phone number.", parametersStructured = listOf(ToolParameterSchema(name = "phone_number", type = "string", description = "the phone number to send to", required = true), ToolParameterSchema(name = "message", type = "string", description = "the message text to send", required = true))),
-            ToolPrompt(name = "read_sms", description = "Read recent SMS messages from the device.", parametersStructured = listOf(ToolParameterSchema(name = "limit", type = "integer", description = "optional, maximum messages to return, default 10", required = false, default = "10"), ToolParameterSchema(name = "filter_address", type = "string", description = "optional, filter by phone number", required = false))),
-            ToolPrompt(name = "make_call", description = "Initiate a phone call to a phone number. Opens the dialer with the number pre-filled.", parametersStructured = listOf(ToolParameterSchema(name = "phone_number", type = "string", description = "the phone number to call", required = true))),
-            ToolPrompt(name = "read_call_log", description = "Read recent call history from the device.", parametersStructured = listOf(ToolParameterSchema(name = "limit", type = "integer", description = "optional, maximum entries to return, default 20", required = false, default = "20"), ToolParameterSchema(name = "filter_type", type = "string", description = "optional, filter by type: 'incoming', 'outgoing', or 'missed'", required = false))),
-            ToolPrompt(name = "search_contacts", description = "Search phone contacts by name. Returns matching contact names and phone numbers.", parametersStructured = listOf(ToolParameterSchema(name = "query", type = "string", description = "the name to search for", required = true), ToolParameterSchema(name = "limit", type = "integer", description = "optional, maximum results to return, default 10", required = false, default = "10")))
         )
     )
 
