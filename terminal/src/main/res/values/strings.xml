@@ -88,11 +88,11 @@
     <string name="update_now">Update</string>
     
     <!-- Reset Environment Dialog -->
-    <string name="reset_dialog_title">⚠️ Dangerous Operation</string>
+    <string name="reset_dialog_title">[!] Dangerous Operation</string>
     <string name="reset_dialog_description">This will completely delete the Ubuntu virtual environment, including:</string>
-    <string name="reset_dialog_item1">• All installed packages</string>
-    <string name="reset_dialog_item2">• User data and configuration files</string>
-    <string name="reset_dialog_item3">• System files and environment settings</string>
+    <string name="reset_dialog_item1">- All installed packages</string>
+    <string name="reset_dialog_item2">- User data and configuration files</string>
+    <string name="reset_dialog_item3">- System files and environment settings</string>
     <string name="reset_dialog_warning">After this operation, Ubuntu environment will need to be reinitialized, which may take several minutes.</string>
     <string name="reset_dialog_ftp_warning">The FTP server will also be stopped. Are you sure you want to continue?</string>
     <string name="reset_confirm">Confirm Reset</string>
@@ -142,7 +142,7 @@
     
     <!-- SSH Tools Check -->
     <string name="ssh_tools_missing_title">SSH Tools Not Installed</string>
-    <string name="ssh_tools_missing_message">The following tools are required for SSH connections:\n\n• ssh - SSH client\n• sshpass - SSH password authentication tool\n\nPlease go to the "Environment Setup" page to install SSH tools.</string>
+    <string name="ssh_tools_missing_message">The following tools are required for SSH connections:\n\n- ssh - SSH client\n- sshpass - SSH password authentication tool\n\nPlease go to the "Environment Setup" page to install SSH tools.</string>
     <string name="go_to_setup">Go to Setup</string>
     <string name="checking_ssh_tools">Checking SSH tools...</string>
     
@@ -161,15 +161,15 @@
     <string name="ssh_enable_title">Enable SSH Connection</string>
     <string name="ssh_use_remote_desc">Use remote SSH terminal</string>
     <string name="ssh_use_local_desc">Use local terminal</string>
-    <string name="ssh_reverse_mount_enabled">✓ Reverse mount enabled</string>
+    <string name="ssh_reverse_mount_enabled">[V] Reverse mount enabled</string>
     <string name="ssh_reverse_mount_desc">Remote can access local files via ~/storage and ~/sdcard</string>
     <string name="ssh_config_required">Please configure SSH connection info first</string>
     <string name="openssh_missing_title">Missing OpenSSH Server</string>
     <string name="openssh_missing_desc">The following components are required for reverse mount:</string>
-    <string name="openssh_local_component">✓ Local (Android): openssh-server</string>
-    <string name="openssh_go_to_install">  → Please go to Environment Setup to install</string>
-    <string name="openssh_remote_component">✓ Remote server: sshfs</string>
-    <string name="openssh_remote_install">  → Execute on remote server:</string>
+    <string name="openssh_local_component">[V] Local (Android): openssh-server</string>
+    <string name="openssh_go_to_install">  -> Please go to Environment Setup to install</string>
+    <string name="openssh_remote_component">[V] Remote server: sshfs</string>
+    <string name="openssh_remote_install">  -> Execute on remote server:</string>
     <string name="openssh_install_ubuntu_cmd">     apt install sshfs  # Ubuntu/Debian</string>
     <string name="openssh_install_centos_cmd">     yum install fuse-sshfs  # CentOS/RHEL</string>
     <string name="openssh_install_button">Install openssh-server</string>

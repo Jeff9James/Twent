@@ -1,4 +1,4 @@
-﻿ <resources>
+ <resources>
     <string name="app_name">Twent</string>
     <string name="accessibility_service_description">Used to obtain the UI hierarchy, providing faster interface analysis capabilities for AI assistants, and does not collect or store any personal information.</string>
     <!-- Model selector related -->
