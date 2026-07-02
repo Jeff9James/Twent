@@ -132,11 +132,11 @@
 <string name="accessibility_wizard_success_message">Accessibility service is properly configured and ready to use!</string>
 <string name="accessibility_wizard_title">Accessibility Service Setup</string>
 <!-- Accessibility Help Dialog -->
-<string name="accessibility_help_dialog_title">Why can't I enable the service?</string>
+<string name="accessibility_help_dialog_title">Why can\'t I enable the service?</string>
 <string name="accessibility_help_explanation">When you install this app through non-Google Play Store channels (e.g., downloading APK directly or installing via ADB), Android applies a security restriction called \\"Restricted Settings\\". This causes the accessibility service toggle to not work properly.</string>
 <string name="accessibility_help_steps_title">How to Enable Service (Step-by-Step Guide)</string>
-<string name="accessibility_help_step1_title">Open your device's Settings app</string>
-<string name="accessibility_help_step1_description">Go to your device's main Settings app</string>
+<string name="accessibility_help_step1_title">Open your device\'s Settings app</string>
+<string name="accessibility_help_step1_description">Go to your device\'s main Settings app</string>
 <string name="accessibility_help_step2_title">Go to App Management</string>
 <string name="accessibility_help_step2_description">Tap \\"Apps\\" or \\"Apps &amp; Notifications\\", then find and tap this app in the list (you may need to use the search function)</string>
 <string name="accessibility_help_step3_title">Open App Info Advanced Menu</string>
