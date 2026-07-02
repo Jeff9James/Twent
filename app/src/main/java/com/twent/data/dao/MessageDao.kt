@@ -42,6 +42,9 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE chatId = :chatId AND timestamp = :timestamp LIMIT 1")
     suspend fun getMessageByTimestamp(chatId: String, timestamp: Long): MessageEntity?
 
+    @Query("DELETE FROM messages WHERE roleName = :characterCardName")
+    suspend fun deleteMessagesByRole(characterCardName: String)
+
     @Query("DELETE FROM messages WHERE chatId = :chatId AND timestamp >= :timestamp")
     suspend fun deleteMessagesFrom(chatId: String, timestamp: Long)
 

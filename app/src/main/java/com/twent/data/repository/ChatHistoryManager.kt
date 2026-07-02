@@ -556,7 +556,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    suspend fun updateChatCharacterCardName(chatId: String, characterCardName: String) {
+    suspend fun updateChatCharacterCardName(chatId: String, characterCardName: String?) {
         chatMutex(chatId).withLock {
             try {
                 chatDao.updateChatCharacterCardName(chatId, characterCardName)
