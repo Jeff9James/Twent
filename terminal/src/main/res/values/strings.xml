@@ -131,7 +131,14 @@
     <string name="interrupt">Interrupt</string>
     <string name="environment_setup">Environment Setup</string>
     <string name="settings">Settings</string>
-    
+
+    <string name="local_first_data_deletion_title">Clear All Local Data</string>
+    <string name="local_first_data_deletion_message">This permanently deletes all locally stored data on this device, including chat history, agentic memory, knowledge base entries, saved workflows, templates, and local configurations.</string>
+    <string name="local_first_data_deletion_confirm">Clear All Local Data</string>
+    <string name="local_first_data_deletion_in_progress">Clearing local data...</string>
+    <string name="local_first_data_deletion_success">Local data cleared successfully.</string>
+    <string name="local_first_data_deletion_failed">Clearing local data failed.</string>
+
     <!-- Additional new strings -->
     <string name="initializing">Initializing...</string>
     <string name="new_version_found">New version found: %1$s</string>

@@ -521,6 +521,19 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
+
+    // deleterolechatmessage
+    private suspend fun deleteMessagesByRole(characterCardName: String) {
+        chatMutex("all").withLock {
+            try {
+                messageDao.deleteMessagesByRole(characterCardName)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "delete role chat messages failed", e)
+                throw e
+            }
+        }
+    }
+
     // updatechattitle
     suspend fun updateChatTitle(chatId: String, title: String) {
         chatMutex(chatId).withLock {

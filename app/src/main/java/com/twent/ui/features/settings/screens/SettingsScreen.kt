@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Warning
+import kotlinx.coroutines.flow.first
 
 /**
  * COMPLETELY REORGANIZED Settings Screen - Scattered differently from original
@@ -62,6 +64,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var dataDeletionStatus by remember { mutableStateOf<String?>(null) }
+    var showDataDeletionDialog by remember { mutableStateOf(false) }
 
     TwentScreenPadding {
         Column(
@@ -276,7 +280,60 @@ fun SettingsScreen(
                         subtitle = "AI response sentence-by-sentence mode",
                         onClick = navigateToWaifuModeSettings
                     )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
+                        icon = Icons.Filled.Warning,
+                        title = stringResource(R.string.data_deletion_section_title),
+                        subtitle = stringResource(R.string.data_deletion_section_subtitle),
+                        onClick = { showDataDeletionDialog = true }
+                    )
                 }
+            }
+
+            dataDeletionStatus?.let { status ->
+                Spacer(modifier = Modifier.height(TwentSpacing.md))
+                Text(
+                    text = status,
+                    color = if (status.contains(context.getString(R.string.data_deletion_success))) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                )
+            }
+
+            if (showDataDeletionDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDataDeletionDialog = false },
+                    title = { Text(text = stringResource(R.string.data_deletion_title)) },
+                    text = { Text(text = stringResource(R.string.data_deletion_message)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showDataDeletionDialog = false
+                            scope.launch {
+                                dataDeletionStatus = context.getString(R.string.data_deletion_progress)
+                                try {
+                                    val chatHistoryManager = com.twent.data.repository.ChatHistoryManager.getInstance(context)
+                                    val memoryManager = com.twent.voice.data.MemoryManager.getInstance(context)
+                                    preferencesManager.resetPreferences()
+                                    memoryManager.clearAllMemories()
+                                    chatHistoryManager.deleteChatMessagesMessages("")
+                                    com.twent.util.TextSegmenter.clearCache()
+                                    com.twent.util.TextSegmenter.clearFiles(context)
+                                    dataDeletionStatus = context.getString(R.string.data_deletion_success)
+                                } catch (e: Exception) {
+                                    dataDeletionStatus = context.getString(R.string.data_deletion_failed_pretext) + " " + (e.message ?: "")
+                                }
+                            }
+                        }) {
+                            Text(text = stringResource(R.string.data_deletion_confirm_action))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDataDeletionDialog = false }) {
+                            Text(text = context.getString(R.string.setup_dialog_cancel))
+                        }
+                    }
+                )
             }
 
             Spacer(modifier = Modifier.height(TwentSpacing.xxl))

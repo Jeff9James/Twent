@@ -2423,6 +2423,15 @@
 <string name="need_login_github_manage_plugins">Need Login Github Manage Plugins</string>
 <string name="need_login_github_manage_skills">Need Login Github Manage Skills</string>
 <string name="network_status_label">Network Status Label</string>
+<string name="data_deletion_title">Clear All Local Data</string>
+<string name="data_deletion_message">This permanently deletes all locally stored data on this device, including chat history, agentic memory, knowledge base entries, saved workflows, templates, and local configurations.</string>
+<string name="data_deletion_confirm_action">Clear All Data</string>
+<string name="data_deletion_progress">Clearing local data...</string>
+<string name="data_deletion_success">Local data cleared successfully.</string>
+<string name="data_deletion_failed_pretext">Clearing local data failed.</string>
+<string name="data_deletion_section_title">Local Data</string>
+<string name="data_deletion_section_subtitle">Permanently delete locally stored data from this device</string>
+
 <string name="new_action">New Action</string>
 <string name="new_character">New Character</string>
 <string name="new_character_card">New Character Card</string>

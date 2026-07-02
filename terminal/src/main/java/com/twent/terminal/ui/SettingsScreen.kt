@@ -94,6 +94,9 @@ fun SettingsScreen(
     
     var showClearCacheDialog by remember { mutableStateOf(false) }
 
+    val localizedClearLocalDataStatus by viewModel.localizedClearLocalDataStatus.collectAsState()
+    var showLocalizedClearLocalDataDialog by remember { mutableStateOf(false) }
+
     val virtualKeyboardSummary = remember(virtualKeyboardLayout) {
         virtualKeyboardLayout.rows.joinToString(" | ") { row ->
             row.joinToString(" ") { it.label }
@@ -991,11 +994,59 @@ fun SettingsScreen(
             containerColor = SettingsTheme.surfaceColor
         )
     }
-    
+
+    if (showLocalizedClearLocalDataDialog) {
+        AlertDialog(
+            onDismissRequest = { showLocalizedClearLocalDataDialog = false },
+            title = {
+                Text(
+                    context.getString(com.twent.terminal.R.string.local_first_data_deletion_title),
+                    color = SettingsTheme.errorColor,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        context.getString(com.twent.terminal.R.string.local_first_data_deletion_message),
+                        color = SettingsTheme.onSurfaceColor
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        context.getString(com.twent.terminal.R.string.reset_dialog_ftp_warning),
+                        color = SettingsTheme.errorColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.clearLocalizedLocalData()
+                        showLocalizedClearLocalDataDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.errorColor)
+                ) {
+                    Text(context.getString(com.twent.terminal.R.string.local_first_data_deletion_confirm))
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showLocalizedClearLocalDataDialog = false },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = SettingsTheme.onSurfaceVariant),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, SettingsTheme.onSurfaceVariant)
+                ) {
+                    Text(context.getString(com.twent.terminal.R.string.cancel))
+                }
+            },
+            containerColor = SettingsTheme.surfaceColor
+        )
+    }
+
     if (showClearCacheDialog) {
         AlertDialog(
             onDismissRequest = { showClearCacheDialog = false },
-            title = { 
+            title = {
                 Text(context.getString(com.twent.terminal.R.string.reset_dialog_title), color = SettingsTheme.errorColor, fontWeight = FontWeight.Bold) 
             },
             text = { 

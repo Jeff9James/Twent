@@ -84,6 +84,9 @@ class SettingsViewModel(
     private val _chrootEnabled = MutableStateFlow(false)
     val chrootEnabled = _chrootEnabled.asStateFlow()
 
+    private val _localizedClearLocalDataStatus = MutableStateFlow("")
+    val localizedClearLocalDataStatus = _localizedClearLocalDataStatus.asStateFlow()
+
     private val _virtualKeyboardLayout = MutableStateFlow(virtualKeyboardConfigManager.loadLayout())
     val virtualKeyboardLayout = _virtualKeyboardLayout.asStateFlow()
 
@@ -104,6 +107,24 @@ class SettingsViewModel(
     
     fun onOpensshMissingDialogDismissed() {
         _showOpensshMissingDialog.value = false
+    }
+
+    fun clearLocalizedLocalData() {
+        viewModelScope.launch {
+            _localizedClearLocalDataStatus.value = getApplication<Application>().getString(com.twent.terminal.R.string.local_first_data_deletion_in_progress)
+            try {
+                if (ftpServerManager.isFtpServerRunning()) {
+                    ftpServerManager.stopFtpServer()
+                    updateFtpServerStatus()
+                }
+
+                cacheManager.clearCache(terminalManager)
+
+                _localizedClearLocalDataStatus.value = getApplication<Application>().getString(com.twent.terminal.R.string.local_first_data_deletion_success)
+            } catch (e: Exception) {
+                _localizedClearLocalDataStatus.value = getApplication<Application>().getString(com.twent.terminal.R.string.local_first_data_deletion_in_progress) + " " + getApplication<Application>().getString(com.twent.terminal.R.string.environment_reset_failed, e.message ?: "")
+            }
+        }
     }
 
     private fun areSshToolsInstalled(): Boolean {
