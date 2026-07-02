@@ -75,7 +75,7 @@ object WebViewConfig {
 
             // Enable WebView debugging ONLY in debug builds (avoids Chrome DevTools
             // inspecting production WebViews and leaking sensitive data)
-            if (android.os.BuildConfig.DEBUG) {
+            if (com.ai.assistance.operit.BuildConfig.DEBUG) {
                 WebView.setWebContentsDebuggingEnabled(true)
             }
 
