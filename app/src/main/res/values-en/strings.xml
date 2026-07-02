@@ -682,7 +682,7 @@
     <string name="copy_path">Copy Path</string>
     <string name="path_copied_to_clipboard">Path copied to clipboard</string>
     <string name="open_file_manager">Open File Manager</string>
-    <string name="navigate_to_external_files">Please navigate to Android/data/com.ai.assistance.twent/files/packages directory</string>
+    <string name="navigate_to_external_files">Please navigate to Android/data/com.twent/files/packages directory</string>
     <string name="package_js_only">Only JavaScript files supported</string>
     <string name="automation_json_only">Only JSON files supported</string>
     <string name="no_filename">Unable to get filename</string>
