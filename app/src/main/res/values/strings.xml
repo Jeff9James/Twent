@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">Twent</string>
     <string name="title_activity_crash_report">Application Error</string>
     <string name="input_the_task">Input the Task</string>
