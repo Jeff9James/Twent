@@ -4,7 +4,7 @@
 **Current Name:** "Operit"
 
 **Usage Throughout Codebase:**
-- App package name: `com.ai.assistance.operit`
+- App package name: `com.twent`
 - Wake word: "Operit"
 - Directory names: "Operit"
 - File exports: "Operit"
@@ -40,7 +40,7 @@ app/src/main/AndroidManifest.xml
   - app label
 ```
 
-**⚠️ WARNING:** Changing the package name (`com.ai.assistance.operit`) is a MAJOR undertaking:
+**⚠️ WARNING:** Changing the package name (`com.twent`) is a MAJOR undertaking:
 - Requires refactoring all import statements
 - May break existing user installations
 - Changes the app's identity on Google Play
@@ -152,7 +152,7 @@ app/src/main/res/values-*/strings.xml (other languages)
 ```bash
 # ⚠️ MAJOR CHANGES - Only if you want complete rebrand:
 
-1. Rename package from com.ai.assistance.operit
+1. Rename package from com.twent
    - Requires: Refactoring ALL imports
    - Risk: High, may break existing installations
    - Benefit: Complete brand separation

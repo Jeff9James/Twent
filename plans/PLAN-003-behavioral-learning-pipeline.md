@@ -52,7 +52,7 @@ TwBehavioralLearner (new — the core learning engine)
 **File:** `api/chat/brain/behavioral/TwBehavioralEvent.kt` (NEW)
 
 ```kotlin
-package com.ai.assistance.operit.api.chat.brain.behavioral
+package com.twent.api.chat.brain.behavioral
 
 /**
  * A behavioral event — a single recorded fact about user behavior.

@@ -62,7 +62,7 @@ private fun updateOverlayView(content: OverlayContent) {
     // After updating overlay, bring the top-left controls to front if they exist
     // This ensures the stop/pause buttons remain visible during task execution
     try {
-        com.ai.assistance.operit.voice.utilities.VisualFeedbackManager.getInstance(applicationContext)
+        com.twent.voice.utilities.VisualFeedbackManager.getInstance(applicationContext)
             .bringTopLeftControlsToFront()
     } catch (e: Exception) {
         Log.d("OverlayManager", "No top-left controls to bring to front")

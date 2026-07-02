@@ -9,13 +9,13 @@ plugins {
 }
 
 android {
-    namespace = "com.ai.assistance.operit.desktop"
+    namespace = "com.twent.desktop"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.ai.assistance.operit.desktop"
+        applicationId = "com.twent.desktop"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

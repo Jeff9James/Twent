@@ -1,0 +1,28 @@
+package com.twent.data.model
+
+import com.twent.util.LocalDateTimeSerializer
+import java.util.UUID
+import java.time.LocalDateTime
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ChatHistory(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val messages: List<ChatMessage>,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val createdAt: LocalDateTime = LocalDateTime.now(),
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val updatedAt: LocalDateTime = LocalDateTime.now(),
+    val inputTokens: Int = 0,
+    val outputTokens: Int = 0,
+    val currentWindowSize: Int = 0,
+    val group: String? = null,
+    val displayOrder: Long = 0L,
+    val workspace: String? = null,
+    val workspaceEnv: String? = null,
+    val parentChatId: String? = null,
+    val characterCardName: String? = null,
+    val locked: Boolean = false,
+    val source: String = "ai_chat" // "ai_chat", "overlay_voice", "overlay_task"
+)

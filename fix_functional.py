@@ -155,5 +155,5 @@ with open(path, 'w', encoding='utf-8') as f:
 # Verify
 cn_count = sum(1 for c in code if '\u4e00' <= c <= '\u9fff')
 print(f"\nChinese chars remaining: {cn_count}")
-operit_count = code.count('Operit') - code.count('OperitMiniApp') - code.count('package com.ai.assistance.operit') - code.count('import com.ai.assistance.operit')
+operit_count = code.count('Operit') - code.count('OperitMiniApp') - code.count('package com.twent') - code.count('import com.twent')
 print(f"Operit references (excluding code/API): {operit_count}")

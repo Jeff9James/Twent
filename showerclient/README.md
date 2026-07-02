@@ -64,7 +64,7 @@ Shower server 启动后，会通过广播把 `IShowerService` 的 `IBinder` 发�
 
 广播协议（与主项目保持一致）：
 
- - **Action**：`com.ai.assistance.operit.action.SHOWER_BINDER_READY`
+ - **Action**：`com.twent.action.SHOWER_BINDER_READY`
  - **Extra key**：`binder_container`
  - **Extra 类型**：`com.ai.assistance.shower.ShowerBinderContainer`（`Parcelable`，内部包含 `IBinder`）
 
@@ -81,7 +81,7 @@ class ShowerBinderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_SHOWER_BINDER_READY =
-            "com.ai.assistance.operit.action.SHOWER_BINDER_READY"
+            "com.twent.action.SHOWER_BINDER_READY"
         const val EXTRA_BINDER_CONTAINER = "binder_container"
     }
 }
@@ -94,7 +94,7 @@ class ShowerBinderReceiver : BroadcastReceiver() {
     android:name=".ShowerBinderReceiver"
     android:exported="true">
     <intent-filter>
-        <action android:name="com.ai.assistance.operit.action.SHOWER_BINDER_READY" />
+        <action android:name="com.twent.action.SHOWER_BINDER_READY" />
     </intent-filter>
 </receiver>
 ```

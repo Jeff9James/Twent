@@ -18,7 +18,7 @@ if (localPropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.ai.assistance.operit"
+    namespace = "com.twent"
     compileSdk = 34
 
     signingConfigs {
@@ -49,7 +49,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ai.assistance.operit"
+        applicationId = "com.twent"
         minSdk = 26
         targetSdk = 34
         versionCode = 39
