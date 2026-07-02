@@ -27,14 +27,14 @@ object WebViewConfig {
                 databaseEnabled = true
                 setSupportMultipleWindows(true)
                 javaScriptCanOpenWindowsAutomatically = true
-                allowContentAccess = true
-                allowFileAccess = true
+                allowContentAccess = false
+                allowFileAccess = false
                 loadWithOverviewMode = true
                 useWideViewPort = true
 
                 // 显式允许混合内容（对于支付场景很重要）
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                    mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 }
 
                 // 允许通用第三方应用访问
@@ -73,8 +73,11 @@ object WebViewConfig {
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             }
 
-            // Enable WebView debugging
-            WebView.setWebContentsDebuggingEnabled(true)
+            // Enable WebView debugging ONLY in debug builds (avoids Chrome DevTools
+            // inspecting production WebViews and leaking sensitive data)
+            if (android.os.BuildConfig.DEBUG) {
+                WebView.setWebContentsDebuggingEnabled(true)
+            }
 
             // 为了确保正确处理滚动，设置嵌套滚动启用
             isNestedScrollingEnabled = true
@@ -204,9 +207,10 @@ object WebViewConfig {
                                 defaultValue: String?,
                                 result: android.webkit.JsPromptResult?
                         ): Boolean {
-                            AppLogger.d("WebViewJS", "Prompt: $message, Default: $defaultValue")
-                            result?.confirm(defaultValue)
-                            return true
+                            AppLogger.d("WebViewJS", "Prompt from $url: $message (default: $defaultValue)")
+                            // Do NOT auto-confirm prompts — they may request sensitive input.
+                            // Return false to let WebView show the default dialog to the user.
+                            return false
                         }
                     }
             )

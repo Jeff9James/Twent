@@ -33,7 +33,6 @@ import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
-import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import android.util.Base64
 import android.webkit.JavascriptInterface
@@ -619,14 +618,17 @@ class MiniAppNativeBridge(
             return errJson("PERMISSION_DENIED", "requiredPermissions" to listOf(Manifest.permission.SEND_SMS))
         }
         return try {
-            val sm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                context.getSystemService(android.telephony.SmsManager::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                SmsManager.getDefault()
-            } ?: return errJson("SMS_SERVICE_UNAVAILABLE")
-            sm.sendTextMessage(to, null, body, null, null)
-            okJson("to" to to, "bodyLength" to body.length)
+            // SECURITY: Open the SMS app with pre-filled message instead of sending
+            // silently via SmsManager. This ensures the user sees and confirms the
+            // message before it is sent — prevents malicious mini-apps from sending
+            // SMS without consent.
+            val uri = Uri.parse("smsto:${Uri.encode(to)}")
+            val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+                putExtra("sms_body", body)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            okJson("to" to to, "bodyLength" to body.length, "note" to "Opened SMS app for user confirmation")
         } catch (e: SecurityException) {
             errJson("PERMISSION_DENIED", "note" to e.message)
         } catch (e: Throwable) {
@@ -642,6 +644,11 @@ class MiniAppNativeBridge(
      */
     @JavascriptInterface
     fun dialNumber(number: String): String {
+        if (!isDeclared(MiniAppNativeApi.SMS_SEND)) {
+            // Reuse the SMS_SEND gate for phone calls — both are communication APIs.
+            // If the mini-app hasn't declared communication permissions, block it.
+            return errJson("API_NOT_DECLARED", "required" to listOf("SMS_SEND"))
+        }
         return try {
             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

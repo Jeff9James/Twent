@@ -72,16 +72,11 @@ object JsScripts {
                             getFromStorage('id_token') ||
                             getFromStorage('access_token');
                 
-                // If no token found in storage, use hardcoded token
+                // If no token found in storage, abort — never use a hardcoded fallback
                 if (!token) {
-                    token = "trP/KIrtNAMNnQxN1P1YMivruoy0STI5onzNhCdzo8iOM7CObxaGhjg+w+JPm/jC";
-                    console.log('Using hardcoded token');
-                    // Save for future use
-                    try {
-                        localStorage.setItem('auth_token', token);
-                    } catch (e) {
-                        console.error('Failed to store token:', e);
-                    }
+                    console.error('No auth token found in storage');
+                    Android.onError("No auth token found. Please sign in to DeepSeek first.");
+                    return;
                 }
                 
                 console.log('Token found (length: ' + token.length + ')');
@@ -184,10 +179,11 @@ object JsScripts {
                             getFromStorage('id_token') ||
                             getFromStorage('access_token');
                 
-                // If no token found in storage, use hardcoded token
+                // If no token found in storage, abort — never use a hardcoded fallback
                 if (!token) {
-                    token = "trP/KIrtNAMNnQxN1P1YMivruoy0STI5onzNhCdzo8iOM7CObxaGhjg+w+JPm/jC";
-                    console.log('Using hardcoded token');
+                    console.error('No auth token found in storage');
+                    Android.onError("No auth token found. Please sign in to DeepSeek first.");
+                    return;
                 }
                 
                 fetch('${DeepseekApiConstants.DEEPSEEK_DELETE_API_KEY_URL}', {
@@ -259,66 +255,14 @@ object JsScripts {
         """.trimIndent()
     }
 
-    /** 注入令牌提取器的脚本 */
+    /** Inject token extractor script — REMOVED for security.
+     *
+     * The original implementation monkey-patched window.fetch to intercept
+     * Bearer tokens and store them in localStorage. This was a credential-
+     * stealing pattern and has been removed. Tokens should be obtained
+     * through proper OAuth flows, not by patching global JS functions.
+     */
     fun injectTokenExtractorScript(): String {
-        return """
-            (function() {
-                // Function to extract token from the page
-                function extractAndStoreToken() {
-                    try {
-                        // Look for authorization token in network requests
-                        const originalFetch = window.fetch;
-                        
-                        if (!window._fetchPatched) {
-                            window._fetchPatched = true;
-                            
-                            window.fetch = function(url, options) {
-                                // Log the request for debugging
-                                console.log('Fetch request to:', url);
-                                
-                                // Check if options contain authorization header
-                                if (options && options.headers) {
-                                    let authHeader = null;
-                                    
-                                    // Get authorization header from options
-                                    if (options.headers instanceof Headers) {
-                                        authHeader = options.headers.get('authorization');
-                                    } else if (typeof options.headers === 'object') {
-                                        authHeader = options.headers.Authorization || options.headers.authorization;
-                                    }
-                                    
-                                    // Store the token if found
-                                    if (authHeader && authHeader.startsWith('Bearer ')) {
-                                        const token = authHeader.substring(7);
-                                        console.log('Captured Bearer token (length: ' + token.length + ')');
-                                        try {
-                                            localStorage.setItem('auth_token', token);
-                                            console.log('Token stored in localStorage');
-                                        } catch (e) {
-                                            console.error('Failed to store token:', e);
-                                        }
-                                    }
-                                }
-                                
-                                // Call the original fetch
-                                return originalFetch.apply(this, arguments);
-                            };
-                            
-                            console.log('Fetch patched to capture authorization tokens');
-                        }
-                    } catch (e) {
-                        console.error('Error in token extractor:', e);
-                    }
-                }
-                
-                // Run the extraction immediately
-                extractAndStoreToken();
-                
-                // Also run extraction again after a delay to ensure the page is fully loaded
-                setTimeout(extractAndStoreToken, 1000);
-                
-                return "Token extractor injected";
-            })();
-        """.trimIndent()
+        return "(function() { console.log('Token extraction disabled for security'); })();"
     }
 }
