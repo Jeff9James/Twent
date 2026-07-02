@@ -521,8 +521,19 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
+    suspend fun clearAllChatMessages() {
+        chatMutex("all").withLock {
+            try {
+                messageDao.deleteAllMessagesForChat(candidateAllPrefix())
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "clear all chat messages failed", e)
+                throw e
+            }
+        }
+    }
 
-    // deleterolechatmessage
+    private fun candidateAllPrefix(): String = "__all__"
+
     private suspend fun deleteMessagesByRole(characterCardName: String) {
         chatMutex("all").withLock {
             try {
@@ -534,7 +545,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // updatechattitle
     suspend fun updateChatTitle(chatId: String, title: String) {
         chatMutex(chatId).withLock {
             try {
@@ -546,7 +556,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    suspend fun updateChatCharacterCardName(chatId: String, characterCardName: String?) {
+    suspend fun updateChatCharacterCardName(chatId: String, characterCardName: String) {
         chatMutex(chatId).withLock {
             try {
                 chatDao.updateChatCharacterCardName(chatId, characterCardName)

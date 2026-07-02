@@ -62,8 +62,8 @@ fun SettingsScreen(
     navigateToAgentPersonalitySettings: () -> Unit,
     navigateToPowerUserModeSettings: () -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val chatHistoryManager = remember { com.twent.data.repository.ChatHistoryManager.getInstance(context) }
+    val memoryManager = remember { com.twent.voice.data.MemoryManager.getInstance(context) }
     var dataDeletionStatus by remember { mutableStateOf<String?>(null) }
     var showDataDeletionDialog by remember { mutableStateOf(false) }
 
@@ -314,14 +314,14 @@ fun SettingsScreen(
                                 try {
                                     val chatHistoryManager = com.twent.data.repository.ChatHistoryManager.getInstance(context)
                                     val memoryManager = com.twent.voice.data.MemoryManager.getInstance(context)
-                                    preferencesManager.resetPreferences()
+                                    chatHistoryManager.clearAllChatMessages()
                                     memoryManager.clearAllMemories()
-                                    chatHistoryManager.deleteChatMessagesMessages("")
                                     com.twent.util.TextSegmenter.clearCache()
-                                    com.twent.util.TextSegmenter.clearFiles(context)
                                     dataDeletionStatus = context.getString(R.string.data_deletion_success)
+                                    context.getSharedPreferences("__twent_reset_marker__", Context.MODE_PRIVATE)
+                                        .edit().putBoolean("data_cleared", true).apply()
                                 } catch (e: Exception) {
-                                    dataDeletionStatus = context.getString(R.string.data_deletion_failed_pretext) + " " + (e.message ?: "")
+                                    dataDeletionStatus = context.getString(R.string.data_deletion_failed_pretext) + " " + (e.message ?: "unknown")
                                 }
                             }
                         }) {
@@ -329,8 +329,8 @@ fun SettingsScreen(
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showDataDeletionDialog = false }) {
-                            Text(text = context.getString(R.string.setup_dialog_cancel))
+                        OutlinedButton(onClick = { showDataDeletionDialog = false }) {
+                            Text(text = stringResource(R.string.common_cancel))
                         }
                     }
                 )
