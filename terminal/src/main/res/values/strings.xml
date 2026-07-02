@@ -142,15 +142,6 @@
     <!-- Additional new strings -->
     <string name="initializing">Initializing...</string>
     <string name="new_version_found">New version found: %1$s</string>
-    <string name="update_check_failed_short">Update check failed</string>
-    <string name="cannot_open_browser">Cannot open browser</string>
-    <string name="ftp_server_running_info">FTP server is running\nAddress: %1$s:%2$s\nUsername: %3$s\nPassword: %4$s\nRoot: Ubuntu filesystem</string>
-    <string name="unknown_session">Unknown session</string>
-    
-    <!-- SSH Tools Check -->
-    <string name="ssh_tools_missing_title">SSH Tools Not Installed</string>
-    <string name="ssh_tools_missing_message">The following tools are required for SSH connections:\n\n- ssh - SSH client\n- sshpass - SSH password authentication tool\n\nPlease go to the "Environment Setup" page to install SSH tools.</string>
-    <string name="go_to_setup">Go to Setup</string>
     <string name="checking_ssh_tools">Checking SSH tools...</string>
     
     <!-- Shared TMP Settings -->

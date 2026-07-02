@@ -241,6 +241,20 @@ class MCPLocalServer private constructor(private val context: Context) {
         }
     }
 
+    suspend fun clearAllConfiguration() {
+        withContext(Dispatchers.IO) {
+            try {
+                _mcpConfig.value = MCPConfig()
+                _serverStatus.value = emptyMap()
+                runCatching { mcpConfigFile.writeText("{}") }
+                runCatching { serverStatusFile.writeText("{}") }
+                runCatching { configBaseDir.deleteRecursively() }
+            } catch (_: Throwable) {
+                // best effort; plugin dir will still be cleared by LocalDataManager
+            }
+        }
+    }
+
     /**
      */
     private fun getDefaultMCPServers(): Map<String, MCPConfig.ServerConfig> {
