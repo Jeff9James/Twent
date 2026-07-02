@@ -138,11 +138,11 @@
 <string name="accessibility_help_step1_title">Open your device's Settings app</string>
 <string name="accessibility_help_step1_description">Go to your device's main Settings app</string>
 <string name="accessibility_help_step2_title">Go to App Management</string>
-<string name="accessibility_help_step2_description">Tap \\"Apps\\" or \\"Apps & Notifications\\", then find and tap this app in the list (you may need to use the search function)</string>
+<string name="accessibility_help_step2_description">Tap \\"Apps\\" or \\"Apps &amp; Notifications\\", then find and tap this app in the list (you may need to use the search function)</string>
 <string name="accessibility_help_step3_title">Open App Info Advanced Menu</string>
 <string name="accessibility_help_step3_description">Tap the three-dot menu icon (⋮) in the top right corner of the app info screen</string>
 <string name="accessibility_help_step4_title">Allow Restricted Settings</string>
-<string name="accessibility_help_step4_description">Tap from the menu\"Allow Restricted Settings\"。You may need to authenticate using fingerprint, face unlock, or device PIN</string>
+<string name="accessibility_help_step4_description">Tap from the menu\"Allow Restricted Settings\".You may need to authenticate using fingerprint, face unlock, or device PIN</string>
 <string name="accessibility_help_step5_title">Enable Accessibility Service</string>
 <string name="accessibility_help_step5_description">Now return to accessibility settings and tap this app - the toggle should now be enabled. Turn it on</string>
 <string name="accessibility_help_important_note_title">Important note:</string>
