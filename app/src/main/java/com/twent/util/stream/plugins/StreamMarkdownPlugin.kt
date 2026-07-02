@@ -56,7 +56,6 @@ class StreamMarkdownFencedCodeBlockPlugin(private val includeFences: Boolean = t
 
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
         if (state == PluginState.PROCESSING) {
-            // 只有在行首时才开始尝试匹配结束符
             if (atStartOfLine) {
                 isMatchingEndFence = true
                 hasStartedMatchingFence = false
@@ -79,14 +78,11 @@ class StreamMarkdownFencedCodeBlockPlugin(private val includeFences: Boolean = t
                     }
                     is StreamKmpMatchResult.InProgress -> return includeFences
                     is StreamKmpMatchResult.NoMatch -> {
-                        // 匹配失败，说明这一行不是结束符
-                        // 禁用后续字符的匹配，直到下一行
                         isMatchingEndFence = false
                         return true
                     }
                 }
             } else {
-                // 这一行已经确定不是结束符，直接作为内容
                 return true
             }
         } else { // IDLE or TRYING
@@ -672,7 +668,7 @@ class StreamMarkdownBlockQuotePlugin(private val includeMarker: Boolean = true) 
                     .build(
                             kmpPattern {
                                 char('>')
-                                char(' ') // 符合 Markdown 规范的引用块后面应该有一个空格
+                                char(' ') //  Markdown referenceblockbackthisnull
                             }
                     )
 
@@ -970,7 +966,7 @@ class StreamMarkdownOrderedListPlugin(private val includeMarker: Boolean = true)
             StreamKmpGraphBuilder()
                     .build(
                             kmpPattern {
-                                digit() // 至少一个数字
+                                digit() // missing
                                 greedyStar { digit() }
                                 char('.')
                                 char(' ')
@@ -1108,7 +1104,6 @@ class StreamMarkdownInlineLaTeXPlugin(private val includeDelimiters: Boolean = t
     override var state: PluginState = PluginState.IDLE
         private set
 
-    // 模式匹配器用于查找单个美元符号 $ ... $
     private var startMatcher: StreamKmpGraph =
             StreamKmpGraphBuilder()
                     .build(
@@ -1122,7 +1117,6 @@ class StreamMarkdownInlineLaTeXPlugin(private val includeDelimiters: Boolean = t
 
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
         if (state == PluginState.PROCESSING) {
-            // 处理结束匹配符
             when (endMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     reset()
@@ -1131,8 +1125,7 @@ class StreamMarkdownInlineLaTeXPlugin(private val includeDelimiters: Boolean = t
                 is StreamKmpMatchResult.InProgress -> return includeDelimiters
                 is StreamKmpMatchResult.NoMatch -> return true
             }
-        } else { // IDLE或TRYING
-            // 处理开始匹配符
+        } else { // IDLEorTRYING
             when (startMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     state = PluginState.PROCESSING
@@ -1152,7 +1145,7 @@ class StreamMarkdownInlineLaTeXPlugin(private val includeDelimiters: Boolean = t
                 }
             }
         }
-        return true // 不应该到达这里
+        return true // notthistoinside
     }
 
     override fun initPlugin(): Boolean {
@@ -1177,7 +1170,6 @@ class StreamMarkdownInlineParenLaTeXPlugin(private val includeDelimiters: Boolea
     override var state: PluginState = PluginState.IDLE
         private set
 
-    // 模式匹配器用于查找 \( ... \)
     private var startMatcher: StreamKmpGraph =
             StreamKmpGraphBuilder()
                     .build(
@@ -1191,7 +1183,6 @@ class StreamMarkdownInlineParenLaTeXPlugin(private val includeDelimiters: Boolea
 
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
         if (state == PluginState.PROCESSING) {
-            // 处理结束匹配符
             when (endMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     reset()
@@ -1200,8 +1191,7 @@ class StreamMarkdownInlineParenLaTeXPlugin(private val includeDelimiters: Boolea
                 is StreamKmpMatchResult.InProgress -> return includeDelimiters
                 is StreamKmpMatchResult.NoMatch -> return true
             }
-        } else { // IDLE或TRYING
-            // 处理开始匹配符
+        } else { // IDLEorTRYING
             when (startMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     state = PluginState.PROCESSING
@@ -1221,7 +1211,7 @@ class StreamMarkdownInlineParenLaTeXPlugin(private val includeDelimiters: Boolea
                 }
             }
         }
-        return true // 不应该到达这里
+        return true // notthistoinside
     }
 
     override fun initPlugin(): Boolean {
@@ -1247,7 +1237,6 @@ class StreamMarkdownBlockLaTeXPlugin(private val includeDelimiters: Boolean = tr
     override var state: PluginState = PluginState.IDLE
         private set
 
-    // 模式匹配器用于查找双美元符号 $$ ... $$
     private var startMatcher: StreamKmpGraph =
             StreamKmpGraphBuilder().build(kmpPattern { literal("$$") })
     private var endMatcher: StreamKmpGraph =
@@ -1255,7 +1244,6 @@ class StreamMarkdownBlockLaTeXPlugin(private val includeDelimiters: Boolean = tr
 
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
         if (state == PluginState.PROCESSING) {
-            // 处理结束匹配符
             when (endMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     reset()
@@ -1264,8 +1252,7 @@ class StreamMarkdownBlockLaTeXPlugin(private val includeDelimiters: Boolean = tr
                 is StreamKmpMatchResult.InProgress -> return includeDelimiters
                 is StreamKmpMatchResult.NoMatch -> return true
             }
-        } else { // IDLE或TRYING
-            // 处理开始匹配符
+        } else { // IDLEorTRYING
             when (startMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     state = PluginState.PROCESSING
@@ -1285,7 +1272,7 @@ class StreamMarkdownBlockLaTeXPlugin(private val includeDelimiters: Boolean = tr
                 }
             }
         }
-        return true // 不应该到达这里
+        return true // notthistoinside
     }
 
     override fun initPlugin(): Boolean {
@@ -1310,7 +1297,6 @@ class StreamMarkdownBlockBracketLaTeXPlugin(private val includeDelimiters: Boole
     override var state: PluginState = PluginState.IDLE
         private set
 
-    // 模式匹配器用于查找 \\[ ... \\]
     private var startMatcher: StreamKmpGraph =
             StreamKmpGraphBuilder().build(kmpPattern { literal("\\[") })
     private var endMatcher: StreamKmpGraph =
@@ -1318,7 +1304,6 @@ class StreamMarkdownBlockBracketLaTeXPlugin(private val includeDelimiters: Boole
 
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
         if (state == PluginState.PROCESSING) {
-            // 处理结束匹配符
             when (endMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     reset()
@@ -1327,8 +1312,7 @@ class StreamMarkdownBlockBracketLaTeXPlugin(private val includeDelimiters: Boole
                 is StreamKmpMatchResult.InProgress -> return includeDelimiters
                 is StreamKmpMatchResult.NoMatch -> return true
             }
-        } else { // IDLE或TRYING
-            // 处理开始匹配符
+        } else { // IDLEorTRYING
             when (startMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match -> {
                     state = PluginState.PROCESSING
@@ -1348,7 +1332,7 @@ class StreamMarkdownBlockBracketLaTeXPlugin(private val includeDelimiters: Boole
                 }
             }
         }
-        return true // 不应该到达这里
+        return true // notthistoinside
     }
 
     override fun initPlugin(): Boolean {
@@ -1375,21 +1359,18 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
     override var state: PluginState = PluginState.IDLE
         private set
     
-    // 用于记录表格状态
     private var tableRowCount = 0
     private var foundHeaderSeparator = false
-    private var emptyLineCount = 0 // 用于检测表格结束的空行计数
+    private var emptyLineCount = 0 // used fortableendendnull
     
-    // 用于匹配表格行开始
     private val tableRowMatcher = 
             StreamKmpGraphBuilder()
                     .build(
                             kmpPattern {
-                                char('|') // 表格行必须以竖线开始
+                                char('|') // tablewithstart
                             }
                     )
     
-    // 用于匹配表头分隔符行
     private val headerSeparatorMatcher =
             StreamKmpGraphBuilder()
                     .build(
@@ -1399,59 +1380,46 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                             }
                     )
     
-    // 用于检测其他块元素开始符号
     private val otherBlockStarters = setOf('$', '`', '#', '>', '*', '-', '+')
     
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
-        // 处理换行符
         if (c == '\n') {
             if (state == PluginState.PROCESSING) {
-                // 在表格处理模式下遇到换行符
-                // 进入WAITFOR状态，等待下一行决定去留
                 state = PluginState.WAITFOR
                 return true
             }
             return true
         }
         
-        // WAITFOR状态下处理字符
         if (state == PluginState.WAITFOR) {
             if (atStartOfLine) {
                 if (c == '|') {
-                    // 确认是表格的下一行，继续处理
                     state = PluginState.PROCESSING
                     tableRowCount++
                     return includeDelimiters
                 } else if (c in otherBlockStarters) {
-                    // 遇到其他块元素的起始符号，结束表格处理
                     reset()
                     return true
                 } else {
-                    // 其他非表格行，结束表格处理
                     reset()
                     return true
                 }
             }
         }
         
-        // 处理行开始
         if (atStartOfLine) {
-            // 检查是否是表格行开始
             when (val result = tableRowMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match, is StreamKmpMatchResult.InProgress -> {
                     if (state == PluginState.IDLE) {
-                        // 开始新的表格
                         state = PluginState.PROCESSING
                         tableRowCount = 1
                         emptyLineCount = 0
                         tableRowMatcher.reset()
                     } else if (state == PluginState.PROCESSING) {
-                        // 继续处理表格的下一行
                         tableRowCount++
                         emptyLineCount = 0
                     }
                     
-                    // 检查是否是表头分隔符行
                     if (tableRowCount == 2 && !foundHeaderSeparator) {
                         headerSeparatorMatcher.processChar(c)
                     }
@@ -1460,31 +1428,24 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                 }
                 else -> {
                     if (state == PluginState.PROCESSING) {
-                        // 在表格处理模式下遇到不是表格行开始的行
-                        // 立即结束表格处理
                         reset()
                     }
                     return true
                 }
             }
         } else if (state == PluginState.PROCESSING) {
-            // 在表格行中间处理字符
             
-            // 如果是第二行且可能是分隔符行
             if (tableRowCount == 2 && !foundHeaderSeparator) {
-                // 处理头部分隔符检测
                 when (val result = headerSeparatorMatcher.processChar(c)) {
                     is StreamKmpMatchResult.Match -> {
                         foundHeaderSeparator = true
                     }
                     is StreamKmpMatchResult.NoMatch -> {
-                        // 如果第二行不是分隔符，继续正常处理
                     }
-                    else -> { /* 继续收集字符 */ }
+                    else -> { /* continue */ }
                 }
             }
             
-            // 返回字符是否应该包含在输出中
             return includeDelimiters || c != '|'
         }
         

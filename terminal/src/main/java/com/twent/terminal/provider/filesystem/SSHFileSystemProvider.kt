@@ -14,10 +14,8 @@ import java.io.InputStream
 import java.util.Vector
 
 /**
- * SSH远程文件系统提供者
- * 使用SFTP协议操作远程文件系统
+ * SSHremotefilesystemprovider
  * 
- * @param sshSession JSch SSH会话实例，用于创建SFTP通道
  */
 class SSHFileSystemProvider(
     private val sshSession: Session
@@ -28,36 +26,31 @@ class SSHFileSystemProvider(
         private const val BUFFER_SIZE = 32768 // 32KB buffer for file operations
     }
     
-    // SFTP通道 - 使用懒加载，在第一次使用时创建
     private var sftpChannel: ChannelSftp? = null
 
     private val sftpChannelLock = Mutex()
 
     private val sftpOperationLock = Mutex()
     
-    // 远程主目录缓存
     private var remoteHome: String? = null
     
     /**
-     * 获取或创建SFTP通道
      */
     private suspend fun getSftpChannel(): ChannelSftp = withContext(Dispatchers.IO) {
         sftpChannelLock.withLock {
-            // 如果通道已存在且连接，直接返回
             sftpChannel?.let { channel ->
                 if (channel.isConnected) {
                     return@withLock channel
                 }
             }
 
-            // 创建新的SFTP通道
             try {
                 if (!sshSession.isConnected) {
                     throw IllegalStateException("SSH session is not connected")
                 }
 
                 val channel = sshSession.openChannel("sftp") as ChannelSftp
-                channel.connect(10000) // 10秒超时
+                channel.connect(10000) // 10timeout
                 sftpChannel = channel
                 Log.d(TAG, "SFTP channel created and connected")
                 channel
@@ -69,7 +62,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 关闭SFTP通道
      */
     fun close() {
         sftpChannel?.disconnect()
@@ -78,7 +70,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 获取远程用户主目录
      */
     private suspend fun getRemoteHome(): String = withContext(Dispatchers.IO) {
         remoteHome?.let { return@withContext it }
@@ -99,7 +90,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 展开路径中的 ~ 符号
      */
     private suspend fun expandPath(path: String): String {
         return when {
@@ -112,7 +102,6 @@ class SSHFileSystemProvider(
         }
     }
     
-    // ==================== 文件读取操作 ====================
     
     override suspend fun readFile(path: String): String? = withContext(Dispatchers.IO) {
         try {
@@ -226,7 +215,6 @@ class SSHFileSystemProvider(
         }
     }
     
-    // ==================== 文件写入操作 ====================
     
     override suspend fun writeFile(path: String, content: String, append: Boolean): FileSystemProvider.OperationResult = withContext(Dispatchers.IO) {
         Log.d(TAG, "[writeFile] Path: $path, content length: ${content.length}, append: $append")
@@ -237,7 +225,6 @@ class SSHFileSystemProvider(
             sftpOperationLock.withLock {
                 val channel = getSftpChannel()
 
-                // 先创建父目录
                 val parentDir = expandedPath.substringBeforeLast('/')
                 if (parentDir.isNotEmpty() && parentDir != expandedPath) {
                     createDirectoryRecursive(channel, parentDir)
@@ -278,7 +265,6 @@ class SSHFileSystemProvider(
             sftpOperationLock.withLock {
                 val channel = getSftpChannel()
 
-                // 先创建父目录
                 val parentDir = expandedPath.substringBeforeLast('/')
                 if (parentDir.isNotEmpty() && parentDir != expandedPath) {
                     createDirectoryRecursive(channel, parentDir)
@@ -309,7 +295,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 递归创建目录
      */
     private fun createDirectoryRecursive(channel: ChannelSftp, path: String) {
         val parts = path.split('/').filter { it.isNotEmpty() }
@@ -326,7 +311,6 @@ class SSHFileSystemProvider(
             try {
                 channel.stat(currentPath)
             } catch (e: SftpException) {
-                // 目录不存在，创建它
                 try {
                     channel.mkdir(currentPath)
                     Log.d(TAG, "[createDirectoryRecursive] Created directory: $currentPath")
@@ -337,7 +321,6 @@ class SSHFileSystemProvider(
         }
     }
     
-    // ==================== 文件/目录管理操作 ====================
     
     override suspend fun listDirectory(path: String): List<FileSystemProvider.FileInfo>? = withContext(Dispatchers.IO) {
         Log.d(TAG, "[listDirectory] Listing directory: $path")
@@ -458,7 +441,6 @@ class SSHFileSystemProvider(
             sftpOperationLock.withLock {
                 val channel = getSftpChannel()
 
-                // 检查目录是否已存在
                 try {
                     val attrs = channel.stat(expandedPath)
                     if (attrs.isDir) {
@@ -468,7 +450,6 @@ class SSHFileSystemProvider(
                         )
                     }
                 } catch (e: SftpException) {
-                    // 目录不存在，继续创建
                 }
 
                 if (createParents) {
@@ -516,7 +497,7 @@ class SSHFileSystemProvider(
                 if (recursive && isDir) {
                     deleteRecursive(channel, expandedPath)
                 } else {
-                    // 删除文件或空目录
+                    // deletefileornulldirectory
                     try {
                         channel.rm(expandedPath)
                     } catch (e: SftpException) {
@@ -546,7 +527,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 递归删除目录
      */
     private fun deleteRecursive(channel: ChannelSftp, path: String) {
         @Suppress("UNCHECKED_CAST")
@@ -603,7 +583,6 @@ class SSHFileSystemProvider(
             sftpOperationLock.withLock {
                 val channel = getSftpChannel()
 
-                // 检查源路径是否存在
                 val sourceAttrs = try {
                     channel.stat(expandedSourcePath)
                 } catch (e: SftpException) {
@@ -615,7 +594,6 @@ class SSHFileSystemProvider(
 
                 isSourceDir = sourceAttrs.isDir
 
-                // 确保目标父目录存在
                 val destParentDir = expandedDestPath.substringBeforeLast('/')
                 if (destParentDir.isNotEmpty() && destParentDir != expandedDestPath) {
                     createDirectoryRecursive(channel, destParentDir)
@@ -630,7 +608,6 @@ class SSHFileSystemProvider(
                     }
                     copyDirectoryRecursive(channel, expandedSourcePath, expandedDestPath)
                 } else {
-                    // 复制单个文件
                     val inputStream = channel.get(expandedSourcePath)
                     val outputStream = ByteArrayOutputStream()
                     inputStream.copyTo(outputStream)
@@ -662,14 +639,11 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 递归复制目录
      */
     private fun copyDirectoryRecursive(channel: ChannelSftp, sourcePath: String, destPath: String) {
-        // 创建目标目录
         try {
             channel.mkdir(destPath)
         } catch (e: SftpException) {
-            // 目录可能已存在
         }
         
         @Suppress("UNCHECKED_CAST")
@@ -684,7 +658,7 @@ class SSHFileSystemProvider(
             if (entry.attrs.isDir) {
                 copyDirectoryRecursive(channel, sourceFullPath, destFullPath)
             } else {
-                // 复制文件
+                // copyfile
                 val inputStream = channel.get(sourceFullPath)
                 val outputStream = ByteArrayOutputStream()
                 inputStream.copyTo(outputStream)
@@ -697,7 +671,6 @@ class SSHFileSystemProvider(
         }
     }
     
-    // ==================== 文件搜索操作 ====================
     
     override suspend fun findFiles(
         basePath: String,
@@ -709,7 +682,6 @@ class SSHFileSystemProvider(
             val expandedBasePath = expandPath(basePath)
             val results = mutableListOf<String>()
             
-            // 将glob模式转换为正则表达式
             val regex = globToRegex(pattern, caseInsensitive)
 
             sftpOperationLock.withLock {
@@ -725,7 +697,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 递归搜索文件
      */
     private fun searchFilesRecursive(
         channel: ChannelSftp,
@@ -760,7 +731,6 @@ class SSHFileSystemProvider(
     }
     
     /**
-     * 将glob模式转换为正则表达式
      */
     private fun globToRegex(glob: String, caseInsensitive: Boolean): Regex {
         val regexPattern = buildString {
@@ -784,7 +754,6 @@ class SSHFileSystemProvider(
         }
     }
     
-    // ==================== 文件信息操作 ====================
     
     override suspend fun getFileInfo(path: String): FileSystemProvider.FileInfo? = withContext(Dispatchers.IO) {
         try {

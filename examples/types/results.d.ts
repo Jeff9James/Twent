@@ -681,53 +681,36 @@ export interface CombinedOperationResult extends BaseResult {
 // ============================================================================
 
 /**
- * 工作流基本信息结果数据
  */
 export interface WorkflowResultData {
-    /** 工作流 ID */
     id: string;
-    /** 工作流名称 */
     name: string;
-    /** 工作流描述 */
     description: string;
-    /** 节点数量 */
     nodeCount: number;
-    /** 连接数量 */
     connectionCount: number;
-    /** 是否启用 */
+    /** yesnoenable */
     enabled: boolean;
-    /** 创建时间戳 */
     createdAt: number;
-    /** 更新时间戳 */
     updatedAt: number;
-    /** 最后执行时间 */
     lastExecutionTime?: number | null;
-    /** 最后执行状态 */
     lastExecutionStatus?: string | null;
-    /** 总执行次数 */
     totalExecutions: number;
-    /** 成功执行次数 */
     successfulExecutions: number;
-    /** 失败执行次数 */
     failedExecutions: number;
     /** Returns a formatted string representation of the workflow */
     toString(): string;
 }
 
 /**
- * 工作流列表结果数据
  */
 export interface WorkflowListResultData {
-    /** 工作流列表 */
     workflows: WorkflowResultData[];
-    /** 工作流总数 */
     totalCount: number;
     /** Returns a formatted string representation of the workflow list */
     toString(): string;
 }
 
 /**
- * 工作流节点位置
  */
 export interface NodePosition {
     x: number;
@@ -747,7 +730,7 @@ export interface NodeReference {
 export type ParameterValue = string | StaticValue | NodeReference;
 
 /**
- * 触发类型
+ * triggertype
  */
 export type TriggerType =
     | 'manual'
@@ -758,46 +741,43 @@ export type TriggerType =
     | (string & { __triggerTypeBrand?: never });
 
 /**
- * 触发节点
+ * triggernode
  */
 export interface TriggerNode {
     __type?: string;
-    /** 节点 ID */
+    /** node ID */
     id: string;
-    /** 节点类型 */
+    /** nodetype */
     type: 'trigger';
-    /** 节点名称 */
+    /** nodename */
     name: string;
-    /** 节点描述 */
+    /** nodedescription */
     description: string;
-    /** 节点位置 */
     position: NodePosition;
-    /** 触发类型 */
+    /** triggertype */
     triggerType: TriggerType;
-    /** 触发配置 */
+    /** triggerconfiguration */
     triggerConfig: Record<string, string>;
 }
 
 /**
- * 执行节点
  */
 export interface ExecuteNode {
     __type?: string;
-    /** 节点 ID */
+    /** node ID */
     id: string;
-    /** 节点类型 */
+    /** nodetype */
     type: 'execute';
-    /** 节点名称 */
+    /** nodename */
     name: string;
-    /** 节点描述 */
+    /** nodedescription */
     description: string;
-    /** 节点位置 */
     position: NodePosition;
-    /** 动作类型（工具名称） */
+    /** actiontype（toolname） */
     actionType: string;
-    /** 动作配置（工具参数） */
+    /** actionconfiguration（toolparameters） */
     actionConfig: Record<string, string | ParameterValue>;
-    /** JavaScript 代码（可选） */
+    /** JavaScript code（optional） */
     jsCode?: string | null;
 }
 
@@ -863,12 +843,10 @@ export interface ExtractNode {
 }
 
 /**
- * 工作流节点（联合类型）
  */
 export type WorkflowNode = TriggerNode | ExecuteNode | ConditionNode | LogicNode | ExtractNode;
 
 /**
- * 工作流节点连接条件关键字
  */
 export type WorkflowConnectionConditionKeyword =
     | 'true'
@@ -881,63 +859,45 @@ export type WorkflowConnectionConditionKeyword =
     | 'failed';
 
 /**
- * 工作流节点连接条件
  */
 export type WorkflowConnectionCondition = WorkflowConnectionConditionKeyword | (string & { __regexConditionBrand?: never });
 
 /**
- * 工作流节点连接
  */
 export interface WorkflowNodeConnection {
-    /** 连接 ID */
     id: string;
-    /** 源节点 ID */
     sourceNodeId: string;
-    /** 目标节点 ID */
     targetNodeId: string;
-    /** 连接条件（可选） */
     condition?: WorkflowConnectionCondition | null;
 }
 
 /**
- * 工作流详细信息结果数据（包含完整的节点和连接信息）
  */
 export interface WorkflowDetailResultData {
-    /** 工作流 ID */
     id: string;
-    /** 工作流名称 */
     name: string;
-    /** 工作流描述 */
     description: string;
-    /** 节点列表 */
+    /** nodelist */
     nodes: WorkflowNode[];
-    /** 连接列表 */
     connections: WorkflowNodeConnection[];
-    /** 是否启用 */
+    /** yesnoenable */
     enabled: boolean;
-    /** 创建时间戳 */
     createdAt: number;
-    /** 更新时间戳 */
     updatedAt: number;
-    /** 最后执行时间 */
     lastExecutionTime?: number | null;
-    /** 最后执行状态 */
     lastExecutionStatus?: string | null;
-    /** 总执行次数 */
     totalExecutions: number;
-    /** 成功执行次数 */
     successfulExecutions: number;
-    /** 失败执行次数 */
     failedExecutions: number;
     /** Returns a formatted string representation of the workflow details */
     toString(): string;
 }
 
 /**
- * 字符串结果数据
+ * stringresultdata
  */
 export interface StringResultData {
-    /** 字符串值 */
+    /** stringvalue */
     value: string;
     /** Returns the string value */
     toString(): string;

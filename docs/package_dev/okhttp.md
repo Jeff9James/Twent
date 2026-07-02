@@ -1,57 +1,53 @@
-# API 文档: `okhttp.d.ts`
+# API document: `okhttp.d.ts`
 
-本文档详细介绍了 `okhttp.d.ts` 文件中定义的 API。它为脚本环境提供了一个强大的、基于 Java [OkHttp3](https://square.github.io/okhttp/) 库的 HTTP 客户端。
+documentdetailedintroduction `okhttp.d.ts` filemedium API。itforscriptenvironmentlarge、based on Java [OkHttp3](https://square.github.io/okhttp/) HTTP 。
 
-## 概述
 
-与 `Tools.Net.http` 相比，全局 `OkHttp` 对象提供了一个更高级、更面向对象、可配置性更强的网络请求接口。它允许你创建可复用的客户端实例，管理拦截器，并使用构建者模式（Builder Pattern）来构造复杂的请求。
+and `Tools.Net.http` ，global `OkHttp` objectmorehighlevel、moreobject、canconfigurationmorerequestinterface。ityoucreatecancomplexinstance，，usingbuildmode（Builder Pattern）complexcomplexrequest。
 
--   **`OkHttp`**: 全局对象，用于创建 `OkHttpClient` 实例。
--   **`OkHttpClientBuilder`**: 用于配置和构建 `OkHttpClient`。
--   **`OkHttpClient`**: 用于执行 HTTP 请求的客户端实例。
--   **`RequestBuilder`**: 用于构造具体的 `HttpRequest` 对象。
--   **`HttpRequest`**: 代表一个即将被执行的请求。
--   **`Response`**: 代表从服务器返回的响应。
+-   **`OkHttp`**: globalobject，used forcreate `OkHttpClient` instance。
+-   **`OkHttpClientBuilder`**: used forconfigurationandbuild `OkHttpClient`。
+- **`OkHttpClient`**: used for HTTP requestinstance。
+- **`RequestBuilder`**: used forconcrete `HttpRequest` object。
+- **`HttpRequest`**: i.e.willbyrequest。
+- **`Response`**: fromservicebackresponse。
 
 ---
 
-## `OkHttp` 对象详解
 
-这是一个全局可用的对象，作为创建 HTTP 客户端的入口。
+yesglobalavailableobject，forcreate HTTP 。
 
 -   `newClient(): OkHttpClient`:
-    创建一个具有默认配置的 `OkHttpClient` 实例。
+createdefaultconfiguration `OkHttpClient` instance。
 
 -   `newBuilder(): OkHttpClientBuilder`:
-    创建一个 `OkHttpClientBuilder` 实例，允许你自定义客户端配置。
+create `OkHttpClientBuilder` instance，youcustomconfiguration。
 
 ---
 
-## 构建和配置客户端 (`OkHttpClientBuilder`)
 
-通过 `OkHttp.newBuilder()` 获取一个构建器实例，你可以链式调用以下方法进行配置：
+via `OkHttp.newBuilder()` getbuilderinstance，youcanwithwithdownmethodintoconfiguration：
 
--   `connectTimeout(timeout: number): OkHttpClientBuilder`: 设置连接超时时间（毫秒）。
--   `readTimeout(timeout: number): OkHttpClientBuilder`: 设置读取超时时间（毫秒）。
--   `writeTimeout(timeout: number): OkHttpClientBuilder`: 设置写入超时时间（毫秒）。
--   `followRedirects(follow: boolean): OkHttpClientBuilder`: 设置是否自动跟随重定向。
--   `retryOnConnectionFailure(retry: boolean): OkHttpClientBuilder`: 设置在连接失败时是否自动重试。
--   `addInterceptor(interceptor: function): OkHttpClientBuilder`: 添加一个请求拦截器。
--   `build(): OkHttpClient`: 完成配置并构建 `OkHttpClient` 实例。
+- `connectTimeout(timeout: number): OkHttpClientBuilder`: settingstimeoutwhenbetween（）。
+- `readTimeout(timeout: number): OkHttpClientBuilder`: settingstimeoutwhenbetween（）。
+- `writeTimeout(timeout: number): OkHttpClientBuilder`: settingstimeoutwhenbetween（）。
+- `followRedirects(follow: boolean): OkHttpClientBuilder`: settingsyesnoauto。
+- `retryOnConnectionFailure(retry: boolean): OkHttpClientBuilder`: settingsinfailedwhenyesnoautoretry。
+- `addInterceptor(interceptor: function): OkHttpClientBuilder`: addrequest。
+- `build(): OkHttpClient`: doneconfigurationbuild `OkHttpClient` instance。
 
 ---
 
-## 执行请求 (`OkHttpClient`)
 
-一旦你有了 `OkHttpClient` 实例，就可以用它来发送请求。
+you `OkHttpClient` instance，justcanwithitsendrequest。
 
 -   `newRequest(): RequestBuilder`:
-    获取一个 `RequestBuilder` 实例，用于从零开始构建一个请求。
+get `RequestBuilder` instance，used forfromstartbuildrequest。
 
 -   `execute(request: HttpRequest): Promise<Response>`:
-    执行一个已经构建好的 `HttpRequest` 对象。
+alreadyviabuild `HttpRequest` object。
 
--   **便捷方法**:
+- **method**:
     -   `get(url: string, headers?: object): Promise<Response>`
     -   `post(url: string, body: any, headers?: object): Promise<Response>`
     -   `put(url: string, body: any, headers?: object): Promise<Response>`
@@ -59,43 +55,43 @@
 
 ---
 
-## 构建请求 (`RequestBuilder`)
+## buildrequest (`RequestBuilder`)
 
-通过 `client.newRequest()` 获取一个构建器实例，你可以链式调用以下方法来定义一个请求：
+via `client.newRequest()` getbuilderinstance，youcanwithwithdownmethodrequest：
 
--   `url(url: string): RequestBuilder`: 设置请求 URL。
--   `method(method: string): RequestBuilder`: 设置 HTTP 方法 (GET, POST, etc.)。
--   `header(name: string, value: string): RequestBuilder`: 添加单个请求头。
--   `headers(headers: object): RequestBuilder`: 批量添加请求头。
--   `body(body: any, type?: 'text' | 'json' | 'form' | 'multipart'): RequestBuilder`: 设置请求体和类型。
--   `jsonBody(data: any): RequestBuilder`: `body(data, 'json')` 的快捷方式。
--   `formParam(name: string, value: string): RequestBuilder`: 添加一个表单参数。
--   `multipartParam(name: string, value: string, contentType?: string): RequestBuilder`: 添加一个 multipart 参数。
--   `build(): HttpRequest`: 完成并构建 `HttpRequest` 对象。
+-   `url(url: string): RequestBuilder`: settingsrequest URL。
+-   `method(method: string): RequestBuilder`: settings HTTP method (GET, POST, etc.)。
+- `header(name: string, value: string): RequestBuilder`: addsimplerequest。
+- `headers(headers: object): RequestBuilder`: addrequest。
+- `body(body: any, type?: 'text' | 'json' | 'form' | 'multipart'): RequestBuilder`: settingsrequestandtype。
+- `jsonBody(data: any): RequestBuilder`: `body(data, 'json')` fast。
+- `formParam(name: string, value: string): RequestBuilder`: addsimpleparameters。
+- `multipartParam(name: string, value: string, contentType?: string): RequestBuilder`: add multipart parameters。
+- `build(): HttpRequest`: donebuild `HttpRequest` object。
 
 ---
 
-## 处理响应 (`Response`)
+## processresponse (`Response`)
 
-所有执行请求的方法最终都会返回一个 `Response` 对象的 `Promise`。
+requestmethodfinalallwillback `Response` object `Promise`。
 
-**属性:**
+**property:**
 
--   `statusCode: number`: HTTP 状态码 (e.g., 200, 404)。
--   `statusMessage: string`: HTTP 状态消息 (e.g., "OK", "Not Found")。
--   `headers: object`: 响应头。
--   `content: string`: 响应体（作为字符串）。
--   `contentType: string`: `Content-Type` 响应头的值。
--   `size: number`: 响应体的大小（字节）。
+- `statusCode: number`: HTTP state (e.g., 200, 404)。
+-   `statusMessage: string`: HTTP statemessage (e.g., "OK", "Not Found")。
+- `headers: object`: response。
+- `content: string`: response（forstring）。
+- `contentType: string`: `Content-Type` responsevalue。
+- `size: number`: responselargesmall（section）。
 
-**方法:**
+**method:**
 
--   `json(): Promise<any>`: 将响应体解析为 JSON 对象。
--   `text(): Promise<string>`: 将响应体作为文本获取（与 `content` 属性类似）。
--   `bodyAsBase64(): Promise<string>`: 获取 Base64 编码的响应体。
--   `isSuccessful(): boolean`: 检查状态码是否在 200-299 范围内。
+- `json(): Promise<any>`: willresponseparsefor JSON object。
+- `text(): Promise<string>`: willresponsefortextget（and `content` propertysimilar）。
+- `bodyAsBase64(): Promise<string>`: get Base64 encoderesponse。
+- `isSuccessful(): boolean`: checkstateyesnoin 200-299 inner。
 
-**示例: 发起一个带自定义头的 GET 请求**
+**: startcustom GET request**
 ```typescript
 async function okHttpGetExample() {
     const client = OkHttp.newClient();
@@ -110,23 +106,23 @@ async function okHttpGetExample() {
         if (response.isSuccessful()) {
             const data = response.json();
             console.log(`Response Headers: ${JSON.stringify(data.headers)}`);
-            complete({ success: true, message: "OkHttp GET 请求成功。" });
+            complete({ success: true, message: "OkHttp GET requestsuccess。" });
         } else {
-            complete({ success: false, message: `请求失败，状态码: ${response.statusCode}` });
+complete({ success: false, message: `request failed，state: ${response.statusCode}` });
         }
     } catch (error) {
-        complete({ success: false, message: `请求出错: ${error.message}` });
+        complete({ success: false, message: `requestoutwrong: ${error.message}` });
     }
 }
 ```
 
-**示例: POST JSON 数据并自定义客户端**
+**: POST JSON datacustom**
 ```typescript
 async function okHttpPostExample() {
-    // 创建一个自定义配置的客户端
+// createcustomconfiguration
     const client = OkHttp.newBuilder()
-        .connectTimeout(5000) // 5秒连接超时
-        .readTimeout(10000)   // 10秒读取超时
+.connectTimeout(5000) // 5timeout
+.readTimeout(10000) // 10timeout
         .build();
 
     try {
@@ -134,11 +130,11 @@ async function okHttpPostExample() {
         const response = await client.post("https://httpbin.org/post", payload);
         const data = response.json();
         
-        console.log(`服务器收到的 JSON: ${data.data}`);
-        complete({ success: true, message: "OkHttp POST 请求成功。" });
+console.log(`serviceto JSON: ${data.data}`);
+        complete({ success: true, message: "OkHttp POST requestsuccess。" });
 
     } catch (error) {
-        complete({ success: false, message: `请求出错: ${error.message}` });
+        complete({ success: false, message: `requestoutwrong: ${error.message}` });
     }
 }
 ``` 

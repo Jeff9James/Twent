@@ -33,7 +33,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.serializer
 
 /**
- * 文件夹树节点数据类
  */
 data class FolderNode(
     val path: String,
@@ -43,8 +42,6 @@ data class FolderNode(
 )
 
 /**
- * 记忆文件夹选择对话框
- * 允许用户选择一个或多个记忆文件夹用于附着到消息中
  */
 @Composable
 fun MemoryFolderSelectionDialog(
@@ -57,26 +54,21 @@ fun MemoryFolderSelectionDialog(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     
-    // 选中的文件夹路径
     var selectedFolders by remember { mutableStateOf(setOf<String>()) }
     
-    // 使用 rememberLocal 持久化展开状态（与 FolderNavigator 共享同一个 key）
     var expandedFoldersState by rememberLocal(
         key = "folder_navigator_expanded_state",
         defaultValue = FolderExpandedState(),
         serializer = serializer()
     )
     
-    // 所有可用的文件夹路径（扁平列表）
     var folderPaths by remember { mutableStateOf<List<String>>(emptyList()) }
     
-    // 文件夹树结构
     var folderTree by remember { mutableStateOf<List<FolderNode>>(emptyList()) }
     
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     
-    // 加载文件夹列表
     LaunchedEffect(visible) {
         if (visible) {
             isLoading = true
@@ -84,7 +76,6 @@ fun MemoryFolderSelectionDialog(
             try {
                 val folders = loadFolderPaths(context)
                 folderPaths = folders
-                // 构建树结构
                 folderTree = buildFolderTree(context, folders)
                 isLoading = false
             } catch (e: Exception) {
@@ -149,7 +140,6 @@ fun MemoryFolderSelectionDialog(
                         LazyColumn(
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            // 递归渲染树结构
                             folderTree.forEach { rootNode ->
                                 renderFolderTree(
                                     node = rootNode,
@@ -158,17 +148,14 @@ fun MemoryFolderSelectionDialog(
                                     allFolderPaths = folderPaths,
                                     onToggleSelection = { path ->
                                         selectedFolders = if (path in selectedFolders) {
-                                            // 取消选中：移除该文件夹及其所有子文件夹
                                             val toRemove = getSubfolders(path, folderPaths)
                                             selectedFolders - toRemove - path
                                         } else {
-                                            // 选中：添加该文件夹及其所有子文件夹
                                             val toAdd = getSubfolders(path, folderPaths)
                                             selectedFolders + toAdd + path
                                         }
                                     },
                                     onToggleExpanded = { path ->
-                                        // 持久化展开状态
                                         expandedFoldersState = if (path in expandedFoldersState.expandedPaths) {
                                             expandedFoldersState.copy(expandedPaths = expandedFoldersState.expandedPaths - path)
                                         } else {
@@ -202,7 +189,6 @@ fun MemoryFolderSelectionDialog(
 }
 
 /**
- * 递归渲染文件夹树
  */
 private fun LazyListScope.renderFolderTree(
     node: FolderNode,
@@ -212,7 +198,6 @@ private fun LazyListScope.renderFolderTree(
     onToggleSelection: (String) -> Unit,
     onToggleExpanded: (String) -> Unit
 ) {
-    // 渲染当前节点
     item(key = node.path) {
         FolderTreeItem(
             node = node,
@@ -224,7 +209,6 @@ private fun LazyListScope.renderFolderTree(
         )
     }
     
-    // 如果展开，递归渲染子节点
     if (node.path in expandedFolders && node.children.isNotEmpty()) {
         node.children.forEach { childNode ->
             renderFolderTree(
@@ -240,7 +224,6 @@ private fun LazyListScope.renderFolderTree(
 }
 
 /**
- * 单个文件夹树项
  */
 @Composable
 private fun FolderTreeItem(
@@ -261,7 +244,6 @@ private fun FolderTreeItem(
             .padding(start = indent),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 展开/折叠按钮
         if (hasChildren) {
             IconButton(
                 onClick = onToggleExpanded,
@@ -279,13 +261,11 @@ private fun FolderTreeItem(
                 )
             }
         } else {
-            // 占位符，保持对齐
             Spacer(modifier = Modifier.width(24.dp))
         }
         
         Spacer(modifier = Modifier.width(4.dp))
         
-        // 复选框
         Checkbox(
             checked = isSelected,
             onCheckedChange = { onToggleSelection() },
@@ -294,7 +274,6 @@ private fun FolderTreeItem(
         
         Spacer(modifier = Modifier.width(8.dp))
         
-        // 文件夹图标
         Icon(
             imageVector = if (isExpanded && hasChildren) {
                 Icons.Default.FolderOpen
@@ -312,7 +291,6 @@ private fun FolderTreeItem(
         
         Spacer(modifier = Modifier.width(8.dp))
         
-        // 文件夹名称（可点击区域）
         Text(
             text = node.name,
             style = MaterialTheme.typography.bodyMedium,
@@ -330,18 +308,14 @@ private fun FolderTreeItem(
 }
 
 /**
- * 构建文件夹树结构
- * 使用与 FolderNavigator 相同的逻辑，自动创建缺失的父节点
  */
 private fun buildFolderTree(context: Context, folderPaths: List<String>): List<FolderNode> {
     val rootNodes = mutableListOf<FolderNode>()
     val nodeMap = mutableMapOf<String, FolderNode>()
 
-    // 过滤掉空路径和"未分类"
     val uncategorized = context.getString(R.string.uncategorized)
     val validPaths = folderPaths.filter { it.isNotBlank() && it != uncategorized }
 
-    // 遍历每个路径，自动创建所有中间节点
     validPaths.forEach { path ->
         val parts = path.split("/").filter { it.isNotBlank() }
         var currentPath = ""
@@ -350,7 +324,6 @@ private fun buildFolderTree(context: Context, folderPaths: List<String>): List<F
             currentPath = if (currentPath.isEmpty()) part else "$currentPath/$part"
             val level = index
 
-            // 如果节点不存在，创建它
             if (!nodeMap.containsKey(currentPath)) {
                 val node = FolderNode(
                     path = currentPath,
@@ -360,10 +333,8 @@ private fun buildFolderTree(context: Context, folderPaths: List<String>): List<F
                 nodeMap[currentPath] = node
 
                 if (level == 0) {
-                    // 顶层节点
                     rootNodes.add(node)
                 } else {
-                    // 子节点，找到父节点并添加
                     val parentPath = parts.take(index).joinToString("/")
                     nodeMap[parentPath]?.children?.add(node)
                 }
@@ -371,7 +342,6 @@ private fun buildFolderTree(context: Context, folderPaths: List<String>): List<F
         }
     }
 
-    // 如果有"未分类"，将其添加到最前面
     if (uncategorized in folderPaths) {
         rootNodes.add(0, FolderNode(
             path = uncategorized,
@@ -384,7 +354,6 @@ private fun buildFolderTree(context: Context, folderPaths: List<String>): List<F
 }
 
 /**
- * 获取指定文件夹的所有子文件夹
  */
 private fun getSubfolders(parentPath: String, allPaths: List<String>): Set<String> {
     return allPaths
@@ -393,7 +362,6 @@ private fun getSubfolders(parentPath: String, allPaths: List<String>): Set<Strin
 }
 
 /**
- * 从MemoryRepository加载文件夹路径列表
  */
 private suspend fun loadFolderPaths(context: Context): List<String> = withContext(Dispatchers.IO) {
     try {

@@ -46,17 +46,15 @@ import com.twent.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 简洁样式的工具调用显示组件 使用箭头图标+工具名+参数的简洁行样式 */
 @Composable
 fun CompactToolDisplay(
         toolName: String,
         params: String = "",
         textColor: Color,
         modifier: Modifier = Modifier,
-        enableDialog: Boolean = true  // 新增参数：是否启用弹窗功能，默认启用
+        enableDialog: Boolean = true  // newparameters：yesnoenablefeature，defaultenable
 ) {
     val context = LocalContext.current
-    // 弹窗状态
     var showDetailDialog by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val hasParams = params.isNotBlank()
@@ -64,7 +62,6 @@ fun CompactToolDisplay(
         buildToolSemanticDescription(context, toolName, params)
     }
 
-    // 显示详细内容的弹窗 - 仅在启用弹窗时显示
     if (showDetailDialog && hasParams && enableDialog) {
         ContentDetailDialog(
             title = "$toolName ${context.getString(R.string.tool_call_parameters)}",
@@ -82,13 +79,11 @@ fun CompactToolDisplay(
                                 contentDescription = semanticDescription
                             }
                             .clickable(enabled = hasParams && enableDialog) {
-                                // 仅在启用弹窗时才允许点击打开详情
                                 if (hasParams && enableDialog) showDetailDialog = true
                             }
                             .padding(top = 4.dp),
             verticalAlignment = Alignment.CenterVertically
     ) {
-        // 工具图标
         Icon(
                 imageVector = getToolIcon(toolName),
                 contentDescription = context.getString(R.string.tool_call),
@@ -98,7 +93,7 @@ fun CompactToolDisplay(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 工具名称
+        // toolname
         Text(
                 text = toolName,
                 style = MaterialTheme.typography.labelMedium,
@@ -109,14 +104,12 @@ fun CompactToolDisplay(
                 overflow = TextOverflow.Ellipsis
         )
 
-        // 参数内容（如果有）
         if (params.isNotBlank()) {
             val summary = remember(params.length) {
-                // 尝试从XML中提取第一个参数的值作为摘要
                 val firstParamRegex = "<param.*?>([^<]*)<\\/param>".toRegex()
                 val match = firstParamRegex.find(params)
                 match?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-                    ?: params.replace("\n", " ").trim() // 如果没有匹配或值为空，则显示清理后的原始参数
+                    ?: params.replace("\n", " ").trim() // iforvaluefornull，showcleanupbackoriginalparameters
             }
             Text(
                     text = summary,
@@ -130,17 +123,15 @@ fun CompactToolDisplay(
     }
 }
 
-/** 卡片式工具显示组件 用于显示较长内容的工具调用，支持流式渲染，美化版 */
 @Composable
 fun DetailedToolDisplay(
         toolName: String,
         params: String = "",
         textColor: Color,
         modifier: Modifier = Modifier,
-        enableDialog: Boolean = true  // 新增参数：是否启用弹窗功能，默认启用
+        enableDialog: Boolean = true  // newparameters：yesnoenablefeature，defaultenable
 ) {
     val context = LocalContext.current
-    // 弹窗状态
     var showDetailDialog by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val hasParams = params.isNotBlank()
@@ -148,7 +139,6 @@ fun DetailedToolDisplay(
         buildToolSemanticDescription(context, toolName, params)
     }
 
-    // 显示详细内容的弹窗 - 仅在启用弹窗时显示
     if (showDetailDialog && hasParams && enableDialog) {
         ContentDetailDialog(
             title = "$toolName ${context.getString(R.string.tool_call_parameters)}",
@@ -166,7 +156,6 @@ fun DetailedToolDisplay(
                                 contentDescription = semanticDescription
                             }
                             .clickable(enabled = hasParams && enableDialog) {
-                                // 仅在启用弹窗时才允许点击打开详情
                                 if (hasParams && enableDialog) showDetailDialog = true
                             },
             colors =
@@ -182,12 +171,10 @@ fun DetailedToolDisplay(
             shape = RoundedCornerShape(8.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            // 工具标题行
             Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
             ) {
-                // 工具图标 - 与CompactToolDisplay保持一致的大小和位置
                 Icon(
                         imageVector = getToolIcon(toolName),
                         contentDescription = context.getString(R.string.tool_call),
@@ -197,7 +184,7 @@ fun DetailedToolDisplay(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // 工具名称
+                // toolname
                 Text(
                         text = toolName,
                         style = MaterialTheme.typography.labelMedium,
@@ -208,7 +195,6 @@ fun DetailedToolDisplay(
                         overflow = TextOverflow.Ellipsis
                 )
 
-                // 参数行数指示
                 if (hasParams) {
                     val lineCount = remember(params.length) { params.lines().size }
                     Text(
@@ -222,26 +208,21 @@ fun DetailedToolDisplay(
                 }
             }
 
-            // 参数内容 - 使用代码风格显示
             if (params.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 按行拆分参数文本，并用remember缓存，仅在params改变时重新计算
                 val lines = remember(params.length) {
                     params.lines().map { line ->
                         normalizeIndentForDisplay(unescapeXmlForDisplay(line))
                     }
                 }
 
-                // 创建LazyListState以控制滚动
                 val listState = rememberLazyListState()
 
-                // 当内容更新时，自动滚动到底部
                 LaunchedEffect(lines.size) {
                     if (lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex)
                 }
 
-                // 使用有高度限制的代码显示区域
                 Box(
                         modifier =
                                 Modifier.fillMaxWidth()
@@ -253,7 +234,6 @@ fun DetailedToolDisplay(
                                                 )
                                         )
                 ) {
-                    // 显示带行号的代码内容
                     CodeContentWithLineNumbers(
                             lines = lines,
                             textColor = textColor,
@@ -266,7 +246,6 @@ fun DetailedToolDisplay(
     }
 }
 
-/** 显示带行号的代码内容 */
 @Composable
 internal fun CodeContentWithLineNumbers(
     lines: List<String>,
@@ -277,7 +256,6 @@ internal fun CodeContentWithLineNumbers(
     LazyColumn(modifier = modifier, state = listState) {
         itemsIndexed(items = lines, key = { index, _ -> index }) { index, line ->
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                // 行号列，使用固定宽度以保证代码对齐
                 Box(
                         modifier = Modifier.width(40.dp).padding(end = 8.dp),
                         contentAlignment = Alignment.CenterEnd
@@ -293,9 +271,7 @@ internal fun CodeContentWithLineNumbers(
                     )
                 }
 
-                // 代码内容列 - 移除水平滚动，改为自动换行
                 Box(modifier = Modifier.weight(1f)) {
-                    // 当行太长时，高亮解析会很卡，所以设置一个阈值
                     val lineLengthLimit = 300
                     val isXmlTagLine = remember(line) {
                         val t = line.trimStart()
@@ -309,14 +285,12 @@ internal fun CodeContentWithLineNumbers(
                     }
 
                     if (isXmlTagLine && line.length < lineLengthLimit) {
-                        // 仅对XML标签行做高亮；避免把 <param> 内的代码内容也当作XML渲染（会导致颜色异常）
                         FormattedXmlText(
                                 text = line,
                                 textColor = textColor.copy(alpha = 0.8f),
                                 modifier = Modifier.padding(vertical = 2.dp)
                         )
                     } else {
-                        // 普通文本或过长的XML文本（不进行高亮）
                         Text(
                                 text = line,
                                 style =
@@ -334,13 +308,10 @@ internal fun CodeContentWithLineNumbers(
     }
 }
 
-/** XML语法高亮文本 - 异步计算高亮以避免阻塞主线程 */
 @Composable
 internal fun FormattedXmlText(text: String, textColor: Color, modifier: Modifier = Modifier) {
-    // 使用状态保存格式化后的文本
     var formattedText by remember(text) { mutableStateOf<AnnotatedString?>(null) }
     
-    // 异步计算语法高亮
     LaunchedEffect(text) {
         val result = withContext(Dispatchers.Default) {
             buildAnnotatedString {
@@ -348,14 +319,12 @@ internal fun FormattedXmlText(text: String, textColor: Color, modifier: Modifier
                 val leadingWhitespace = displayText.takeWhile { it == ' ' || it == '\t' }
                 val contentText = displayText.drop(leadingWhitespace.length)
 
-                // 保留原始缩进，避免每行开头空格被清空
                 if (leadingWhitespace.isNotEmpty()) {
                     append(leadingWhitespace)
                 }
 
-                // 简单的XML语法高亮
                 when {
-                    // XML标签
+                    // XMLtag
                     contentText.startsWith("<") && contentText.contains(">") -> {
                         var inTag = false
                         var inAttr = false
@@ -365,25 +334,25 @@ internal fun FormattedXmlText(text: String, textColor: Color, modifier: Modifier
                             when {
                                 char == '<' -> {
                                     inTag = true
-                                    withStyle(SpanStyle(color = Color(0xFF9C27B0))) { // 紫色
+                                    withStyle(SpanStyle(color = Color(0xFF9C27B0))) { // purple
                                         append(char)
                                     }
                                 }
                                 char == '>' -> {
                                     inTag = false
-                                    withStyle(SpanStyle(color = Color(0xFF9C27B0))) { // 紫色
+                                    withStyle(SpanStyle(color = Color(0xFF9C27B0))) { // purple
                                         append(char)
                                     }
                                 }
                                 char == '=' -> {
                                     inAttr = true
-                                    withStyle(SpanStyle(color = Color(0xFF757575))) { // 灰色
+                                    withStyle(SpanStyle(color = Color(0xFF757575))) { // gray
                                         append(char)
                                     }
                                 }
                                 char == '"' -> {
                                     if (inAttr) {
-                                        withStyle(SpanStyle(color = Color(0xFF4CAF50))) { // 绿色
+                                        withStyle(SpanStyle(color = Color(0xFF4CAF50))) { // green
                                             append(char)
                                         }
                                     } else {
@@ -392,12 +361,12 @@ internal fun FormattedXmlText(text: String, textColor: Color, modifier: Modifier
                                     inAttr = !inAttr
                                 }
                                 inTag && char.isLetterOrDigit() -> {
-                                    withStyle(SpanStyle(color = CyanPrimary)) { // 蓝色
+                                    withStyle(SpanStyle(color = CyanPrimary)) { // blue
                                         append(char)
                                     }
                                 }
                                 inAttr -> {
-                                    withStyle(SpanStyle(color = Color(0xFF4CAF50))) { // 绿色
+                                    withStyle(SpanStyle(color = Color(0xFF4CAF50))) { // green
                                         append(char)
                                     }
                                 }
@@ -407,7 +376,7 @@ internal fun FormattedXmlText(text: String, textColor: Color, modifier: Modifier
                             }
                         }
                     }
-                    // 普通文本
+                    // normaltext
                     else -> {
                         append(contentText)
                     }
@@ -417,7 +386,6 @@ internal fun FormattedXmlText(text: String, textColor: Color, modifier: Modifier
         formattedText = result
     }
 
-    // 显示格式化后的文本，计算完成前显示原始文本
     Text(
             text = formattedText ?: AnnotatedString(text.trimEnd()),
             style =
@@ -508,33 +476,27 @@ private fun buildParamsHeadPreview(params: String, maxChars: Int = 120): String 
     return if (cleaned.length <= maxChars) cleaned else cleaned.take(maxChars) + "..."
 }
 
-/** 工具参数详情弹窗 美观的弹窗显示完整的工具参数内容 */
 
-/** 根据工具名称选择合适的图标 */
 private fun getToolIcon(toolName: String): ImageVector {
     return when {
-        // 文件工具
+        // filetool
         toolName.contains("file") || toolName.contains("read") || toolName.contains("write") ->
                 Icons.Default.FileOpen
 
-        // 搜索工具
         toolName.contains("search") || toolName.contains("find") || toolName.contains("query") ->
                 Icons.Default.Search
 
-        // 命令行工具
         toolName.contains("terminal") ||
                 toolName.contains("exec") ||
                 toolName.contains("command") ||
                 toolName.contains("shell") -> Icons.Default.Terminal
 
-        // 代码工具
+        // codetool
         toolName.contains("code") || toolName.contains("ffmpeg") -> Icons.Default.Code
 
-        // 网络工具
         toolName.contains("http") || toolName.contains("web") || toolName.contains("visit") ->
                 Icons.Default.Web
 
-        // 默认图标
         else -> Icons.AutoMirrored.Filled.ArrowForward
     }
 }

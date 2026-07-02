@@ -27,13 +27,6 @@ import com.twent.R
 import androidx.compose.ui.window.DialogProperties
 
 /**
- * 通用的内容详情弹窗
- * @param title 弹窗标题
- * @param content 要显示的完整内容字符串
- * @param icon 标题旁的图标
- * @param onDismiss 请求关闭弹窗的回调
- * @param onCopy 请求复制内容的回调
- * @param isDiffContent 是否为Diff内容，如果是，则使用Diff渲染器
  */
 @Composable
 fun ContentDetailDialog(
@@ -57,7 +50,6 @@ fun ContentDetailDialog(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // 标题栏
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -76,9 +68,7 @@ fun ContentDetailDialog(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.weight(1f))
-                    // 视图切换和复制按钮
                     Row {
-                        // 只有当内容是XML且不是Diff时才显示切换按钮
                         if (isXmlContent && !isDiffContent) {
                             IconButton(onClick = { isRawView = !isRawView }) {
                                 Icon(
@@ -96,11 +86,10 @@ fun ContentDetailDialog(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 内容区域
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 50.dp, max = 400.dp) // 增加最大高度
+                        .heightIn(min = 50.dp, max = 400.dp) // mostlargehigh
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             shape = RoundedCornerShape(8.dp)
@@ -134,7 +123,6 @@ fun ContentDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 关闭按钮
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End),
@@ -148,8 +136,6 @@ fun ContentDetailDialog(
 }
 
 /**
- * 用于显示Diff内容的LazyColumn
- * @param diffLines Diff内容行列表
  * @param listState LazyListState
  * @param modifier Modifier
  */

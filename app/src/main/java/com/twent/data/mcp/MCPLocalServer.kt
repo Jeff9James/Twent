@@ -35,13 +35,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /**
- * 统一的MCP配置管理中心
  *
- * 负责管理所有MCP相关的配置，包括：
- * - 官方MCP配置格式的读写
- * - 插件配置管理
- * - 服务器状态管理
- * - 统一存储在下载/Operit/mcp_plugins目录
  */
 class MCPLocalServer private constructor(private val context: Context) {
     companion object {
@@ -49,7 +43,7 @@ class MCPLocalServer private constructor(private val context: Context) {
         private const val PREFS_NAME = "mcp_local_server_prefs"
         private const val KEY_SERVER_PATH = "server_path"
 
-        // 配置文件名称
+        // config filename
         private const val MCP_CONFIG_FILE = "mcp_config.json"
         private const val SERVER_STATUS_FILE = "server_status.json"
 
@@ -66,50 +60,44 @@ class MCPLocalServer private constructor(private val context: Context) {
 
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // 持久化配置
     private val prefs: SharedPreferences =
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    // 配置目录路径
+    // configurationdirectorypath
     private val configBaseDir by lazy {
         OperitPaths.mcpPluginsDir()
     }
 
-    // 配置文件路径
+    // configurationfile path
     private val mcpConfigFile get() = File(configBaseDir, MCP_CONFIG_FILE)
     private val serverStatusFile get() = File(configBaseDir, SERVER_STATUS_FILE)
 
-    // 服务路径
+    // servicepath
     private val _serverPath = MutableStateFlow(configBaseDir.absolutePath)
     val serverPath: StateFlow<String> = _serverPath.asStateFlow()
 
-    // 配置状态
+    // configurationstate
     private val _mcpConfig = MutableStateFlow(MCPConfig())
     val mcpConfig: StateFlow<MCPConfig> = _mcpConfig.asStateFlow()
 
-    // 插件元数据 - 现在从MCPConfig派生
     val pluginMetadata: StateFlow<Map<String, PluginMetadata>> = _mcpConfig
         .map { it.pluginMetadata.toMap() }
         .stateIn(coroutineScope, SharingStarted.Eagerly, emptyMap())
 
-    // 服务器状态
     private val _serverStatus = MutableStateFlow<Map<String, ServerStatus>>(emptyMap())
     val serverStatus: StateFlow<Map<String, ServerStatus>> = _serverStatus.asStateFlow()
 
-    // Gson实例 - 使用格式化输出
+    // Gsoninstance - usingformatoutput
     private val gson = com.google.gson.GsonBuilder()
         .setPrettyPrinting()
         .create()
 
     init {
-        // 初始化时加载所有配置
         loadAllConfigurations()
     }
 
-    // ==================== 官方MCP配置格式支持 ====================
 
     /**
-     * 官方MCP配置格式数据结构
      */
     @Serializable
     data class MCPConfig(
@@ -160,7 +148,6 @@ class MCPLocalServer private constructor(private val context: Context) {
     )
 
     /**
-     * 插件元数据
      */
     @Serializable
     data class PluginMetadata(
@@ -184,14 +171,13 @@ class MCPLocalServer private constructor(private val context: Context) {
         val longDescription: String = "",
         @SerializedName("repoUrl")
         val repoUrl: String = "",
-        // 新增字段以支持远程服务
         @SerializedName("type")
         val type: String = "local", // "local" or "remote"
         @SerializedName("endpoint")
         val endpoint: String? = null,
         @SerializedName("connectionType")
         val connectionType: String? = "httpStream",
-        // 认证相关字段（用于远程服务）
+        // authenticaterelatedfield（used forremoteservice）
         @SerializedName("bearerToken")
         val bearerToken: String? = null,
         @SerializedName("headers")
@@ -202,19 +188,16 @@ class MCPLocalServer private constructor(private val context: Context) {
         // OAuth configuration (for OAuth-based auth on remote servers)
         @SerializedName("oauthConfig")
         val oauthConfig: OAuthConfig? = null,
-        // 本地安装相关字段
+        // localinstallrelatedfield
         @SerializedName("installedPath")
         val installedPath: String? = null,
         @SerializedName("installedTime")
         val installedTime: Long = System.currentTimeMillis(),
-        // 市场配置（来自 GitHub Issue）
         @SerializedName("marketConfig")
         val marketConfig: String? = null
     )
 
     /**
-     * 服务器运行状态
-     * 注意：启用/禁用状态已移至ServerConfig.disabled字段
      */
     @Serializable
     data class ServerStatus(
@@ -235,7 +218,6 @@ class MCPLocalServer private constructor(private val context: Context) {
     )
 
     /**
-     * 缓存的工具信息
      */
     @Serializable
     data class CachedToolInfo(
@@ -244,25 +226,22 @@ class MCPLocalServer private constructor(private val context: Context) {
         @SerializedName("description")
         val description: String = "",
         @SerializedName("inputSchema")
-        val inputSchema: String = "{}", // JSON字符串形式的schema
+        val inputSchema: String = "{}", // JSONstringschema
         @SerializedName("cachedAt")
         val cachedAt: Long = System.currentTimeMillis()
     )
 
-    // ==================== 配置文件操作 ====================
 
     /**
-     * 重新加载配置文件（用于用户手动编辑配置后刷新）
      */
     suspend fun reloadConfigurations() {
         withContext(Dispatchers.IO) {
             loadAllConfigurations()
-            AppLogger.d(TAG, "配置已重新加载")
+            AppLogger.d(TAG, "configurationalreadynew")
         }
     }
 
     /**
-     * 默认MCP服务器配置
      */
     private fun getDefaultMCPServers(): Map<String, MCPConfig.ServerConfig> {
         return mutableMapOf(
@@ -284,7 +263,6 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 获取默认插件元数据
      */
     private fun getDefaultPluginMetadata(): Map<String, PluginMetadata> {
         return mutableMapOf(
@@ -304,10 +282,8 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 加载所有配置文件
      */
     private fun loadAllConfigurations() {
-        // 首次运行或配置文件不存在时，创建默认配置
         if (!mcpConfigFile.exists()) {
             val defaultConfig = MCPConfig(
                 mcpServers = getDefaultMCPServers().toMutableMap(),
@@ -317,31 +293,27 @@ class MCPLocalServer private constructor(private val context: Context) {
             coroutineScope.launch {
                 saveMCPConfig()
                 initializeMissingServerStatus()
-                AppLogger.d(TAG, "已创建默认MCP配置，包含 DuckDuckGo Search 服务器")
+                AppLogger.d(TAG, "alreadycreatedefaultMCPconfiguration，including DuckDuckGo Search service")
             }
         } else {
             try {
-                // 加载MCP配置
                 val configJson = mcpConfigFile.readText()
                 val config = gson.fromJson(configJson, MCPConfig::class.java) ?: MCPConfig()
 
-                // 自动为 mcpServers 中存在但 pluginMetadata 中缺失的服务器创建默认元数据
                 val updatedConfig = autoFillMissingMetadata(config)
                 _mcpConfig.value = updatedConfig
 
-                // 如果有新增的元数据，保存配置
                 if (updatedConfig.pluginMetadata.size > config.pluginMetadata.size) {
                     coroutineScope.launch {
                         saveMCPConfig()
-                        AppLogger.d(TAG, "自动创建了 ${updatedConfig.pluginMetadata.size - config.pluginMetadata.size} 个缺失的插件元数据")
+                        AppLogger.d(TAG, "autocreate ${updatedConfig.pluginMetadata.size - config.pluginMetadata.size} missingplugindata")
                     }
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "加载配置时出错", e)
+                AppLogger.e(TAG, "configurationwhenoutwrong", e)
             }
         }
 
-        // 加载服务器状态
         if (serverStatusFile.exists()) {
             try {
                 val statusJson = serverStatusFile.readText()
@@ -349,18 +321,16 @@ class MCPLocalServer private constructor(private val context: Context) {
                 val status = gson.fromJson<Map<String, ServerStatus>>(statusJson, typeToken) ?: emptyMap()
                 _serverStatus.value = status
             } catch (e: Exception) {
-                AppLogger.e(TAG, "加载服务器状态时出错", e)
+                AppLogger.e(TAG, "servicestatewhenoutwrong", e)
             }
         }
 
-        // 为新配置的服务器初始化状态
         initializeMissingServerStatus()
 
-        AppLogger.d(TAG, "配置加载完成 - MCP服务器: ${_mcpConfig.value.mcpServers.size}, 插件元数据: ${_mcpConfig.value.pluginMetadata.size}")
+        AppLogger.d(TAG, "configurationdone - MCPservice: ${_mcpConfig.value.mcpServers.size}, plugindata: ${_mcpConfig.value.pluginMetadata.size}")
     }
 
     /**
-     * 自动为缺失的服务器创建默认元数据
      */
     private fun autoFillMissingMetadata(config: MCPConfig): MCPConfig {
         val newMetadata = config.pluginMetadata.toMutableMap()
@@ -368,14 +338,12 @@ class MCPLocalServer private constructor(private val context: Context) {
 
         config.mcpServers.forEach { (serverId, serverConfig) ->
             if (!newMetadata.containsKey(serverId)) {
-                // 从 serverId 生成友好的显示名称
                 val displayName = serverId
                     .replace("_", " ")
                     .replace("-", " ")
                     .split(" ")
                     .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
 
-                // 创建默认元数据
                 val metadata = PluginMetadata(
                     id = serverId,
                     name = displayName,
@@ -394,7 +362,7 @@ class MCPLocalServer private constructor(private val context: Context) {
 
                 newMetadata[serverId] = metadata
                 hasNewMetadata = true
-                AppLogger.d(TAG, "自动创建元数据: $serverId -> $displayName")
+                AppLogger.d(TAG, "autocreatedata: $serverId -> $displayName")
             }
         }
 
@@ -406,7 +374,6 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 为新配置的服务器初始化状态
      */
     private fun initializeMissingServerStatus() {
         val currentStatus = _serverStatus.value.toMutableMap()
@@ -422,7 +389,7 @@ class MCPLocalServer private constructor(private val context: Context) {
                     errorMessage = null
                 )
                 hasNewStatus = true
-                AppLogger.d(TAG, "初始化服务器状态: $serverId")
+                AppLogger.d(TAG, "initializeservicestate: $serverId")
             }
         }
 
@@ -435,35 +402,32 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 保存MCP配置
+     * saveMCPconfiguration
      */
     suspend fun saveMCPConfig() {
         try {
             val configJson = gson.toJson(_mcpConfig.value)
             mcpConfigFile.writeText(configJson)
-            AppLogger.d(TAG, "MCP配置已保存")
+            AppLogger.d(TAG, "MCPconfigurationalreadysave")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "保存MCP配置时出错", e)
+            AppLogger.e(TAG, "saveMCPconfigurationwhenoutwrong", e)
         }
     }
 
     /**
-     * 保存服务器状态
      */
     suspend fun saveServerStatus() {
         try {
             val statusJson = gson.toJson(_serverStatus.value)
             serverStatusFile.writeText(statusJson)
-            AppLogger.d(TAG, "服务器状态已保存")
+            AppLogger.d(TAG, "servicestatealreadysave")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "保存服务器状态时出错", e)
+            AppLogger.e(TAG, "saveservicestatewhenoutwrong", e)
         }
     }
 
-    // ==================== MCP服务器管理 ====================
 
     /**
-     * 添加或更新MCP服务器配置
      */
     suspend fun addOrUpdateMCPServer(
         serverId: String,
@@ -485,11 +449,10 @@ class MCPLocalServer private constructor(private val context: Context) {
             currentConfig.copy(mcpServers = newServers)
         }
         saveMCPConfig()
-        AppLogger.d(TAG, "MCP服务器配置已更新: $serverId")
+        AppLogger.d(TAG, "MCPserviceconfigurationalreadyupdate: $serverId")
     }
 
     /**
-     * 删除MCP服务器配置
      */
     suspend fun removeMCPServer(serverId: String) {
         _mcpConfig.update { currentConfig ->
@@ -499,21 +462,19 @@ class MCPLocalServer private constructor(private val context: Context) {
         }
         saveMCPConfig()
 
-        // 同时清理相关的元数据和状态
         removePluginMetadata(serverId)
         removeServerStatus(serverId)
 
-        AppLogger.d(TAG, "MCP服务器配置已删除: $serverId")
+        AppLogger.d(TAG, "MCPserviceconfigurationalreadydelete: $serverId")
     }
 
     /**
-     * 合并JSON配置到现有配置
      */
     suspend fun mergeConfigFromJson(jsonConfig: String): Result<Int> {
         return withContext(Dispatchers.IO) {
             try {
-                AppLogger.d(TAG, "开始合并配置，输入长度: ${jsonConfig.length}")
-                AppLogger.d(TAG, "配置内容预览: ${jsonConfig.take(200)}")
+                AppLogger.d(TAG, "startmergeconfiguration，inputlong: ${jsonConfig.length}")
+                AppLogger.d(TAG, "configurationcontent: ${jsonConfig.take(200)}")
 
                 // Parse raw JSON to handle both local and remote servers
                 val rawJson = org.json.JSONObject(jsonConfig)
@@ -564,7 +525,7 @@ class MCPLocalServer private constructor(private val context: Context) {
                         addOrUpdatePluginMetadata(metadata)
                         updateServerStatus(serverId, active = false)
                         addedCount++
-                        AppLogger.d(TAG, "添加远程服务器: $serverId, url: $url")
+                        AppLogger.d(TAG, "addremoteservice: $serverId, url: $url")
                     } else {
                         // Local server - add to mcpServers config
                         val command = serverObj.optString("command", "")
@@ -615,7 +576,7 @@ class MCPLocalServer private constructor(private val context: Context) {
                             }
 
                             addedCount++
-                            AppLogger.d(TAG, "添加本地服务器: $serverId, command: $command")
+                            AppLogger.d(TAG, "addlocalservice: $serverId, command: $command")
                         }
                     }
                 }
@@ -626,10 +587,10 @@ class MCPLocalServer private constructor(private val context: Context) {
                 // Initialize server status for new servers
                 initializeMissingServerStatus()
 
-                AppLogger.i(TAG, "成功合并 $addedCount 个服务器配置")
+                AppLogger.i(TAG, "successmerge $addedCount serviceconfiguration")
                 Result.success(addedCount)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "合并配置失败: ${e.message}", e)
+                AppLogger.e(TAG, "mergeconfigurationfailed: ${e.message}", e)
                 e.printStackTrace()
                 Result.failure(Exception(context.getString(R.string.mcp_local_merge_config_failed, e.message)))
             }
@@ -637,28 +598,24 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 获取配置文件路径
+     * getconfigurationfile path
      */
     fun getConfigFilePath(): String = mcpConfigFile.absolutePath
 
     /**
-     * 获取MCP服务器配置
      */
     fun getMCPServer(serverId: String): MCPConfig.ServerConfig? {
         return _mcpConfig.value.mcpServers[serverId]
     }
 
     /**
-     * 获取所有MCP服务器配置
      */
     fun getAllMCPServers(): Map<String, MCPConfig.ServerConfig> {
         return _mcpConfig.value.mcpServers.toMap()
     }
 
-    // ==================== 插件元数据管理 ====================
 
     /**
-     * 添加或更新插件元数据
      */
     suspend fun addOrUpdatePluginMetadata(metadata: PluginMetadata) {
         _mcpConfig.update { currentConfig ->
@@ -667,11 +624,10 @@ class MCPLocalServer private constructor(private val context: Context) {
             currentConfig.copy(pluginMetadata = newMetadata)
         }
         saveMCPConfig()
-        AppLogger.d(TAG, "插件元数据已更新: ${metadata.id} - ${metadata.name}")
+        AppLogger.d(TAG, "plugindataalreadyupdate: ${metadata.id} - ${metadata.name}")
     }
 
     /**
-     * 删除插件元数据
      */
     suspend fun removePluginMetadata(pluginId: String) {
         _mcpConfig.update { currentConfig ->
@@ -680,28 +636,23 @@ class MCPLocalServer private constructor(private val context: Context) {
             currentConfig.copy(pluginMetadata = newMetadata)
         }
         saveMCPConfig()
-        AppLogger.d(TAG, "插件元数据已删除: $pluginId")
+        AppLogger.d(TAG, "plugindataalreadydelete: $pluginId")
     }
 
     /**
-     * 获取插件元数据
      */
     fun getPluginMetadata(pluginId: String): PluginMetadata? {
         return _mcpConfig.value.pluginMetadata[pluginId]
     }
 
     /**
-     * 获取所有插件元数据
      */
     fun getAllPluginMetadata(): Map<String, PluginMetadata> {
         return _mcpConfig.value.pluginMetadata.toMap()
     }
 
-    // ==================== 服务器状态管理 ====================
 
     /**
-     * 更新服务器状态
-     * 注意：启用/禁用状态请使用 setServerEnabled() 方法
      */
     suspend fun updateServerStatus(
         serverId: String,
@@ -724,26 +675,23 @@ class MCPLocalServer private constructor(private val context: Context) {
         currentStatus[serverId] = updatedStatus
         _serverStatus.value = currentStatus
         saveServerStatus()
-        AppLogger.d(TAG, "服务器状态已更新: $serverId")
+        AppLogger.d(TAG, "servicestatealreadyupdate: $serverId")
     }
 
     /**
-     * 缓存服务器的工具列表
      */
     suspend fun cacheServerTools(serverId: String, tools: List<CachedToolInfo>) {
         updateServerStatus(serverId = serverId, cachedTools = tools)
-        AppLogger.d(TAG, "已缓存服务器 $serverId 的 ${tools.size} 个工具")
+        AppLogger.d(TAG, "alreadycacheservice $serverId  ${tools.size} tool")
     }
 
     /**
-     * 获取缓存的工具列表
      */
     fun getCachedTools(serverId: String): List<CachedToolInfo>? {
         return _serverStatus.value[serverId]?.cachedTools
     }
 
     /**
-     * 检查工具缓存是否有效 (有效期1天)
      */
     fun hasValidToolCache(serverId: String): Boolean {
         val status = _serverStatus.value[serverId] ?: return false
@@ -755,48 +703,40 @@ class MCPLocalServer private constructor(private val context: Context) {
             return false
         }
 
-        // 缓存有效期为1天
         val oneDayInMillis = 24 * 60 * 60 * 1000L
         return (System.currentTimeMillis() - cacheTime) < oneDayInMillis
     }
 
     /**
-     * 删除服务器状态
      */
     suspend fun removeServerStatus(serverId: String) {
         val currentStatus = _serverStatus.value.toMutableMap()
         currentStatus.remove(serverId)
         _serverStatus.value = currentStatus
         saveServerStatus()
-        AppLogger.d(TAG, "服务器状态已删除: $serverId")
+        AppLogger.d(TAG, "servicestatealreadydelete: $serverId")
     }
 
     /**
-     * 获取服务器状态
      */
     fun getServerStatus(serverId: String): ServerStatus? {
         return _serverStatus.value[serverId]
     }
 
     /**
-     * 获取所有服务器状态
      */
     fun getAllServerStatus(): Map<String, ServerStatus> {
         return _serverStatus.value.toMap()
     }
 
     /**
-     * 检查服务器是否启用
-     * 从MCP配置的disabled字段读取，默认为启用（disabled=false或不存在）
      */
     fun isServerEnabled(serverId: String): Boolean {
         val serverConfig = getMCPServer(serverId)
-        return serverConfig?.disabled != true // disabled为true表示禁用，其他情况均为启用
+        return serverConfig?.disabled != true // disabledfortruedisable，otherforenable
     }
 
     /**
-     * 设置服务器启用状态
-     * 修改MCP配置的disabled字段
      */
     suspend fun setServerEnabled(serverId: String, enabled: Boolean) {
         val serverConfig = getMCPServer(serverId) ?: return
@@ -808,34 +748,27 @@ class MCPLocalServer private constructor(private val context: Context) {
             disabled = !enabled,
             autoApprove = serverConfig.autoApprove ?: emptyList()
         )
-        AppLogger.d(TAG, "服务器启用状态已更新: $serverId, enabled=$enabled")
+        AppLogger.d(TAG, "serviceenablestatealreadyupdate: $serverId, enabled=$enabled")
     }
 
     /**
-     * 检查插件是否已部署
-     * 对于虚拟路径插件（npx/uvx/uv）：直接返回true
-     * 对于实体路径插件：检查Linux文件系统中目录是否存在且包含至少1个文件
+     * checkpluginyesnoalreadydeploy
      */
     suspend fun isPluginDeployed(pluginId: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            // 获取插件元数据
             val metadata = getPluginMetadata(pluginId)
             val installedPath = metadata?.installedPath
 
-            // 如果是虚拟路径，直接返回true
             if (installedPath?.startsWith("virtual://") == true) {
-                AppLogger.d(TAG, "插件 $pluginId 是虚拟路径，判定为已部署")
+                AppLogger.d(TAG, "plugin $pluginId yespath，foralreadydeploy")
                 return@withContext true
             }
 
-            // 检查Linux文件系统中是否存在插件目录
             val pluginHomeDir = "~/mcp_plugins"
             val pluginDir = "$pluginHomeDir/${pluginId.split("/").last()}"
 
-            // 使用AIToolHandler检查目录是否存在
             val toolHandler = AIToolHandler.getInstance(context)
 
-            // 先检查目录是否存在
             val checkExistsTool = AITool(
                 name = "file_exists",
                 parameters = listOf(
@@ -849,11 +782,10 @@ class MCPLocalServer private constructor(private val context: Context) {
                             (existsResult.result as FileExistsData).exists
 
             if (!dirExists) {
-                AppLogger.d(TAG, "插件 $pluginId 目录不存在: $pluginDir")
+                AppLogger.d(TAG, "plugin $pluginId directorynotin: $pluginDir")
                 return@withContext false
             }
 
-            // 目录存在，检查是否有至少1个文件
             val listFilesTool = AITool(
                 name = "list_files",
                 parameters = listOf(
@@ -870,21 +802,18 @@ class MCPLocalServer private constructor(private val context: Context) {
                 false
             }
 
-            AppLogger.d(TAG, "插件 $pluginId 部署检查: $hasFiles (路径: $pluginDir, 包含${if (hasFiles) "有" else "无"}文件)")
+            AppLogger.d(TAG, "plugin $pluginId deploycheck: $hasFiles (path: $pluginDir, including${if (hasFiles) "" else "none"}file)")
             return@withContext hasFiles
         } catch (e: Exception) {
-            AppLogger.e(TAG, "检查插件部署状态时出错: $pluginId", e)
+            AppLogger.e(TAG, "checkplugindeploystatewhenoutwrong: $pluginId", e)
             return@withContext false
         }
     }
 
-    // ==================== 兼容性方法 ====================
 
     /**
-     * 获取插件配置（兼容旧接口）
      *
-     * @param pluginId 插件ID
-     * @return 配置内容JSON字符串，如果不存在返回空对象
+     * @param pluginId pluginID
      */
     fun getPluginConfig(pluginId: String): String {
         val serverConfig = getMCPServer(pluginId)
@@ -899,21 +828,16 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 保存插件配置（兼容旧接口）
      *
-     * @param pluginId 插件ID
-     * @param config 配置内容JSON字符串，可以是完整的MCPConfig或单个ServerConfig
-     * @return 是否保存成功
+     * @param pluginId pluginID
+     * @return yesnosavesuccess
      */
     suspend fun savePluginConfig(pluginId: String, config: String): Boolean {
         return try {
-            // 先尝试解析为完整的MCPConfig（getPluginConfig返回的格式）
             val serverConfig = try {
                 val fullConfig = gson.fromJson(config, MCPConfig::class.java)
-                // 如果包含mcpServers且有对应的pluginId，使用该配置
                 fullConfig.mcpServers[pluginId] ?: throw Exception("No server config found for $pluginId")
             } catch (e: Exception) {
-                // 如果失败，尝试直接解析为ServerConfig
                 gson.fromJson(config, MCPConfig.ServerConfig::class.java)
             }
 
@@ -925,15 +849,14 @@ class MCPLocalServer private constructor(private val context: Context) {
             saveMCPConfig()
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "保存插件配置失败: $pluginId", e)
+            AppLogger.e(TAG, "savepluginconfigurationfailed: $pluginId", e)
             false
         }
     }
 
-    // ==================== 工具方法 ====================
+    // ==================== toolmethod ====================
 
     /**
-     * 导出配置为JSON字符串
      */
     fun exportConfigAsJson(): String {
         val exportData = mapOf(
@@ -946,7 +869,7 @@ class MCPLocalServer private constructor(private val context: Context) {
     }
 
     /**
-     * 从JSON字符串导入配置
+     * fromJSONstringimportconfiguration
      */
     suspend fun importConfigFromJson(json: String): Boolean {
         return try {
@@ -968,25 +891,24 @@ class MCPLocalServer private constructor(private val context: Context) {
                 saveServerStatus()
             }
 
-            AppLogger.d(TAG, "配置导入成功")
+            AppLogger.d(TAG, "configurationimportsuccess")
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "导入配置失败", e)
+            AppLogger.e(TAG, "importconfigurationfailed", e)
             false
         }
     }
 
     /**
-     * 获取配置目录路径
+     * getconfigurationdirectorypath
      */
     fun getConfigDirectory(): String = configBaseDir.absolutePath
 
     /**
-     * 清理无效配置
+     * cleanupinvalidconfiguration
      */
     suspend fun cleanupInvalidConfigurations() {
         try {
-            // 清理不存在的插件配置
             val validPluginIds = _mcpConfig.value.pluginMetadata.keys
             val mcpConfig = _mcpConfig.value
             val serversToRemove = mcpConfig.mcpServers.keys.filter { it !in validPluginIds }
@@ -998,10 +920,9 @@ class MCPLocalServer private constructor(private val context: Context) {
             if (serversToRemove.isNotEmpty()) {
                 _mcpConfig.value = mcpConfig
                 saveMCPConfig()
-                AppLogger.d(TAG, "清理了 ${serversToRemove.size} 个无效的MCP服务器配置")
+                AppLogger.d(TAG, "cleanup ${serversToRemove.size} invalidMCPserviceconfiguration")
             }
 
-            // 清理无效的服务器状态
             val statusToRemove = _serverStatus.value.keys.filter { it !in validPluginIds }
             if (statusToRemove.isNotEmpty()) {
                 val currentStatus = _serverStatus.value.toMutableMap()
@@ -1010,11 +931,11 @@ class MCPLocalServer private constructor(private val context: Context) {
                 }
                 _serverStatus.value = currentStatus
                 saveServerStatus()
-                AppLogger.d(TAG, "清理了 ${statusToRemove.size} 个无效的服务器状态")
+                AppLogger.d(TAG, "cleanup ${statusToRemove.size} invalidservicestate")
             }
 
         } catch (e: Exception) {
-            AppLogger.e(TAG, "清理配置时出错", e)
+            AppLogger.e(TAG, "cleanupconfigurationwhenoutwrong", e)
         }
     }
 }

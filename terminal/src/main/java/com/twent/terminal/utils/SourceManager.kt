@@ -29,7 +29,6 @@ class SourceManager(context: Context) {
         MirrorSource("official_rust", "Official Source", "https://static.rust-lang.org", true)
     )
 
-    // 获取自定义源
     private fun getCustomSources(pm: PackageManagerType): List<MirrorSource> {
         val key = when (pm) {
             PackageManagerType.APT -> "custom_apt_sources"
@@ -45,10 +44,8 @@ class SourceManager(context: Context) {
         }
     }
     
-    // 保存自定义源
     fun saveCustomSource(pm: PackageManagerType, source: MirrorSource) {
         val customSources = getCustomSources(pm).toMutableList()
-        // 如果已存在相同ID的源，替换它；否则添加
         val index = customSources.indexOfFirst { it.id == source.id }
         if (index >= 0) {
             customSources[index] = source
@@ -65,7 +62,6 @@ class SourceManager(context: Context) {
         prefs.edit().putString(key, json.encodeToString(customSources)).apply()
     }
     
-    // 删除自定义源
     fun deleteCustomSource(pm: PackageManagerType, sourceId: String) {
         val customSources = getCustomSources(pm).toMutableList()
         customSources.removeAll { it.id == sourceId }
@@ -79,7 +75,6 @@ class SourceManager(context: Context) {
         prefs.edit().putString(key, json.encodeToString(customSources)).apply()
     }
     
-    // 获取所有源（内置 + 自定义）
     val aptSources: List<MirrorSource>
         get() = builtInAptSources + getCustomSources(PackageManagerType.APT)
     
@@ -92,7 +87,6 @@ class SourceManager(context: Context) {
     val rustSources: List<MirrorSource>
         get() = builtInRustSources + getCustomSources(PackageManagerType.RUST)
 
-    // 获取当前为特定包管理器选择的源ID
     fun getSelectedSourceId(pm: PackageManagerType): String {
         return when (pm) {
             PackageManagerType.APT -> prefs.getString("selected_apt_source", "official_apt") ?: "official_apt"
@@ -102,7 +96,6 @@ class SourceManager(context: Context) {
         }
     }
     
-    // 获取当前源
     fun getSelectedSource(pm: PackageManagerType): MirrorSource {
         val id = getSelectedSourceId(pm)
         return when (pm) {
@@ -113,7 +106,6 @@ class SourceManager(context: Context) {
         }
     }
 
-    // 保存选择的源ID
     fun setSelectedSourceId(pm: PackageManagerType, sourceId: String) {
         prefs.edit().putString(
             when (pm) {
@@ -126,7 +118,6 @@ class SourceManager(context: Context) {
         ).apply()
     }
     
-    // 生成更改APT源的Shell命令
     fun getAptSourceChangeCommand(source: MirrorSource): String {
         val sourceUrl = source.url
         return """
@@ -143,7 +134,6 @@ class SourceManager(context: Context) {
         """.trimIndent()
     }
     
-    // 生成更改Pip/Uv源的Shell命令
     fun getPipSourceChangeCommand(source: MirrorSource): String {
         val sourceUrl = source.url
         return """
@@ -159,13 +149,11 @@ class SourceManager(context: Context) {
         """.trimIndent()
     }
 
-    // 生成更改NPM源的Shell命令
     fun getNpmSourceChangeCommand(source: MirrorSource): String {
         val sourceUrl = source.url
         return "npm config set registry ${sourceUrl}"
     }
     
-    // 生成Rust镜像源的环境变量设置命令
     fun getRustSourceEnvCommand(source: MirrorSource): String {
         val baseUrl = source.url
         return """

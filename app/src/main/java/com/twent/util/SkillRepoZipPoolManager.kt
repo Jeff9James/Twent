@@ -13,7 +13,7 @@ object SkillRepoZipPoolManager {
         set(value) {
             if (value > 0) {
                 field = value
-                AppLogger.d(TAG, "池子大小限制已更新为: $value")
+                AppLogger.d(TAG, "largesmallalreadyupdatefor: $value")
             }
         }
 
@@ -70,7 +70,7 @@ object SkillRepoZipPoolManager {
     ): File? {
         val dir = cacheDir
         if (dir == null) {
-            AppLogger.w(TAG, "缓存目录未初始化，无法复用 ZIP")
+            AppLogger.w(TAG, "cachedirectorynotinitialize，nonecomplex ZIP")
             return null
         }
 
@@ -78,24 +78,24 @@ object SkillRepoZipPoolManager {
         return mutex.withLock {
             val zipFile = zipFileFor(dir, key)
             if (zipFile.exists() && zipFile.isFile && zipFile.length() > 0L) {
-                AppLogger.d(TAG, "ZIP 命中缓存: key=$key, file=${zipFile.name}, bytes=${zipFile.length()}")
+                AppLogger.d(TAG, "ZIP mediumcache: key=$key, file=${zipFile.name}, bytes=${zipFile.length()}")
                 touch(zipFile)
                 return@withLock zipFile
             }
 
-            AppLogger.d(TAG, "ZIP 缓存未命中，开始下载: key=$key")
+            AppLogger.d(TAG, "ZIP cachenotmedium，startdownload: key=$key")
             val partFile = partFileFor(dir, key)
             runCatching { partFile.delete() }
 
             val ok = try {
                 downloadTo(partFile)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "下载失败: key=$key", e)
+                AppLogger.e(TAG, "downloadfailed: key=$key", e)
                 false
             }
 
             if (!ok || !partFile.exists() || partFile.length() <= 0L) {
-                AppLogger.w(TAG, "ZIP 下载失败或文件为空: key=$key")
+                AppLogger.w(TAG, "ZIP downloadfailedorfilefornull: key=$key")
                 runCatching { partFile.delete() }
                 return@withLock null
             }
@@ -108,7 +108,7 @@ object SkillRepoZipPoolManager {
                     partFile.copyTo(zipFile, overwrite = true)
                     partFile.delete()
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "写入 ZIP 失败: key=$key", e)
+                    AppLogger.e(TAG, " ZIP failed: key=$key", e)
                     runCatching { partFile.delete() }
                     runCatching { zipFile.delete() }
                     return@withLock null
@@ -117,7 +117,7 @@ object SkillRepoZipPoolManager {
 
             touch(zipFile)
 
-            AppLogger.d(TAG, "ZIP 已缓存: key=$key, file=${zipFile.name}, bytes=${zipFile.length()}")
+            AppLogger.d(TAG, "ZIP alreadycache: key=$key, file=${zipFile.name}, bytes=${zipFile.length()}")
 
             evictionMutex.withLock {
                 evictIfNeededLocked(dir)

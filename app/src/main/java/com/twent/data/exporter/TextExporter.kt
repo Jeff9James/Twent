@@ -7,25 +7,22 @@ import com.twent.data.model.ChatMessage
 import java.time.format.DateTimeFormatter
 
 /**
- * 纯文本格式导出器
  */
 object TextExporter {
     
     private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     
     /**
-     * 导出单个对话为纯文本
      */
     fun exportSingle(context: Context, chatHistory: ChatHistory): String {
         val sb = StringBuilder()
         
-        // 标题
+        // title
         sb.appendLine("=" .repeat(60))
         sb.appendLine(chatHistory.title.center(60))
         sb.appendLine("=".repeat(60))
         sb.appendLine()
         
-        // 元信息
         sb.appendLine(
             context.getString(
                 R.string.export_created_time,
@@ -46,7 +43,7 @@ object TextExporter {
         sb.appendLine("-".repeat(60))
         sb.appendLine()
         
-        // 消息内容
+        // messagecontent
         for ((index, message) in chatHistory.messages.withIndex()) {
             if (index > 0) {
                 sb.appendLine()
@@ -61,12 +58,10 @@ object TextExporter {
     }
     
     /**
-     * 导出多个对话为纯文本
      */
     fun exportMultiple(context: Context, chatHistories: List<ChatHistory>): String {
         val sb = StringBuilder()
         
-        // 总览信息
         sb.appendLine("=" .repeat(60))
         sb.appendLine(context.getString(R.string.export_chat_history).center(60))
         sb.appendLine("=".repeat(60))
@@ -106,7 +101,6 @@ object TextExporter {
     }
     
     /**
-     * 添加单条消息
      */
     private fun appendMessage(context: Context, sb: StringBuilder, message: ChatMessage) {
         val roleIcon = if (message.sender == "user") "👤" else "🤖"
@@ -130,7 +124,6 @@ object TextExporter {
     }
     
     /**
-     * 字符串居中扩展函数
      */
     private fun String.center(width: Int): String {
         if (this.length >= width) return this

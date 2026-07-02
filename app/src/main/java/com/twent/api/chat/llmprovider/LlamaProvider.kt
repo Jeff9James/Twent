@@ -230,7 +230,7 @@ class LlamaProvider(
             ?.let { (it.currentValue as? Number)?.toInt() }
             ?: -1
 
-        AppLogger.d(TAG, "开始llama.cpp推理，history=${chatHistory.size}, threads=$threadCount, n_ctx=$contextSize")
+        AppLogger.d(TAG, "startllama.cpp，history=${chatHistory.size}, threads=$threadCount, n_ctx=$contextSize")
 
         var outputTokenCount = 0
         val success = withContext(Dispatchers.IO) {
@@ -261,7 +261,7 @@ class LlamaProvider(
             emit("\n\n${context.getString(R.string.llama_error_inference_tag)}")
         }
 
-        AppLogger.i(TAG, "llama.cpp推理完成，输出token数: $_outputTokenCount")
+        AppLogger.i(TAG, "llama.cppdone，outputtoken: $_outputTokenCount")
     }
 
     private fun ensureSessionLocked(): LlamaSession? {

@@ -89,7 +89,6 @@ fun FloatingChatWindowInputControls(
     }
 }
 
-/** 底部输入栏 */
 @Composable
 private fun BottomInputBar(
     floatContext: FloatContext,
@@ -102,10 +101,8 @@ private fun BottomInputBar(
     val hasContent = floatContext.userMessage.isNotBlank()
     var isInputFocused by remember { mutableStateOf(false) }
     
-    // 检测 AI 是否正在处理消息 - 使用 chatService 的 isLoading 状态
     val isProcessing = floatContext.chatService?.getChatCore()?.isLoading?.collectAsState()?.value ?: false
     
-    // 监听焦点状态变化，通知服务更新窗口焦点
     LaunchedEffect(isInputFocused) {
         floatContext.onInputFocusRequest?.invoke(isInputFocused)
     }
@@ -115,7 +112,6 @@ private fun BottomInputBar(
             .fillMaxWidth()
             .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
-        // 附件列表
         if (floatContext.attachments.isNotEmpty()) {
             LazyRow(
                 modifier = Modifier
@@ -164,12 +160,10 @@ private fun BottomInputBar(
             )
         }
         
-        // 输入栏（参考 ChatInputSection 的布局）
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 输入框
             OutlinedTextField(
                 value = floatContext.userMessage,
                 onValueChange = { floatContext.userMessage = it },
@@ -193,7 +187,6 @@ private fun BottomInputBar(
                     onSend = {
                         when {
                             isProcessing -> {
-                                // 与右侧"取消"按钮行为保持一致：取消生成，不清空当前输入
                                 floatContext.onCancelMessage?.invoke()
                             }
                             hasContent || floatContext.attachments.isNotEmpty() -> {
@@ -229,7 +222,6 @@ private fun BottomInputBar(
             
             Spacer(modifier = Modifier.width(8.dp))
             
-            // 附件按钮 (+)
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -256,7 +248,6 @@ private fun BottomInputBar(
             
             Spacer(modifier = Modifier.width(8.dp))
             
-            // 发送/取消按钮
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -273,11 +264,11 @@ private fun BottomInputBar(
                     ) {
                         when {
                             isProcessing -> {
-                                // 取消当前消息处理
+                                // cancelcurrentmessageprocess
                                 floatContext.onCancelMessage?.invoke()
                             }
                             else -> {
-                                // 发送消息
+                                // sendmessage
                                 floatContext.onSendMessage?.invoke(floatContext.userMessage, PromptFunctionType.CHAT)
                                 floatContext.userMessage = ""
                                 floatContext.showAttachmentPanel = false
@@ -303,7 +294,6 @@ private fun BottomInputBar(
     }
 }
 
-/** 附件面板覆盖层 */
 @SuppressLint("SuspiciousIndentation")
 @Composable
 private fun AttachmentPanelOverlay(

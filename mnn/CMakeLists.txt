@@ -2,33 +2,33 @@ cmake_minimum_required(VERSION 3.22.1)
 
 project("mnn_jni")
 
-# 设置 MNN 源代码路径
+# settings MNN codepath
 set(MNN_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/MNN)
 
-# 使用 CMake Policy CMP0077 来让 set() 覆盖 option()
+# using CMake Policy CMP0077 let set()  option()
 if(POLICY CMP0077)
     cmake_policy(SET CMP0077 NEW)
 endif()
 
-# 设置标志以避免 MNN 的 POST_BUILD 命令问题
+# settingswith MNN  POST_BUILD commandissue
 set(MNN_BUILD_FOR_ANDROID_COMMAND ON CACHE BOOL "Build from command" FORCE)
 
-# 启用 LLM 支持及相关优化
+# enable LLM supportandrelated
 set(MNN_BUILD_LLM ON CACHE BOOL "Build LLM support" FORCE)
 set(MNN_LOW_MEMORY ON CACHE BOOL "Use low memory mode" FORCE)
 set(MNN_SUPPORT_TRANSFORMER_FUSE ON CACHE BOOL "Support transformer fuse" FORCE)
 set(MNN_CPU_WEIGHT_DEQUANT_GEMM ON CACHE BOOL "CPU weight dequant gemm" FORCE)
 
-# 启用 GPU 后端支持
+# enable GPU backsupport
 set(MNN_VULKAN ON CACHE BOOL "Enable Vulkan backend" FORCE)
 set(MNN_OPENCL ON CACHE BOOL "Enable OpenCL backend" FORCE)
 set(MNN_OPENGL ON CACHE BOOL "Enable OpenGL backend" FORCE)
 set(MNN_SUPPORT_RENDER ON CACHE BOOL "Enable render backend" FORCE)
 
-# 禁用分离编译 - 将所有后端编入 libMNN.so (解决 "Can't Find type=3 backend" 问题)
+# disablecompile - willback libMNN.so (resolve "Can't Find type=3 backend" issue)
 set(MNN_SEP_BUILD OFF CACHE BOOL "Build backends separately" FORCE)
 
-# 禁用不需要的功能以加快编译
+# disablenotneedwantfeaturewithfastcompile
 set(MNN_BUILD_BENCHMARK OFF CACHE BOOL "Build benchmark" FORCE)
 set(MNN_BUILD_TEST OFF CACHE BOOL "Build test" FORCE)
 set(MNN_BUILD_TOOLS OFF CACHE BOOL "Build tools" FORCE)
@@ -37,20 +37,20 @@ set(MNN_EVALUATION OFF CACHE BOOL "Build evaluation" FORCE)
 set(MNN_BUILD_CONVERTER OFF CACHE BOOL "Build converter" FORCE)
 set(MNN_BUILD_TRAIN OFF CACHE BOOL "Build train" FORCE)
 
-# 添加 MNN 主项目
+# add MNN item
 add_subdirectory(${MNN_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/MNN)
 
-# 包含 JNI 绑定代码（只包含我们需要的文件）
+# including JNI code（onlyincludingIneedwantfile）
 add_library(
     MNNWrapper
     SHARED
     src/main/cpp/mnnnetnative.cpp
     src/main/cpp/mnnmodulennative.cpp
     src/main/cpp/mnnllmnative.cpp
-    # mnnportraitnative.cpp 使用的是不同的包名，这里不需要
+    # mnnportraitnative.cpp usingyesdifferent，insidenotneedwant
 )
 
-# 包含 MNN 头文件
+# including MNN file
 target_include_directories(MNNWrapper PRIVATE
     ${MNN_SOURCE_DIR}/include
     ${MNN_SOURCE_DIR}/source
@@ -58,14 +58,14 @@ target_include_directories(MNNWrapper PRIVATE
     ${MNN_SOURCE_DIR}/transformers/llm/engine/include
 )
 
-# 添加编译选项以解决 TLS 问题
+# addcompileoptionswithresolve TLS issue
 target_compile_options(MNNWrapper PRIVATE -fno-emulated-tls)
 target_compile_options(MNN PRIVATE -fno-emulated-tls)
 if(TARGET llm)
     target_compile_options(llm PRIVATE -fno-emulated-tls)
 endif()
 
-# 链接 MNN 库
+# link MNN 
 target_link_libraries(
     MNNWrapper
     MNN
@@ -74,13 +74,13 @@ target_link_libraries(
     jnigraphics
 )
 
-# 如果 LLM 库存在，也链接它
+# if LLM in，alsolinkit
 if(TARGET llm)
     target_link_libraries(MNNWrapper llm)
 endif()
 
-# 添加 16KB 页面大小支持（Android 15+ 要求）
-# 这确保所有 LOAD 段对齐到 16KB 边界
+# add 16KB largesmallsupport（Android 15+ want）
+# correct LOAD segmentpairto 16KB edge
 target_link_options(MNNWrapper PRIVATE "-Wl,-z,max-page-size=16384")
 target_link_options(MNN PRIVATE "-Wl,-z,max-page-size=16384")
 if(TARGET llm)

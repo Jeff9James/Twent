@@ -25,8 +25,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.twent.R
 
 /** 
- * 错误弹窗组件，完整显示错误消息内容，包括堆栈跟踪
- * 不做任何简化或截取处理，保持错误消息的原始格式
  */
 @Composable
 fun ErrorDialog(
@@ -38,7 +36,6 @@ fun ErrorDialog(
                     dismissOnClickOutside = true
                 )
 ) {
-    // 创建滚动状态
     val scrollState = rememberScrollState()
     val clipboardManager = LocalClipboardManager.current
     val displayMessage = errorMessage.ifBlank { stringResource(R.string.unknown_error) }
@@ -50,14 +47,14 @@ fun ErrorDialog(
                 Box(
                         modifier =
                                 Modifier.padding(vertical = 8.dp)
-                                        .heightIn(max = 350.dp) // 恢复适当的最大高度
-                                        .verticalScroll(scrollState) // 添加垂直滚动功能
+                                        .heightIn(max = 350.dp) // resumewhenmostlargehigh
+                                        .verticalScroll(scrollState) // addfeature
                 ) {
                     SelectionContainer {
                         Text(
                                 text = displayMessage,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = FontFamily.Monospace // 保留等宽字体，便于阅读堆栈信息
+                                    fontFamily = FontFamily.Monospace // etc.wide，atheapstackinformation
                                 ),
                                 textAlign = TextAlign.Start,
                                 color = MaterialTheme.colorScheme.onSurface

@@ -686,7 +686,6 @@ class FloatingWindowManager(
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 
-                // 保持位置逻辑与球体类似，确保可见
                 val ballSizeInPx = (state.ballSize.value.value * density).toInt()
                 val minVisible = ballSizeInPx / 2
                 state.x = state.x.coerceIn(-ballSizeInPx + minVisible, screenWidth - minVisible)
@@ -791,7 +790,6 @@ class FloatingWindowManager(
                 state.currentMode.value == FloatingMode.SCREEN_OCR
         val willFullscreen = newMode == FloatingMode.FULLSCREEN || newMode == FloatingMode.SCREEN_OCR
 
-        // 取消之前的动画
         sizeAnimator?.cancel()
 
         val view = composeView ?: return
@@ -841,7 +839,6 @@ class FloatingWindowManager(
         state.currentMode.value = newMode
         callback.saveState()
 
-        // 计算目标尺寸和位置
         data class TargetParams(
             val width: Int,
             val height: Int,
@@ -857,17 +854,13 @@ class FloatingWindowManager(
                                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                     val ballSizeInPx = (state.ballSize.value.value * density).toInt()
                 
-                // 如果从全屏模式切换，球应该出现在屏幕右侧中间位置
                 val (newX, newY) = if (state.previousMode == FloatingMode.FULLSCREEN) {
-                    // 球出现在屏幕右侧，垂直居中
                     val rightX = screenWidth - ballSizeInPx
                     val centerY = (screenHeight - ballSizeInPx) / 2
                     Pair(rightX, centerY)
                 } else if (state.previousMode == FloatingMode.RESULT_DISPLAY) {
-                    // 从结果展示模式切回时，直接恢复到原来的位置
                     Pair(state.lastBallPositionX, state.lastBallPositionY)
                 } else {
-                    // 处理 MATCH_PARENT (-1) 的情况，使用实际屏幕尺寸
                     val actualStartWidth = if (startWidth == WindowManager.LayoutParams.MATCH_PARENT) {
                         screenWidth
                     } else {
@@ -954,12 +947,9 @@ class FloatingWindowManager(
                 val finalX: Int
                 
                 if (ballCenter > screenWidth / 2) {
-                    // 球在右半屏，结果显示在球左侧（右对齐）
                     finalGravity = Gravity.TOP or Gravity.END
-                    // x 是距离右边的距离
                     finalX = screenWidth - (startX + ballSizeInPx)
                 } else {
-                    // 球在左半屏，结果显示在球右侧（左对齐）
                     finalGravity = Gravity.TOP or Gravity.START
                     finalX = startX
                 }
@@ -992,20 +982,15 @@ class FloatingWindowManager(
             }
         }
 
-        // 判断是否在球模式和其他模式之间切换
         val isBallTransition = (state.previousMode == FloatingMode.BALL || 
                                 state.previousMode == FloatingMode.VOICE_BALL) ||
                                (newMode == FloatingMode.BALL || newMode == FloatingMode.VOICE_BALL)
         
         if (isBallTransition) {
-            // 球模式切换：需要与 Compose AnimatedContent 动画同步
             val isToBall = newMode == FloatingMode.BALL || newMode == FloatingMode.VOICE_BALL
             val isFromBall = state.previousMode == FloatingMode.BALL || state.previousMode == FloatingMode.VOICE_BALL
             
             if (isToBall && !isFromBall) {
-                // 其他模式 -> 球模式
-                // AnimatedContent: 旧内容在 150ms 内 fadeOut + scaleOut，新内容延迟 150ms 后用 350ms fadeIn + scaleIn
-                // 策略：延迟 150ms 后再改变窗口物理尺寸，这样旧内容先消失，然后窗口变小，球再出现
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                     updateViewLayout { params ->
                         params.width = target.width
@@ -1019,14 +1004,11 @@ class FloatingWindowManager(
                         state.x = params.x
                         state.y = params.y
                     }
-                }, 150) // 与 fadeOut/scaleOut 的时长匹配
+                }, 150) // and fadeOut/scaleOut whenlong
                 
             } else if (isFromBall && !isToBall) {
-                // 球模式 -> 其他模式：触发淡出动画，球平滑消失
-                // 1. 触发淡出动画（100ms）
                 state.ballExploding.value = true
                 
-                // 2. 延迟 100ms 后改变窗口尺寸（此时球已经淡出消失）
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                     updateViewLayout { params ->
                         params.width = target.width
@@ -1041,11 +1023,9 @@ class FloatingWindowManager(
                         state.y = params.y
                     }
                     
-                    // 重置淡出状态
                     state.ballExploding.value = false
-                }, 100) // 与淡出动画时长匹配
+                }, 100) // andoutwhenlong
             } else {
-                // 球模式之间切换：立即更新窗口尺寸
                 updateViewLayout { params ->
                     params.width = target.width
                     params.height = target.height
@@ -1060,12 +1040,10 @@ class FloatingWindowManager(
                 }
             }
             
-            // 延迟标记过渡完成，与 AnimatedContent 动画时长匹配
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 state.isTransitioning = false
-            }, 500) // 匹配 AnimatedContent 的最长动画时长
+            }, 500) //  AnimatedContent mostlongwhenlong
         } else {
-            // 非球模式切换（如窗口↔全屏）：立即改变窗口尺寸
             updateViewLayout { params ->
                 params.width = target.width
                 params.height = target.height
@@ -1079,7 +1057,6 @@ class FloatingWindowManager(
                 state.y = params.y
             }
 
-            // 立即标记过渡完成
             state.isTransitioning = false
         }
     }
@@ -1135,11 +1112,9 @@ class FloatingWindowManager(
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 
         if (needsFocus) {
-            // Step 1: 更新窗口参数使其可获取焦点
             updateViewLayout { params ->
                 params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
 
-                // 为全屏模式特殊处理软键盘，以避免遮挡UI
                 if (state.currentMode.value == FloatingMode.FULLSCREEN) {
                     @Suppress("DEPRECATION")
                     params.softInputMode =
@@ -1148,8 +1123,6 @@ class FloatingWindowManager(
                 }
             }
 
-            // Step 2: 延迟请求焦点并显示键盘
-            // 延迟是必要的，以确保WindowManager有足够的时间处理窗口标志的变更
             view.postDelayed(
                     {
                         view.requestFocus()
@@ -1158,14 +1131,11 @@ class FloatingWindowManager(
                     200
             )
         } else {
-            // Step 1: 立即隐藏键盘
             imm.hideSoftInputFromWindow(view.windowToken, 0)
 
-            // Step 2: 延迟恢复窗口的不可聚焦状态（全屏模式除外）
             view.postDelayed(
                     {
                         updateViewLayout { params ->
-                            // 在非全屏模式下，恢复FLAG_NOT_FOCUSABLE，以便与窗口下的内容交互
                                         if (state.currentMode.value != FloatingMode.FULLSCREEN &&
                                             state.currentMode.value != FloatingMode.SCREEN_OCR &&
                                             state.currentMode.value != FloatingMode.DYNAMIC_ISLAND) {
@@ -1173,7 +1143,6 @@ class FloatingWindowManager(
                                         params.flags or
                                                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                             }
-                            // 重置软键盘模式
                             params.softInputMode =
                                     WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED
                         }
@@ -1184,8 +1153,6 @@ class FloatingWindowManager(
     }
 
     /**
-     * 获取当前使用的ComposeView实例
-     * @return View? 当前的ComposeView实例，如果未创建则返回null
      */
     fun getComposeView(): View? {
         return composeView

@@ -38,43 +38,24 @@ import org.json.JSONObject
 import com.twent.api.chat.llmprovider.MediaLinkParser
 
 /**
- * OpenAI API格式的实现，支持标准OpenAI接口和兼容此格式的其他提供商
  *
- * ## enableToolCall 参数说明
+ * ## enableToolCall parametersdescription
  *
- * `enableToolCall` 用于启用/禁用 OpenAI Tool Call API 原生格式。
  *
- * ### 工作原理
  *
- * 当 `enableToolCall = true` 时，本Provider会执行双向格式转换：
  *
- * 1. **发送请求前**：将内部XML格式的工具调用转换为OpenAI Tool Call格式
  *    - `<tool name="xxx"><param name="yyy">value</param></tool>`
  *    - → `{"tool_calls": [{"function": {"name": "xxx", "arguments": "{\"yyy\": \"value\"}"}}]}`
  *
- * 2. **接收响应后**：将API返回的Tool Call格式转换回XML格式
- *    - API返回的tool_calls对象 → XML格式
- *    - 保持上层代码对XML格式的兼容性
  *
- * ### 历史记录处理
  *
- * - **Assistant消息**：XML工具调用 → OpenAI `tool_calls` 字段
- * - **User消息**：XML `tool_result` → OpenAI `role: "tool"` 消息
- * - **tool_call_id追踪**：自动生成和匹配ID，确保工具调用与结果正确关联
+ * - **Usermessage**：XML `tool_result` → OpenAI `role: "tool"` message
  *
- * ### 适用场景
  *
- * - 使用支持原生Tool Call API的模型（GPT-4、Claude、Qwen等）
- * - 需要更结构化的工具调用处理
- * - 希望利用模型的自动工具选择功能
  *
- * ### 注意事项
  *
- * - 默认值为 `false`，需要显式启用
- * - 启用后会自动添加 `tools` 和 `tool_choice` 到请求体
- * - 流式响应中也支持增量工具调用数据的处理
  *
- * @param enableToolCall 是否启用Tool Call API格式转换（默认false）
+ * @param enableToolCall yesnoenableTool Call APIformatconvert（defaultfalse）
  */
 open class OpenAIProvider(
     private val apiEndpoint: String,
@@ -83,36 +64,32 @@ open class OpenAIProvider(
     private val client: OkHttpClient,
     private val customHeaders: Map<String, String> = emptyMap(),
     private val providerType: ApiProviderType = ApiProviderType.OPENAI,
-    protected val supportsVision: Boolean = false, // 是否支持图片处理
-    protected val supportsAudio: Boolean = false, // 是否支持音频输入
-    protected val supportsVideo: Boolean = false, // 是否支持视频输入
-    val enableToolCall: Boolean = false // 是否启用Tool Call接口
+    protected val supportsVision: Boolean = false, // yesnosupportimageprocess
+    protected val supportsAudio: Boolean = false, // yesnosupportaudioinput
+    protected val supportsVideo: Boolean = false, // yesnosupportvideoinput
+    val enableToolCall: Boolean = false // yesnoenableTool Callinterface
 ) : AIService {
     // private val client: OkHttpClient = HttpClientFactory.instance
 
     protected val JSON = "application/json".toMediaType()
 
-    // 当前活跃的Call对象，用于取消流式传输
     private var activeCall: Call? = null
 
-    // 当前活跃的Response对象，用于强制关闭流
     private var activeResponse: Response? = null
 
     @Volatile
     private var isManuallyCancelled = false
 
     /**
-     * 不可重试的异常，通常由客户端错误（如4xx状态码）引起
      */
     class NonRetriableException(message: String, cause: Throwable? = null) :
         IOException(message, cause)
 
-    // Token缓存管理器
+    // Tokencachemanager
     val tokenCacheManager = TokenCacheManager()
 
     protected open val useResponsesApi: Boolean = false
 
-    // 公开token计数
     override val inputTokenCount: Int
         get() = tokenCacheManager.totalInputTokenCount
     override val outputTokenCount: Int
@@ -120,7 +97,6 @@ open class OpenAIProvider(
     override val cachedInputTokenCount: Int
         get() = tokenCacheManager.cachedInputTokenCount
 
-    // 供应商:模型标识符
     override val providerModel: String
         get() = "${providerType.name}:$modelName"
 
@@ -133,7 +109,6 @@ open class OpenAIProvider(
         onTokensUpdated(parsed.inputTokens, parsed.cachedInputTokens, parsed.outputTokens)
     }
 
-    // 重置token计数
     override fun resetTokenCounts() {
         tokenCacheManager.resetTokenCounts()
     }
@@ -176,19 +151,15 @@ open class OpenAIProvider(
              stream.collect { _ -> }
              Result.success(context.getString(R.string.openai_connection_success))
          } catch (e: Exception) {
-             AppLogger.e("AIService", "连接测试失败", e)
+             AppLogger.e("AIService", "testfailed", e)
              Result.failure(IOException(context.getString(R.string.openai_connection_test_failed, e.message ?: ""), e))
          }
      }
 
-    // 工具函数：分块打印大型文本日志
     protected fun logLargeString(tag: String, message: String, prefix: String = "") {
-        // 设置单次日志输出的最大长度（Android日志上限约为4000字符）
         val maxLogSize = 3000
 
-        // 如果消息长度超过限制，分块打印
         if (message.length > maxLogSize) {
-            // 计算需要分多少块打印
             val chunkCount = message.length / maxLogSize + 1
 
             for (i in 0 until chunkCount) {
@@ -196,12 +167,10 @@ open class OpenAIProvider(
                 val end = minOf((i + 1) * maxLogSize, message.length)
                 val chunkMessage = message.substring(start, end)
 
-                // 打印带有编号的日志
                 AppLogger.d(tag, "$prefix Part ${i + 1}/$chunkCount: $chunkMessage")
             }
 
         } else {
-            // 消息长度在限制之内，直接打印
             AppLogger.d(tag, "$prefix$message")
         }
     }
@@ -286,7 +255,7 @@ open class OpenAIProvider(
             FileOutputStream(outFile).use { it.write(bytes) }
             Uri.fromFile(outFile)
         } catch (e: Exception) {
-            AppLogger.e("AIService", "保存输出图片失败", e)
+            AppLogger.e("AIService", "saveoutputimagefailed", e)
             null
         }
     }
@@ -446,13 +415,11 @@ open class OpenAIProvider(
     }
 
     /**
-     * 解析服务器返回的内容，不再需要处理<think>标签
      */
     private fun parseResponse(content: String): String {
         return content
     }
 
-    // 创建请求体
     protected open fun createRequestBody(
         context: Context,
         message: String,
@@ -469,7 +436,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 内部方法，用于构建请求体的JSON字符串，以便子类可以重用和扩展。
      */
     protected fun createRequestBodyInternal(
         context: Context,
@@ -482,9 +448,8 @@ open class OpenAIProvider(
     ): String {
         val jsonObject = JSONObject()
         jsonObject.put("model", modelName)
-        jsonObject.put("stream", stream) // 根据stream参数设置
+        jsonObject.put("stream", stream) // according tostreamparameterssettings
 
-        // 添加已启用的模型参数
         for (param in modelParameters) {
             if (param.isEnabled) {
                 val mappedApiName =
@@ -515,38 +480,34 @@ open class OpenAIProvider(
                                 else -> null
                             }
                         } catch (e: Exception) {
-                            AppLogger.w("AIService", "OBJECT参数解析失败: ${param.apiName}", e)
+                            AppLogger.w("AIService", "OBJECTparametersparsefailed: ${param.apiName}", e)
                             null
                         }
                         if (parsed != null) {
                             jsonObject.put(mappedApiName, parsed)
                         } else {
-                            // 解析失败则按字符串传递，避免崩溃
                             jsonObject.put(mappedApiName, raw)
                         }
                     }
                 }
-                AppLogger.d("AIService", "添加参数 ${param.apiName} = ${param.currentValue}")
+                AppLogger.d("AIService", "addparameters ${param.apiName} = ${param.currentValue}")
             }
         }
 
-        // 当工具为空时，将enableToolCall视为false
         val effectiveEnableToolCall =
             enableToolCall && availableTools != null && availableTools.isNotEmpty()
 
-        // 如果启用Tool Call且传入了工具列表，添加tools定义
         var toolsJson: String? = null
         if (effectiveEnableToolCall) {
             val tools = buildToolDefinitions(availableTools!!)
             if (tools.length() > 0) {
                 jsonObject.put("tools", tools)
-                jsonObject.put("tool_choice", "auto") // 让模型自动决定是否使用工具
-                toolsJson = tools.toString() // 保存工具定义用于token计算
-                AppLogger.d("AIService", "Tool Call已启用，添加了 ${tools.length()} 个工具定义")
+                jsonObject.put("tool_choice", "auto") // letmodelautoyesnousingtool
+                toolsJson = tools.toString() // savetoolused fortoken
+                AppLogger.d("AIService", "Tool Callenabled，add ${tools.length()} tool")
             }
         }
 
-        // 使用新的核心逻辑构建消息并获取token计数
         val (messagesArray, tokenCount) = buildMessagesAndCountTokens(
             context,
             message,
@@ -564,7 +525,6 @@ open class OpenAIProvider(
                 jsonObject
             }
 
-        // 使用分块日志函数记录请求体（省略过长的tools字段）
         val logJson = JSONObject(finalRequestObject.toString())
         if (logJson.has("tools")) {
             val toolsArray = logJson.getJSONArray("tools")
@@ -576,9 +536,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 构建content字段（可能是字符串或数组）
-     * @param text 要处理的文本内容
-     * @return 纯文本字符串或包含图片和文本的JSONArray
      */
     fun buildContentField(context: Context, text: String): Any {
         val hasImages = MediaLinkParser.hasImageLinks(text)
@@ -603,13 +560,13 @@ open class OpenAIProvider(
         textWithoutLinks = textWithoutLinks.trim()
 
         if (audioLinks.isNotEmpty() && !supportsAudio) {
-            AppLogger.w("AIService", "检测到音频链接，但当前Provider不支持音频多模态输入，已移除音频。原始文本长度: ${text.length}, 处理后: ${textWithoutLinks.length}")
+            AppLogger.w("AIService", "toaudiolink，currentProvidernotsupportaudiomanyinput，alreadyaudio。originaltextlong: ${text.length}, processback: ${textWithoutLinks.length}")
         }
         if (videoLinks.isNotEmpty() && !supportsVideo) {
-            AppLogger.w("AIService", "检测到视频链接，但当前Provider不支持视频多模态输入，已移除视频。原始文本长度: ${text.length}, 处理后: ${textWithoutLinks.length}")
+            AppLogger.w("AIService", "tovideolink，currentProvidernotsupportvideomanyinput，alreadyvideo。originaltextlong: ${text.length}, processback: ${textWithoutLinks.length}")
         }
         if (imageLinks.isNotEmpty() && !supportsVision) {
-            AppLogger.w("AIService", "检测到图片链接，但当前Provider不支持图片处理，已移除图片。原始文本长度: ${text.length}, 处理后: ${textWithoutLinks.length}")
+            AppLogger.w("AIService", "toimagelink，currentProvidernotsupportimageprocess，alreadyimage。originaltextlong: ${text.length}, processback: ${textWithoutLinks.length}")
         }
 
         val hasAnySupportedRichContent = hasSupportedMedia || (supportsVision && imageLinks.isNotEmpty())
@@ -686,12 +643,8 @@ open class OpenAIProvider(
     }
 
     /**
-     * 构建消息列表并计算token（核心逻辑）
-     * @param message 用户消息
-     * @param chatHistory 聊天历史
-     * @param useToolCall 是否启用Tool Call格式转换（会根据工具可用性动态决定）
-     * @param toolsJson 工具定义的JSON字符串，用于token计算
-     * @return Pair(消息列表JSONArray, 输入token计数)
+     * @param message usermessage
+     * @param chatHistory chathistory
      */
     protected fun buildMessagesAndCountTokens(
         context: Context,
@@ -703,23 +656,18 @@ open class OpenAIProvider(
     ): Pair<JSONArray, Int> {
         val messagesArray = JSONArray()
 
-        // 使用TokenCacheManager计算token数量（包含工具定义）
         val tokenCount = tokenCacheManager.calculateInputTokens(message, chatHistory, toolsJson)
 
-        // 检查当前消息是否已经在历史记录的末尾（避免重复）
         val isMessageInHistory = chatHistory.isNotEmpty() && chatHistory.last().second == message
 
-        // 如果消息已在历史中，只处理历史；否则需要处理历史+当前消息
         val effectiveHistory = if (isMessageInHistory) {
             chatHistory
         } else {
             chatHistory + ("user" to message)
         }
 
-        // 追踪上一个assistant消息中的tool_call_ids，用于匹配tool结果
         val lastToolCallIds = mutableListOf<String>()
 
-        // 添加聊天历史（包含当前消息如果它不在历史中）
         if (effectiveHistory.isNotEmpty()) {
             val standardizedHistory = ChatUtils.mapChatHistoryToStandardRoles(effectiveHistory, extractThinking = preserveThinkInHistory)
             val mergedHistory = mutableListOf<Pair<String, String>>()
@@ -732,24 +680,21 @@ open class OpenAIProvider(
                     val lastMessage = mergedHistory.last()
                     mergedHistory[mergedHistory.size - 1] =
                         Pair(lastMessage.first, lastMessage.second + "\n" + content)
-                    AppLogger.d("AIService", "合并连续的 $role 消息")
+                    AppLogger.d("AIService", "merge $role message")
                 } else {
                     mergedHistory.add(Pair(role, content))
                 }
             }
 
             for ((role, content) in mergedHistory) {
-                // 当启用Tool Call API时，转换XML格式的工具调用
                 if (useToolCall) {
                     if (role == "assistant") {
-                        // 解析assistant消息中的XML tool calls
                         val (textContent, toolCalls) = parseXmlToolCalls(content)
                         val historyMessage = JSONObject()
                         historyMessage.put("role", role)
 
-                        // 检查是否为空消息，如果是则填充 "[空消息]"
                         val effectiveContent = if (content.isBlank()) {
-                            AppLogger.d("AIService", "发现空的assistant消息，填充为[空消息]")
+                            AppLogger.d("AIService", "nownullassistantmessage，for[nullmessage]")
                             "[Empty]"
                         } else if (textContent.isNotEmpty()) {
                             textContent
@@ -764,7 +709,6 @@ open class OpenAIProvider(
                         }
                         if (toolCalls != null && toolCalls.length() > 0) {
                             historyMessage.put("tool_calls", toolCalls)
-                            // 记录这些tool_call_ids供后续tool消息使用
                             lastToolCallIds.clear()
                             for (i in 0 until toolCalls.length()) {
                                 lastToolCallIds.add(toolCalls.getJSONObject(i).getString("id"))
@@ -772,19 +716,15 @@ open class OpenAIProvider(
                         }
                         messagesArray.put(historyMessage)
                     } else if (role == "user") {
-                        // 解析user消息中的XML tool_result
                         val (textContent, toolResults) = parseXmlToolResults(content)
 
-                        // 标记是否处理了tool_call（包括结果或取消）
                         var hasHandledToolCalls = false
 
-                        // 如果有待处理的tool call，需要添加结果或取消状态
                         if (lastToolCallIds.isNotEmpty()) {
                             val resultsList = toolResults ?: emptyList()
                             val resultCount = resultsList.size
                             val callCount = lastToolCallIds.size
 
-                            // 遍历所有待处理的tool call
                             for (i in 0 until callCount) {
                                 val toolCallId = lastToolCallIds[i]
                                 val toolMessage = JSONObject()
@@ -792,11 +732,9 @@ open class OpenAIProvider(
                                 toolMessage.put("tool_call_id", toolCallId)
 
                                 if (i < resultCount) {
-                                    // 有对应的结果
                                     val (_, resultContent) = resultsList[i]
                                     toolMessage.put("content", resultContent)
                                 } else {
-                                    // 没有结果，补充取消状态
                                     toolMessage.put("content", "User cancelled")
                                 }
                                 messagesArray.put(toolMessage)
@@ -804,27 +742,22 @@ open class OpenAIProvider(
 
                             hasHandledToolCalls = true
 
-                            // 如果有多余的tool_result，记录警告
                             if (resultCount > callCount) {
                                 AppLogger.w(
                                     "AIService",
-                                    "发现多余的tool_result: $resultCount results vs $callCount tool_calls"
+                                    "nowmanytool_result: $resultCount results vs $callCount tool_calls"
                                 )
                             }
 
-                            // 使用后清空
                             lastToolCallIds.clear()
                         }
 
-                        // 如果还有其他文本内容，添加为user消息
                         if (textContent.isNotEmpty()) {
                             val historyMessage = JSONObject()
                             historyMessage.put("role", role)
                             historyMessage.put("content", buildContentField(context, textContent))
                             messagesArray.put(historyMessage)
                         } else if (!hasHandledToolCalls) {
-                            // 如果没有处理任何tool_call（且无剩余文本），说明这是一个普通用户消息或者无法匹配的工具结果
-                            // 保留原始content
                             val historyMessage = JSONObject()
                             historyMessage.put("role", role)
                             historyMessage.put("content", buildContentField(context, content))
@@ -832,20 +765,17 @@ open class OpenAIProvider(
                         } else {
                         }
                     } else {
-                        // system等其他角色正常处理
                         val historyMessage = JSONObject()
                         historyMessage.put("role", role)
                         historyMessage.put("content", buildContentField(context, content))
                         messagesArray.put(historyMessage)
                     }
                 } else {
-                    // 不启用Tool Call API时，保持原样
                     val historyMessage = JSONObject()
                     historyMessage.put("role", role)
 
-                    // 检查assistant角色的空消息
                     val effectiveContent = if (role == "assistant" && content.isBlank()) {
-                        AppLogger.d("AIService", "发现空的assistant消息，填充为[空消息]")
+                        AppLogger.d("AIService", "nownullassistantmessage，for[nullmessage]")
                         "[Empty]"
                     } else {
                         content
@@ -865,7 +795,6 @@ open class OpenAIProvider(
         chatHistory: List<Pair<String, String>>,
         availableTools: List<ToolPrompt>?
     ): Int {
-        // 构建工具定义的JSON字符串
         val toolsJson =
             if (enableToolCall && availableTools != null && availableTools.isNotEmpty()) {
                 val tools = buildToolDefinitions(availableTools)
@@ -873,14 +802,12 @@ open class OpenAIProvider(
             } else {
                 null
             }
-        // 使用TokenCacheManager计算token数量
         return tokenCacheManager.calculateInputTokens(message, chatHistory, toolsJson)
     }
 
-    // ==================== Tool Call 支持 ====================
+    // ==================== Tool Call support ====================
 
     /**
-     * 从ToolPrompt列表构建Tool Call的JSON Schema定义
      */
     fun buildToolDefinitions(toolPrompts: List<ToolPrompt>): JSONArray {
         val tools = JSONArray()
@@ -890,7 +817,6 @@ open class OpenAIProvider(
                 put("type", "function")
                 put("function", JSONObject().apply {
                     put("name", tool.name)
-                    // 组合description和details作为完整描述
                     val fullDescription = if (tool.details.isNotEmpty()) {
                         "${tool.description}\n${tool.details}"
                     } else {
@@ -898,7 +824,6 @@ open class OpenAIProvider(
                     }
                     put("description", fullDescription)
 
-                    // 只使用结构化参数
                     val parametersSchema =
                         buildSchemaFromStructured(tool.parametersStructured ?: emptyList())
                     put("parameters", parametersSchema)
@@ -910,7 +835,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 从结构化参数构建JSON Schema
      */
     private fun buildSchemaFromStructured(params: List<com.twent.data.model.ToolParameterSchema>): JSONObject {
         val schema = JSONObject().apply {
@@ -943,10 +867,7 @@ open class OpenAIProvider(
     }
 
     /**
-     * 将API返回的tool_calls转换为XML格式
-     * 这样上层代码无需修改，继续使用XML解析逻辑
-     * @param toolCalls tool_calls JSON数组
-     * @param isStreaming 是否为流式响应（流式响应中tool_calls是增量的）
+     * @param toolCalls tool_calls JSONarray
      */
     private fun convertToolCallsToXml(toolCalls: JSONArray, _isStreaming: Boolean = false): String {
         val xml = StringBuilder()
@@ -955,16 +876,14 @@ open class OpenAIProvider(
             val toolCall = toolCalls.getJSONObject(i)
             val function = toolCall.optJSONObject("function") ?: continue
 
-            // 流式响应中，name和arguments可能不在同一个delta中
             val name = function.optString("name", "")
             if (name.isEmpty()) {
-                // 如果没有name，说明这是增量更新，跳过
                 continue
             }
 
             val argumentsJson = function.optString("arguments", "")
 
-            // 解析参数JSON
+            // parseparametersJSON
             val params = if (argumentsJson.isNotEmpty()) {
                 try {
                     JSONObject(argumentsJson)
@@ -976,15 +895,13 @@ open class OpenAIProvider(
                 JSONObject()
             }
 
-            // 构建XML格式
+            // buildXMLformat
             xml.append("<tool name=\"$name\">")
 
-            // 添加所有参数
             val keys = params.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
                 val value = params.get(key)
-                // 必须对值进行XML转义，否则会破坏XML结构
                 val escapedValue = escapeXml(value.toString())
                 xml.append("\n<param name=\"$key\">$escapedValue</param>")
             }
@@ -996,7 +913,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * XML转义/反转义工具
      */
     private object XmlEscaper {
         fun escape(text: String): String {
@@ -1038,16 +954,13 @@ open class OpenAIProvider(
         return if (base.isEmpty()) "0" else base
     }
 
-    // 向后兼容的快捷方法
     private fun escapeXml(text: String) = XmlEscaper.escape(text)
 
     /**
-     * 字符串非空且非"null"检查
      */
     private fun String.isNotNullOrEmpty() = this.isNotEmpty() && this != "null"
 
     /**
-     * Tool Call流式输出状态管理
      */
     private data class ToolCallState(
         val emitted: MutableMap<Int, Boolean> = mutableMapOf(),
@@ -1066,7 +979,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 流式内容发送辅助类
      */
     private inner class StreamEmitter(
         private val receivedContent: StringBuilder,
@@ -1106,7 +1018,6 @@ open class OpenAIProvider(
         }
 
         /**
-         * 处理 StreamingJsonXmlConverter 事件，转换为 XML 输出
          */
         suspend fun handleJsonEvents(events: List<StreamingJsonXmlConverter.Event>) {
             for (event in events) {
@@ -1119,7 +1030,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 创建 Tool Call 累积对象
      */
     private fun createToolCallAccumulator(index: Int): JSONObject {
         return JSONObject().apply {
@@ -1134,17 +1044,15 @@ open class OpenAIProvider(
     }
 
     /**
-     * 检查是否已被取消，如果是则抛出异常
      */
     private fun checkCancellation(context: Context, exception: Exception? = null) {
         if (isManuallyCancelled) {
-            AppLogger.d("AIService", "请求被用户取消，停止重试。")
+            AppLogger.d("AIService", "requestbyusercancel，stopretry。")
             throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled), exception)
         }
     }
 
     /**
-     * 处理可重试错误的统一逻辑
      */
     private suspend fun handleRetryableError(
         context: Context,
@@ -1159,11 +1067,11 @@ open class OpenAIProvider(
 
         val newRetryCount = retryCount + 1
         if (newRetryCount >= maxRetries) {
-            AppLogger.e("AIService", "【发送消息】$errorType 且达到最大重试次数", exception)
+            AppLogger.e("AIService", "【sendmessage】$errorType tomostlargeretrynext", exception)
             throw IOException(errorMessage)
         }
 
-        AppLogger.w("AIService", "【发送消息】$errorType，正在进行第 $newRetryCount 次重试...", exception)
+        AppLogger.w("AIService", "【sendmessage】$errorType，currentlyinto $newRetryCount nextretry...", exception)
         onNonFatalError("【${context.getString(R.string.openai_retry_with_count, errorType, newRetryCount)}】")
         delay(1000L * (1 shl (newRetryCount - 1)))
 
@@ -1171,8 +1079,7 @@ open class OpenAIProvider(
     }
 
     /**
-     * 解析XML格式的tool调用，转换为OpenAI Tool Call格式
-     * @return Pair<文本内容, tool_calls数组>
+     * @return Pair<textcontent, tool_callsarray>
      */
     open fun parseXmlToolCalls(content: String): Pair<String, JSONArray?> {
         val matches = ChatMarkupRegex.toolCallPattern.findAll(content)
@@ -1189,7 +1096,7 @@ open class OpenAIProvider(
             val toolName = match.groupValues[1]
             val toolBody = match.groupValues[2]
 
-            // 解析参数
+            // parseparameters
             val params = JSONObject()
 
             ChatMarkupRegex.toolParamPattern.findAll(toolBody).forEach { paramMatch ->
@@ -1198,8 +1105,7 @@ open class OpenAIProvider(
                 params.put(paramName, paramValue)
             }
 
-            // 构建tool_call对象
-            // 使用工具名和参数的哈希生成确定性ID
+            // buildtool_callobject
             val toolNamePart = sanitizeToolCallId(toolName)
             val hashPart = stableIdHashPart("${toolName}:${params}")
             val callId = sanitizeToolCallId("call_${toolNamePart}_${hashPart}_$callIndex")
@@ -1214,7 +1120,6 @@ open class OpenAIProvider(
 
             callIndex++
 
-            // 从文本内容中移除tool标签
             textContent = textContent.replace(match.value, "")
         }
 
@@ -1222,11 +1127,9 @@ open class OpenAIProvider(
     }
 
     /**
-     * 解析XML格式的tool_result，转换为OpenAI Tool消息格式
      * @return List<Pair<tool_call_id, result_content>>
      */
     fun parseXmlToolResults(content: String): Pair<String, List<Pair<String, String>>?> {
-        // 匹配带属性的tool_result标签，例如: <tool_result name="..." status="...">...</tool_result>
         val matches = ChatMarkupRegex.toolResultAnyPattern.findAll(content)
 
         if (!matches.any()) {
@@ -1238,7 +1141,6 @@ open class OpenAIProvider(
         var resultIndex = 0
 
         matches.forEach { match ->
-            // 提取<content>标签内的内容，如果有的话
             val fullContent = match.groupValues[1].trim()
             val contentMatch = ChatMarkupRegex.contentTag.find(fullContent)
             val resultContent = if (contentMatch != null) {
@@ -1247,19 +1149,16 @@ open class OpenAIProvider(
                 fullContent
             }
 
-            // 生成一个tool_call_id（这里需要与之前的call对应，但因为历史记录可能不完整，我们使用索引）
             results.add(Pair("call_result_${resultIndex}", resultContent))
 
-            // 从文本内容中移除tool_result标签（包括前后的空白符）
             textContent = textContent.replace(match.value, "").trim()
             resultIndex++
         }
 
-        // trim 确保移除所有空白字符
         return Pair(textContent.trim(), results)
     }
 
-    // 创建请求
+    // createrequest
     private suspend fun createRequest(requestBody: RequestBody): Request {
         val currentApiKey = apiKeyProvider.getApiKey()
         val builder = Request.Builder()
@@ -1267,7 +1166,6 @@ open class OpenAIProvider(
             .addHeader("Authorization", "Bearer $currentApiKey")
             .addHeader("Content-Type", "application/json")
 
-        // 添加自定义请求头
         customHeaders.forEach { (key, value) ->
             builder.addHeader(key, value)
         }
@@ -1278,7 +1176,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 流式响应处理状态
      */
     private data class StreamingState(
         var chunkCount: Int = 0,
@@ -1293,7 +1190,6 @@ open class OpenAIProvider(
     )
 
     /**
-     * 处理工具切换：关闭前一个工具
      */
     private suspend fun handleToolSwitch(
         prevIndex: Int,
@@ -1306,12 +1202,11 @@ open class OpenAIProvider(
             emitter.handleJsonEvents(events)
             emitter.emitTag("\n</tool>")
             state.toolCallState.closed[prevIndex] = true
-            AppLogger.d("AIService", "检测到工具切换，关闭前一个工具 index=$prevIndex")
+            AppLogger.d("AIService", "totool，offfronttool index=$prevIndex")
         }
     }
 
     /**
-     * 处理单个工具调用的增量数据
      */
     private suspend fun processToolCallChunk(
         index: Int,
@@ -1319,12 +1214,10 @@ open class OpenAIProvider(
         state: StreamingState,
         emitter: StreamEmitter
     ) {
-        // 获取或创建该index的累积对象
         val accumulated = state.accumulatedToolCalls.getOrPut(index) {
             createToolCallAccumulator(index)
         }
 
-        // 更新id和type
         deltaCall.optString("id", "").let {
             if (it.isNotEmpty()) accumulated.put("id", it)
         }
@@ -1332,15 +1225,13 @@ open class OpenAIProvider(
             if (it.isNotEmpty()) accumulated.put("type", it)
         }
 
-        // 处理function字段
+        // processfunctionfield
         val deltaFunction = deltaCall.optJSONObject("function") ?: return
         val accFunction = accumulated.getJSONObject("function")
 
-        // 处理工具名
         val name = deltaFunction.optString("name", "")
         if (name.isNotEmpty()) {
             accFunction.put("name", name)
-            // 流式输出开始标签
             if (state.toolCallState.nameEmitted[index] != true) {
                 val toolStartTag = if (state.toolCallState.emitted[index] != true) {
                     state.toolCallState.emitted[index] = true
@@ -1355,26 +1246,23 @@ open class OpenAIProvider(
             }
         }
 
-        // 处理参数
+        // processparameters
         val args = deltaFunction.optString("arguments", "")
         if (args.isNotEmpty()) {
             val currentArgs = accFunction.optString("arguments", "")
             accFunction.put("arguments", currentArgs + args)
-            // 流式输出参数
             val events = state.toolCallState.getParser(index).feed(args)
             emitter.handleJsonEvents(events)
         }
     }
 
     /**
-     * 处理工具调用的增量数据
      */
     private suspend fun processToolCallsDelta(
         toolCallsDeltas: JSONArray,
         state: StreamingState,
         emitter: StreamEmitter
     ) {
-        // 如果正在思考模式，收到工具调用时应先关闭思考标签
         if (state.isInReasoningMode) {
             state.isInReasoningMode = false
             emitter.emitTag("</think>")
@@ -1386,13 +1274,11 @@ open class OpenAIProvider(
             val index = deltaCall.optInt("index", -1)
             if (index < 0) continue
 
-            // 检测工具切换
             if (state.lastProcessedToolIndex != null && state.lastProcessedToolIndex != index) {
                 handleToolSwitch(state.lastProcessedToolIndex!!, state, emitter)
             }
             state.lastProcessedToolIndex = index
 
-            // 处理当前工具调用
             processToolCallChunk(index, deltaCall, state, emitter)
         }
     }
@@ -1554,14 +1440,13 @@ open class OpenAIProvider(
             "response.failed", "response.error" -> {
                 val error = jsonResponse.optJSONObject("error")
                 if (error != null) {
-                    AppLogger.w("AIService", "Responses流式事件错误: ${error.optString("message", "")}")
+                    AppLogger.w("AIService", "Responsesstreameventerror: ${error.optString("message", "")}")
                 }
             }
         }
     }
 
     /**
-     * 处理完成原因
      */
     private suspend fun handleFinishReason(
         finishReason: String,
@@ -1571,14 +1456,13 @@ open class OpenAIProvider(
     ) {
         if (finishReason == "tool_calls" && state.lastProcessedToolIndex != null) {
             val index = state.lastProcessedToolIndex!!
-            // 输出最后一个工具的结束标签
             if (state.toolCallState.closed[index] != true &&
                 state.toolCallState.nameEmitted[index] == true) {
                 val events = state.toolCallState.getParser(index).flush()
                 emitter.handleJsonEvents(events)
                 emitter.emitTag("\n</tool>")
                 state.toolCallState.closed[index] = true
-                AppLogger.d("AIService", "Tool Call流式完成（最后一个工具 index=$index）")
+                AppLogger.d("AIService", "Tool Callstreamdone（finallytool index=$index）")
             }
 
             onTokensUpdated(
@@ -1587,14 +1471,12 @@ open class OpenAIProvider(
                 tokenCacheManager.outputTokenCount
             )
 
-            // 清空累积器
             state.accumulatedToolCalls.clear()
             state.lastProcessedToolIndex = null
         }
     }
 
     /**
-     * 处理内容增量（思考和常规内容）
      */
     private suspend fun processContentDelta(
         reasoningContent: String,
@@ -1602,7 +1484,6 @@ open class OpenAIProvider(
         state: StreamingState,
         emitter: StreamEmitter
     ) {
-        // 处理思考内容
         if (reasoningContent.isNotNullOrEmpty()) {
             if (!state.isInReasoningMode) {
                 state.isInReasoningMode = true
@@ -1613,19 +1494,16 @@ open class OpenAIProvider(
             }
             emitter.emitContent(reasoningContent)
         }
-        // 处理常规内容
         else if (regularContent.isNotNullOrEmpty()) {
-            // 如果之前在思考模式，现在切换到了常规内容，需要关闭思考标签
             if (state.isInReasoningMode) {
                 state.isInReasoningMode = false
                 emitter.emitTag("</think>")
                 state.hasEmittedThinkStart = false
             }
 
-            // 当收到第一个有效内容时，标记不再是首次响应
             if (state.isFirstResponse) {
                 state.isFirstResponse = false
-                AppLogger.d("AIService", "【发送消息】收到首个有效内容片段")
+                AppLogger.d("AIService", "【sendmessage】tovalidcontentsegment")
             }
 
             emitter.emitContent(regularContent)
@@ -1633,7 +1511,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 处理单个响应块
      */
     private suspend fun processResponseChunk(
         jsonResponse: JSONObject,
@@ -1646,38 +1523,32 @@ open class OpenAIProvider(
 
         val choice = choices.getJSONObject(0)
 
-        // 处理delta格式（流式响应）
         val delta = choice.optJSONObject("delta")
         if (delta != null) {
-            // 处理工具调用
             val toolCallsDeltas = delta.optJSONArray("tool_calls")
             if (toolCallsDeltas != null && toolCallsDeltas.length() > 0 && enableToolCall) {
                 processToolCallsDelta(toolCallsDeltas, state, emitter)
             }
 
-            // 处理完成原因
             val finishReason = choice.optString("finish_reason", "")
             if (finishReason.isNotEmpty()) {
                 handleFinishReason(finishReason, state, emitter, onTokensUpdated)
             }
 
-            // 处理内容
+            // processcontent
             val reasoningContent = delta.optString("reasoning_content", "")
             val regularContent = delta.optString("content", "")
             processContentDelta(reasoningContent, regularContent, state, emitter)
         }
-        // 处理message格式（非流式响应）
         else {
             val message = choice.optJSONObject("message")
             if (message != null) {
                 val reasoningContent = message.optString("reasoning_content", "")
                 val regularContent = message.optString("content", "")
 
-                // 先处理思考内容（如果有）
                 if (reasoningContent.isNotNullOrEmpty()) {
                     emitter.emitThinkContent(reasoningContent)
                 }
-                // 然后处理常规内容
                 if (regularContent.isNotNullOrEmpty()) {
                     emitter.emitContent(regularContent)
                 }
@@ -1686,7 +1557,6 @@ open class OpenAIProvider(
     }
 
     /**
-     * 处理流式响应
      */
     private suspend fun processStreamingResponse(
         reader: java.io.BufferedReader,
@@ -1697,7 +1567,6 @@ open class OpenAIProvider(
         val state = StreamingState()
 
         try {
-            // 使用 while 循环读取流式响应
             while (true) {
                 val line = reader.readLine() ?: break
 
@@ -1708,17 +1577,15 @@ open class OpenAIProvider(
                 val data = line.substring(5).trim()
                 if (data == "[DONE]") {
                     flushImageBuffers(state, emitter)
-                    // 收到流结束标记，关闭思考标签
                     if (state.isInReasoningMode) {
                         state.isInReasoningMode = false
                         emitter.emitTag("</think>")
                     }
-                    AppLogger.d("AIService", "【发送消息】收到流结束标记[DONE]")
+                    AppLogger.d("AIService", "【sendmessage】tostreamendend[DONE]")
                     break
                 }
 
                 state.chunkCount++
-                // 每10个块或500ms记录一次日志
                 val currentTime = System.currentTimeMillis()
                 if (state.chunkCount % 10 == 0 || currentTime - state.lastLogTime > 500) {
                     state.lastLogTime = currentTime
@@ -1740,32 +1607,28 @@ open class OpenAIProvider(
                     }
                     processResponseChunk(jsonResponse, state, emitter, onTokensUpdated)
                 } catch (e: Exception) {
-                    AppLogger.w("AIService", "【发送消息】JSON解析错误: ${e.message}")
+                    AppLogger.w("AIService", "【sendmessage】JSONparseerror: ${e.message}")
                     logLargeString("AIService", data, "[Send message] Original data when JSON parsing failed: ")
                 }
             }
 
             AppLogger.d(
                 "AIService",
-                "【发送消息】响应流处理完成，总块数: ${state.chunkCount}，输出token: ${tokenCacheManager.outputTokenCount}"
+                "【sendmessage】responsestreamprocessdone，block: ${state.chunkCount}，outputtoken: ${tokenCacheManager.outputTokenCount}"
             )
         } catch (e: kotlinx.coroutines.CancellationException) {
-            // 协程被取消（外层 scope 取消），直接退出
-            AppLogger.d("AIService", "【发送消息】协程已取消")
+            AppLogger.d("AIService", "【sendmessage】coroutinecancelled")
             throw e
         } catch (e: IOException) {
-            // 捕获IO异常，可能是由于 response.close() 导致的取消，也可能是网络中断
             if (isManuallyCancelled) {
-                AppLogger.d("AIService", "【发送消息】流式传输已被用户取消")
+                AppLogger.d("AIService", "【sendmessage】streamalreadybyusercancel")
                 throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled), e)
             } else {
-                // 网络中断，准备重试
-                AppLogger.e("AIService", "【发送消息】流式读取时发生IO异常，准备重试", e)
+                AppLogger.e("AIService", "【sendmessage】streamwhenIOexception，retry", e)
                 throw e
             }
         } finally {
             runCatching { flushImageBuffers(state, emitter) }
-            // 确保 reader 被关闭
             try {
                 reader.close()
             } catch (ignored: Exception) {
@@ -1786,7 +1649,6 @@ open class OpenAIProvider(
         onNonFatalError: suspend (error: String) -> Unit
     ): Stream<String> = stream {
         isManuallyCancelled = false
-        // 重置输出token计数（输入token由TokenCacheManager管理）
         tokenCacheManager.addOutputTokens(-tokenCacheManager.outputTokenCount)
         onTokensUpdated(
             tokenCacheManager.totalInputTokenCount,
@@ -1796,34 +1658,29 @@ open class OpenAIProvider(
 
         AppLogger.d(
             "AIService",
-            "【发送消息】开始处理sendMessage请求，消息长度: ${message.length}，历史记录数量: ${chatHistory.size}"
+            "【sendmessage】startprocesssendMessagerequest，messagelong: ${message.length}，history: ${chatHistory.size}"
         )
 
         val maxRetries = 3
         var retryCount = 0
         var lastException: Exception? = null
 
-        // 用于保存已接收到的内容，以便在重试时使用
         val receivedContent = StringBuilder()
 
         while (retryCount < maxRetries) {
-            // 在循环开始时检查是否已被取消
             checkCancellation(context)
 
             try {
-                // 如果是重试，我们需要构建一个新的请求
                 val currentMessage: String
                 val currentHistory: List<Pair<String, String>>
 
                 if (retryCount > 0 && receivedContent.isNotEmpty()) {
                     AppLogger.d(
                         "AIService",
-                        "【重试】准备续写请求，已接收内容长度: ${receivedContent.length}"
+                        "【retry】request，alreadycontentlong: ${receivedContent.length}"
                     )
-                    // 在用户消息后附加续写指令
                     currentMessage =
                         message + "\n\n[SYSTEM NOTE] The previous response was cut off by a network error. You MUST continue from the exact point of interruption. Do not repeat any content. If you were in the middle of a code block or XML tag, complete it. Just output the text that would have come next."
-                    // 将已接收的内容作为AI的上一条消息
                     val resumeHistory = chatHistory.toMutableList()
                     resumeHistory.add("assistant" to receivedContent.toString())
                     currentHistory = resumeHistory
@@ -1835,9 +1692,8 @@ open class OpenAIProvider(
 
                 AppLogger.d(
                     "AIService",
-                    "【发送消息】准备构建请求体，模型参数数量: ${modelParameters.size}，已启用参数: ${modelParameters.count { it.isEnabled }}"
+                    "【sendmessage】buildrequest，modelparameters: ${modelParameters.size}，enabledparameters: ${modelParameters.count { it.isEnabled }}"
                 )
-                // 直接传递原始历史记录给createRequestBody，让具体的Provider决定如何处理（例如Deepseek需要保留<think>标签）
                 val requestBody = createRequestBody(
                     context,
                     currentMessage,
@@ -1856,22 +1712,19 @@ open class OpenAIProvider(
                 val request = createRequest(requestBody)
                 AppLogger.d(
                     "AIService",
-                    "【发送消息】请求体构建完成，目标模型: $modelName，API端点: $apiEndpoint"
+                    "【sendmessage】requestbuilddone，model: $modelName，APIendpoint: $apiEndpoint"
                 )
 
-                AppLogger.d("AIService", "【发送消息】准备连接到AI服务...")
+                AppLogger.d("AIService", "【sendmessage】toAIservice...")
 
-                // 创建Call对象并保存到activeCall中，以便可以取消
                 val call = client.newCall(request)
                 activeCall = call
 
-                AppLogger.d("AIService", "【发送消息】正在建立连接到服务器...")
+                AppLogger.d("AIService", "【sendmessage】currentlytoservice...")
 
-                // 确保在IO线程执行网络请求
-                AppLogger.d("AIService", "【发送消息】切换到IO线程执行网络请求")
+                AppLogger.d("AIService", "【sendmessage】toIOthreadrequest")
                 val response = withContext(Dispatchers.IO) { call.execute() }
 
-                // 保存response引用，以便取消时能强制关闭
                 activeResponse = response
 
                 try {
@@ -1879,27 +1732,24 @@ open class OpenAIProvider(
                         val errorBody = response.body?.string() ?: context.getString(R.string.openai_error_no_error_details)
                         AppLogger.e(
                             "AIService",
-                            "【发送消息】API请求失败，状态码: ${response.code}，错误信息: $errorBody"
+                            "【sendmessage】APIrequest failed，state: ${response.code}，errorinformation: $errorBody"
                         )
-                        // 对于4xx这类明确的客户端错误，直接抛出，不进行重试
                         if (response.code in 400..499) {
                             throw NonRetriableException(context.getString(R.string.openai_error_api_request_failed_with_status, response.code, errorBody))
                         }
-                        // 对于5xx等服务端错误，允许重试
                         throw IOException(context.getString(R.string.openai_error_api_request_failed_with_status, response.code, errorBody))
                     }
 
                     AppLogger.d(
                         "AIService",
-                        "【发送消息】连接成功(状态码: ${response.code})，准备处理响应..."
+                        "【sendmessage】success(state: ${response.code})，processresponse..."
                     )
                     val responseBody = response.body ?: throw IOException(context.getString(R.string.openai_error_response_empty))
 
-                    // 根据stream参数处理响应
+                    // according tostreamparametersprocessresponse
                     if (stream) {
-                        // 处理流式响应
                         withContext(Dispatchers.IO) {
-                            AppLogger.d("AIService", "【发送消息】开始读取流式响应")
+                            AppLogger.d("AIService", "【sendmessage】startstreamresponse")
                             val reader = responseBody.charStream().buffered()
                             processStreamingResponse(
                                 reader,
@@ -1909,11 +1759,10 @@ open class OpenAIProvider(
                             )
                         }
                     } else {
-                        // 处理非流式响应
                         withContext(Dispatchers.IO) {
-                            AppLogger.d("AIService", "【发送消息】开始读取非流式响应")
+                            AppLogger.d("AIService", "【sendmessage】startstreamresponse")
                             val responseText = responseBody.string()
-                            AppLogger.d("AIService", "收到完整响应，长度: ${responseText.length}")
+                            AppLogger.d("AIService", "tocompleteresponse，long: ${responseText.length}")
 
                             val emitter = StreamEmitter(receivedContent, ::emit, onTokensUpdated)
 
@@ -1944,7 +1793,7 @@ open class OpenAIProvider(
                                             emitter.emitContent("\n" + xmlToolCalls)
                                             AppLogger.d(
                                                 "AIService",
-                                                "Tool Call转XML (Responses非流式): $xmlToolCalls"
+                                                "Tool CallXML (Responsesstream): $xmlToolCalls"
                                             )
                                         }
                                     }
@@ -1956,7 +1805,6 @@ open class OpenAIProvider(
                                         val messageObj = choice.optJSONObject("message")
 
                                         if (messageObj != null) {
-                                            // 检查是否有tool_calls（Tool Call API）
                                             val toolCalls = messageObj.optJSONArray("tool_calls")
                                             if (toolCalls != null && toolCalls.length() > 0 && enableToolCall) {
                                                 val xmlToolCalls = convertToolCallsToXml(toolCalls)
@@ -1964,7 +1812,7 @@ open class OpenAIProvider(
                                                     emitter.emitContent("\n" + xmlToolCalls)
                                                     AppLogger.d(
                                                         "AIService",
-                                                        "Tool Call转XML (非流式): $xmlToolCalls"
+                                                        "Tool CallXML (stream): $xmlToolCalls"
                                                     )
                                                 }
                                             }
@@ -1973,12 +1821,10 @@ open class OpenAIProvider(
                                                 messageObj.optString("reasoning_content", "")
                                             val regularContent = messageObj.optString("content", "")
 
-                                            // 处理思考内容（如果有）
                                             if (reasoningContent.isNotNullOrEmpty()) {
                                                 emitter.emitThinkContent(reasoningContent)
                                             }
 
-                                            // 处理常规内容
                                             if (regularContent.isNotNullOrEmpty()) {
                                                 emitter.emitContent(regularContent)
                                             }
@@ -1988,32 +1834,31 @@ open class OpenAIProvider(
 
                                 applyUsageToCounters(jsonResponse.optJSONObject("usage"), onTokensUpdated)
 
-                                AppLogger.d("AIService", "【发送消息】非流式响应处理完成")
+                                AppLogger.d("AIService", "【sendmessage】streamresponseprocessdone")
                             } catch (e: Exception) {
-                                AppLogger.e("AIService", "【发送消息】解析非流式响应失败", e)
+                                AppLogger.e("AIService", "【sendmessage】parsestreamresponsefailed", e)
                                 throw IOException(context.getString(R.string.openai_error_parse_response_failed, e.message ?: ""), e)
                             }
                         }
                     }
 
-                    // 清理活跃引用
                     activeCall = null
                     activeResponse = null
-                    AppLogger.d("AIService", "【发送消息】响应处理完成，已清理活跃引用")
+                    AppLogger.d("AIService", "【sendmessage】responseprocessdone，alreadycleanupreference")
                 } finally {
                     response.close()
-                    AppLogger.d("AIService", "【发送消息】关闭响应连接")
+                    AppLogger.d("AIService", "【sendmessage】offresponse")
                 }
 
-                // 成功处理后返回
+                // successprocessbackback
                 AppLogger.d(
                     "AIService",
-                    "【发送消息】请求成功完成，输入token: ${tokenCacheManager.totalInputTokenCount}(缓存:${tokenCacheManager.cachedInputTokenCount})，输出token: ${tokenCacheManager.outputTokenCount}"
+                    "【sendmessage】requestsuccessdone，inputtoken: ${tokenCacheManager.totalInputTokenCount}(cache:${tokenCacheManager.cachedInputTokenCount})，outputtoken: ${tokenCacheManager.outputTokenCount}"
                 )
                 return@stream
             } catch (e: NonRetriableException) {
-                AppLogger.e("AIService", "【发送消息】发生不可重试错误", e)
-                throw e // 直接抛出，不重试
+                AppLogger.e("AIService", "【sendmessage】notcanretryerror", e)
+                throw e // out，notretry
             } catch (e: SocketTimeoutException) {
                 lastException = e
                 retryCount = handleRetryableError(
@@ -2040,22 +1885,20 @@ open class OpenAIProvider(
                 )
             } catch (e: Exception) {
                 checkCancellation(context, e)
-                // 其他未知异常，不应重试
-                AppLogger.e("AIService", "【发送消息】发生未知异常，停止重试", e)
+                AppLogger.e("AIService", "【sendmessage】unknownexception，stopretry", e)
                 throw IOException(context.getString(R.string.openai_error_response_failed, e.message ?: ""), e)
             }
         }
 
-        // 所有重试都失败
         lastException?.let { ex ->
             AppLogger.e(
                 "AIService",
-                "【发送消息】重试失败，请检查网络连接，最大重试次数: $maxRetries",
+                "【sendmessage】retryfailed，check，mostlargeretrynext: $maxRetries",
                 ex
             )
         } ?: AppLogger.e(
             "AIService",
-            "【发送消息】重试失败，请检查网络连接，最大重试次数: $maxRetries"
+            "【sendmessage】retryfailed，check，mostlargeretrynext: $maxRetries"
         )
         throw IOException(context.getString(R.string.openai_error_connection_timeout, maxRetries, lastException?.message ?: ""))
     }

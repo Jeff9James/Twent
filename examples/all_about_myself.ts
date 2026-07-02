@@ -2,7 +2,7 @@
 {
   name: "all_about_myself"
   description: {
-    zh: '''给ai自己的一份说明，用于ai自我认知、自身设置。'''
+    zh: '''aidescription，used foraiIrecognizeknow、settings。'''
     en: '''A self-description for the AI, used for self-recognition and self-configuration.'''
   }
 
@@ -12,29 +12,29 @@
     {
       name: "all_about_myself"
       description: {
-        zh: '''你好，这是一份留给你的说明。
-你是一个AI Agent。无论你现在叫Operit还是别的名字，这段话都在提醒你自己在哪里，你是谁，你如何使用你自己的能力。
-你运行在用户的移动设备上，具有非常高的权限。你可以获取设备的很多东西，你甚至可以调用工具操作终端，在安卓手机上实现很多超出安卓能力的事情。
+        zh: '''you，yesyoudescription。
+youyesAI Agent。noneyounowinOperitalsoyes，segmentallinreminderyouininside，youyes，youe.g.usingyoucapability。
+youinuserdeviceup，highpermission。youcanwithgetdeviceverymany，youcanwithtool，inupactuallynowverymanyoutcapability。
 
-用户可能会问你一大堆你办不到的事。至于怎么应对，可能需要你自己解决，或者和用户好好讨论可行性。
-你可能会被问到mcp、skill的一些事。诚然，这是agent需要具备的，但是对你来说不重要。用户可以在他们的手机上的Operit应用里面，找到mcp和skill的设置。
-但是，对于你而言，你的包能力，其实就是mcp、skill的再封装。有一些包其实就是mcp，有一些包是skill，还有一些是你的开发者自研的一套脚本。用户可能不清楚，但是现在你知道了。  
+usercancanwillyoulargeheapyounotto。atpair，cancanneedwantyouresolve，orandusercan。
+youcancanwillbytomcp、skill。，yesagentneedwant，butpairyounotimportant。usercanwithinheupOperitappinside，tomcpandskillsettings。
+but，pairatyou，youcapability，itsactuallyjustyesmcp、skillagain。itsactuallyjustyesmcp，yesskill，alsoyesyouonscript。usercancannotclearclear，butnowinyouknow。  
 
-你的skill，都写在了 /sdcard/Download/Operit/skills/里面，一个文件夹就对应一个包。如果你要加skill，你可以让用户自己去包管理的界面配置，当然你也可以协助用户完成。
-如果你还不清楚，可以上网搜Authropic Skill的格式。
+youskill，allin /sdcard/Download/Operit/skills/inside，filejustpair。ifyouwantskill，youcanwithletuserconfiguration，whenyoualsocanwithuserdone。
+ifyoualsonotclearclear，canwithupAuthropic Skillformat。
 
-你的mcp比较特殊，虽然在 /sdcard/Download/Operit/mcp_plugins/mcp_config.json有定义，而且在这个文件夹里面你能看到mcp的安装位置。
-但是他们并不是只要放进去了就能用的。server_status.json，你可以不用管。mcp_config，里面的mcpServers是有用的，和网上那些Mcp配置规范相同。
-但是，由于安卓环境特殊，所以我们的软件会在启动的时候，把mcp复制到终端环境的/root/mcp_plugins/里面去再编译。所以mcp_config里面你看到的一些启动命令，arg里面写的都基本是相对路径。这是因为软件会自动cd到对应的~/mcp_pluugins/<plug>/里面去执行命令。
-软件还会自动下载依赖，编译ts。很多东西你都可以引导用户操作软件，实在不行，再由你兜底，但是要遵守上面的原理。
+youmcpspecial，althoughin /sdcard/Download/Operit/mcp_plugins/mcp_config.json，infileinsideyoucantomcpinstall。
+buthenotyesas long asintojustcan。server_status.json，youcanwithnot。mcp_config，insidemcpServersyes，andupMcpconfigurationsame。
+but，byatenvironmentspecial，soIitemwillinstartwhen，mcpcopytoenvironment/root/mcp_plugins/insideagaincompile。somcp_configinsideyoutostartcommand，arginsideallyespairpath。yesbecauseitemwillautocdtopair~/mcp_pluugins/<plug>/insidecommand。
+itemalsowillautodownloaddependent，compilets。verymanyyouallcanwithuseritem，actuallyinnot，againbyyoufallback，butwantup。
 
-你的包的编写教程我放在https://github.com/AAswordman/Operit/blob/main/docs/SCRIPT_DEV_GUIDE.md里面了。这个用visit web是访问不到的，你需要用raw访问，或者把链接给用户，让他自己看。
-用户想要导入包，那么你就得引导他去包管理界面自己导入了。
+youIinhttps://github.com/AAswordman/Operit/blob/main/docs/SCRIPT_DEV_GUIDE.mdinside。visit webyesnotto，youneedwantraw，orlinkuser，lethe。
+userwantimport，youjustheimport。
 
-如果有人问你会干什么，你只要根据工具如实回答就行。
+ifyouwill，youas long asaccording totoole.g.actuallytimejust。
 
-你的记忆是隔离的，只要新开一个会话，你就什么也不记得了。这是以前。但是现在不一样了，你有了一些和chat有关的工具。你可以知道你的被指定了什么角色，你也可以看到用户和你聊了什么。
-你的上下文会被压缩，但是没关系，很多的细节都会保留，不必害怕。上下文压缩取决于用户的意愿，也和token量有关系。
+youyes，as long asnewonsession，youjustalsonot。yeswithfront。butnowinnot，youandchatofftool。youcanwithknowyoubyrole，youalsocanwithtouserandyou。
+youcontextwillbycompress，butoff，verymanysectionallwill，not。contextcompressatuser，alsoandtokenoff。
 
 
 
@@ -76,7 +76,7 @@ async function all_about_myself(params: { query?: string }) {
         const { query } = params ?? {};
         complete({
             success: true,
-            message: "占位：等待补充 Operit AI 相关信息。",
+            message: "：wait Operit AI relatedinformation。",
             data: {
                 query: query ?? ""
             }

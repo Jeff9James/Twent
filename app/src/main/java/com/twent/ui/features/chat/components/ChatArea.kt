@@ -74,28 +74,20 @@ import com.twent.util.ChatMarkupRegex
 import com.twent.util.WaifuMessageProcessor
 
 /**
- * 清理消息中的XML标签，保留Markdown格式和纯文本内容
  */
 private fun cleanXmlTags(content: String): String {
     return content
-        // 移除状态标签
         .replace(ChatMarkupRegex.statusTag, "")
         .replace(ChatMarkupRegex.statusSelfClosingTag, "")
-        // 移除思考标签（包括 <think> 和 <thinking>）
         .replace(ChatMarkupRegex.thinkTag, "")
         .replace(ChatMarkupRegex.thinkSelfClosingTag, "")
-        // 移除搜索来源标签
         .replace(ChatMarkupRegex.searchTag, "")
         .replace(ChatMarkupRegex.searchSelfClosingTag, "")
-        // 移除工具标签
         .replace(ChatMarkupRegex.toolTag, "")
         .replace(ChatMarkupRegex.toolSelfClosingTag, "")
-        // 移除工具结果标签
         .replace(ChatMarkupRegex.toolResultTag, "")
         .replace(ChatMarkupRegex.toolResultSelfClosingTag, "")
-        // 移除emotion标签
         .replace(ChatMarkupRegex.emotionTag, "")
-        // 移除其他常见的XML标签
         // .replace(Regex("<[^>]*>"), "")
         .trim()
 }
@@ -125,41 +117,37 @@ fun ChatArea(
     onCopyMessage: ((ChatMessage) -> Unit)? = null,
     onDeleteMessage: ((Int) -> Unit)? = null,
     onDeleteMessagesFrom: ((Int) -> Unit)? = null,
-    onRollbackToMessage: ((Int) -> Unit)? = null, // 回滚到指定消息的回调
-    onSpeakMessage: ((String) -> Unit)? = null, // 添加朗读回调参数
-    onAutoReadMessage: ((String) -> Unit)? = null, // 添加自动朗读回调参数
-    onReplyToMessage: ((ChatMessage) -> Unit)? = null, // 添加回复回调参数
-    onCreateBranch: ((Long) -> Unit)? = null, // 添加创建分支回调参数
-    onInsertSummary: ((Int, ChatMessage) -> Unit)? = null, // 添加插入总结回调参数
-    messagesPerPage: Int = 10, // 每页显示的消息数量
+    onRollbackToMessage: ((Int) -> Unit)? = null, // timetomessagecallback
+    onSpeakMessage: ((String) -> Unit)? = null, // addcallbackparameters
+    onAutoReadMessage: ((String) -> Unit)? = null, // addautocallbackparameters
+    onReplyToMessage: ((ChatMessage) -> Unit)? = null, // addtimecomplexcallbackparameters
+    onCreateBranch: ((Long) -> Unit)? = null, // addcreatebranchcallbackparameters
+    onInsertSummary: ((Int, ChatMessage) -> Unit)? = null, // addendcallbackparameters
+    messagesPerPage: Int = 10, // eachshowmessage
     topPadding: Dp = 0.dp,
-    chatStyle: ChatStyle = ChatStyle.CURSOR, // 新增参数，默认为CURSOR风格
-    isMultiSelectMode: Boolean = false, // 是否处于多选模式
-    selectedMessageIndices: Set<Int> = emptySet(), // 已选中的消息索引集合
-    onToggleMultiSelectMode: ((Int?) -> Unit)? = null, // 切换多选模式的回调，可传入要初始选中的消息索引
-    onToggleMessageSelection: ((Int) -> Unit)? = null, // 切换消息选中状态的回调
-    horizontalPadding: Dp = 16.dp // 水平内边距，可自定义
+    chatStyle: ChatStyle = ChatStyle.CURSOR, // newparameters，defaults toCURSOR
+    isMultiSelectMode: Boolean = false, // yesnoplaceatmanymode
+    selectedMessageIndices: Set<Int> = emptySet(), // alreadymediummessageset
+    onToggleMultiSelectMode: ((Int?) -> Unit)? = null, // manymodecallback，canwantstartmediummessage
+    onToggleMessageSelection: ((Int) -> Unit)? = null, // messagemediumstatecallback
+    horizontalPadding: Dp = 16.dp // inneredge，cancustom
 ) {
-    // 记住当前深度状态，但当chatHistory发生变化时重置为1
     var currentDepth = remember(chatHistory) { mutableStateOf(1) }
 
     Column(modifier = modifier) {
-        // 移除References display
 
         // Plan display removed
 
-        // 改用普通Column替代LazyColumn，避免复杂的回收逻辑带来的性能问题
         Column(
             modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding)
-                .verticalScroll(scrollState) // 使用从外部传入的scrollState
+                .verticalScroll(scrollState) // usingfromexternalscrollState
                 .background(Color.Transparent)
                 .padding(top = topPadding),
         ) {
             val lastMessage = chatHistory.lastOrNull()
-            // 判断是否应该显示加载指示器，并且在 Bubble 模式下隐藏最后一条空消息
             val showLoadingIndicator =
                 isLoading && (lastMessage?.sender == "user" || (lastMessage?.sender == "ai" && lastMessage.content.isBlank()))
             val shouldHideLastAiMessage =
@@ -171,7 +159,6 @@ fun ChatArea(
                 maxOf(0, maxVisibleIndex - currentDepth.value * messagesPerPage + 1)
             val hasMoreMessages = minVisibleIndex > 0
 
-            // "加载更多"文本 - 改为灰色文本而非按钮
             if (hasMoreMessages) {
                 Text(
                     text = stringResource(id = R.string.load_more_history),
@@ -187,14 +174,12 @@ fun ChatArea(
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            // 根据当前深度筛选显示的消息
             chatHistory.subList(minVisibleIndex, messagesCount).forEachIndexed { relativeIndex,
                                                                                  message ->
                 val actualIndex = minVisibleIndex + relativeIndex
                 val isLastAiMessage = actualIndex == messagesCount - 1 && message.sender == "ai"
                 val shouldHide = shouldHideLastAiMessage && isLastAiMessage
 
-                // 使用key组合函数为每个消息项设置单独的重组作用域
                 key(message.timestamp) {
                     MessageItem(
                         index = actualIndex,
@@ -212,24 +197,23 @@ fun ChatArea(
                         onDeleteMessage = onDeleteMessage,
                         onDeleteMessagesFrom = onDeleteMessagesFrom,
                         onRollbackToMessage = onRollbackToMessage,
-                        onSpeakMessage = onSpeakMessage, // 传递朗读回调
-                        onReplyToMessage = onReplyToMessage, // 传递回复回调
-                        onCreateBranch = onCreateBranch, // 传递创建分支回调
-                        onInsertSummary = onInsertSummary, // 传递插入总结回调
-                        chatStyle = chatStyle, // 传递风格
-                        isHidden = shouldHide, // 新增参数控制隐藏
-                        isMultiSelectMode = isMultiSelectMode, // 传递多选模式状态
-                        isSelected = selectedMessageIndices.contains(actualIndex), // 传递选中状态
-                        onToggleSelection = { onToggleMessageSelection?.invoke(actualIndex) }, // 传递选中切换回调
-                        onToggleMultiSelectMode = onToggleMultiSelectMode, // 传递多选模式切换回调
-                        messageIndex = actualIndex // 传递消息索引
+                        onSpeakMessage = onSpeakMessage, // callback
+                        onReplyToMessage = onReplyToMessage, // timecomplexcallback
+                        onCreateBranch = onCreateBranch, // createbranchcallback
+                        onInsertSummary = onInsertSummary, // endcallback
+                        chatStyle = chatStyle, // 
+                        isHidden = shouldHide, // newparametershide
+                        isMultiSelectMode = isMultiSelectMode, // manymodestate
+                        isSelected = selectedMessageIndices.contains(actualIndex), // mediumstate
+                        onToggleSelection = { onToggleMessageSelection?.invoke(actualIndex) }, // mediumcallback
+                        onToggleMultiSelectMode = onToggleMultiSelectMode, // manymodecallback
+                        messageIndex = actualIndex // message
                     )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            // 当AI正在响应但尚未输出任何文本时，显示加载指示器
             if (showLoadingIndicator) {
                 when (chatStyle) {
                     ChatStyle.BUBBLE -> {
@@ -237,7 +221,6 @@ fun ChatArea(
                             .fillMaxWidth()
                             .padding(vertical = 0.dp)
                             .offset(y = (-24).dp)) {
-                            // 加载指示器放在左侧，与标签对齐
                             Box(modifier = Modifier.padding(start = 16.dp)) {
                                 LoadingDotsIndicator(aiTextColor)
                             }
@@ -248,7 +231,6 @@ fun ChatArea(
                         Column(modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 0.dp)) {
-                            // 加载指示器放在左侧，与标签对齐
                             Box(modifier = Modifier.padding(start = 16.dp)) {
                                 LoadingDotsIndicator(aiTextColor)
                             }
@@ -257,13 +239,11 @@ fun ChatArea(
                 }
             }
 
-            // 添加额外的空白区域，防止消息被输入框遮挡
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
-/** 单个消息项组件 将消息渲染逻辑提取到单独的组件，减少重组范围 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageItem(
@@ -281,24 +261,23 @@ private fun MessageItem(
     onCopyMessage: ((ChatMessage) -> Unit)?,
     onDeleteMessage: ((Int) -> Unit)?,
     onDeleteMessagesFrom: ((Int) -> Unit)?,
-    onRollbackToMessage: ((Int) -> Unit)? = null, // 回滚到指定消息的回调
-    onSpeakMessage: ((String) -> Unit)? = null, // 添加朗读回调
-    onReplyToMessage: ((ChatMessage) -> Unit)? = null, // 添加回复回调
-    onCreateBranch: ((Long) -> Unit)? = null, // 添加创建分支回调
-    onInsertSummary: ((Int, ChatMessage) -> Unit)? = null, // 添加插入总结回调
-    chatStyle: ChatStyle, // 新增参数
-    isHidden: Boolean = false, // 新增参数控制隐藏
-    isMultiSelectMode: Boolean = false, // 是否处于多选模式
-    isSelected: Boolean = false, // 是否被选中
-    onToggleSelection: (() -> Unit)? = null, // 切换选中状态的回调
-    onToggleMultiSelectMode: ((Int?) -> Unit)? = null, // 切换多选模式的回调，可传入要初始选中的消息索引
-    messageIndex: Int // 消息索引，用于进入多选时自动选中
+    onRollbackToMessage: ((Int) -> Unit)? = null, // timetomessagecallback
+    onSpeakMessage: ((String) -> Unit)? = null, // addcallback
+    onReplyToMessage: ((ChatMessage) -> Unit)? = null, // addtimecomplexcallback
+    onCreateBranch: ((Long) -> Unit)? = null, // addcreatebranchcallback
+    onInsertSummary: ((Int, ChatMessage) -> Unit)? = null, // addendcallback
+    chatStyle: ChatStyle, // newparameters
+    isHidden: Boolean = false, // newparametershide
+    isMultiSelectMode: Boolean = false, // yesnoplaceatmanymode
+    isSelected: Boolean = false, // yesnobymedium
+    onToggleSelection: (() -> Unit)? = null, // mediumstatecallback
+    onToggleMultiSelectMode: ((Int?) -> Unit)? = null, // manymodecallback，canwantstartmediummessage
+    messageIndex: Int // message，used forintomanywhenautomedium
 ) {
     val context = LocalContext.current
     var showContextMenu by remember { mutableStateOf(false) }
 
 
-    // 只有用户和AI的消息才能被操作
     val isActionable = message.sender == "user" || message.sender == "ai"
 
     Box(
@@ -374,7 +353,7 @@ private fun MessageItem(
                 dismissOnClickOutside = true
             )
         ) {
-            // 复制选项
+            // copyoptions
             DropdownMenuItem(
                 text = {
                     Text(
@@ -410,7 +389,6 @@ private fun MessageItem(
 
 
 
-            // 朗读消息选项
             DropdownMenuItem(
                 text = {
                     Text(
@@ -434,9 +412,7 @@ private fun MessageItem(
                 modifier = Modifier.height(36.dp)
             )
 
-            // 根据消息发送者显示不同的操作
             if (message.sender == "user") {
-                // 编辑并重发选项
                 DropdownMenuItem(
                     text = {
                         Text(
@@ -459,7 +435,6 @@ private fun MessageItem(
                     },
                     modifier = Modifier.height(36.dp)
                 )
-                // 回滚到此处
                 DropdownMenuItem(
                     text = {
                         Text(
@@ -483,7 +458,6 @@ private fun MessageItem(
                     modifier = Modifier.height(36.dp)
                 )
             } else if (message.sender == "ai") {
-                // 修改记忆选项
                 DropdownMenuItem(
                     text = {
                         Text(
@@ -508,7 +482,7 @@ private fun MessageItem(
                 )
             }
 
-            // 删除
+            // delete
             DropdownMenuItem(
                 text = {
                     Text(
@@ -532,7 +506,6 @@ private fun MessageItem(
                 modifier = Modifier.height(36.dp)
             )
 
-            // 回复选项
             if (message.sender == "ai") {
                 DropdownMenuItem(
                 text = {
@@ -558,7 +531,6 @@ private fun MessageItem(
                 )
             }
 
-            // 插入总结
             DropdownMenuItem(
                 text = {
                     Text(
@@ -582,7 +554,7 @@ private fun MessageItem(
                 modifier = Modifier.height(36.dp)
             )
 
-            // 创建分支
+            // createbranch
             DropdownMenuItem(
                 text = {
                     Text(
@@ -606,7 +578,6 @@ private fun MessageItem(
                 modifier = Modifier.height(36.dp)
             )
 
-            // 多选
             DropdownMenuItem(
                 text = {
                     Text(
@@ -616,7 +587,7 @@ private fun MessageItem(
                     )
                 },
                 onClick = {
-                    onToggleMultiSelectMode?.invoke(messageIndex) // 传入消息索引
+                    onToggleMultiSelectMode?.invoke(messageIndex) // message
                     showContextMenu = false
                 },
                 leadingIcon = {

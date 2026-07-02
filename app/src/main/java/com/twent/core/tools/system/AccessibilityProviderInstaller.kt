@@ -10,22 +10,20 @@ import com.twent.data.repository.UIHierarchyManager
 import kotlin.math.min
 
 /**
- * 用于管理内置无障碍服务提供者应用的安装和更新
  */
 class AccessibilityProviderInstaller {
     companion object {
         private const val TAG = "AccessibilityProviderInstaller"
         private const val ACCESSIBILITY_PACKAGE_NAME = "com.twent.provider"
 
-        // 缓存版本信息
+        // cacheversioninformation
         private var cachedInstalledVersion: String? = null
         private var cachedBundledVersion: String? = null
         private var cachedUpdateNeeded: Boolean? = null
         private var lastCheckTime: Long = 0
-        private const val CACHE_EXPIRE_TIME = 60 * 1000 // 缓存有效期1分钟
+        private const val CACHE_EXPIRE_TIME = 60 * 1000 // cachevalid1
 
         /**
-         * 获取内置无障碍服务APK版本信息
          */
         fun getBundledVersion(context: Context): String {
             if (cachedBundledVersion != null && !isCacheExpired()) {
@@ -39,7 +37,7 @@ class AccessibilityProviderInstaller {
                 cachedBundledVersion = versionInfo
                 return versionInfo
             } catch (e: Exception) {
-                AppLogger.e(TAG, "获取内置无障碍服务版本失败", e)
+                AppLogger.e(TAG, "getbuilt-innoneserviceversionfailed", e)
                 val unknown = context.getString(R.string.accessibility_provider_unknown)
                 cachedBundledVersion = unknown
                 return unknown
@@ -47,7 +45,6 @@ class AccessibilityProviderInstaller {
         }
 
         /**
-         * 获取已安装的无障碍服务版本
          */
         fun getInstalledVersion(context: Context): String? {
             if (cachedInstalledVersion != null && !isCacheExpired()) {
@@ -68,14 +65,13 @@ class AccessibilityProviderInstaller {
                 cachedInstalledVersion = null
                 return null
             } catch (e: Exception) {
-                AppLogger.e(TAG, "获取已安装无障碍服务版本出错", e)
+                AppLogger.e(TAG, "getinstallednoneserviceversionoutwrong", e)
                 cachedInstalledVersion = null
                 return null
             }
         }
 
         /**
-         * 检查是否需要更新无障碍服务
          */
         fun isUpdateNeeded(context: Context): Boolean {
             if (cachedUpdateNeeded != null && !isCacheExpired()) {
@@ -125,7 +121,7 @@ class AccessibilityProviderInstaller {
                 updateCacheTimestamp()
                 return false
             } catch (e: Exception) {
-                AppLogger.e(TAG, "比较无障碍服务版本时出错", e)
+                AppLogger.e(TAG, "noneserviceversionwhenoutwrong", e)
                 cachedUpdateNeeded = false
                 updateCacheTimestamp()
                 return false
@@ -133,7 +129,6 @@ class AccessibilityProviderInstaller {
         }
 
         /**
-         * 触发内置无障碍服务的安装流程
          * @deprecated No longer needed - accessibility service is now part of main app
          */
         @Deprecated("Accessibility provider is no longer a separate app")
@@ -155,7 +150,7 @@ class AccessibilityProviderInstaller {
             cachedBundledVersion = null
             cachedUpdateNeeded = null
             lastCheckTime = 0
-            AppLogger.d(TAG, "无障碍服务版本缓存已清除")
+            AppLogger.d(TAG, "noneserviceversioncachealreadyclear")
         }
     }
 } 

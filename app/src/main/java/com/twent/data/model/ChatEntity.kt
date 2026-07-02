@@ -6,7 +6,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 
-/** 聊天实体类，用于Room数据库存储聊天元数据 */
 @Entity(tableName = "chats")
 data class ChatEntity(
         @PrimaryKey val id: String = UUID.randomUUID().toString(),
@@ -25,7 +24,6 @@ data class ChatEntity(
         val locked: Boolean = false,
         val source: String = "ai_chat" // "ai_chat", "overlay_voice", "overlay_task"
 ) {
-    /** 转换为ChatHistory对象（供UI层使用） */
     fun toChatHistory(messages: List<ChatMessage>): ChatHistory {
         val createdAt = Instant.ofEpochMilli(this.createdAt)
             .atZone(ZoneId.systemDefault())
@@ -56,7 +54,7 @@ data class ChatEntity(
     }
 
     companion object {
-        /** 从ChatHistory创建ChatEntity */
+        /** fromChatHistorycreateChatEntity */
         fun fromChatHistory(chatHistory: ChatHistory): ChatEntity {
             val now = System.currentTimeMillis()
             return ChatEntity(

@@ -11,7 +11,6 @@ import com.twent.util.stream.plugins.StreamXmlPlugin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 字符串收集处理器 - 简单地将流收集为字符串 */
 class StringCollectorProcessor : StreamProcessor<String, String> {
     override suspend fun process(stream: Stream<String>): String {
         val content = StringBuilder()
@@ -20,21 +19,18 @@ class StringCollectorProcessor : StreamProcessor<String, String> {
     }
 }
 
-/** Markdown处理器类型枚举 */
 enum class MarkdownProcessorType {
-    // 块级处理器
     HEADER,
     BLOCK_QUOTE,
     CODE_BLOCK,
     ORDERED_LIST,
     UNORDERED_LIST,
     HORIZONTAL_RULE,
-    BLOCK_LATEX, // LaTeX块级公式
-    TABLE, // 表格支持
-    XML_BLOCK, // XML块级元素
-    PLAN_EXECUTION, // 计划执行块
+    BLOCK_LATEX, // LaTeXblocklevel
+    TABLE, // tablesupport
+    XML_BLOCK, // XMLblocklevel
+    PLAN_EXECUTION, // block
  
-    // 内联处理器
     BOLD,
     ITALIC,
     INLINE_CODE,
@@ -42,14 +38,13 @@ enum class MarkdownProcessorType {
     IMAGE,
     STRIKETHROUGH,
     UNDERLINE,
-    INLINE_LATEX, // LaTeX行内公式
+    INLINE_LATEX, // LaTeXinner
 
-    // 纯文本
     PLAIN_TEXT
 }
 
 /** 
- * Markdown数据模型 
+ * Markdowndatamodel 
  * 
  */
 class MarkdownNode(val type: MarkdownProcessorType, initialContent: String = "") {
@@ -64,7 +59,6 @@ data class MarkdownNodeStable(
     val children: List<MarkdownNodeStable>
 )
 
-/** 将字符串转换为字符流 */
 fun String.toCharStream(): Stream<Char> {
     return stream {
         for (c in this@toCharStream) {
@@ -73,7 +67,6 @@ fun String.toCharStream(): Stream<Char> {
     }
 }
 
-/** 将字符串流转换为字符流 */
 fun Stream<String>.toCharStream(): Stream<Char> {
     return stream {
         this@toCharStream.collect { str ->
@@ -84,7 +77,6 @@ fun Stream<String>.toCharStream(): Stream<Char> {
     }
 }
 
-/** Markdown结果处理器 - 生成MarkdownNode模型 */
 class MarkdownNodeProcessor(private val type: MarkdownProcessorType) :
         StreamProcessor<String, MarkdownNode> {
     override suspend fun process(stream: Stream<String>): MarkdownNode =
@@ -95,28 +87,24 @@ class MarkdownNodeProcessor(private val type: MarkdownProcessorType) :
             }
 }
 
-/** 递归Markdown处理器 - 在各级嵌套中应用不同的处理逻辑 */
 object NestedMarkdownProcessor {
 
-    /** 块级插件列表 */
     fun getBlockPlugins(): List<StreamPlugin> =
             listOf(
-                    StreamPlanExecutionPlugin(includeTagsInOutput = true), // 计划执行插件，优先级最高
+                    StreamPlanExecutionPlugin(includeTagsInOutput = true), // plugin，levelmosthigh
                     StreamMarkdownHeaderPlugin(),
                     StreamMarkdownFencedCodeBlockPlugin(),
                     StreamMarkdownBlockQuotePlugin(includeMarker = false),
                     StreamMarkdownOrderedListPlugin(),
                     StreamMarkdownUnorderedListPlugin(includeMarker = false),
                     StreamMarkdownHorizontalRulePlugin(),
-                    // LaTeX 块级公式：同时支持 $$...$$ 和 \\[...\\]
                     StreamMarkdownBlockLaTeXPlugin(includeDelimiters = false),
                     StreamMarkdownBlockBracketLaTeXPlugin(includeDelimiters = false),
                     StreamMarkdownTablePlugin(),
                     StreamMarkdownImagePlugin(),
-                    StreamXmlPlugin(includeTagsInOutput = true) // 使用现有的StreamXmlPlugin
+                    StreamXmlPlugin(includeTagsInOutput = true) // usingnowStreamXmlPlugin
             )
 
-    /** 内联插件列表 */
     fun getInlinePlugins(): List<StreamPlugin> =
             listOf(
                     StreamMarkdownBoldPlugin(includeAsterisks = false),
@@ -125,12 +113,10 @@ object NestedMarkdownProcessor {
                     StreamMarkdownLinkPlugin(),
                     StreamMarkdownStrikethroughPlugin(includeDelimiters = false),
                     StreamMarkdownUnderlinePlugin(),
-                    // LaTeX 行内公式：支持 $...$ 与 \\(...\\)
                     StreamMarkdownInlineLaTeXPlugin(includeDelimiters = false),
                     StreamMarkdownInlineParenLaTeXPlugin(includeDelimiters = false)
             )
 
-    /** 根据插件获取对应的Markdown处理器类型 */
     internal fun getTypeForPlugin(plugin: StreamPlugin?): MarkdownProcessorType {
         return when (plugin) {
             is StreamPlanExecutionPlugin -> MarkdownProcessorType.PLAN_EXECUTION
@@ -158,29 +144,23 @@ object NestedMarkdownProcessor {
     }
 }
 
-/** UI绑定器 - 将处理后的StreamGroup绑定到UI渲染组件 这里使用抽象类型T表示UI组件，你可以实现具体的渲染逻辑 */
 class MarkdownUIBinder<T>(
         private val component: T,
         private val renderStrategy: suspend (T, MarkdownNode) -> Unit
 ) {
-    /** 绑定StreamGroup到UI组件 */
     suspend fun bind(group: StreamGroup<MarkdownProcessorType>) {
-        // 递归处理所有组
         val nodes = processGroupToNodes(group)
         renderStrategy(component, nodes)
     }
 
-    /** 将StreamGroup转换为MarkdownNode树 */
     private suspend fun processGroupToNodes(
             group: StreamGroup<MarkdownProcessorType>
     ): MarkdownNode {
-        // 处理当前组
         val content = StringBuilder()
         group.stream.collect { content.append(it) }
 
         val node = MarkdownNode(group.tag, initialContent = content.toString())
 
-        // 递归处理子组
         for (child in group.children) {
             @Suppress("UNCHECKED_CAST") val childGroup = child as StreamGroup<MarkdownProcessorType>
             val childNode = processGroupToNodes(childGroup)

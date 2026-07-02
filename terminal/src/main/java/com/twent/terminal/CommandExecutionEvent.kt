@@ -7,8 +7,8 @@ import kotlinx.parcelize.Parcelize
 data class CommandExecutionEvent(
     val commandId: String,
     val sessionId: String,
-    val outputChunk: String, // 命令执行过程量
-    val isCompleted: Boolean // 是否执行完毕
+    val outputChunk: String, // commandthrough
+    val isCompleted: Boolean // yesnofinish
 ) : Parcelable
 
 @Parcelize

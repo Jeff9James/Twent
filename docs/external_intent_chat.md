@@ -1,12 +1,12 @@
 # External Intent API: `EXTERNAL_CHAT`
 
-本文档描述一个**独立于工作流系统**的外部交互接口：外部应用通过发送广播 Intent（`com.twent.EXTERNAL_CHAT`）向 Operit 发起一次“发送消息给 AI”的请求，并通过另一个广播接收执行结果。
+documentdescription**independentatstreamsystem**externalinterface：externalappviasend Intent（`com.twent.EXTERNAL_CHAT`） Operit startnext“sendmessage AI”request，viaresult。
 
-该接口的实现位于：
+thisinterfaceactuallynowat：
 
 - `app/src/main/java/com/ai/assistance/operit/integrations/intent/ExternalChatReceiver.kt`
 
-Manifest 注册：
+Manifest register：
 
 - `AndroidManifest.xml` -> `.integrations.intent.ExternalChatReceiver`
 
@@ -14,128 +14,119 @@ Manifest 注册：
 
 ## 1. Action
 
-- **请求 Action**：`com.twent.EXTERNAL_CHAT`
-- **默认回传 Action**：`com.twent.EXTERNAL_CHAT_RESULT`
+- **request Action**：`com.twent.EXTERNAL_CHAT`
+- **defaulttime Action**：`com.twent.EXTERNAL_CHAT_RESULT`
 
-你也可以通过 `reply_action` 指定自定义回传 action。
+youalsocanwithvia `reply_action` customtime action。
 
 ---
 
-## 2. 请求参数（Intent extras）
+## 2. requestparameters（Intent extras）
 
-| extra key | 类型 | 必填 | 默认值 | 说明 |
+| extra key | type | required | defaultvalue | description |
 |---|---:|:---:|---:|---|
-| `message` | `String` | 是 | - | 要发送给 AI 的文本 |
-| `request_id` | `String` | 否 | - | 业务侧请求 ID（原样回传，便于关联请求/响应） |
-| `group` | `String` | 否 | - | 当 `create_new_chat=true` 时，用于新对话分组 |
-| `create_new_chat` | `Boolean` | 否 | `false` | 是否强制创建新对话再发送消息 |
-| `chat_id` | `String` | 否 | - | 指定发送到某个对话（仅当 `create_new_chat=false` 时生效） |
-| `create_if_none` | `Boolean` | 否 | `true` | 当未指定 `chat_id` 且当前没有对话时，是否允许自动创建对话（设为 `false` 则会报错返回） |
-| `show_floating` | `Boolean` | 否 | `false` | 是否启动/显示悬浮窗服务（会触发绑定并启动 `FloatingChatService`） |
-| `auto_exit_after_ms` | `Long` | 否 | `-1` | 当 `show_floating=true` 时：自动退出/关闭悬浮窗的超时（毫秒） |
-| `stop_after` | `Boolean` | 否 | `false` | 本次请求结束后是否停止对话服务（会 stop `FloatingChatService`） |
-| `reply_action` | `String` | 否 | `com.twent.EXTERNAL_CHAT_RESULT` | 指定回传广播 action |
-| `reply_package` | `String` | 否 | - | 若指定，则回传广播会设置 `intent.setPackage(reply_package)`，用于避免结果被其他 App 接收 |
+| `message` | `String` | yes | - | wantsend AI text |
+| `request_id` | `String` | no | - | request ID（time，atoffrequest/response） |
+| `group` | `String` | no | - | when `create_new_chat=true` when，used fornewchat |
+| `create_new_chat` | `Boolean` | no | `false` | yesnocreatenewchatagainsendmessage |
+| `chat_id` | `String` | no | - | sendtochat（onlywhen `create_new_chat=false` when） |
+| `create_if_none` | `Boolean` | no | `true` | whennot `chat_id` currentchatwhen，yesnoautocreatechat（for `false` willwrongback） |
+| `show_floating` | `Boolean` | no | `false` | yesnostart/showfloating windowservice（willtriggerstart `FloatingChatService`） |
+| `auto_exit_after_ms` | `Long` | no | `-1` | when `show_floating=true` when：autoexit/offfloating windowtimeout（） |
+| `stop_after` | `Boolean` | no | `false` | nextrequestendendbackyesnostopchatservice（will stop `FloatingChatService`） |
+| `reply_action` | `String` | no | `com.twent.EXTERNAL_CHAT_RESULT` | time action |
+| `reply_package` | `String` | no | - | ，timewillsettings `intent.setPackage(reply_package)`，used forresultbyother App |
 
 ---
 
-## 3. 回传参数（Intent extras）
 
-Operit 在处理完成后会发送一条广播（action 为 `reply_action` 或默认 action），携带如下 extras：
+Operit inprocessdonebackwillsenditem（action for `reply_action` ordefault action），e.g.down extras：
 
-| extra key | 类型 | 说明 |
+| extra key | type | description |
 |---|---:|---|
-| `request_id` | `String` | 若请求里携带，则原样回传 |
-| `success` | `Boolean` | 是否成功 |
-| `chat_id` | `String` | 发生交互的对话 ID（如果可用） |
-| `ai_response` | `String` | AI 回复文本（如果可用） |
-| `error` | `String` | 错误信息（失败时） |
+| `request_id` | `String` | requestinside，time |
+| `success` | `Boolean` | yesnosuccess |
+| `chat_id` | `String` | chat ID（ifavailable） |
+| `ai_response` | `String` | AI timecomplextext（ifavailable） |
+| `error` | `String` | errorinformation（failedwhen） |
 
 ---
 
-## 4. 行为与优先级规则（简化版）
 
-- 若 `message` 为空，直接失败回传。
-- 若 `show_floating=true`：
-  - 会尝试启动/连接 `FloatingChatService`。
-  - 可通过 `auto_exit_after_ms` 设置自动退出。
-- 若 `create_new_chat=true`：
-  - 会新建对话（可选 `group`）。
-  - 发送消息时不会使用 `chat_id`（忽略 `chat_id`）。
-- 若 `create_new_chat=false` 且 `chat_id` 不为空：
-  - 会先切换到指定对话并发送。
-- 若 `create_new_chat=false` 且 `chat_id` 为空：
-  - 默认 `create_if_none=true`：允许在没有当前对话时自动创建。
-  - `create_if_none=false`：如果当前没有对话则失败回传。
-- 若 `stop_after=true`：处理完会停止 `FloatingChatService`。
+- `message` fornull，failedtime。
+- `show_floating=true`：
+- willstart/ `FloatingChatService`。
+  - canvia `auto_exit_after_ms` settingsautoexit。
+- `create_new_chat=true`：
+- willnewchat（optional `group`）。
+  - sendmessagewhennotwillusing `chat_id`（ignore `chat_id`）。
+- `create_new_chat=false` `chat_id` notfornull：
+- willtochatsend。
+- `create_new_chat=false` `chat_id` fornull：
+- default `create_if_none=true`：incurrentchatwhenautocreate。
+- `create_if_none=false`：ifcurrentchatfailedtime。
+- `stop_after=true`：processfinishwillstop `FloatingChatService`。
 
 ---
 
-## 5. adb 示例
 
-### 5.1 创建新对话 + 分组 + 发送消息 + 显示悬浮窗
 
 ```bash
 adb shell am broadcast \
   -a com.twent.EXTERNAL_CHAT \
   --es request_id "req-001" \
-  --es message "你好，帮我总结一下这段话" \
+--es message "you，Ienddownsegment" \
   --es group "workflow" \
   --ez create_new_chat true \
   --ez show_floating true \
   --el auto_exit_after_ms 10000
 ```
 
-### 5.2 发到指定 chat_id（不新建）
 
 ```bash
 adb shell am broadcast \
   -a com.twent.EXTERNAL_CHAT \
   --es request_id "req-002" \
   --es chat_id "YOUR_CHAT_ID" \
-  --es message "继续刚才的话题"
+--es message "continueonly"
 ```
 
-### 5.3 不允许自动创建对话（create_if_none=false）
 
-如果当前没有对话且不允许创建，会返回失败：
+ifcurrentchatnotcreate，willbackfailed：
 
 ```bash
 adb shell am broadcast \
   -a com.twent.EXTERNAL_CHAT \
   --es request_id "req-003" \
-  --es message "测试" \
+  --es message "test" \
   --ez create_if_none false
 ```
 
 ---
 
-## 6. 发送完毕后的回传如何接收
 
-Operit 会在处理完成后发送广播回传：
+Operit willinprocessdonebacksendtime：
 
-- 默认 action：`com.twent.EXTERNAL_CHAT_RESULT`
-- 或者你在请求中指定的 `reply_action`
+- default action：`com.twent.EXTERNAL_CHAT_RESULT`
+- oryouinrequestmedium `reply_action`
 
-注意：
+note：
 
-- `adb` 本身只能用来“发送广播”，不能直接作为“广播接收端”打印收到的广播。
+- `adb` onlycan“send”，notcanfor“”to。
 
-如果你希望**只让自己的 App 收到回传**，请在请求里设置：
+ifyou**onlylet App totime**，inrequestinsidesettings：
 
-- `reply_package = 你的包名`
+- `reply_package = you`
 
-这样 Operit 在回传时会对广播设置 `intent.setPackage(reply_package)`。
+Operit intimewhenwillpairsettings `intent.setPackage(reply_package)`。
 
-### 6.1 写一个最小接收 App / Receiver（用于调试/集成）
 
-下面给出一个“最小可用”的接收端示例（Kotlin）。你只需要：
+downout“mostsmallavailable”（Kotlin）。youonlyneedwant：
 
-- 注册一个 `BroadcastReceiver`
-- 监听 `EXTERNAL_CHAT_RESULT`（或你自定义的 `reply_action`）
-- 在 `onReceive()` 中读取 extras
+- register `BroadcastReceiver`
+- listen `EXTERNAL_CHAT_RESULT`（oryoucustom `reply_action`）
+- in `onReceive()` medium extras
 
-#### 6.1.1 Receiver 代码示例
 
 ```kotlin
 class ExternalChatResultReceiver : BroadcastReceiver() {
@@ -156,9 +147,8 @@ class ExternalChatResultReceiver : BroadcastReceiver() {
 }
 ```
 
-#### 6.1.2 Manifest 注册示例
 
-在你的 App 的 `AndroidManifest.xml` 中注册（Android 12+ 需要显式声明 exported）：
+inyou App `AndroidManifest.xml` mediumregister（Android 12+ needwantlight exported）：
 
 ```xml
 <receiver
@@ -170,11 +160,10 @@ class ExternalChatResultReceiver : BroadcastReceiver() {
 </receiver>
 ```
 
-#### 6.1.3 触发请求并验证回传（adb + logcat）
 
-1) 先启动你的接收端 App（确保进程存在更容易观察 log）：
+1) startyou App（correctintoinmoreeasy log）：
 
-2) 发送请求（建议指定 `reply_package`，避免回传被其他 App 接收）：
+2) sendrequest（suggested `reply_package`，timebyother App ）：
 
 ```bash
 adb shell am broadcast \
@@ -184,17 +173,16 @@ adb shell am broadcast \
   --es reply_package "YOUR.APP.PACKAGE"
 ```
 
-3) 观察你的 App 日志：
+3) you App log：
 
 ```bash
 adb logcat | findstr ExternalChatResult
 ```
 
-如果 `success=true`，则 `ai_response` 通常会包含 AI 回复文本；失败时可查看 `error`。
+if `success=true`， `ai_response` throughwillincluding AI timecomplextext；failedwhencan `error`。
 
-### 6.2 回传字段快速说明
 
-回传广播 extras：
+time extras：
 
 - `request_id: String?`
 - `success: Boolean`
@@ -202,4 +190,4 @@ adb logcat | findstr ExternalChatResult
 - `ai_response: String?`
 - `error: String?`
 
-你可以用 `request_id` 在业务侧把请求与回传关联起来。
+youcanwith `request_id` inrequestandtimeoffstart。

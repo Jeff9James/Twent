@@ -72,8 +72,8 @@ import kotlinx.coroutines.withContext
 import ru.noties.jlatexmath.JLatexMathDrawable
 
 private const val TAG = "MarkdownRenderer"
-private const val RENDER_INTERVAL_MS = 200L // 渲染间隔 0.2 秒
-private const val FADE_IN_DURATION_MS = 800 // 淡入动画持续时间
+private const val RENDER_INTERVAL_MS = 200L // between 0.2 
+private const val FADE_IN_DURATION_MS = 800 // whenbetween
 
 /**
  * Converts a mutable [MarkdownNode] to an immutable, stable [MarkdownNodeStable].
@@ -87,12 +87,10 @@ private fun MarkdownNode.toStableNode(): MarkdownNodeStable {
     )
 }
 
-// XML内容渲染器接口，用于自定义XML渲染
 interface XmlContentRenderer {
     @Composable fun RenderXmlContent(xmlContent: String, modifier: Modifier, textColor: Color)
 }
 
-// 默认XML渲染器
 class DefaultXmlRenderer : XmlContentRenderer {
     @Composable
     override fun RenderXmlContent(xmlContent: String, modifier: Modifier, textColor: Color) {
@@ -141,40 +139,29 @@ class DefaultXmlRenderer : XmlContentRenderer {
     }
 }
 
-/** 扩展函数：去除字符串首尾的所有空白字符（包括空格、制表符、换行符等） 与标准trim()相比，这个函数更明确地处理所有类型的空白字符 */
 private fun String.trimAll(): String {
     return this.trim { it.isWhitespace() }
 }
 
 /**
- * StreamMarkdownRenderer的状态类
- * 用于在流式渲染和静态渲染之间共享状态，避免切换时重新计算
  */
 @Stable
 class StreamMarkdownRendererState {
-    // 原始数据收集列表
     val nodes = mutableStateListOf<MarkdownNode>()
-    // 用于UI渲染的列表
     val renderNodes = mutableStateListOf<MarkdownNodeStable>()
-    // 节点动画状态映射表
     val nodeAnimationStates = mutableStateMapOf<String, Boolean>()
-    // 缓存转换后的稳定节点，避免不必要的对象创建
     val conversionCache = mutableStateMapOf<Int, Pair<Int, MarkdownNodeStable>>()
-    // 保存流式渲染收集的完整内容，用于切换时判断是否需要重新解析
     val collectedContent = SmartString()
-    // 渲染器ID
     var rendererId: String = ""
         private set
     
     /**
-     * 更新渲染器ID
      */
     fun updateRendererId(id: String) {
         rendererId = id
     }
     
     /**
-     * 重置所有状态（用于切换内容源时）
      */
     fun reset() {
         nodes.clear()
@@ -185,7 +172,6 @@ class StreamMarkdownRendererState {
     }
 }
 
-/** 高性能流式Markdown渲染组件 通过Jetpack Compose实现，支持流式渲染Markdown内容 使用Stream处理系统，实现高效的异步处理 */
 @Composable
 fun StreamMarkdownRenderer(
         markdownStream: Stream<Char>,
@@ -198,39 +184,28 @@ fun StreamMarkdownRenderer(
         state: StreamMarkdownRendererState? = null,
         fillMaxWidth: Boolean = true
 ) {
-    // 使用传入的state或创建新的state
     val rendererState = state ?: remember { StreamMarkdownRendererState() }
     
-    // 原始数据收集列表
     val nodes = rendererState.nodes
-    // 用于UI渲染的列表
     val renderNodes = rendererState.renderNodes
-    // 节点动画状态映射表
     val nodeAnimationStates = rendererState.nodeAnimationStates
-    // 用于在`finally`块中启动协程
     val scope = rememberCoroutineScope()
-    // 缓存转换后的稳定节点，避免不必要的对象创建
     val conversionCache = rendererState.conversionCache
 
-    // 当流实例变化时，获得一个稳定的渲染器ID
     val rendererId = remember(markdownStream) { 
         val id = "renderer-${System.identityHashCode(markdownStream)}"
         rendererState.updateRendererId(id)
         id
     }
 
-    // 创建一个中间流，用于拦截和批处理渲染更新
     val interceptedStream =
             remember(markdownStream) {
-                // 移除时间计算变量和日志
-                // 先创建拦截器
                 val processor =
                         StreamInterceptor<Char, Char>(
                                 sourceStream = markdownStream,
-                                onEach = { it } // 先使用简单的转发函数，后面再设置
+                                onEach = { it } // usingsimplesimplefunction，backagainsettings
                         )
 
-                // 然后创建批处理更新器
                 val batchUpdater =
                         BatchNodeUpdater(
                                 nodes = nodes,
@@ -242,9 +217,7 @@ fun StreamMarkdownRenderer(
                                 scope = scope
                         )
 
-                // 最后设置拦截器的onEach函数
                 processor.setOnEach { char ->
-                    // 收集字符到 state 的 collectedContent
                     rendererState.collectedContent + char
                     batchUpdater.startBatchUpdates()
                     char
@@ -253,11 +226,8 @@ fun StreamMarkdownRenderer(
                 processor.interceptedStream
             }
 
-    // 处理Markdown流的变化
     LaunchedEffect(interceptedStream) {
-        // 移除时间计算变量和日志
 
-        // 重置状态
         nodes.clear()
         renderNodes.clear()
         rendererState.collectedContent.clear()
@@ -359,15 +329,12 @@ fun StreamMarkdownRenderer(
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "【流渲染】Markdown流处理异常: ${e.message}", e)
+            AppLogger.e(TAG, "【stream】Markdownstreamprocessexception: ${e.message}", e)
         } finally {
-            // 移除时间计算变量和日志
             synchronizeRenderNodes(nodes, renderNodes, conversionCache, nodeAnimationStates, rendererId, scope)
-            // 移除最终同步耗时日志
         }
     }
 
-    // 渲染Markdown内容 - 使用统一的Canvas渲染器
     Surface(modifier = modifier, color = Color.Transparent, shape = RoundedCornerShape(4.dp)) {
         key(rendererId) {
             UnifiedMarkdownCanvas(
@@ -399,7 +366,6 @@ private object MarkdownNodeCache {
     }
 }
 
-/** 高性能静态Markdown渲染组件 接受一个完整的字符串，一次性解析和渲染，适用于静态内容显示。 */
 @Composable
 fun StreamMarkdownRenderer(
         content: String,
@@ -412,52 +378,39 @@ fun StreamMarkdownRenderer(
         state: StreamMarkdownRendererState? = null,
         fillMaxWidth: Boolean = true
 ) {
-    // 使用传入的state或创建新的state
     val rendererState = state ?: remember(content) { StreamMarkdownRendererState() }
     
-    // 使用流式版本相同的渲染器ID生成逻辑
     val rendererId = remember(content) { 
         val id = "static-renderer-${content.hashCode()}"
         rendererState.updateRendererId(id)
         id
     }
 
-    // 使用与流式版本相同的节点列表结构
     val nodes = rendererState.nodes
     val renderNodes = rendererState.renderNodes
-    // 添加节点动画状态映射表，与流式版本保持一致
     val nodeAnimationStates = rendererState.nodeAnimationStates
     val scope = rememberCoroutineScope()
-    // 缓存转换后的稳定节点，避免不必要的对象创建
     val conversionCache = rendererState.conversionCache
 
-    // 当content字符串变化时，一次性完成解析
     LaunchedEffect(content) {
-        // 先检查内容是否与流式渲染收集的内容一致，如果一致则跳过解析
         val collectedContentStr = rendererState.collectedContent.toString()
         if (collectedContentStr == content && nodes.isNotEmpty()) {
-            // 内容一致且已有节点，跳过解析
             return@LaunchedEffect
         }
         
-        // 移除时间计算相关变量
         val cachedNodes = MarkdownNodeCache.get(content)
 
         if (cachedNodes != null) {
-            // 移除时间计算相关的日志
-            // 移除时间计算变量
             nodes.clear()
             nodes.addAll(cachedNodes)
             renderNodes.clear()
             renderNodes.addAll(cachedNodes.map { it.toStableNode() })
-            // 确保动画状态也被设置
             val newStates = mutableMapOf<String, Boolean>()
             cachedNodes.forEachIndexed { index, node ->
                 val nodeKey = "static-node-$rendererId-$index"
                 newStates[nodeKey] = true
             }
             nodeAnimationStates.putAll(newStates)
-            // 移除应用缓存节点相关时间日志
             return@LaunchedEffect
         }
 
@@ -567,24 +520,17 @@ fun StreamMarkdownRenderer(
                     }
                 }
 
-                // 移除解析耗时相关日志
 
-                // 将解析完成的节点添加到节点列表，并更新动画状态
                 withContext(Dispatchers.Main) {
-                    // 保存到缓存，这样下次渲染同样内容时可以直接使用
                     MarkdownNodeCache.put(content, parsedNodes)
 
-                    // 更新UI状态
-                    // 清除现有节点
+                    // updateUIstate
                     nodes.clear()
-                    // 批量添加所有节点以减少UI重组次数
                     nodes.addAll(parsedNodes)
                     renderNodes.clear()
                     renderNodes.addAll(parsedNodes.map { it.toStableNode() })
-                    // 清理转换缓存，因为内容已完全改变
                     conversionCache.clear()
 
-                    // 更新所有节点的动画状态为可见
                     val newStates = mutableMapOf<String, Boolean>()
                     parsedNodes.forEachIndexed { index, node ->
                         val nodeKey = "static-node-$rendererId-$index"
@@ -592,15 +538,13 @@ fun StreamMarkdownRenderer(
                     }
                     nodeAnimationStates.putAll(newStates)
 
-                    // 移除UI更新时间相关日志
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "【静态渲染】解析Markdown内容出错: ${e.message}", e)
+                AppLogger.e(TAG, "【static】parseMarkdowncontentoutwrong: ${e.message}", e)
             }
         }
     }
 
-    // 渲染Markdown内容 - 使用统一的Canvas渲染器
     Surface(modifier = modifier, color = Color.Transparent, shape = RoundedCornerShape(4.dp)) {
         key(rendererId) {
             UnifiedMarkdownCanvas(
@@ -619,22 +563,10 @@ fun StreamMarkdownRenderer(
 }
 
 /**
- * 统一的Markdown Canvas渲染器
- * 真正在一个大Canvas中批量绘制所有节点
  * 
- * 优势：
- * - 使用单个Canvas绘制所有内容，大幅减少Composable数量
- * - 批量绘制，避免为每个节点创建独立的组件
- * - 更高效的流式渲染体验
- * - 只有复杂组件（代码块、表格等）才单独渲染
  */
 /**
- * 独立的动画节点组件 - 隔离 alpha 动画状态，避免触发父组件重组
  * 
- * 关键优化：
- * - alpha 动画状态被隔离在这个组件内部
- * - 动画状态变化不会触发外部 Column 重组
- * - 使用 graphicsLayer 避免触发内容重组
  */
 @Composable
 private fun AnimatedNode(
@@ -648,19 +580,13 @@ private fun AnimatedNode(
     fillMaxWidth: Boolean,
     isLastNode: Boolean = false
 ) {
-    // alpha 动画状态在这里，变化只影响这个 Composable 的作用域
     val alpha by animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
         animationSpec = tween(durationMillis = FADE_IN_DURATION_MS),
         label = "fadeIn-$nodeKey"
     )
-    // 使用 graphicsLayer 代替 alpha modifier
-    // graphicsLayer 只影响绘制层，不会触发内容的 recompose
-    // CanvasMarkdownNodeRenderer 内部已经使用 key 来控制重组
     Box(modifier = Modifier.graphicsLayer { this.alpha = alpha }) {
         
-        // 所有节点都使用CanvasMarkdownNodeRenderer
-        // 它内部已经实现了Canvas绘制优化和基于内容长度的 key 控制
         CanvasMarkdownNodeRenderer(
             nodeKey = nodeKey,
             node = node,
@@ -696,7 +622,6 @@ private fun UnifiedMarkdownCanvas(
         if (idx >= 0) idx else nodes.lastIndex
     }
     
-    // 缓存字体大小
     val fontSizes = remember(typography) {
         object {
             val bodyMedium = typography.bodyMedium.fontSize
@@ -771,7 +696,6 @@ private fun UnifiedMarkdownCanvas(
     }
 }
 
-/** 批量节点更新器 - 负责将原始节点列表的更新批量应用到渲染节点列表 */
 private class BatchNodeUpdater(
         private val nodes: SnapshotStateList<MarkdownNode>,
         private val renderNodes: SnapshotStateList<MarkdownNodeStable>,
@@ -794,7 +718,6 @@ private class BatchNodeUpdater(
             return
         }
 
-        // 创建新的更新任务
         updateJob =
                 scope.launch {
                     isInterceptedStream.lock()
@@ -807,7 +730,6 @@ private class BatchNodeUpdater(
     }
 
     private fun performBatchUpdate() {
-        // 使用synchronizeRenderNodes函数进行节点同步
         synchronizeRenderNodes(nodes, renderNodes, conversionCache, nodeAnimationStates, rendererId, scope)
 
         val currentNodesSize = nodes.size
@@ -864,7 +786,6 @@ private class BatchNodeUpdater(
     }
 }
 
-/** 同步渲染节点 - 确保所有节点都被渲染 在流处理完成或出现异常时调用，确保最终状态一致 */
 private fun synchronizeRenderNodes(
     nodes: SnapshotStateList<MarkdownNode>,
     renderNodes: SnapshotStateList<MarkdownNodeStable>,
@@ -875,7 +796,6 @@ private fun synchronizeRenderNodes(
 ) {
     val keysToAnimate = mutableListOf<String>()
 
-    // 1. 更新现有节点并添加新节点
     nodes.forEachIndexed { i, sourceNode ->
         val contentLength = sourceNode.content.length
         val cached = conversionCache[i]
@@ -889,7 +809,6 @@ private fun synchronizeRenderNodes(
         }
 
         if (i < renderNodes.size) {
-            // 如果节点内容发生变化，则更新
             if (renderNodes[i] != stableNode) {
                 val oldNode = renderNodes[i]
                 val oldLen = oldNode.content.length
@@ -915,18 +834,16 @@ private fun synchronizeRenderNodes(
                 }
 
                 renderNodes[i] = stableNode
-                // AppLogger.d(TAG, "【渲染性能】最终同步：替换节点 at index $i")
             }
         } else {
-            // 添加新节点
+            // addnewnode
             renderNodes.add(stableNode)
             val nodeKey = "node-$rendererId-$i"
-            nodeAnimationStates[nodeKey] = false // 准备播放动画
+            nodeAnimationStates[nodeKey] = false // 
             keysToAnimate.add(nodeKey)
         }
     }
 
-    // 2. 如果源列表变小，则移除多余的节点
     if (renderNodes.size > nodes.size) {
         AppLogger.w(
             TAG,
@@ -937,7 +854,6 @@ private fun synchronizeRenderNodes(
         renderNodes.removeLast()
     }
 
-    // 3. 清理多余的缓存条目
     if (nodes.size < conversionCache.size) {
         (nodes.size until conversionCache.size).forEach {
             conversionCache.remove(it)
@@ -945,13 +861,10 @@ private fun synchronizeRenderNodes(
     }
 
 
-    // 启动所有新标记节点的动画
     if (keysToAnimate.isNotEmpty()) {
         scope.launch {
-            // 等待下一帧，让 isVisible = false 的状态先生效
             delay(16.milliseconds)
             keysToAnimate.forEach { key ->
-                // 检查以防万一节点在此期间被移除
                 if (nodeAnimationStates.containsKey(key)) {
                     nodeAnimationStates[key] = true
                 }
@@ -960,7 +873,6 @@ private fun synchronizeRenderNodes(
     }
 }
 
-/** 从链接Markdown中提取链接文本 例如：从 [链接文本](https://example.com) 中提取 "链接文本" */
 internal fun extractLinkText(linkContent: String): String {
     val startBracket = linkContent.indexOf('[')
     val endBracket = linkContent.indexOf(']')
@@ -973,7 +885,6 @@ internal fun extractLinkText(linkContent: String): String {
     return result
 }
 
-/** 从链接Markdown中提取链接URL 例如：从 [链接文本](https://example.com) 中提取 "https://example.com" */
 internal fun extractLinkUrl(linkContent: String): String {
     val startParenthesis = linkContent.indexOf('(')
     val endParenthesis = linkContent.indexOf(')')

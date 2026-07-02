@@ -366,7 +366,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
         val bitmap = screenshotBitmap ?: return@LaunchedEffect
         if (overlaySize.width <= 0 || overlaySize.height <= 0) return@LaunchedEffect
 
-        // A simple one-shot ripple to indicate "进入圈选模式".
         showRipple = true
         rippleProgress.snapTo(0f)
         rippleProgress.animateTo(
@@ -407,7 +406,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
     ) {
         val bitmap = screenshotBitmap
 
-        // 1. 底层：截图
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
@@ -417,8 +415,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
             )
         }
 
-        // 2. 遮罩与交互层
-        // 使用 graphicsLayer { alpha = 0.99f } 开启离屏缓冲，以支持 BlendMode.Clear 创建"挖洞"效果
         androidx.compose.foundation.Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -508,12 +504,7 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                     )
                 }
         ) {
-            // 背景遮罩色：动画过渡
-            // showRipple 时使用深色背景(灰色开始)以增强网格光效对比度
-            // 结束后过渡到用户想要的淡蓝色
-            // 注意：在Canvas内使用渐变动画需要通过rippleProgress来插值
             val overlayColor = if (rippleProgress.value < 1f) {
-                // 通过 rippleProgress 插值：从深色过渡到蓝色
                 val t = rippleProgress.value
                 val darkColor = Color.Black.copy(alpha = 0.75f)
                 val blueColor = SteelPrimary.copy(alpha = 0.35f)
@@ -527,10 +518,8 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                 SteelPrimary.copy(alpha = 0.35f)
             }
 
-            // 绘制全屏遮罩
             drawRect(color = overlayColor)
 
-            // 如果有选区，挖空选区部分
             selectionRect?.let { rect ->
                 drawRect(
                     color = Color.Transparent,
@@ -539,7 +528,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                     blendMode = BlendMode.Clear
                 )
 
-                // 绘制选区边框
                 drawRect(
                     color = Color.White.copy(alpha = 0.8f),
                     topLeft = rect.topLeft,
@@ -547,7 +535,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                     style = Stroke(width = 2.dp.toPx())
                 )
 
-                // 简单的四个角装饰
                 val cornerLen = 10.dp.toPx()
                 val strokeW = 4.dp.toPx()
                 val capColor = Color.White
@@ -579,28 +566,24 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                 }
             }
 
-            // 绘制拖动轨迹（带发光效果）
             if (!showConfirm && points.size >= 2) {
                 val path = Path().apply {
                     moveTo(points.first().x, points.first().y)
                     for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
                  }
                  
-                 // 1. 外发光 (Glow)
                  drawPath(
                      path = path, 
                      color = Color(0xFF00E5FF).copy(alpha = 0.4f), 
                      style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                      blendMode = BlendMode.Screen
                  )
-                 // 2. 内高亮 (Highlight)
                  drawPath(
                      path = path, 
                      color = Color(0xFF00E5FF).copy(alpha = 0.8f), 
                      style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                      blendMode = BlendMode.Screen
                  )
-                 // 3. 核心白光 (Core)
                  drawPath(
                      path = path, 
                      color = Color.White, 
@@ -689,29 +672,24 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
             }
         }
 
-        // 3. 操作按钮：仅在有选区时显示
         if (showConfirm && selectionRect != null) {
             val rect = selectionRect!!
-            // 计算按钮位置：在选区底部居中，如果太靠下则放在内部
             val density = androidx.compose.ui.platform.LocalDensity.current
             val btnSize = 56.dp
             val btnSizePx = with(density) { btnSize.toPx() }
             val spacing = 16.dp
             val spacingPx = with(density) { spacing.toPx() }
             
-            // 默认显示在 Rect 底部下方
             var btnY = rect.bottom + spacingPx
-            // 如果超出屏幕底部，则显示在 Rect 内部底部
             if (btnY + btnSizePx > overlaySize.height) {
                 btnY = rect.bottom - btnSizePx - spacingPx
             }
-            // 居中 X
             val centerX = rect.left + rect.width / 2f
             
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset { IntOffset(0, btnY.toInt()) }, // 使用 Absolute offset 可能更简单，这里用box align logic?
+                    .offset { IntOffset(0, btnY.toInt()) }, // using Absolute offset cancanmoresimplesimple，insidebox align logic?
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.Top
             ) {
@@ -720,14 +698,12 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                  // But Row is inside Box(fillMaxSize). So offset is relative to screen.
             }
             
-            // 使用 Box + offset 而不是 Row + alignment，因为要精确定位到 Rect 附近
             
             Box(
                 modifier = Modifier
                     .offset { IntOffset(centerX.toInt() - (btnSizePx.toInt() * 2 + spacingPx.toInt()) / 2, btnY.toInt()) }
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // 取消/重选按钮
                     androidx.compose.material3.FloatingActionButton(
                         onClick = {
                             points.clear()
@@ -740,7 +716,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
                         Icon(Icons.Default.Close, context.getString(R.string.cancel))
                     }
 
-                    // 确认按钮
                     androidx.compose.material3.FloatingActionButton(
                         onClick = {
                             if (isBusy) return@FloatingActionButton
@@ -835,7 +810,6 @@ fun FloatingScreenOcrScreen(floatContext: FloatContext) {
             }
         }
         
-        // 关闭按钮 (Top Left) - 精致化，更小，且带立体感 (Card 风格)
         val cardShape = RoundedCornerShape(8.dp)
         Surface(
             modifier = Modifier

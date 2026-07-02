@@ -45,14 +45,12 @@ const path = __importStar(__nccwpck_require__(6928));
 const os = __importStar(__nccwpck_require__(857));
 const sse_js_1 = __nccwpck_require__(3131);
 const streamableHttp_js_1 = __nccwpck_require__(1772);
-// 扩展 MCPClient 以支持自定义 headers
 class MCPClientWithHeaders extends mcp_client_1.MCPClient {
     async connectWithHeaders(options) {
         const requestInit = options.headers ? { headers: options.headers } : undefined;
         const transport = options.connectionType === 'sse'
             ? new sse_js_1.SSEClientTransport(new URL(options.url), { requestInit })
             : new streamableHttp_js_1.StreamableHTTPClientTransport(new URL(options.url), { requestInit });
-        // 访问私有的 client 和 transports (使用 any 绕过类型检查)
         const clientInstance = this.client;
         const transportsArray = this.transports;
         transportsArray.push(transport);
@@ -63,7 +61,6 @@ let client = null;
 let serviceName;
 let serviceInfo;
 /**
- * 展开路径中的 ~ 符号为用户主目录
  */
 function expandPath(filePath) {
     if (!filePath)
@@ -168,7 +165,6 @@ const handlers = {
                 // Log final headers (without exposing sensitive values)
                 const headerKeys = Object.keys(headers);
                 console.log(`[${serviceName}] Connecting with headers: ${headerKeys.join(', ')}`);
-                // 使用扩展的 connectWithHeaders 方法传递 headers
                 await client.connectWithHeaders({
                     url: serviceInfo.endpoint,
                     headers: Object.keys(headers).length > 0 ? headers : undefined,
@@ -25621,19 +25617,19 @@ exports["default"] = default_1;
 const util = __importStar(__nccwpck_require__(1327));
 const error = () => {
     const Sizable = {
-        string: { unit: "文字", verb: "である" },
+        string: { unit: "", verb: "である" },
         file: { unit: "バイト", verb: "である" },
-        array: { unit: "要素", verb: "である" },
-        set: { unit: "要素", verb: "である" },
+        array: { unit: "want", verb: "である" },
+        set: { unit: "want", verb: "である" },
     };
     function getSizing(origin) {
         return Sizable[origin] ?? null;
     }
     const FormatDictionary = {
-        regex: "入力値",
+        regex: "",
         email: "メールアドレス",
         url: "URL",
-        emoji: "絵文字",
+        emoji: "",
         uuid: "UUID",
         uuidv4: "UUIDv4",
         uuidv6: "UUIDv6",
@@ -25644,25 +25640,25 @@ const error = () => {
         ulid: "ULID",
         xid: "XID",
         ksuid: "KSUID",
-        datetime: "ISO日時",
-        date: "ISO日付",
-        time: "ISO時刻",
-        duration: "ISO期間",
+        datetime: "ISOday",
+        date: "ISOday",
+        time: "ISO",
+        duration: "ISO",
         ipv4: "IPv4アドレス",
         ipv6: "IPv6アドレス",
-        cidrv4: "IPv4範囲",
-        cidrv6: "IPv6範囲",
-        base64: "base64エンコード文字列",
-        base64url: "base64urlエンコード文字列",
-        json_string: "JSON文字列",
-        e164: "E.164番号",
+        cidrv4: "IPv4",
+        cidrv6: "IPv6",
+        base64: "base64エンコード",
+        base64url: "base64urlエンコード",
+        json_string: "JSON",
+        e164: "E.164",
         jwt: "JWT",
-        template_literal: "入力値",
+        template_literal: "",
     };
     const TypeDictionary = {
         nan: "NaN",
-        number: "数値",
-        array: "配列",
+        number: "",
+        array: "",
     };
     return (issue) => {
         switch (issue.code) {
@@ -25671,52 +25667,52 @@ const error = () => {
                 const receivedType = util.parsedType(issue.input);
                 const received = TypeDictionary[receivedType] ?? receivedType;
                 if (/^[A-Z]/.test(issue.expected)) {
-                    return `無効な入力: instanceof ${issue.expected}が期待されましたが、${received}が入力されました`;
+                    return `な: instanceof ${issue.expected}がされましたが、${received}がされました`;
                 }
-                return `無効な入力: ${expected}が期待されましたが、${received}が入力されました`;
+                return `な: ${expected}がされましたが、${received}がされました`;
             }
             case "invalid_value":
                 if (issue.values.length === 1)
-                    return `無効な入力: ${util.stringifyPrimitive(issue.values[0])}が期待されました`;
-                return `無効な選択: ${util.joinValues(issue.values, "、")}のいずれかである必要があります`;
+                    return `な: ${util.stringifyPrimitive(issue.values[0])}がされました`;
+                return `な: ${util.joinValues(issue.values, "、")}のいずれかであるwantがあります`;
             case "too_big": {
-                const adj = issue.inclusive ? "以下である" : "より小さい";
+                const adj = issue.inclusive ? "withdownである" : "よりsmallさい";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `大きすぎる値: ${issue.origin ?? "値"}は${issue.maximum.toString()}${sizing.unit ?? "要素"}${adj}必要があります`;
-                return `大きすぎる値: ${issue.origin ?? "値"}は${issue.maximum.toString()}${adj}必要があります`;
+                    return `largeきすぎる: ${issue.origin ?? ""}は${issue.maximum.toString()}${sizing.unit ?? "want"}${adj}wantがあります`;
+                return `largeきすぎる: ${issue.origin ?? ""}は${issue.maximum.toString()}${adj}wantがあります`;
             }
             case "too_small": {
-                const adj = issue.inclusive ? "以上である" : "より大きい";
+                const adj = issue.inclusive ? "withupである" : "よりlargeきい";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `小さすぎる値: ${issue.origin}は${issue.minimum.toString()}${sizing.unit}${adj}必要があります`;
-                return `小さすぎる値: ${issue.origin}は${issue.minimum.toString()}${adj}必要があります`;
+                    return `smallさすぎる: ${issue.origin}は${issue.minimum.toString()}${sizing.unit}${adj}wantがあります`;
+                return `smallさすぎる: ${issue.origin}は${issue.minimum.toString()}${adj}wantがあります`;
             }
             case "invalid_format": {
                 const _issue = issue;
                 if (_issue.format === "starts_with")
-                    return `無効な文字列: "${_issue.prefix}"で始まる必要があります`;
+                    return `な: "${_issue.prefix}"でstartまるwantがあります`;
                 if (_issue.format === "ends_with")
-                    return `無効な文字列: "${_issue.suffix}"で終わる必要があります`;
+                    return `な: "${_issue.suffix}"でわるwantがあります`;
                 if (_issue.format === "includes")
-                    return `無効な文字列: "${_issue.includes}"を含む必要があります`;
+                    return `な: "${_issue.includes}"をむwantがあります`;
                 if (_issue.format === "regex")
-                    return `無効な文字列: パターン${_issue.pattern}に一致する必要があります`;
-                return `無効な${FormatDictionary[_issue.format] ?? issue.format}`;
+                    return `な: パターン${_issue.pattern}にするwantがあります`;
+                return `な${FormatDictionary[_issue.format] ?? issue.format}`;
             }
             case "not_multiple_of":
-                return `無効な数値: ${issue.divisor}の倍数である必要があります`;
+                return `な: ${issue.divisor}のであるwantがあります`;
             case "unrecognized_keys":
-                return `認識されていないキー${issue.keys.length > 1 ? "群" : ""}: ${util.joinValues(issue.keys, "、")}`;
+                return `されていないキー${issue.keys.length > 1 ? "" : ""}: ${util.joinValues(issue.keys, "、")}`;
             case "invalid_key":
-                return `${issue.origin}内の無効なキー`;
+                return `${issue.origin}innerのなキー`;
             case "invalid_union":
-                return "無効な入力";
+                return "な";
             case "invalid_element":
-                return `${issue.origin}内の無効な値`;
+                return `${issue.origin}innerのな`;
             default:
-                return `無効な入力`;
+                return `な`;
         }
     };
 };
@@ -29260,19 +29256,19 @@ exports["default"] = default_1;
 const util = __importStar(__nccwpck_require__(1327));
 const error = () => {
     const Sizable = {
-        string: { unit: "字符", verb: "包含" },
-        file: { unit: "字节", verb: "包含" },
-        array: { unit: "项", verb: "包含" },
-        set: { unit: "项", verb: "包含" },
+        string: { unit: "", verb: "including" },
+        file: { unit: "section", verb: "including" },
+        array: { unit: "item", verb: "including" },
+        set: { unit: "item", verb: "including" },
     };
     function getSizing(origin) {
         return Sizable[origin] ?? null;
     }
     const FormatDictionary = {
-        regex: "输入",
-        email: "电子邮件",
+        regex: "input",
+        email: "email",
         url: "URL",
-        emoji: "表情符号",
+        emoji: "",
         uuid: "UUID",
         uuidv4: "UUIDv4",
         uuidv6: "UUIDv6",
@@ -29283,26 +29279,26 @@ const error = () => {
         ulid: "ULID",
         xid: "XID",
         ksuid: "KSUID",
-        datetime: "ISO日期时间",
-        date: "ISO日期",
-        time: "ISO时间",
-        duration: "ISO时长",
-        ipv4: "IPv4地址",
-        ipv6: "IPv6地址",
-        cidrv4: "IPv4网段",
-        cidrv6: "IPv6网段",
-        base64: "base64编码字符串",
-        base64url: "base64url编码字符串",
-        json_string: "JSON字符串",
-        e164: "E.164号码",
+        datetime: "ISOdaywhenbetween",
+        date: "ISOday",
+        time: "ISOwhenbetween",
+        duration: "ISOwhenlong",
+        ipv4: "IPv4address",
+        ipv6: "IPv6address",
+        cidrv4: "IPv4segment",
+        cidrv6: "IPv6segment",
+        base64: "base64encodestring",
+        base64url: "base64urlencodestring",
+        json_string: "JSONstring",
+        e164: "E.164",
         jwt: "JWT",
-        template_literal: "输入",
+        template_literal: "input",
     };
     const TypeDictionary = {
         nan: "NaN",
-        number: "数字",
-        array: "数组",
-        null: "空值(null)",
+        number: "",
+        array: "array",
+        null: "nullvalue(null)",
     };
     return (issue) => {
         switch (issue.code) {
@@ -29311,53 +29307,53 @@ const error = () => {
                 const receivedType = util.parsedType(issue.input);
                 const received = TypeDictionary[receivedType] ?? receivedType;
                 if (/^[A-Z]/.test(issue.expected)) {
-                    return `无效输入：期望 instanceof ${issue.expected}，实际接收 ${received}`;
+                    return `invalidinput： instanceof ${issue.expected}，actually ${received}`;
                 }
-                return `无效输入：期望 ${expected}，实际接收 ${received}`;
+                return `invalidinput： ${expected}，actually ${received}`;
             }
             case "invalid_value":
                 if (issue.values.length === 1)
-                    return `无效输入：期望 ${util.stringifyPrimitive(issue.values[0])}`;
-                return `无效选项：期望以下之一 ${util.joinValues(issue.values, "|")}`;
+                    return `invalidinput： ${util.stringifyPrimitive(issue.values[0])}`;
+                return `invalidoptions：withdown ${util.joinValues(issue.values, "|")}`;
             case "too_big": {
                 const adj = issue.inclusive ? "<=" : "<";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `数值过大：期望 ${issue.origin ?? "值"} ${adj}${issue.maximum.toString()} ${sizing.unit ?? "个元素"}`;
-                return `数值过大：期望 ${issue.origin ?? "值"} ${adj}${issue.maximum.toString()}`;
+                    return `valuethroughlarge： ${issue.origin ?? "value"} ${adj}${issue.maximum.toString()} ${sizing.unit ?? ""}`;
+                return `valuethroughlarge： ${issue.origin ?? "value"} ${adj}${issue.maximum.toString()}`;
             }
             case "too_small": {
                 const adj = issue.inclusive ? ">=" : ">";
                 const sizing = getSizing(issue.origin);
                 if (sizing) {
-                    return `数值过小：期望 ${issue.origin} ${adj}${issue.minimum.toString()} ${sizing.unit}`;
+                    return `valuethroughsmall： ${issue.origin} ${adj}${issue.minimum.toString()} ${sizing.unit}`;
                 }
-                return `数值过小：期望 ${issue.origin} ${adj}${issue.minimum.toString()}`;
+                return `valuethroughsmall： ${issue.origin} ${adj}${issue.minimum.toString()}`;
             }
             case "invalid_format": {
                 const _issue = issue;
                 if (_issue.format === "starts_with")
-                    return `无效字符串：必须以 "${_issue.prefix}" 开头`;
+                    return `invalidstring：with "${_issue.prefix}" on`;
                 if (_issue.format === "ends_with")
-                    return `无效字符串：必须以 "${_issue.suffix}" 结尾`;
+                    return `invalidstring：with "${_issue.suffix}" end`;
                 if (_issue.format === "includes")
-                    return `无效字符串：必须包含 "${_issue.includes}"`;
+                    return `invalidstring：including "${_issue.includes}"`;
                 if (_issue.format === "regex")
-                    return `无效字符串：必须满足正则表达式 ${_issue.pattern}`;
-                return `无效${FormatDictionary[_issue.format] ?? issue.format}`;
+                    return `invalidstring：fullcorrect ${_issue.pattern}`;
+                return `invalid${FormatDictionary[_issue.format] ?? issue.format}`;
             }
             case "not_multiple_of":
-                return `无效数字：必须是 ${issue.divisor} 的倍数`;
+                return `invalid：yes ${issue.divisor} `;
             case "unrecognized_keys":
-                return `出现未知的键(key): ${util.joinValues(issue.keys, ", ")}`;
+                return `outnowunknownkey(key): ${util.joinValues(issue.keys, ", ")}`;
             case "invalid_key":
-                return `${issue.origin} 中的键(key)无效`;
+                return `${issue.origin} mediumkey(key)invalid`;
             case "invalid_union":
-                return "无效输入";
+                return "invalidinput";
             case "invalid_element":
-                return `${issue.origin} 中包含无效值(value)`;
+                return `${issue.origin} mediumincludinginvalidvalue(value)`;
             default:
-                return `无效输入`;
+                return `invalidinput`;
         }
     };
 };
@@ -29404,17 +29400,17 @@ exports["default"] = default_1;
 const util = __importStar(__nccwpck_require__(1327));
 const error = () => {
     const Sizable = {
-        string: { unit: "字元", verb: "擁有" },
-        file: { unit: "位元組", verb: "擁有" },
-        array: { unit: "項目", verb: "擁有" },
-        set: { unit: "項目", verb: "擁有" },
+        string: { unit: "", verb: "" },
+        file: { unit: "", verb: "" },
+        array: { unit: "", verb: "" },
+        set: { unit: "", verb: "" },
     };
     function getSizing(origin) {
         return Sizable[origin] ?? null;
     }
     const FormatDictionary = {
-        regex: "輸入",
-        email: "郵件地址",
+        regex: "",
+        email: "itemaddress",
         url: "URL",
         emoji: "emoji",
         uuid: "UUID",
@@ -29427,20 +29423,20 @@ const error = () => {
         ulid: "ULID",
         xid: "XID",
         ksuid: "KSUID",
-        datetime: "ISO 日期時間",
-        date: "ISO 日期",
-        time: "ISO 時間",
-        duration: "ISO 期間",
-        ipv4: "IPv4 位址",
-        ipv6: "IPv6 位址",
-        cidrv4: "IPv4 範圍",
-        cidrv6: "IPv6 範圍",
-        base64: "base64 編碼字串",
-        base64url: "base64url 編碼字串",
-        json_string: "JSON 字串",
-        e164: "E.164 數值",
+        datetime: "ISO day",
+        date: "ISO day",
+        time: "ISO ",
+        duration: "ISO ",
+        ipv4: "IPv4 ",
+        ipv6: "IPv6 ",
+        cidrv4: "IPv4 ",
+        cidrv6: "IPv6 ",
+        base64: "base64 ",
+        base64url: "base64url ",
+        json_string: "JSON ",
+        e164: "E.164 value",
         jwt: "JWT",
-        template_literal: "輸入",
+        template_literal: "",
     };
     const TypeDictionary = {
         nan: "NaN",
@@ -29452,54 +29448,54 @@ const error = () => {
                 const receivedType = util.parsedType(issue.input);
                 const received = TypeDictionary[receivedType] ?? receivedType;
                 if (/^[A-Z]/.test(issue.expected)) {
-                    return `無效的輸入值：預期為 instanceof ${issue.expected}，但收到 ${received}`;
+                    return `value： instanceof ${issue.expected}，to ${received}`;
                 }
-                return `無效的輸入值：預期為 ${expected}，但收到 ${received}`;
+                return `value： ${expected}，to ${received}`;
             }
             case "invalid_value":
                 if (issue.values.length === 1)
-                    return `無效的輸入值：預期為 ${util.stringifyPrimitive(issue.values[0])}`;
-                return `無效的選項：預期為以下其中之一 ${util.joinValues(issue.values, "|")}`;
+                    return `value： ${util.stringifyPrimitive(issue.values[0])}`;
+                return `：withdownitsmedium ${util.joinValues(issue.values, "|")}`;
             case "too_big": {
                 const adj = issue.inclusive ? "<=" : "<";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `數值過大：預期 ${issue.origin ?? "值"} 應為 ${adj}${issue.maximum.toString()} ${sizing.unit ?? "個元素"}`;
-                return `數值過大：預期 ${issue.origin ?? "值"} 應為 ${adj}${issue.maximum.toString()}`;
+                    return `valuelarge： ${issue.origin ?? "value"}  ${adj}${issue.maximum.toString()} ${sizing.unit ?? ""}`;
+                return `valuelarge： ${issue.origin ?? "value"}  ${adj}${issue.maximum.toString()}`;
             }
             case "too_small": {
                 const adj = issue.inclusive ? ">=" : ">";
                 const sizing = getSizing(issue.origin);
                 if (sizing) {
-                    return `數值過小：預期 ${issue.origin} 應為 ${adj}${issue.minimum.toString()} ${sizing.unit}`;
+                    return `valuesmall： ${issue.origin}  ${adj}${issue.minimum.toString()} ${sizing.unit}`;
                 }
-                return `數值過小：預期 ${issue.origin} 應為 ${adj}${issue.minimum.toString()}`;
+                return `valuesmall： ${issue.origin}  ${adj}${issue.minimum.toString()}`;
             }
             case "invalid_format": {
                 const _issue = issue;
                 if (_issue.format === "starts_with") {
-                    return `無效的字串：必須以 "${_issue.prefix}" 開頭`;
+                    return `：with "${_issue.prefix}" `;
                 }
                 if (_issue.format === "ends_with")
-                    return `無效的字串：必須以 "${_issue.suffix}" 結尾`;
+                    return `：with "${_issue.suffix}" `;
                 if (_issue.format === "includes")
-                    return `無效的字串：必須包含 "${_issue.includes}"`;
+                    return `：including "${_issue.includes}"`;
                 if (_issue.format === "regex")
-                    return `無效的字串：必須符合格式 ${_issue.pattern}`;
-                return `無效的 ${FormatDictionary[_issue.format] ?? issue.format}`;
+                    return `：format ${_issue.pattern}`;
+                return ` ${FormatDictionary[_issue.format] ?? issue.format}`;
             }
             case "not_multiple_of":
-                return `無效的數字：必須為 ${issue.divisor} 的倍數`;
+                return `： ${issue.divisor} `;
             case "unrecognized_keys":
-                return `無法識別的鍵值${issue.keys.length > 1 ? "們" : ""}：${util.joinValues(issue.keys, "、")}`;
+                return `value${issue.keys.length > 1 ? "" : ""}：${util.joinValues(issue.keys, "、")}`;
             case "invalid_key":
-                return `${issue.origin} 中有無效的鍵值`;
+                return `${issue.origin} mediumvalue`;
             case "invalid_union":
-                return "無效的輸入值";
+                return "value";
             case "invalid_element":
-                return `${issue.origin} 中有無效的值`;
+                return `${issue.origin} mediumvalue`;
             default:
-                return `無效的輸入值`;
+                return `value`;
         }
     };
 };
@@ -40450,19 +40446,19 @@ const it_error = () => {
 
 const ja_error = () => {
     const Sizable = {
-        string: { unit: "文字", verb: "である" },
+        string: { unit: "", verb: "である" },
         file: { unit: "バイト", verb: "である" },
-        array: { unit: "要素", verb: "である" },
-        set: { unit: "要素", verb: "である" },
+        array: { unit: "want", verb: "である" },
+        set: { unit: "want", verb: "である" },
     };
     function getSizing(origin) {
         return Sizable[origin] ?? null;
     }
     const FormatDictionary = {
-        regex: "入力値",
+        regex: "",
         email: "メールアドレス",
         url: "URL",
-        emoji: "絵文字",
+        emoji: "",
         uuid: "UUID",
         uuidv4: "UUIDv4",
         uuidv6: "UUIDv6",
@@ -40473,25 +40469,25 @@ const ja_error = () => {
         ulid: "ULID",
         xid: "XID",
         ksuid: "KSUID",
-        datetime: "ISO日時",
-        date: "ISO日付",
-        time: "ISO時刻",
-        duration: "ISO期間",
+        datetime: "ISOday",
+        date: "ISOday",
+        time: "ISO",
+        duration: "ISO",
         ipv4: "IPv4アドレス",
         ipv6: "IPv6アドレス",
-        cidrv4: "IPv4範囲",
-        cidrv6: "IPv6範囲",
-        base64: "base64エンコード文字列",
-        base64url: "base64urlエンコード文字列",
-        json_string: "JSON文字列",
-        e164: "E.164番号",
+        cidrv4: "IPv4",
+        cidrv6: "IPv6",
+        base64: "base64エンコード",
+        base64url: "base64urlエンコード",
+        json_string: "JSON",
+        e164: "E.164",
         jwt: "JWT",
-        template_literal: "入力値",
+        template_literal: "",
     };
     const TypeDictionary = {
         nan: "NaN",
-        number: "数値",
-        array: "配列",
+        number: "",
+        array: "",
     };
     return (issue) => {
         switch (issue.code) {
@@ -40500,52 +40496,52 @@ const ja_error = () => {
                 const receivedType = util.parsedType(issue.input);
                 const received = TypeDictionary[receivedType] ?? receivedType;
                 if (/^[A-Z]/.test(issue.expected)) {
-                    return `無効な入力: instanceof ${issue.expected}が期待されましたが、${received}が入力されました`;
+                    return `な: instanceof ${issue.expected}がされましたが、${received}がされました`;
                 }
-                return `無効な入力: ${expected}が期待されましたが、${received}が入力されました`;
+                return `な: ${expected}がされましたが、${received}がされました`;
             }
             case "invalid_value":
                 if (issue.values.length === 1)
-                    return `無効な入力: ${util.stringifyPrimitive(issue.values[0])}が期待されました`;
-                return `無効な選択: ${util.joinValues(issue.values, "、")}のいずれかである必要があります`;
+                    return `な: ${util.stringifyPrimitive(issue.values[0])}がされました`;
+                return `な: ${util.joinValues(issue.values, "、")}のいずれかであるwantがあります`;
             case "too_big": {
-                const adj = issue.inclusive ? "以下である" : "より小さい";
+                const adj = issue.inclusive ? "withdownである" : "よりsmallさい";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `大きすぎる値: ${issue.origin ?? "値"}は${issue.maximum.toString()}${sizing.unit ?? "要素"}${adj}必要があります`;
-                return `大きすぎる値: ${issue.origin ?? "値"}は${issue.maximum.toString()}${adj}必要があります`;
+                    return `largeきすぎる: ${issue.origin ?? ""}は${issue.maximum.toString()}${sizing.unit ?? "want"}${adj}wantがあります`;
+                return `largeきすぎる: ${issue.origin ?? ""}は${issue.maximum.toString()}${adj}wantがあります`;
             }
             case "too_small": {
-                const adj = issue.inclusive ? "以上である" : "より大きい";
+                const adj = issue.inclusive ? "withupである" : "よりlargeきい";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `小さすぎる値: ${issue.origin}は${issue.minimum.toString()}${sizing.unit}${adj}必要があります`;
-                return `小さすぎる値: ${issue.origin}は${issue.minimum.toString()}${adj}必要があります`;
+                    return `smallさすぎる: ${issue.origin}は${issue.minimum.toString()}${sizing.unit}${adj}wantがあります`;
+                return `smallさすぎる: ${issue.origin}は${issue.minimum.toString()}${adj}wantがあります`;
             }
             case "invalid_format": {
                 const _issue = issue;
                 if (_issue.format === "starts_with")
-                    return `無効な文字列: "${_issue.prefix}"で始まる必要があります`;
+                    return `な: "${_issue.prefix}"でstartまるwantがあります`;
                 if (_issue.format === "ends_with")
-                    return `無効な文字列: "${_issue.suffix}"で終わる必要があります`;
+                    return `な: "${_issue.suffix}"でわるwantがあります`;
                 if (_issue.format === "includes")
-                    return `無効な文字列: "${_issue.includes}"を含む必要があります`;
+                    return `な: "${_issue.includes}"をむwantがあります`;
                 if (_issue.format === "regex")
-                    return `無効な文字列: パターン${_issue.pattern}に一致する必要があります`;
-                return `無効な${FormatDictionary[_issue.format] ?? issue.format}`;
+                    return `な: パターン${_issue.pattern}にするwantがあります`;
+                return `な${FormatDictionary[_issue.format] ?? issue.format}`;
             }
             case "not_multiple_of":
-                return `無効な数値: ${issue.divisor}の倍数である必要があります`;
+                return `な: ${issue.divisor}のであるwantがあります`;
             case "unrecognized_keys":
-                return `認識されていないキー${issue.keys.length > 1 ? "群" : ""}: ${util.joinValues(issue.keys, "、")}`;
+                return `されていないキー${issue.keys.length > 1 ? "" : ""}: ${util.joinValues(issue.keys, "、")}`;
             case "invalid_key":
-                return `${issue.origin}内の無効なキー`;
+                return `${issue.origin}innerのなキー`;
             case "invalid_union":
-                return "無効な入力";
+                return "な";
             case "invalid_element":
-                return `${issue.origin}内の無効な値`;
+                return `${issue.origin}innerのな`;
             default:
-                return `無効な入力`;
+                return `な`;
         }
     };
 };
@@ -43162,19 +43158,19 @@ const vi_error = () => {
 
 const zh_CN_error = () => {
     const Sizable = {
-        string: { unit: "字符", verb: "包含" },
-        file: { unit: "字节", verb: "包含" },
-        array: { unit: "项", verb: "包含" },
-        set: { unit: "项", verb: "包含" },
+        string: { unit: "", verb: "including" },
+        file: { unit: "section", verb: "including" },
+        array: { unit: "item", verb: "including" },
+        set: { unit: "item", verb: "including" },
     };
     function getSizing(origin) {
         return Sizable[origin] ?? null;
     }
     const FormatDictionary = {
-        regex: "输入",
-        email: "电子邮件",
+        regex: "input",
+        email: "email",
         url: "URL",
-        emoji: "表情符号",
+        emoji: "",
         uuid: "UUID",
         uuidv4: "UUIDv4",
         uuidv6: "UUIDv6",
@@ -43185,26 +43181,26 @@ const zh_CN_error = () => {
         ulid: "ULID",
         xid: "XID",
         ksuid: "KSUID",
-        datetime: "ISO日期时间",
-        date: "ISO日期",
-        time: "ISO时间",
-        duration: "ISO时长",
-        ipv4: "IPv4地址",
-        ipv6: "IPv6地址",
-        cidrv4: "IPv4网段",
-        cidrv6: "IPv6网段",
-        base64: "base64编码字符串",
-        base64url: "base64url编码字符串",
-        json_string: "JSON字符串",
-        e164: "E.164号码",
+        datetime: "ISOdaywhenbetween",
+        date: "ISOday",
+        time: "ISOwhenbetween",
+        duration: "ISOwhenlong",
+        ipv4: "IPv4address",
+        ipv6: "IPv6address",
+        cidrv4: "IPv4segment",
+        cidrv6: "IPv6segment",
+        base64: "base64encodestring",
+        base64url: "base64urlencodestring",
+        json_string: "JSONstring",
+        e164: "E.164",
         jwt: "JWT",
-        template_literal: "输入",
+        template_literal: "input",
     };
     const TypeDictionary = {
         nan: "NaN",
-        number: "数字",
-        array: "数组",
-        null: "空值(null)",
+        number: "",
+        array: "array",
+        null: "nullvalue(null)",
     };
     return (issue) => {
         switch (issue.code) {
@@ -43213,53 +43209,53 @@ const zh_CN_error = () => {
                 const receivedType = util.parsedType(issue.input);
                 const received = TypeDictionary[receivedType] ?? receivedType;
                 if (/^[A-Z]/.test(issue.expected)) {
-                    return `无效输入：期望 instanceof ${issue.expected}，实际接收 ${received}`;
+                    return `invalidinput： instanceof ${issue.expected}，actually ${received}`;
                 }
-                return `无效输入：期望 ${expected}，实际接收 ${received}`;
+                return `invalidinput： ${expected}，actually ${received}`;
             }
             case "invalid_value":
                 if (issue.values.length === 1)
-                    return `无效输入：期望 ${util.stringifyPrimitive(issue.values[0])}`;
-                return `无效选项：期望以下之一 ${util.joinValues(issue.values, "|")}`;
+                    return `invalidinput： ${util.stringifyPrimitive(issue.values[0])}`;
+                return `invalidoptions：withdown ${util.joinValues(issue.values, "|")}`;
             case "too_big": {
                 const adj = issue.inclusive ? "<=" : "<";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `数值过大：期望 ${issue.origin ?? "值"} ${adj}${issue.maximum.toString()} ${sizing.unit ?? "个元素"}`;
-                return `数值过大：期望 ${issue.origin ?? "值"} ${adj}${issue.maximum.toString()}`;
+                    return `valuethroughlarge： ${issue.origin ?? "value"} ${adj}${issue.maximum.toString()} ${sizing.unit ?? ""}`;
+                return `valuethroughlarge： ${issue.origin ?? "value"} ${adj}${issue.maximum.toString()}`;
             }
             case "too_small": {
                 const adj = issue.inclusive ? ">=" : ">";
                 const sizing = getSizing(issue.origin);
                 if (sizing) {
-                    return `数值过小：期望 ${issue.origin} ${adj}${issue.minimum.toString()} ${sizing.unit}`;
+                    return `valuethroughsmall： ${issue.origin} ${adj}${issue.minimum.toString()} ${sizing.unit}`;
                 }
-                return `数值过小：期望 ${issue.origin} ${adj}${issue.minimum.toString()}`;
+                return `valuethroughsmall： ${issue.origin} ${adj}${issue.minimum.toString()}`;
             }
             case "invalid_format": {
                 const _issue = issue;
                 if (_issue.format === "starts_with")
-                    return `无效字符串：必须以 "${_issue.prefix}" 开头`;
+                    return `invalidstring：with "${_issue.prefix}" on`;
                 if (_issue.format === "ends_with")
-                    return `无效字符串：必须以 "${_issue.suffix}" 结尾`;
+                    return `invalidstring：with "${_issue.suffix}" end`;
                 if (_issue.format === "includes")
-                    return `无效字符串：必须包含 "${_issue.includes}"`;
+                    return `invalidstring：including "${_issue.includes}"`;
                 if (_issue.format === "regex")
-                    return `无效字符串：必须满足正则表达式 ${_issue.pattern}`;
-                return `无效${FormatDictionary[_issue.format] ?? issue.format}`;
+                    return `invalidstring：fullcorrect ${_issue.pattern}`;
+                return `invalid${FormatDictionary[_issue.format] ?? issue.format}`;
             }
             case "not_multiple_of":
-                return `无效数字：必须是 ${issue.divisor} 的倍数`;
+                return `invalid：yes ${issue.divisor} `;
             case "unrecognized_keys":
-                return `出现未知的键(key): ${util.joinValues(issue.keys, ", ")}`;
+                return `outnowunknownkey(key): ${util.joinValues(issue.keys, ", ")}`;
             case "invalid_key":
-                return `${issue.origin} 中的键(key)无效`;
+                return `${issue.origin} mediumkey(key)invalid`;
             case "invalid_union":
-                return "无效输入";
+                return "invalidinput";
             case "invalid_element":
-                return `${issue.origin} 中包含无效值(value)`;
+                return `${issue.origin} mediumincludinginvalidvalue(value)`;
             default:
-                return `无效输入`;
+                return `invalidinput`;
         }
     };
 };
@@ -43273,17 +43269,17 @@ const zh_CN_error = () => {
 
 const zh_TW_error = () => {
     const Sizable = {
-        string: { unit: "字元", verb: "擁有" },
-        file: { unit: "位元組", verb: "擁有" },
-        array: { unit: "項目", verb: "擁有" },
-        set: { unit: "項目", verb: "擁有" },
+        string: { unit: "", verb: "" },
+        file: { unit: "", verb: "" },
+        array: { unit: "", verb: "" },
+        set: { unit: "", verb: "" },
     };
     function getSizing(origin) {
         return Sizable[origin] ?? null;
     }
     const FormatDictionary = {
-        regex: "輸入",
-        email: "郵件地址",
+        regex: "",
+        email: "itemaddress",
         url: "URL",
         emoji: "emoji",
         uuid: "UUID",
@@ -43296,20 +43292,20 @@ const zh_TW_error = () => {
         ulid: "ULID",
         xid: "XID",
         ksuid: "KSUID",
-        datetime: "ISO 日期時間",
-        date: "ISO 日期",
-        time: "ISO 時間",
-        duration: "ISO 期間",
-        ipv4: "IPv4 位址",
-        ipv6: "IPv6 位址",
-        cidrv4: "IPv4 範圍",
-        cidrv6: "IPv6 範圍",
-        base64: "base64 編碼字串",
-        base64url: "base64url 編碼字串",
-        json_string: "JSON 字串",
-        e164: "E.164 數值",
+        datetime: "ISO day",
+        date: "ISO day",
+        time: "ISO ",
+        duration: "ISO ",
+        ipv4: "IPv4 ",
+        ipv6: "IPv6 ",
+        cidrv4: "IPv4 ",
+        cidrv6: "IPv6 ",
+        base64: "base64 ",
+        base64url: "base64url ",
+        json_string: "JSON ",
+        e164: "E.164 value",
         jwt: "JWT",
-        template_literal: "輸入",
+        template_literal: "",
     };
     const TypeDictionary = {
         nan: "NaN",
@@ -43321,54 +43317,54 @@ const zh_TW_error = () => {
                 const receivedType = util.parsedType(issue.input);
                 const received = TypeDictionary[receivedType] ?? receivedType;
                 if (/^[A-Z]/.test(issue.expected)) {
-                    return `無效的輸入值：預期為 instanceof ${issue.expected}，但收到 ${received}`;
+                    return `value： instanceof ${issue.expected}，to ${received}`;
                 }
-                return `無效的輸入值：預期為 ${expected}，但收到 ${received}`;
+                return `value： ${expected}，to ${received}`;
             }
             case "invalid_value":
                 if (issue.values.length === 1)
-                    return `無效的輸入值：預期為 ${util.stringifyPrimitive(issue.values[0])}`;
-                return `無效的選項：預期為以下其中之一 ${util.joinValues(issue.values, "|")}`;
+                    return `value： ${util.stringifyPrimitive(issue.values[0])}`;
+                return `：withdownitsmedium ${util.joinValues(issue.values, "|")}`;
             case "too_big": {
                 const adj = issue.inclusive ? "<=" : "<";
                 const sizing = getSizing(issue.origin);
                 if (sizing)
-                    return `數值過大：預期 ${issue.origin ?? "值"} 應為 ${adj}${issue.maximum.toString()} ${sizing.unit ?? "個元素"}`;
-                return `數值過大：預期 ${issue.origin ?? "值"} 應為 ${adj}${issue.maximum.toString()}`;
+                    return `valuelarge： ${issue.origin ?? "value"}  ${adj}${issue.maximum.toString()} ${sizing.unit ?? ""}`;
+                return `valuelarge： ${issue.origin ?? "value"}  ${adj}${issue.maximum.toString()}`;
             }
             case "too_small": {
                 const adj = issue.inclusive ? ">=" : ">";
                 const sizing = getSizing(issue.origin);
                 if (sizing) {
-                    return `數值過小：預期 ${issue.origin} 應為 ${adj}${issue.minimum.toString()} ${sizing.unit}`;
+                    return `valuesmall： ${issue.origin}  ${adj}${issue.minimum.toString()} ${sizing.unit}`;
                 }
-                return `數值過小：預期 ${issue.origin} 應為 ${adj}${issue.minimum.toString()}`;
+                return `valuesmall： ${issue.origin}  ${adj}${issue.minimum.toString()}`;
             }
             case "invalid_format": {
                 const _issue = issue;
                 if (_issue.format === "starts_with") {
-                    return `無效的字串：必須以 "${_issue.prefix}" 開頭`;
+                    return `：with "${_issue.prefix}" `;
                 }
                 if (_issue.format === "ends_with")
-                    return `無效的字串：必須以 "${_issue.suffix}" 結尾`;
+                    return `：with "${_issue.suffix}" `;
                 if (_issue.format === "includes")
-                    return `無效的字串：必須包含 "${_issue.includes}"`;
+                    return `：including "${_issue.includes}"`;
                 if (_issue.format === "regex")
-                    return `無效的字串：必須符合格式 ${_issue.pattern}`;
-                return `無效的 ${FormatDictionary[_issue.format] ?? issue.format}`;
+                    return `：format ${_issue.pattern}`;
+                return ` ${FormatDictionary[_issue.format] ?? issue.format}`;
             }
             case "not_multiple_of":
-                return `無效的數字：必須為 ${issue.divisor} 的倍數`;
+                return `： ${issue.divisor} `;
             case "unrecognized_keys":
-                return `無法識別的鍵值${issue.keys.length > 1 ? "們" : ""}：${util.joinValues(issue.keys, "、")}`;
+                return `value${issue.keys.length > 1 ? "" : ""}：${util.joinValues(issue.keys, "、")}`;
             case "invalid_key":
-                return `${issue.origin} 中有無效的鍵值`;
+                return `${issue.origin} mediumvalue`;
             case "invalid_union":
-                return "無效的輸入值";
+                return "value";
             case "invalid_element":
-                return `${issue.origin} 中有無效的值`;
+                return `${issue.origin} mediumvalue`;
             default:
-                return `無效的輸入值`;
+                return `value`;
         }
     };
 };

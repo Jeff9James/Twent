@@ -108,7 +108,6 @@ fun TerminalHome(
     val fontConfigManager = remember { TerminalFontConfigManager.getInstance(context) }
     val virtualKeyboardConfigManager = remember { VirtualKeyboardConfigManager.getInstance(context) }
     
-    // 字体配置状态
     var fontConfig by remember { 
         mutableStateOf(fontConfigManager.loadRenderConfig())
     }
@@ -116,13 +115,10 @@ fun TerminalHome(
         mutableStateOf(virtualKeyboardConfigManager.loadLayout())
     }
     
-    // 监听字体配置变化（当从设置界面返回时）
     LaunchedEffect(Unit) {
-        // 每次进入时重新读取配置
         fontConfig = fontConfigManager.loadRenderConfig()
     }
     
-    // 当组件重新组合时，检查配置是否变化并更新
     DisposableEffect(Unit) {
         val newConfig = fontConfigManager.loadRenderConfig()
         
@@ -150,31 +146,25 @@ fun TerminalHome(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    // 命令输入框焦点控制
     val inputFocusRequester = remember { FocusRequester() }
     var pendingShowIme by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingShowIme) {
         if (pendingShowIme) {
             pendingShowIme = false
-            // 模仿全屏模式，在焦点切换后稍微延迟再请求输入法
             delay(100)
             val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.showSoftInput(rootView, InputMethodManager.SHOW_IMPLICIT)
         }
     }
 
-    // 语法高亮
     val visualTransformation = remember { SyntaxHighlightingVisualTransformation() }
 
-    // 缩放状态
     var scaleFactor by remember { mutableStateOf(1f) }
 
-    // 删除确认弹窗状态
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var sessionToDelete by remember { mutableStateOf<String?>(null) }
     
-    // 非全屏模式下虚拟键盘显示状态
     var showVirtualKeyboard by remember { mutableStateOf(false) }
     var isDirectInputMode by remember { mutableStateOf(false) }
 
@@ -278,18 +268,15 @@ fun TerminalHome(
     fun toggleDirectInputMode() {
         isDirectInputMode = !isDirectInputMode
         if (isDirectInputMode) {
-            // 进入直接输入模式：展开虚拟键盘，清空命令并收起系统键盘
             showVirtualKeyboard = true
             env.onCommandChange("")
             keyboardController?.hide()
         } else {
-            // 退出直接输入模式：关闭虚拟键盘面板并恢复系统键盘
             showVirtualKeyboard = false
             keyboardController?.show()
         }
     }
 
-    // 计算基于缩放因子的字体大小和间距
     val baseFontSize = 14.sp
     val fontSize = with(LocalDensity.current) {
         (baseFontSize.toPx() * scaleFactor).toSp()
@@ -299,7 +286,6 @@ fun TerminalHome(
     val basePadding = 8.dp
     val padding = basePadding * scaleFactor
 
-    // 获取当前 session 的 PTY
     val currentPty = remember(env.currentSessionId, env.sessions) {
         env.sessions.find { it.id == env.currentSessionId }?.pty
     }
@@ -309,7 +295,6 @@ fun TerminalHome(
             .fillMaxSize()
             .background(TerminalColors.Background)
     ) {
-        // 会话标签页
         SessionTabBar(
             sessions = env.sessions,
             currentSessionId = env.currentSessionId,
@@ -325,9 +310,8 @@ fun TerminalHome(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding() // 让整个列随软键盘上移
+                    .imePadding() // letkeyup
             ) {
-                // 终端输出区域
                 CanvasTerminalScreen(
                     emulator = env.terminalEmulator,
                     modifier = Modifier.weight(1f),
@@ -339,7 +323,6 @@ fun TerminalHome(
                     getScrollOffset = { id -> env.getScrollOffset(id) }
                 )
                 
-                // 虚拟键盘 - 会随 imePadding 一起上移
                 VirtualKeyboard(
                     onKeyPress = { key -> sendDirectInput(decodeVirtualKeyValue(key)) },
                     onToggleCtrl = { ctrlActive = !ctrlActive },
@@ -359,9 +342,7 @@ fun TerminalHome(
                         .imePadding()
                         .navigationBarsPadding()
             ) {
-                // Canvas输出区域（占满剩余空间）
                 if (isDirectInputMode) {
-                    // 直接输入模式：使用与全屏相同的 CanvasTerminalScreen，点击画布时由 CanvasTerminalView 自己弹出输入法
                     CanvasTerminalScreen(
                         emulator = env.terminalEmulator,
                         modifier = Modifier.weight(1f),
@@ -373,7 +354,6 @@ fun TerminalHome(
                         getScrollOffset = { id -> env.getScrollOffset(id) }
                     )
                 } else {
-                    // 普通命令模式：只显示输出，点击画布时把焦点切到命令输入框并弹出输入法
                     CanvasTerminalOutput(
                         emulator = env.terminalEmulator,
                         modifier = Modifier.weight(1f),
@@ -389,7 +369,6 @@ fun TerminalHome(
                     )
                 }
                 
-                // 终端工具栏
                 TerminalToolbar(
                     onInterrupt = env::onInterrupt,
                     onSendCommand = { env.onSendInput(it, true) },
@@ -404,7 +383,6 @@ fun TerminalHome(
                     onToggleInputMode = { toggleDirectInputMode() }
                 )
 
-                // 当前输入行：直接输入映射模式下隐藏（按图示仅保留工具栏右侧快捷按钮）
                 if (!isDirectInputMode) {
                     Row(
                         modifier = Modifier
@@ -444,7 +422,6 @@ fun TerminalHome(
                                 sendCommandFromInput()
                             })
                         )
-                        // 虚拟键盘切换按钮
                         Surface(
                             modifier = Modifier
                                 .padding(start = padding * 0.5f)
@@ -478,7 +455,6 @@ fun TerminalHome(
                     }
                 }
                 
-                // 虚拟键盘（当显示时）
                 if (showVirtualKeyboard) {
                     VirtualKeyboard(
                         onKeyPress = { key -> sendDirectInput(decodeVirtualKeyValue(key)) },
@@ -495,7 +471,6 @@ fun TerminalHome(
         }
     }
 
-    // 删除确认弹窗
     if (showDeleteConfirmDialog && sessionToDelete != null) {
         val context = LocalContext.current
         val sessionTitle = env.sessions.find { it.id == sessionToDelete }?.title ?: context.getString(com.twent.terminal.R.string.unknown_session)
@@ -581,7 +556,6 @@ private fun SessionTabBar(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // 会话标签页列表
             LazyRow(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -598,7 +572,6 @@ private fun SessionTabBar(
                 }
             }
 
-            // 新建会话按钮
             IconButton(
                 onClick = onNewSession,
                 modifier = Modifier.size(32.dp)
@@ -643,7 +616,6 @@ private fun SessionTab(
                 overflow = TextOverflow.Ellipsis
             )
 
-            // 关闭按钮（只有多个会话时才显示）
             onClose?.let { closeAction ->
                 val context = LocalContext.current
                 IconButton(
@@ -690,7 +662,6 @@ private fun TerminalToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (!isDirectInputMode) {
-                // Ctrl+C 中断按钮
                 Surface(
                     modifier = Modifier.clickable { onInterrupt() },
                     color = TerminalColors.PromptBg,
@@ -717,7 +688,6 @@ private fun TerminalToolbar(
                     }
                 }
 
-                // Enter / Return 按钮
                 Surface(
                     modifier = Modifier.clickable { onSendEnter() },
                     color = TerminalColors.PromptBg,
@@ -744,7 +714,6 @@ private fun TerminalToolbar(
                     }
                 }
 
-                // 分隔线
                 Box(
                     modifier = Modifier
                         .width(1.dp)
@@ -755,7 +724,6 @@ private fun TerminalToolbar(
 
             Spacer(Modifier.weight(1f))
 
-            // 环境配置按钮
             Surface(
                 modifier = Modifier.clickable { onNavigateToSetup() },
                 color = TerminalColors.PromptBg,
@@ -804,7 +772,6 @@ private fun TerminalToolbar(
                 }
             }
 
-            // 设置按钮
             Icon(
                 imageVector = Icons.Default.Settings,
                 contentDescription = context.getString(com.twent.terminal.R.string.settings),

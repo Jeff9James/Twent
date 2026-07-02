@@ -6,27 +6,24 @@ import (
 )
 
 func main() {
-	fmt.Println("🚀 欢迎来到 Operit Go 项目！")
+	fmt.Println("🚀 to Operit Go item！")
 	fmt.Println(strings.Repeat("=", 50))
-	fmt.Println("这是一个 Go 项目模板，您可以：")
-	fmt.Println("  ✨ 编写和编译 Go 代码")
-	fmt.Println("  📦 使用 go mod 管理依赖")
-	fmt.Println("  ⚡ 利用 Go 的并发特性")
+	fmt.Println("yes Go itemtemplate，canwith：")
+	fmt.Println("  ✨ andcompile Go code")
+	fmt.Println("  📦 using go mod dependent")
+	fmt.Println("  ⚡  Go concurrencyfeature")
 	fmt.Println(strings.Repeat("=", 50))
 
-	// 示例代码
 	greeting := "Hello from Operit!"
 	fmt.Printf("\n%s\n\n", greeting)
 	
-	// 简单的计算示例
 	numbers := []int{1, 2, 3, 4, 5}
 	sum := 0
 	for _, num := range numbers {
 		sum += num
 	}
-	fmt.Printf("数组 %v 的总和是: %d\n", numbers, sum)
+	fmt.Printf("array %v andyes: %d\n", numbers, sum)
 	
-	// 并发示例
-	fmt.Println("\n✅ 程序运行成功！")
-	fmt.Println("💡 提示：修改 main.go 文件后运行 go run main.go")
+	fmt.Println("\n✅ programsuccess！")
+	fmt.Println("💡 ： main.go fileback go run main.go")
 }

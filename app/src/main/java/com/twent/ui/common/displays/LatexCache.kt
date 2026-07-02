@@ -15,10 +15,8 @@ object LatexCache {
     // Cache size: 50 entries should be enough for most use cases
     private const val CACHE_SIZE = 50
 
-    // 计算应用可用内存的大小
     private val maxMemory = (Runtime.getRuntime().maxMemory() / 1024).toInt()
 
-    // 使用可用内存的1/8作为图片缓存
     private val BITMAP_CACHE_SIZE = maxMemory / 8
 
     // LRU cache for LaTeX drawables
@@ -28,7 +26,6 @@ object LatexCache {
     private val bitmapCache =
             object : LruCache<String, Bitmap>(BITMAP_CACHE_SIZE) {
                 override fun sizeOf(key: String, bitmap: Bitmap): Int {
-                    // 返回bitmap的大小（KB为单位）
                     return bitmap.byteCount / 1024
                 }
 
@@ -38,7 +35,6 @@ object LatexCache {
                         oldValue: Bitmap,
                         newValue: Bitmap?
                 ) {
-                    // 如果Bitmap被移出缓存，确保回收内存
                     if (evicted && newValue == null && !oldValue.isRecycled) {
                         oldValue.recycle()
                     }
@@ -170,7 +166,7 @@ object LatexCache {
         var background = 0
 
         try {
-            // 工具函数：安全获取字段值
+            // toolfunction：safegetfieldvalue
             fun safeGetField(fieldName: String) {
                 try {
                     builderClass.getDeclaredField(fieldName).apply {
@@ -194,14 +190,11 @@ object LatexCache {
                         }
                     }
                 } catch (e: NoSuchFieldException) {
-                    // 字段不存在，忽略
                 } catch (e: Exception) {
-                    // 其他异常，使用日志但继续执行
                     AppLogger.d("LatexCache", "Error accessing $fieldName: ${e.message}")
                 }
             }
             
-            // 获取所有需要的字段
             safeGetField("textSize")
             safeGetField("color")
             safeGetField("align") 

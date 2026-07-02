@@ -51,7 +51,6 @@ import com.twent.data.migration.ChatHistoryMigrationManager
 import java.io.File
 import kotlinx.coroutines.launch
 
-/** 数据迁移状态 */
 sealed class MigrationState {
     object Initial : MigrationState()
     object InProgress : MigrationState()
@@ -64,9 +63,6 @@ sealed class MigrationState {
 }
 
 /**
- * 数据迁移界面
- * @param migrationManager 数据迁移管理器
- * @param onComplete 迁移完成回调
  */
 @Composable
 fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: () -> Unit) {
@@ -74,7 +70,6 @@ fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: (
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    // 文件选择器
     val filePickerLauncher =
             rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult()
@@ -82,7 +77,6 @@ fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: (
                 if (result.resultCode == Activity.RESULT_OK) {
                     val uri = result.data?.data
                     uri?.let {
-                        // 复制文件到应用私有目录
                         scope.launch {
                             migrationState = MigrationState.Importing
                             try {
@@ -92,7 +86,7 @@ fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: (
                                     tempFile.outputStream().use { output -> input.copyTo(output) }
                                 }
 
-                                // 导入文件
+                                // importfile
                                 val importCount =
                                         migrationManager.importChatHistoryFromBackup(
                                                 tempFile.absolutePath
@@ -114,7 +108,6 @@ fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: (
                 }
             }
 
-    // 打开文件选择器
     fun openFilePicker() {
         val intent =
                 Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -124,7 +117,6 @@ fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: (
         filePickerLauncher.launch(intent)
     }
 
-    // 打开导出的文件
     fun openExportedFile(filePath: String) {
         try {
             val file = File(filePath)
@@ -317,7 +309,6 @@ fun MigrationScreen(migrationManager: ChatHistoryMigrationManager, onComplete: (
 
                         LaunchedEffect(true) {
                             if (state.count == 0) {
-                                // 如果没有记录需要迁移，自动继续
                                 onComplete()
                             }
                         }

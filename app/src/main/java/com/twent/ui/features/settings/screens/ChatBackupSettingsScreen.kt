@@ -181,11 +181,10 @@ fun ChatBackupSettingsScreen() {
     var showRoomDbRestoreConfirmDialog by remember { mutableStateOf(false) }
     var showRoomDbRestoreRestartDialog by remember { mutableStateOf(false) }
 
-    // 模型配置导出安全警告
+    // modelconfigurationexportsafewarning
     var showModelConfigExportWarning by remember { mutableStateOf(false) }
     var exportedModelConfigPath by remember { mutableStateOf("") }
 
-    // Operit 目录备份文件统计
     var chatBackupFileCount by remember { mutableStateOf(0) }
     var characterCardBackupFileCount by remember { mutableStateOf(0) }
     var memoryBackupFileCount by remember { mutableStateOf(0) }
@@ -209,11 +208,11 @@ fun ChatBackupSettingsScreen() {
     var showExportProfileDialog by remember { mutableStateOf(false) }
     var showImportProfileDialog by remember { mutableStateOf(false) }
 
-    // 导出格式选择
+    // exportformatselect
     var showExportFormatDialog by remember { mutableStateOf(false) }
     var selectedExportFormat by remember { mutableStateOf(ExportFormat.JSON) }
 
-    // 导入格式选择
+    // importformatselect
     var showImportFormatDialog by remember { mutableStateOf(false) }
     var selectedImportFormat by remember { mutableStateOf(ChatFormat.OPERIT) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
@@ -262,7 +261,6 @@ fun ChatBackupSettingsScreen() {
         }
     }
 
-    // 扫描 Operit 目录中的备份文件
     LaunchedEffect(Unit) {
         scope.launch {
             isScanning = true
@@ -371,7 +369,6 @@ fun ChatBackupSettingsScreen() {
         ) { result ->
             if (result.resultCode == Activity.RESULT_OK) {
                 result.data?.data?.let { uri ->
-                    // 保存URI，显示格式选择对话框
                     pendingImportUri = uri
                     showImportFormatDialog = true
                 }
@@ -546,13 +543,12 @@ fun ChatBackupSettingsScreen() {
                 operationState = operationState,
                 operationMessage = operationMessage,
                 onExport = {
-                    // 显示格式选择对话框
                     showExportFormatDialog = true
                 },
                 onImport = {
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"  // 接受所有类型
+                        type = "*/*"  // type
                         putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
                             "application/json",
                             "text/markdown",
@@ -639,7 +635,6 @@ fun ChatBackupSettingsScreen() {
                             val exportFile = File(exportDir, "model_config_backup_$timestamp.json")
                             exportFile.writeText(jsonContent)
 
-                            // 导出成功，显示安全警告对话框
                             exportedModelConfigPath = exportFile.absolutePath
                             showModelConfigExportWarning = true
                             modelConfigOperationState = ModelConfigOperation.EXPORTED
@@ -1330,7 +1325,6 @@ fun ChatBackupSettingsScreen() {
         )
     }
 
-    // 模型配置导出安全警告对话框
     if (showModelConfigExportWarning) {
         ModelConfigExportWarningDialog(
             exportPath = exportedModelConfigPath,

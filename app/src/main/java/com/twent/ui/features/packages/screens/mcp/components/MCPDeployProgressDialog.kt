@@ -24,7 +24,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.twent.R
 import com.twent.data.mcp.plugins.MCPDeployer.DeploymentStatus
 
-/** MCP插件部署进度对话框 - 简约风格 */
 @Composable
 fun MCPDeployProgressDialog(
         deploymentStatus: DeploymentStatus,
@@ -52,7 +51,6 @@ fun MCPDeployProgressDialog(
                 tonalElevation = 6.dp
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                // 标题区域
                 Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -68,7 +66,6 @@ fun MCPDeployProgressDialog(
                     
                     Spacer(modifier = Modifier.weight(1f))
                     
-                    // 环境变量按钮
                     if (onEnvironmentVariablesChange != null) {
                         IconButton(
                                 onClick = { showEnvVarsDialog = true },
@@ -82,7 +79,6 @@ fun MCPDeployProgressDialog(
                         }
                     }
                     
-                    // 非进行中状态才显示关闭按钮
                     if (deploymentStatus !is DeploymentStatus.InProgress) {
                         IconButton(
                                 onClick = onDismissRequest,
@@ -97,7 +93,7 @@ fun MCPDeployProgressDialog(
                     }
                 }
                 
-                // 插件名称
+                // pluginname
                 Text(
                         text = pluginName,
                         style = MaterialTheme.typography.bodyLarge,
@@ -108,7 +104,7 @@ fun MCPDeployProgressDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 状态显示
+                // stateshow
                 when (deploymentStatus) {
                     is DeploymentStatus.NotStarted, is DeploymentStatus.InProgress -> {
                         LinearProgressIndicator(
@@ -174,7 +170,6 @@ fun MCPDeployProgressDialog(
                     }
                 }
 
-                // 输出日志区域
                 if (outputMessages.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     
@@ -189,7 +184,6 @@ fun MCPDeployProgressDialog(
 
                         Spacer(modifier = Modifier.weight(1f))
 
-                        // 显示日志行数
                         Text(
                                 text = stringResource(R.string.mcp_lines_count, outputMessages.size),
                                 style = MaterialTheme.typography.labelSmall,
@@ -222,7 +216,6 @@ fun MCPDeployProgressDialog(
                     }
                 }
 
-                // 底部按钮
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -265,7 +258,6 @@ fun MCPDeployProgressDialog(
                     }
                 }
 
-                // 环境变量对话框
                 if (showEnvVarsDialog && onEnvironmentVariablesChange != null) {
                     MCPEnvironmentVariablesDialog(
                             environmentVariables = environmentVariables,

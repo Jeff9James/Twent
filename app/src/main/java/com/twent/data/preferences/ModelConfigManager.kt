@@ -26,26 +26,22 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-// 为ModelConfig创建专用的DataStore
 private val Context.modelConfigDataStore: DataStore<Preferences> by
         preferencesDataStore(name = "model_configs")
 
-// 获取ApiPreferences的DataStore
 private val Context.apiDataStore: DataStore<Preferences> by
         preferencesDataStore(name = "api_settings")
 
 class ModelConfigManager(private val context: Context) {
 
-    // 提供context访问器
     val appContext: Context
         get() = context
 
-    // 定义key
     companion object {
-        // 配置相关key
+        // configurationrelatedkey
         val CONFIG_LIST_KEY = stringPreferencesKey("config_list")
 
-        // 默认值
+        // defaultvalue
         const val DEFAULT_CONFIG_ID = "default"
         const val DEFAULT_CONFIG_NAME = "model_config_default_name"
 
@@ -53,13 +49,11 @@ class ModelConfigManager(private val context: Context) {
         private val DEFAULT_API_PROVIDER_TYPE = ApiProviderType.KILO_GATEWAY
     }
 
-    // Json解析器，支持宽松模式
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
     }
 
-    // 获取所有配置ID列表
     val configListFlow: Flow<List<String>> =
             context.modelConfigDataStore.data.map { preferences ->
                 val configList = preferences[CONFIG_LIST_KEY] ?: ""
@@ -67,27 +61,22 @@ class ModelConfigManager(private val context: Context) {
                 else json.decodeFromString<List<String>>(configList)
             }
 
-    // 删除获取当前活跃配置ID的流
 
-    // 初始化，确保至少有一个默认配置
     suspend fun initializeIfNeeded() {
-        // 检查配置列表，如果为空则创建默认配置
         // This is important for first-time users
         val configList = configListFlow.first()
         if (configList.isEmpty()) {
             val defaultConfig = createFreshDefaultConfig()
             saveConfigToDataStore(defaultConfig)
 
-            // 保存配置列表，移除活跃ID
             context.modelConfigDataStore.edit { preferences ->
                 preferences[CONFIG_LIST_KEY] = json.encodeToString(listOf(DEFAULT_CONFIG_ID))
             }
         } else {
-            AppLogger.d("CONFIG_TIMING", "配置列表不为空，跳过初始化")
+            AppLogger.d("CONFIG_TIMING", "configurationlistnotfornull，skipinitialize")
         }
     }
 
-    // 从原有ApiPreferences创建默认配置
     private fun createFreshDefaultConfig(): ModelConfigData {
         // Kilo Gateway defaults
         val defaultEndpoint = "https://api.kilo.ai/api/gateway/chat/completions"
@@ -119,7 +108,7 @@ class ModelConfigManager(private val context: Context) {
         )
     }
 
-    // 保存配置
+    // saveconfiguration
     suspend fun saveModelConfig(config: ModelConfigData) {
         val configKey = stringPreferencesKey("config_${config.id}")
         context.modelConfigDataStore.edit { preferences ->
@@ -127,7 +116,6 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 从DataStore加载配置
     private suspend fun loadConfigFromDataStore(configId: String): ModelConfigData? {
         val configKey = stringPreferencesKey("config_${configId}")
         return context.modelConfigDataStore.data.first().let { preferences ->
@@ -136,7 +124,6 @@ class ModelConfigManager(private val context: Context) {
                 try {
                     json.decodeFromString<ModelConfigData>(configJson)
                 } catch (e: Exception) {
-                    // 如果解析失败，回退到创建一个新配置
                     if (configId == DEFAULT_CONFIG_ID) {
                         createFreshDefaultConfig()
                     } else {
@@ -153,7 +140,6 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 将配置保存到DataStore
     private suspend fun saveConfigToDataStore(config: ModelConfigData) {
         val configKey = stringPreferencesKey("config_${config.id}")
         context.modelConfigDataStore.edit { preferences ->
@@ -197,7 +183,6 @@ class ModelConfigManager(private val context: Context) {
         return updated ?: ModelConfigData(id = configId, name = context.getString(R.string.model_config_config_id, configId))
     }
 
-    // 获取指定ID的配置
     fun getModelConfigFlow(configId: String): Flow<ModelConfigData> {
         return context.modelConfigDataStore.data.map { preferences ->
             val config = loadConfigFromDataStore(configId) ?: ModelConfigData(id = configId, name = context.getString(R.string.model_config_config_id, configId))
@@ -205,17 +190,14 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 获取指定ID的配置的非Flow版本
     suspend fun getModelConfig(configId: String): ModelConfigData? {
         return loadConfigFromDataStore(configId)
     }
 
-    // 更新API Key池的当前索引
     suspend fun updateConfigKeyIndex(configId: String, newIndex: Int) {
         updateConfigInternal(configId) { it.copy(currentKeyIndex = newIndex) }
     }
 
-    // 获取所有配置的摘要信息
     suspend fun getAllConfigSummaries(): List<ModelConfigSummary> {
         val configIds = configListFlow.first()
         val summaries = mutableListOf<ModelConfigSummary>()
@@ -235,7 +217,7 @@ class ModelConfigManager(private val context: Context) {
         return summaries
     }
 
-    // 创建新配置
+    // createnewconfiguration
     suspend fun createConfig(name: String): String {
         val configId = UUID.randomUUID().toString()
         val configList = configListFlow.first().toMutableList()
@@ -247,10 +229,10 @@ class ModelConfigManager(private val context: Context) {
                         apiProviderType = ApiProviderType.OPENAI_GENERIC
                 )
 
-        // 保存新配置
+        // savenewconfiguration
         saveConfigToDataStore(newConfig)
 
-        // 更新配置列表
+        // updateconfigurationlist
         configList.add(configId)
         context.modelConfigDataStore.edit { preferences ->
             preferences[CONFIG_LIST_KEY] = json.encodeToString(configList)
@@ -259,31 +241,27 @@ class ModelConfigManager(private val context: Context) {
         return configId
     }
 
-    // 删除配置
+    // deleteconfiguration
     suspend fun deleteConfig(configId: String) {
         if (configId == DEFAULT_CONFIG_ID) {
-            // 不允许删除默认配置
             return
         }
 
         val configList = configListFlow.first().toMutableList()
 
-        // 从列表中移除
         configList.remove(configId)
         context.modelConfigDataStore.edit { preferences ->
-            // 删除配置记录 - 修复null赋值问题
             preferences.remove(stringPreferencesKey("config_${configId}"))
-            // 更新配置列表
+            // updateconfigurationlist
             preferences[CONFIG_LIST_KEY] = json.encodeToString(configList)
                                 }
     }
 
-    // 更新配置基本信息（名称等）
     suspend fun updateConfigBase(configId: String, name: String): ModelConfigData {
         return updateConfigInternal(configId) { it.copy(name = name) }
     }
 
-    // 更新模型配置
+    // updatemodelconfiguration
     suspend fun updateModelConfig(
             configId: String,
             apiKey: String,
@@ -295,7 +273,6 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 更新模型配置 - 包含API提供商类型
     suspend fun updateModelConfig(
             configId: String,
             apiKey: String,
@@ -313,7 +290,6 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 更新模型配置 - 包含API提供商类型和MNN配置
     suspend fun updateModelConfig(
             configId: String,
             apiKey: String,
@@ -389,7 +365,7 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 更新自定义参数
+    // updatecustomparameters
     suspend fun updateCustomParameters(configId: String, parametersJson: String): ModelConfigData {
         return updateConfigInternal(configId) {
             it.copy(
@@ -399,9 +375,8 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 更新参数 - 新增方法
+    // updateparameters - newmethod
     suspend fun updateParameters(configId: String, parameters: List<ModelParameter<*>>) {
-        // 提取自定义参数并序列化
         val customParams = parameters.filter { it.isCustom }
         val customParamsJson = if (customParams.isNotEmpty()) {
             val customParamsData = customParams.map { it.toCustomParameterData() }
@@ -460,7 +435,6 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 更新图片直接处理配置
     suspend fun updateDirectImageProcessing(configId: String, enableDirectImageProcessing: Boolean): ModelConfigData {
         return updateConfigInternal(configId) {
             it.copy(enableDirectImageProcessing = enableDirectImageProcessing)
@@ -479,12 +453,11 @@ class ModelConfigManager(private val context: Context) {
         }
     }
 
-    // 更新 Google Search Grounding 配置 (仅Gemini支持)
     suspend fun updateGoogleSearch(configId: String, enableGoogleSearch: Boolean): ModelConfigData {
         return updateConfigInternal(configId) { it.copy(enableGoogleSearch = enableGoogleSearch) }
     }
 
-    // 更新 Tool Call 配置
+    // update Tool Call configuration
     suspend fun updateToolCall(configId: String, enableToolCall: Boolean): ModelConfigData {
         return updateConfigInternal(configId) {
             val resolvedEnableToolCall =
@@ -530,15 +503,13 @@ class ModelConfigManager(private val context: Context) {
     }
 
     /**
-     * 根据配置ID获取完整的模型参数列表（包括标准和自定义参数）
-     * @param configId 配置ID
-     * @return 模型参数列表
+     * @param configId configurationID
+     * @return modelparameterslist
      */
     suspend fun getModelParametersForConfig(configId: String): List<ModelParameter<*>> {
         val config = getModelConfigFlow(configId).first()
         val parameters = mutableListOf<ModelParameter<*>>()
 
-        // 映射标准参数
         StandardModelParameters.DEFINITIONS.forEach { def ->
             val (currentValue, isEnabled) =
                     when (def.id) {
@@ -573,7 +544,7 @@ class ModelConfigManager(private val context: Context) {
             }
         }
 
-        // 添加自定义参数
+        // addcustomparameters
         if (config.hasCustomParameters &&
                         config.customParameters.isNotBlank() &&
                         config.customParameters != "[]"
@@ -670,8 +641,6 @@ class ModelConfigManager(private val context: Context) {
     }
     
     /**
-     * 导出所有模型配置为JSON字符串
-     * @return JSON格式的所有配置数据
      */
     suspend fun exportAllConfigs(): String {
         val configList = configListFlow.first()
@@ -691,9 +660,7 @@ class ModelConfigManager(private val context: Context) {
     }
     
     /**
-     * 从JSON字符串导入模型配置
-     * @param jsonContent JSON格式的配置数据
-     * @return 导入结果统计 (新增数量, 更新数量, 跳过数量)
+     * fromJSONstringimportmodelconfiguration
      */
     suspend fun importConfigs(jsonContent: String): Triple<Int, Int, Int> {
         try {
@@ -711,7 +678,7 @@ class ModelConfigManager(private val context: Context) {
                     continue
                 }
                 
-                // 保存配置
+                // saveconfiguration
                 saveConfigToDataStore(config)
                 
                 if (existingConfigIds.contains(config.id)) {
@@ -722,7 +689,7 @@ class ModelConfigManager(private val context: Context) {
                 }
             }
             
-            // 更新配置列表
+            // updateconfigurationlist
             if (newCount > 0) {
                 context.modelConfigDataStore.edit { preferences ->
                     preferences[CONFIG_LIST_KEY] = json.encodeToString(existingConfigList)
@@ -731,13 +698,12 @@ class ModelConfigManager(private val context: Context) {
             
             return Triple(newCount, updatedCount, skippedCount)
         } catch (e: Exception) {
-            AppLogger.e("ModelConfigManager", "导入配置失败", e)
+            AppLogger.e("ModelConfigManager", "importconfigurationfailed", e)
             throw Exception(context.getString(R.string.model_config_import_failed, e.localizedMessage ?: e.message))
         }
     }
 }
 
-// 扩展函数，用于将ModelParameter转换为CustomParameterData
 private fun ModelParameter<*>.toCustomParameterData(): com.twent.data.model.CustomParameterData {
     return com.twent.data.model.CustomParameterData(
         id = this.id,

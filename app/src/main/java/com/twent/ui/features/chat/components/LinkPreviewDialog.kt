@@ -22,8 +22,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.twent.R
 
 /**
- * 链接预览弹窗组件
- * 显示链接内容并提供安全的打开选项
  */
 @Composable
 fun LinkPreviewDialog(
@@ -52,7 +50,7 @@ fun LinkPreviewDialog(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 标题
+                // title
                 Text(
                     text = context.getString(R.string.link_preview),
                     style = MaterialTheme.typography.headlineSmall,
@@ -62,7 +60,6 @@ fun LinkPreviewDialog(
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // 链接内容显示区域
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
@@ -89,12 +86,10 @@ fun LinkPreviewDialog(
                 
                 Spacer(modifier = Modifier.height(24.dp))
                 
-                // 按钮区域
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 取消按钮
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
@@ -108,7 +103,6 @@ fun LinkPreviewDialog(
                         Text(context.getString(R.string.cancel))
                     }
                     
-                    // 访问按钮
                     Button(
                         onClick = {
                             try {
@@ -117,7 +111,6 @@ fun LinkPreviewDialog(
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 }
                                 
-                                // 检查是否有应用可以处理这个Intent
                                 val packageManager = context.packageManager
                                 if (intent.resolveActivity(packageManager) != null) {
                                     context.startActivity(intent)
@@ -151,7 +144,6 @@ fun LinkPreviewDialog(
                 
                 Spacer(modifier = Modifier.height(8.dp))
                 
-                // 提示文字
                 Text(
                     text = context.getString(R.string.confirm_link_safety),
                     style = MaterialTheme.typography.bodySmall,

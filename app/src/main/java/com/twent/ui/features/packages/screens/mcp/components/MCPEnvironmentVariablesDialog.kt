@@ -17,13 +17,8 @@ import androidx.compose.ui.window.Dialog
 import com.twent.R
 
 /**
- * 环境变量管理对话框
  *
- * 用于添加、编辑和删除MCP插件的环境变量
  *
- * @param environmentVariables 当前的环境变量
- * @param onDismiss 关闭对话框的回调
- * @param onConfirm 提交环境变量的回调
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,16 +27,14 @@ fun MCPEnvironmentVariablesDialog(
         onDismiss: () -> Unit,
         onConfirm: (Map<String, String>) -> Unit
 ) {
-    // 使用 mutableStateListOf 来管理环境变量列表
     val envVarsList = remember { mutableStateListOf<Pair<String, String>>() }
 
-    // 初始化环境变量列表
+    // initializeenvironmentvariableslist
     LaunchedEffect(environmentVariables) {
         envVarsList.clear()
         envVarsList.addAll(environmentVariables.toList())
     }
 
-    // 新变量的键和值
     var newKey by remember { mutableStateOf("") }
     var newValue by remember { mutableStateOf("") }
 
@@ -58,7 +51,7 @@ fun MCPEnvironmentVariablesDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 环境变量列表
+                // environmentvariableslist
                 if (envVarsList.isNotEmpty()) {
                     LazyColumn(modifier = Modifier.weight(1f, false).fillMaxWidth()) {
                         items(envVarsList) { (key, value) ->
@@ -90,7 +83,7 @@ fun MCPEnvironmentVariablesDialog(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                // 添加新环境变量
+                // addnewenvironmentvariables
                 OutlinedTextField(
                         value = newKey,
                         onValueChange = { newKey = it },
@@ -128,7 +121,6 @@ fun MCPEnvironmentVariablesDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 按钮行
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
 

@@ -52,7 +52,7 @@ fun MCPServerConfigContent(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (installedPath != null) {
-            // 显示安装路径
+            // showinstallpath
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(6.dp),
@@ -76,14 +76,13 @@ fun MCPServerConfigContent(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // 配置标题
+            // configurationtitle
             Text(
                 stringResource(R.string.mcp_server_json_config_title),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold
             )
 
-            // 配置编辑器
             OutlinedTextField(
                 value = localPluginConfig,
                 onValueChange = { onConfigChanged(it) },
@@ -99,7 +98,6 @@ fun MCPServerConfigContent(
                 textStyle = MaterialTheme.typography.bodySmall
             )
 
-            // 配置提示
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(4.dp),
@@ -124,7 +122,6 @@ fun MCPServerConfigContent(
                 }
             }
 
-            // 保存按钮
             Button(
                 onClick = onSaveConfig,
                 modifier = Modifier.align(Alignment.End),
@@ -145,7 +142,6 @@ fun MCPServerConfigContent(
                 )
             }
         } else {
-            // 未安装提示
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

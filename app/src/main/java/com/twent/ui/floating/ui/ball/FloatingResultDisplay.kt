@@ -18,12 +18,9 @@ import com.twent.ui.floating.FloatContext
 import com.twent.ui.floating.FloatingMode
 
 /**
- * 显示结果的悬浮组件
- * 目前只显示一个简单的"你好"气泡
  */
 @Composable
 fun FloatingResultDisplay(floatContext: FloatContext) {
-    // 获取最后一条消息的内容
     val lastMessage = floatContext.messages.lastOrNull()
     val displayText = if (lastMessage != null && lastMessage.sender == "ai") {
         lastMessage.content
@@ -33,9 +30,8 @@ fun FloatingResultDisplay(floatContext: FloatContext) {
 
     Box(
         modifier = Modifier
-            .background(Color.Transparent) // 背景透明
+            .background(Color.Transparent) // light
             .clickable { 
-                // 点击切回球模式
                 floatContext.onModeChange(FloatingMode.BALL) 
             },
         contentAlignment = Alignment.Center

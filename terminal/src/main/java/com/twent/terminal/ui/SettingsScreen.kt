@@ -35,21 +35,17 @@ import com.twent.terminal.utils.TerminalFontConfigManager
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 
-// 三色系主题配置
 object SettingsTheme {
-    // 蓝色系 - 主要操作和强调
-    val primaryColor = Color(0xFF2196F3)        // 主色
-    val primaryVariant = Color(0xFF1976D2)      // 深蓝变体
+    val primaryColor = Color(0xFF2196F3)        // 
+    val primaryVariant = Color(0xFF1976D2)      // deepblue
     
-    // 灰色系 - 背景和文字
-    val backgroundColor = Color(0xFF121212)     // 深色背景
-    val surfaceColor = Color(0xFF1E1E1E)       // 卡片背景
-    val onSurfaceColor = Color(0xFFE0E0E0)     // 主要文字
-    val onSurfaceVariant = Color(0xFFB0B0B0)   // 次要文字
+    val backgroundColor = Color(0xFF121212)     // deep
+    val surfaceColor = Color(0xFF1E1E1E)       // 
+    val onSurfaceColor = Color(0xFFE0E0E0)     // want
+    val onSurfaceVariant = Color(0xFFB0B0B0)   // nextwant
     
-    // 红色系 - 危险操作和错误
-    val errorColor = Color(0xFFE53E3E)         // 错误/危险色
-    val errorVariant = Color(0xFFD32F2F)       // 深红变体
+    val errorColor = Color(0xFFE53E3E)         // error/danger
+    val errorVariant = Color(0xFFD32F2F)       // deepred
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,22 +60,19 @@ fun SettingsScreen(
     val updateStatus by viewModel.updateStatus.collectAsState()
     val isCalculatingCache by viewModel.isCalculatingCache.collectAsState()
     
-    // FTP服务器相关状态
     val ftpServerStatus by viewModel.ftpServerStatus.collectAsState()
     val isFtpServerRunning by viewModel.isFtpServerRunning.collectAsState()
     val isManagingFtpServer by viewModel.isManagingFtpServer.collectAsState()
     
-    // 更新相关状态
+    // updaterelatedstate
     val hasUpdateAvailable by viewModel.hasUpdateAvailable.collectAsState()
     
-    // 源管理相关状态
     val sourceConfigs by viewModel.sourceConfigs.collectAsState()
     var showSourceDialogFor by remember { mutableStateOf<PackageManagerType?>(null) }
 
     val virtualKeyboardLayout by viewModel.virtualKeyboardLayout.collectAsState()
     var showVirtualKeyboardDialog by remember { mutableStateOf(false) }
     
-    // 字体配置相关状态
     val fontConfigManager = remember { TerminalFontConfigManager.getInstance(context) }
     var fontSize by remember { mutableStateOf(fontConfigManager.getFontSize()) }
     var fontPath by remember { mutableStateOf(fontConfigManager.getFontPath() ?: "") }
@@ -90,13 +83,11 @@ fun SettingsScreen(
     var showFontNameDialog by remember { mutableStateOf(false) }
     var showTargetFpsDialog by remember { mutableStateOf(false) }
     
-    // SSH配置相关状态（单一配置）
     val sshConfig by viewModel.sshConfig.collectAsState()
     val sshEnabled by viewModel.sshEnabled.collectAsState()
     var showSshToolsMissingDialog by remember { mutableStateOf(false) }
     var showOpensshMissingDialog by remember { mutableStateOf(false) }
     
-    // 共享tmp设置状态
     val sharedTmpEnabled by viewModel.sharedTmpEnabled.collectAsState()
     
     val chrootEnabled by viewModel.chrootEnabled.collectAsState()
@@ -109,7 +100,6 @@ fun SettingsScreen(
         }
     }
 
-    // 当 ViewModel 通知显示对话框时，更新本地状态
     val showSshToolsMissingDialogState by viewModel.showSshToolsMissingDialog.collectAsState()
     LaunchedEffect(showSshToolsMissingDialogState) {
         showSshToolsMissingDialog = showSshToolsMissingDialogState
@@ -143,7 +133,6 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            // FTP服务器管理区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -228,7 +217,6 @@ fun SettingsScreen(
                 }
             }
             
-            // 缓存管理区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -290,7 +278,6 @@ fun SettingsScreen(
                 }
             }
             
-            // 项目地址和更新检查区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -363,7 +350,6 @@ fun SettingsScreen(
                 }
             }
             
-            // SSH配置区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -371,7 +357,7 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(containerColor = SettingsTheme.surfaceColor)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // SSH 启用开关
+                    // SSH enableonoff
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -391,7 +377,6 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SettingsTheme.onSurfaceColor.copy(alpha = 0.6f)
                             )
-                            // 显示反向挂载状态
                             sshConfig?.let { config ->
                                 if (config.enableReverseTunnel) {
                                     Spacer(modifier = Modifier.height(4.dp))
@@ -438,7 +423,6 @@ fun SettingsScreen(
                         color = SettingsTheme.onSurfaceColor.copy(alpha = 0.1f)
                     )
                     
-                    // SSH 配置表单
                     SSHConfigScreen(
                         config = sshConfig,
                         onSave = { config ->
@@ -451,7 +435,6 @@ fun SettingsScreen(
                 }
             }
             
-            // 共享tmp设置区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -579,7 +562,6 @@ fun SettingsScreen(
                 }
             }
             
-            // 字体设置区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -595,7 +577,6 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     
-                    // 字体大小设置
                     SettingsItem(
                         title = context.getString(com.twent.terminal.R.string.font_size_title),
                         subtitle = "${fontSize.toInt()}sp",
@@ -604,7 +585,6 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = SettingsTheme.backgroundColor)
 
-                    // 渲染帧率设置
                     SettingsItem(
                         title = context.getString(com.twent.terminal.R.string.target_fps_title),
                         subtitle = "${targetFps} FPS",
@@ -613,7 +593,6 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = SettingsTheme.backgroundColor)
                     
-                    // 字体路径设置
                     SettingsItem(
                         title = context.getString(com.twent.terminal.R.string.font_path_title),
                         subtitle = fontPath.ifEmpty { context.getString(com.twent.terminal.R.string.font_not_set) },
@@ -622,7 +601,6 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = SettingsTheme.backgroundColor)
                     
-                    // 系统字体名称设置
                     SettingsItem(
                         title = context.getString(com.twent.terminal.R.string.font_name_title),
                         subtitle = fontName.ifEmpty { context.getString(com.twent.terminal.R.string.font_not_set) },
@@ -631,7 +609,6 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = SettingsTheme.backgroundColor)
                     
-                    // 重置按钮
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = {
@@ -652,7 +629,6 @@ fun SettingsScreen(
                 }
             }
             
-            // 源管理区域
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -703,7 +679,7 @@ fun SettingsScreen(
                 Button(
                     onClick = {
                         viewModel.onSshToolsMissingDialogDismissed()
-                        onBack() // 返回上一页，方便用户去环境配置
+                        onBack() // backup，userenvironmentconfiguration
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.primaryColor)
                 ) {
@@ -778,7 +754,7 @@ fun SettingsScreen(
                 Button(
                     onClick = {
                         viewModel.onOpensshMissingDialogDismissed()
-                        onBack() // 返回上一页，方便用户去环境配置
+                        onBack() // backup，userenvironmentconfiguration
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.primaryColor)
                 ) {
@@ -796,7 +772,6 @@ fun SettingsScreen(
         )
     }
 
-    // 字体大小设置对话框
     if (showFontSizeDialog) {
         var fontSizeInput by remember { mutableStateOf(fontSize.toInt().toString()) }
         AlertDialog(
@@ -827,7 +802,7 @@ fun SettingsScreen(
                             fontSize = size
                             showFontSizeDialog = false
                         } catch (e: Exception) {
-                            // 忽略无效输入
+                            // ignoreinvalidinput
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.primaryColor)
@@ -846,7 +821,6 @@ fun SettingsScreen(
         )
     }
 
-    // 渲染帧率设置对话框
     if (showTargetFpsDialog) {
         var targetFpsInput by remember { mutableStateOf(targetFps.toString()) }
         AlertDialog(
@@ -894,7 +868,7 @@ fun SettingsScreen(
                             targetFps = fps
                             showTargetFpsDialog = false
                         } catch (e: Exception) {
-                            // 忽略无效输入
+                            // ignoreinvalidinput
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.primaryColor)
@@ -913,7 +887,6 @@ fun SettingsScreen(
         )
     }
     
-    // 字体路径设置对话框
     if (showFontPathDialog) {
         var fontPathInput by remember { mutableStateOf(fontPath) }
         AlertDialog(
@@ -966,7 +939,6 @@ fun SettingsScreen(
         )
     }
     
-    // 系统字体名称设置对话框
     if (showFontNameDialog) {
         var fontNameInput by remember { mutableStateOf(fontName) }
         AlertDialog(
@@ -1087,7 +1059,6 @@ fun SettingsScreen(
         )
     }
     
-    // 源选择弹窗
     showSourceDialogFor?.let { pm ->
         val config = sourceConfigs[pm]
         if (config != null) {
@@ -1190,7 +1161,6 @@ private fun SourceSelectionDialog(
                                 maxLines = 1
                             )
                         }
-                        // 只有自定义源才显示删除按钮
                         if (source.id.startsWith("custom_")) {
                             IconButton(onClick = { onDeleteCustomSource(source.id) }) {
                                 Icon(Icons.Default.Delete, context.getString(com.twent.terminal.R.string.delete_source), tint = SettingsTheme.errorColor)
@@ -1216,7 +1186,6 @@ private fun SourceSelectionDialog(
         containerColor = SettingsTheme.surfaceColor
     )
     
-    // 添加自定义源弹窗
     if (showAddCustomDialog) {
         AddCustomSourceDialog(
             context = context,

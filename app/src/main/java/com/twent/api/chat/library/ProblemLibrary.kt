@@ -26,7 +26,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 问题库管理类 - 提供分析对话内容并存储为结构化记忆图谱的功能。
  */
 object ProblemLibrary {
     private const val TAG = "ProblemLibrary"
@@ -54,16 +53,14 @@ object ProblemLibrary {
     fun initialize(context: Context) {
         synchronized(ProblemLibrary::class.java) {
             if (isInitialized) return
-            AppLogger.d(TAG, "正在初始化 ProblemLibrary")
+            AppLogger.d(TAG, "currentlyinitialize ProblemLibrary")
             apiPreferences = ApiPreferences.getInstance(context.applicationContext)
             isInitialized = true
-            AppLogger.d(TAG, "ProblemLibrary 初始化完成")
+            AppLogger.d(TAG, "ProblemLibrary initializedone")
         }
     }
 
     /**
-     * 自动为未分类的记忆分配文件夹路径
-     * 在后台异步执行，不阻塞主线程
      */
     fun autoCategorizeMemoriesAsync(context: Context, aiService: AIService) {
         ensureInitialized(context)
@@ -72,7 +69,7 @@ object ProblemLibrary {
             try {
                 autoCategorizeMemories(context, aiService)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "自动分类记忆失败", e)
+                AppLogger.e(TAG, "autoclassfailed", e)
             }
         }
     }
@@ -96,7 +93,7 @@ object ProblemLibrary {
                     aiService
                 )
             } catch (e: Exception) {
-                AppLogger.e(TAG, "保存问题记录失败", e)
+                AppLogger.e(TAG, "saveissuefailed", e)
             }
         }
     }
@@ -108,46 +105,41 @@ object ProblemLibrary {
     }
 
     /**
-     * 查询未分类记忆并批量调用 AI 进行分类
      */
     private suspend fun autoCategorizeMemories(context: Context, aiService: AIService) {
         mutex.withLock {
             val profileId = preferencesManager.activeProfileIdFlow.first()
             val memoryRepository = MemoryRepository(context, profileId)
             
-            // 使用 searchMemories("") 获取所有记忆，然后过滤未分类的
             val allMemories = memoryRepository.searchMemories("")
             val uncategorizedMemories = allMemories.filter { memory ->
                 memory.folderPath.isNullOrEmpty()
             }
             
             if (uncategorizedMemories.isEmpty()) {
-                AppLogger.d(TAG, "没有未分类的记忆，跳过自动分类")
+                AppLogger.d(TAG, "notclass，skipautoclass")
                 return@withLock
             }
             
-            AppLogger.d(TAG, "找到 ${uncategorizedMemories.size} 条未分类记忆，开始批量分类...")
+            AppLogger.d(TAG, "to ${uncategorizedMemories.size} itemnotclass，startclass...")
             
-            // 获取现有文件夹列表
             val existingFolders = memoryRepository.getAllFolderPaths()
             
-            // 分批处理（每批10条）
             val batches = uncategorizedMemories.chunked(10)
             batches.forEachIndexed { batchIndex: Int, batch: List<Memory> ->
                 try {
-                    AppLogger.d(TAG, "处理第 ${batchIndex + 1} 批记忆（共 ${batch.size} 条）...")
+                    AppLogger.d(TAG, "process ${batchIndex + 1} （ ${batch.size} item）...")
                     categorizeBatch(context, batch, existingFolders, memoryRepository, aiService)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "处理第 ${batchIndex + 1} 批记忆失败", e)
+                    AppLogger.e(TAG, "process ${batchIndex + 1} failed", e)
                 }
             }
             
-            AppLogger.d(TAG, "自动分类完成")
+            AppLogger.d(TAG, "autoclassdone")
         }
     }
 
     /**
-     * 使用 AI 为一批记忆分类
      */
     private suspend fun categorizeBatch(
         context: Context,
@@ -173,7 +165,6 @@ object ProblemLibrary {
             stream.collect { content -> result.append(content) }
         }
         
-        // 更新 token 统计
         apiPreferences?.updateTokensForProviderModel(
             aiService.providerModel,
             aiService.inputTokenCount,
@@ -184,12 +175,10 @@ object ProblemLibrary {
         // Update request count
         apiPreferences?.incrementRequestCountForProviderModel(aiService.providerModel)
         
-        // 解析 AI 返回的 JSON 并更新记忆
         parseAndApplyCategorization(result.toString(), memories, repository)
     }
 
     /**
-     * 解析 AI 返回的分类结果并更新记忆
      */
     private suspend fun parseAndApplyCategorization(
         jsonString: String,
@@ -210,13 +199,11 @@ object ProblemLibrary {
                 titleToFolderMap[title] = folder
             }
             
-            // 为每个记忆更新分类和重新生成 embedding
             memories.forEach { memory ->
                 val newFolder = titleToFolderMap[memory.title]
                 if (newFolder != null) {
-                    AppLogger.d(TAG, "更新记忆 '${memory.title}' 的分类为: $newFolder")
+                    AppLogger.d(TAG, "update '${memory.title}' classfor: $newFolder")
                     
-                    // 直接调用 updateMemory，它会自动重新生成 embedding
                     repository.updateMemory(
                         memory = memory,
                         newTitle = memory.title,
@@ -226,7 +213,7 @@ object ProblemLibrary {
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解析分类结果失败: $jsonString", e)
+            AppLogger.e(TAG, "parseclassresultfailed: $jsonString", e)
         }
     }
 
@@ -260,13 +247,13 @@ object ProblemLibrary {
                 }
 
             if (processedHistory.isEmpty()) {
-                AppLogger.w(TAG, "处理后的会話历史为空，跳过保存问题记录")
+                AppLogger.w(TAG, "processbackwillhistoryfornull，skipsaveissue")
                 return@withLock
             }
 
             val query = processedHistory.lastOrNull { it.first == "user" }?.second ?: ""
             if (query.isEmpty()) {
-                AppLogger.w(TAG, "未找到用户查询消息，跳过保存")
+                AppLogger.w(TAG, "nottousermessage，skipsave")
                 return@withLock
             }
 
@@ -275,7 +262,7 @@ object ProblemLibrary {
 
             // If analysis is empty (trivial conversation), abort early.
             if (analysis.mainProblem == null && analysis.extractedEntities.isEmpty() && analysis.updatedEntities.isEmpty() && analysis.mergedEntities.isEmpty()) {
-                AppLogger.d(TAG, "分析结果为空，判断为无需记忆的对话，跳过保存。")
+                AppLogger.d(TAG, "resultfornull，fornoneneedchat，skipsave。")
                 return@withLock
             }
 
@@ -284,9 +271,9 @@ object ProblemLibrary {
 
             // First, apply any merges to existing memories
             if (analysis.mergedEntities.isNotEmpty()) {
-                AppLogger.d(TAG, "开始合并 ${analysis.mergedEntities.size} 组记忆...")
+                AppLogger.d(TAG, "startmerge ${analysis.mergedEntities.size} ...")
                 analysis.mergedEntities.forEach { merge ->
-                    AppLogger.d(TAG, "正在合并: ${merge.sourceTitles.joinToString(", ")} -> '${merge.newTitle}'. 原因: ${merge.reason}")
+                    AppLogger.d(TAG, "currentlymerge: ${merge.sourceTitles.joinToString(", ")} -> '${merge.newTitle}'. because: ${merge.reason}")
                     val mergedMemory = memoryRepository.mergeMemories(
                         sourceTitles = merge.sourceTitles,
                         newTitle = merge.newTitle,
@@ -302,11 +289,11 @@ object ProblemLibrary {
 
             // Second, apply any updates to existing memories
             if (analysis.updatedEntities.isNotEmpty()) {
-                AppLogger.d(TAG, "开始更新 ${analysis.updatedEntities.size} 个现有记忆...")
+                AppLogger.d(TAG, "startupdate ${analysis.updatedEntities.size} now...")
                 analysis.updatedEntities.forEach { update ->
                     val memoryToUpdate = memoryRepository.findMemoryByTitle(update.titleToUpdate)
                     if (memoryToUpdate != null) {
-                        AppLogger.d(TAG, "正在更新记忆: '${update.titleToUpdate}'. 原因: ${update.reason}")
+                        AppLogger.d(TAG, "currentlyupdate: '${update.titleToUpdate}'. because: ${update.reason}")
                         val updatedMemory = memoryRepository.updateMemory(
                                 memory = memoryToUpdate,
                                 newTitle = memoryToUpdate.title, // For now, let's not change the title
@@ -318,7 +305,7 @@ object ProblemLibrary {
                             createdMemories[updatedMemory.title] = updatedMemory
                         }
                     } else {
-                        AppLogger.w(TAG, "想要更新的记忆未找到: '${update.titleToUpdate}'")
+                        AppLogger.w(TAG, "wantupdatenotto: '${update.titleToUpdate}'")
                     }
                 }
             }
@@ -328,21 +315,21 @@ object ProblemLibrary {
                 try {
                     withContext(Dispatchers.IO) {
                         updateUserPreferencesFromAnalysis(context, analysis.userPreferences)
-                        AppLogger.d(TAG, "用户偏好已更新")
+                        AppLogger.d(TAG, "useralreadyupdate")
                     }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "更新用户偏好失败", e)
+                    AppLogger.e(TAG, "updateuserfailed", e)
                 }
             }
 
             // Save the graph structure to the MemoryRepository
             if (analysis.mainProblem == null) {
-                AppLogger.w(TAG, "分析结果中缺少main_problem，跳过保存记忆图谱")
+                AppLogger.w(TAG, "resultmediummissingmissingmain_problem，skipsavegraph")
                 return@withLock
             }
 
-            AppLogger.d(TAG, "开始构建记忆图谱...")
-            AppLogger.d(TAG, "AI分析结果 - 主要问题: '${analysis.mainProblem.title}', 实体: ${analysis.extractedEntities.size}, 链接: ${analysis.links.size}, 文件夹: '${analysis.mainProblem.folderPath}'")
+            AppLogger.d(TAG, "startbuildgraph...")
+            AppLogger.d(TAG, "AIresult - wantissue: '${analysis.mainProblem.title}', actually: ${analysis.extractedEntities.size}, link: ${analysis.links.size}, file: '${analysis.mainProblem.folderPath}'")
 
 
             try {
@@ -350,12 +337,12 @@ object ProblemLibrary {
                 val mainProblemMemory = analysis.mainProblem?.let { mainProblem ->
                     val existingMemory = memoryRepository.findMemoryByTitle(mainProblem.title)
                     if (existingMemory != null) {
-                        AppLogger.d(TAG, "1. 发现同名核心记忆，更新内容: '${mainProblem.title}'")
+                        AppLogger.d(TAG, "1. now，updatecontent: '${mainProblem.title}'")
                         existingMemory.content = mainProblem.content
                         memoryRepository.saveMemory(existingMemory)
                         existingMemory
                     } else {
-                        AppLogger.d(TAG, "1. 创建主要问题记忆节点: '${mainProblem.title}'")
+                        AppLogger.d(TAG, "1. createwantissuenode: '${mainProblem.title}'")
                         val memory = Memory(
                             title = mainProblem.title,
                             content = mainProblem.content,
@@ -376,21 +363,21 @@ object ProblemLibrary {
 
                 // 2. Process entities with new LLM-driven deduplication logic
                 analysis.extractedEntities.forEach { entity ->
-                    AppLogger.d(TAG, "2. 处理实体: '${entity.title}'")
+                    AppLogger.d(TAG, "2. processactually: '${entity.title}'")
                     var memory: Memory? = null
 
                     if (!entity.aliasFor.isNullOrBlank()) {
                         // This entity is an alias for an existing one, as determined by the LLM.
-                        AppLogger.d(TAG, "   -> LLM 识别此实体为 '${entity.aliasFor}' 的别名。")
+                        AppLogger.d(TAG, "   -> LLM identifythisactuallyfor '${entity.aliasFor}' 。")
                         // Try to find the canonical memory, first in the ones we just created, then in the DB.
                         memory = createdMemories[entity.aliasFor] ?: memoryRepository.findMemoryByTitle(entity.aliasFor)
 
                         if (memory != null) {
-                            AppLogger.d(TAG, "   -> 复用已存在的记忆节点 (ID: ${memory.id}).")
+                            AppLogger.d(TAG, "   -> complexalreadyinnode (ID: ${memory.id}).")
                         } else {
                             // This is an edge case: LLM said it's an alias, but we can't find the original.
                             // We will treat it as a new entity.
-                            AppLogger.w(TAG, "   -> 无法找到别名 '${entity.aliasFor}' 的原始记忆。将其作为新实体处理。")
+                            AppLogger.w(TAG, "   -> noneto '${entity.aliasFor}' original。willitsfornewactuallyprocess。")
                         }
                     }
 
@@ -402,11 +389,11 @@ object ProblemLibrary {
 
                         if (bestMatch != null) {
                             // If a very similar memory is found locally, treat it as an alias and reuse it.
-                            AppLogger.d(TAG, "   -> 本地查重：发现与 '${bestMatch.title}' 高度相似的记忆。复用现有记忆节点。")
+                            AppLogger.d(TAG, "   -> local：nowand '${bestMatch.title}' high。complexnownode。")
                             memory = bestMatch
                         } else {
                             // Only create a new memory if no close match is found.
-                            AppLogger.d(TAG, "   -> 本地查重未发现相似项。创建新的记忆节点。")
+                            AppLogger.d(TAG, "   -> localnotnowitem。createnewnode。")
                             memory = Memory(
                                 title = entity.title,
                                 content = entity.content,
@@ -426,7 +413,7 @@ object ProblemLibrary {
                 }
 
                 // 3. Create links between the memories
-                AppLogger.d(TAG, "3. 开始创建记忆链接...")
+                AppLogger.d(TAG, "3. startcreatelink...")
                 analysis.links.forEach { link ->
                     // Try to find source: first in newly created/updated memories, then in existing DB
                     val source = createdMemories[link.sourceTitle] 
@@ -437,19 +424,19 @@ object ProblemLibrary {
                         ?: memoryRepository.findMemoryByTitle(link.targetTitle)
                     
                     if (source != null && target != null) {
-                        AppLogger.d(TAG, "   -> 正在链接: '${link.sourceTitle}' --(${link.type}, weight=${link.weight})--> '${link.targetTitle}'")
+                        AppLogger.d(TAG, "   -> currentlylink: '${link.sourceTitle}' --(${link.type}, weight=${link.weight})--> '${link.targetTitle}'")
                         memoryRepository.linkMemories(source, target, link.type, weight = link.weight, description = link.description)
                     } else {
-                        AppLogger.w(TAG, "   -> 无法创建链接，源或目标实体未找到: ${link.sourceTitle} -> ${link.targetTitle}")
-                        if (source == null) AppLogger.w(TAG, "      源节点 '${link.sourceTitle}' 未找到")
-                        if (target == null) AppLogger.w(TAG, "      目标节点 '${link.targetTitle}' 未找到")
+                        AppLogger.w(TAG, "   -> nonecreatelink，oractuallynotto: ${link.sourceTitle} -> ${link.targetTitle}")
+                        if (source == null) AppLogger.w(TAG, "      node '${link.sourceTitle}' notto")
+                        if (target == null) AppLogger.w(TAG, "      node '${link.targetTitle}' notto")
                     }
                 }
 
-                AppLogger.d(TAG, "成功从对话中提取并保存了记忆图谱")
+                AppLogger.d(TAG, "successfromchatmediumsavegraph")
 
             } catch (e: Exception) {
-                AppLogger.e(TAG, "保存记忆图谱失败", e)
+                AppLogger.e(TAG, "savegraphfailed", e)
             }
         }
     }
@@ -478,7 +465,6 @@ object ProblemLibrary {
             // --- Hybrid Strategy: Local rough search + LLM final decision ---
             // 1. Use local embedding search for a "rough" candidate selection.
             val contextQuery = query + "\n" + solution.take(1000) // Combine query and solution for context
-            // 使用更宽松的阈值(0.5)以让AI看到更多可能相关的记忆，便于判断是否需要合并或更新
             val candidateMemories = memoryRepository.searchMemories(contextQuery, semanticThreshold = 0.4f).take(15)
 
             // 2. Proactively find duplicates among candidates and instruct LLM to merge them
@@ -491,7 +477,6 @@ object ProblemLibrary {
                 FunctionalPrompts.knowledgeGraphNoExistingMemoriesMessage(useEnglish)
             }
 
-            // 获取现有文件夹列表
             val existingFolders = memoryRepository.getAllFolderPaths()
             val existingFoldersPrompt = FunctionalPrompts.knowledgeGraphExistingFoldersPrompt(
                 existingFolders = existingFolders,
@@ -527,7 +512,7 @@ object ProblemLibrary {
 
             return parseAnalysisResult(context, ChatUtils.removeThinkingContent(result.toString()))
         } catch (e: Exception) {
-            AppLogger.e(TAG, "生成分析失败", e)
+            AppLogger.e(TAG, "donefailed", e)
             return ParsedAnalysis(null)
         }
     }
@@ -607,8 +592,7 @@ object ProblemLibrary {
 
             val json = JSONObject(cleanJson)
             
-            // 【新增】输出 AI 返回的完整 JSON 指令
-            AppLogger.d(TAG, "AI 返回的完整 JSON 指令:\n${json.toString(2)}")
+            AppLogger.d(TAG, "AI backcomplete JSON :\n${json.toString(2)}")
 
             // Parse main_problem from "main" array
             val mainProblem = json.optJSONArray("main")?.let {
@@ -701,7 +685,7 @@ object ProblemLibrary {
                 userPreferences = userPreferences
             )
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解析分析结果失败: $jsonString", e)
+            AppLogger.e(TAG, "parseresultfailed: $jsonString", e)
             ParsedAnalysis(null)
         }
     }
@@ -754,13 +738,13 @@ object ProblemLibrary {
             return if (match.groupValues.size > 1) match.groupValues.last().trim() else null
         }
 
-        val birthDateMatch = "(出生日期|出生年月日|Birth Date|Date of Birth)[:：\\s]+([\\d-]+)".toRegex().find(preferencesText)
-        val birthYearMatch = "(出生年份|年龄|Birth year|Age)[:：\\s]+(\\d+)".toRegex().find(preferencesText)
-        val genderMatch = "(性别|Gender)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
-        val personalityMatch = "(性格(特点)?|Personality( traits)?)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
-        val identityMatch = "(身份(认同)?|Identity( recognition)?)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
-        val occupationMatch = "(职业|Occupation)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
-        val aiStyleMatch = "(AI风格|期待的AI风格|偏好的AI风格|AI Style|Expected AI Style|Preferred AI Style)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
+        val birthDateMatch = "(outday|outyearmonthday|Birth Date|Date of Birth)[:：\\s]+([\\d-]+)".toRegex().find(preferencesText)
+        val birthYearMatch = "(outyear|year|Birth year|Age)[:：\\s]+(\\d+)".toRegex().find(preferencesText)
+        val genderMatch = "(|Gender)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
+        val personalityMatch = "(()?|Personality( traits)?)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
+        val identityMatch = "((recognize)?|Identity( recognition)?)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
+        val occupationMatch = "(|Occupation)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
+        val aiStyleMatch = "(AI|AI|AI|AI Style|Expected AI Style|Preferred AI Style)[:：\\s]+([^;]+)".toRegex().find(preferencesText)
 
         var birthDateTimestamp: Long? = null
         if (birthDateMatch != null) {
@@ -769,7 +753,7 @@ object ProblemLibrary {
                 val date = extractValue(birthDateMatch)?.let { dateFormat.parse(it) }
                 if (date != null) birthDateTimestamp = date.time
             } catch (e: Exception) {
-                AppLogger.e(TAG, "解析出生日期失败: ${e.message}")
+                AppLogger.e(TAG, "parseoutdayfailed: ${e.message}")
             }
         } else if (birthYearMatch != null) {
             try {
@@ -780,7 +764,7 @@ object ProblemLibrary {
                 calendar.set(java.util.Calendar.MILLISECOND, 0)
                 birthDateTimestamp = calendar.timeInMillis
             } catch (e: Exception) {
-                AppLogger.e(TAG, "解析出生年份失败: ${e.message}")
+                AppLogger.e(TAG, "parseoutyearfailed: ${e.message}")
             }
         }
 

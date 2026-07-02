@@ -1,12 +1,8 @@
 package com.twent.core.tools.javascript
 
-/** JavaScript 第三方库定义 包含常用的第三方JavaScript库，如Lodash核心功能和数据处理工具 */
 fun getJsThirdPartyLibraries(): String {
     return """
-        // Lodash 核心功能
-        // 轻量级版本，包含最常用的工具函数
         var _ = (function() {
-            // 简单的 Lodash 核心实现
             return {
                 isEmpty: function(value) {
                     return value === null || value === undefined || 
@@ -60,7 +56,6 @@ fun getJsThirdPartyLibraries(): String {
             };
         })();
         
-        // 简单的数据处理库
         var dataUtils = {
             parseJson: function(jsonString) {
                 try {

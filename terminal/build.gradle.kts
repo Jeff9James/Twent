@@ -95,16 +95,16 @@ dependencies {
     // Kotlin Serialization
     implementation(libs.kotlinx.serialization)
     
-    // SSH 依赖
+    // SSH dependent
     implementation("com.jcraft:jsch:0.1.55")
     
-    // FTP服务器依赖
+    // FTPservicedependent
     implementation("org.apache.ftpserver:ftpserver-core:1.2.0") {
         exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
     }
     implementation("org.apache.ftpserver:ftplet-api:1.2.0")
     
-    // SSHD服务器依赖
+    // SSHDservicedependent
     implementation("org.apache.sshd:sshd-core:2.10.0") {
         exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
     }

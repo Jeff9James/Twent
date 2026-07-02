@@ -5,19 +5,14 @@ import com.twent.util.AppLogger
 import com.twent.core.tools.system.AndroidPermissionLevel
 import com.twent.data.preferences.androidPermissionPreferences
 
-/** UI操作监听器工厂类 始终返回ACCESSIBILITY级别的监听器实例 */
 class ActionListenerFactory {
     companion object {
         private const val TAG = "ActionListenerFactory"
 
-        // 缓存已创建的监听器实例
         private var listener: ActionListener? = null
 
         /**
-         * 获取UI操作监听器（始终返回ACCESSIBILITY级别）
-         * @param context Android上下文
-         * @param permissionLevel 所需权限级别（已忽略，始终返回ACCESSIBILITY）
-         * @return ACCESSIBILITY级别的UI操作监听器
+         * @param context Androidcontext
          */
         fun getListener(context: Context, permissionLevel: AndroidPermissionLevel): ActionListener {
             listener?.let {
@@ -33,9 +28,7 @@ class ActionListenerFactory {
         }
 
         /**
-         * 获取可用的UI操作监听器（始终返回ACCESSIBILITY级别）
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别的UI操作监听器，以及权限状态
+         * @param context Androidcontext
          */
         suspend fun getHighestAvailableListener(
             context: Context
@@ -46,34 +39,27 @@ class ActionListenerFactory {
         }
 
         /**
-         * 获取用户首选的UI操作监听器（始终返回ACCESSIBILITY级别）
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别的UI操作监听器
+         * @param context Androidcontext
          */
         fun getUserPreferredListener(context: Context): ActionListener {
             return getListener(context, AndroidPermissionLevel.ACCESSIBILITY)
         }
 
         /**
-         * 获取可用的最高权限UI操作监听器，用于向后兼容
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别的UI操作监听器
+         * @param context Androidcontext
          */
         suspend fun getHighestAvailableListenerLegacy(context: Context): ActionListener {
             return getListener(context, AndroidPermissionLevel.ACCESSIBILITY)
         }
 
         /**
-         * 清除监听器缓存
          */
         fun clearCache(permissionLevel: AndroidPermissionLevel? = null) {
             AppLogger.d(TAG, "Cleared action listener cache")
         }
 
         /**
-         * 获取监听器及其权限状态
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别监听器和权限状态的映射
+         * @param context Androidcontext
          */
         suspend fun getAvailableListeners(
             context: Context
@@ -86,8 +72,6 @@ class ActionListenerFactory {
         }
 
         /**
-         * 停止所有活跃的监听器
-         * @return 停止操作是否成功
          */
         suspend fun stopAllListeners(): Boolean {
             val listen = listener

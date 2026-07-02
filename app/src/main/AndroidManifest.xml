@@ -21,26 +21,26 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- 麦克风前台服务权限 -->
+    
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
-    <!-- 持续高性能模式 -->
+    
     <uses-permission android:name="android.permission.SUSTAINED_PERFORMANCE_MODE" />
 
-    <!-- 闹钟权限 -->
+    
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
-    <!-- 电话和短信权限 -->
+    
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
 
-    <!-- 位置权限 -->
+    
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- 添加后台运行和高耗电权限 -->
+    
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -49,7 +49,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- 在<uses-permission>部分添加语音识别所需权限 -->
+    <!-- in<uses-permission>partialaddidentifyneedpermission -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Voice Interaction Service permissions -->
@@ -121,12 +121,12 @@
         tools:targetApi="31"
         tools:replace="android:theme">
 
-        <!-- OpenCL 库权限声明 (Android 10+ 命名空间隔离解决方案) -->
+        
         <uses-native-library
             android:name="libOpenCL.so"
             android:required="false" />
 
-        <!-- Vulkan 库权限声明 -->
+        
         <uses-native-library
             android:name="libvulkan.so"
             android:required="false" />
@@ -179,7 +179,7 @@
             </intent-filter>
         </provider>
 
-        <!-- 禁用 WorkManager 的自动初始化，由 Application 手动管理 -->
+        
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -299,14 +299,14 @@
             </intent-filter>
         </service>
 
-        <!-- AI 前台服务 - 保持网络连接稳定 -->
+        
         <service
             android:name=".api.chat.AIForegroundService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync|microphone" />
 
-        <!-- 添加广播接收器配置 -->
+        
         <receiver
             android:name=".core.tools.javascript.ScriptExecutionReceiver"
             android:exported="true">

@@ -3,14 +3,10 @@ package com.twent.data.model
 import kotlinx.serialization.Serializable
 
 /**
- * API Key详细信息
- * @property id 唯一标识符
- * @property key API密钥
- * @property name 用户自定义名称
- * @property isEnabled 是否启用
- * @property usageCount 使用次数统计
- * @property lastUsed 最后使用时间戳
- * @property errorCount 连续错误次数
+ * API Keydetailedinformation
+ * @property key APIkey
+ * @property name usercustomname
+ * @property isEnabled yesnoenable
  */
 @Serializable
 enum class ApiKeyAvailabilityStatus {
@@ -20,14 +16,10 @@ enum class ApiKeyAvailabilityStatus {
 }
 
 /**
- * API Key详细信息
- * @property id 唯一标识符
- * @property key API密钥
- * @property name 用户自定义名称
- * @property isEnabled 是否启用
- * @property usageCount 使用次数统计
- * @property lastUsed 最后使用时间戳
- * @property errorCount 连续错误次数
+ * API Keydetailedinformation
+ * @property key APIkey
+ * @property name usercustomname
+ * @property isEnabled yesnoenable
  */
 @Serializable
 data class ApiKeyInfo(

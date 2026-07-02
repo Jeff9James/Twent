@@ -1,7 +1,6 @@
 package com.twent.ui.features.chat.webview.workspace.editor.language
 
 /**
- * JavaScript语言支持
  */
 class JavaScriptSupport : BaseLanguageSupport() {
     companion object {
@@ -35,7 +34,6 @@ class JavaScriptSupport : BaseLanguageSupport() {
         private val FILE_EXTENSIONS = listOf("js", "mjs", "cjs")
         
         init {
-            // 注册语言支持
             LanguageSupportRegistry.register(JavaScriptSupport())
         }
     }

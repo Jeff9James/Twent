@@ -46,7 +46,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 导出选择对话框，用于选择导出平台 */
 @Composable
 fun ExportPlatformDialog(
         onDismiss: () -> Unit,
@@ -149,7 +148,6 @@ private fun PlatformButton(
     }
 }
 
-/** Android导出配置对话框 */
 @Composable
 fun AndroidExportDialog(
         workDir: File,
@@ -198,17 +196,14 @@ fun AndroidExportDialog(
                 OutlinedTextField(
                         value = packageName,
                         onValueChange = { 
-                            // 只允许小写字母、数字和点号
                             val filtered = it.filter { c -> c.isLowerCase() || c.isDigit() || c == '.' }
                             
-                            // 验证包名格式
                             val isValid = when {
-                                filtered.isEmpty() -> true  // 允许空输入
-                                filtered.startsWith(".") -> false  // 不能以点开头
-                                filtered.endsWith(".") -> false    // 不能以点结尾
-                                filtered.contains("..") -> false   // 不能有连续的点
+                                filtered.isEmpty() -> true  // nullinput
+                                filtered.startsWith(".") -> false  // notcanwithon
+                                filtered.endsWith(".") -> false    // notcanwithend
+                                filtered.contains("..") -> false   // notcan
                                 else -> {
-                                    // 检查每个段是否以字母开头
                                     filtered.split('.').all { segment ->
                                         segment.isNotEmpty() && segment[0].isLetter()
                                     }
@@ -243,7 +238,6 @@ fun AndroidExportDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 图标选择区域
                 Row(
                         modifier = Modifier.fillMaxWidth().height(100.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -254,7 +248,6 @@ fun AndroidExportDialog(
                             modifier = Modifier.padding(end = 8.dp)
                     )
 
-                    // 图标显示/选择区域
                     Box(
                             modifier =
                                     Modifier.size(80.dp)
@@ -308,7 +301,6 @@ fun AndroidExportDialog(
                         }
                     }
 
-                    // 提示文字
                     Text(
                             context.getString(R.string.click_select_icon),
                             style = MaterialTheme.typography.bodySmall,
@@ -323,7 +315,6 @@ fun AndroidExportDialog(
                         value = versionName,
                         onValueChange = { 
                             val newValue = it.filter { c -> c.isDigit() || c == '.' || c == '-' }
-                            // 简单的版本号格式验证，例如 1.0.0 或 1.0.0-beta
                             val regex = "^\\d+(\\.\\d+){0,2}(-[a-zA-Z0-9]+)?$".toRegex()
                             isVersionNameError = !regex.matches(newValue) && newValue.isNotEmpty()
                             versionName = newValue
@@ -353,7 +344,6 @@ fun AndroidExportDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // 按钮区域
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text(context.getString(R.string.cancel)) }
 
@@ -369,7 +359,6 @@ fun AndroidExportDialog(
     }
 }
 
-/** Windows导出配置对话框 */
 @Composable
 fun WindowsExportDialog(
         workDir: File,
@@ -415,7 +404,6 @@ fun WindowsExportDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 图标选择区域
                 Row(
                         modifier = Modifier.fillMaxWidth().height(100.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -426,7 +414,6 @@ fun WindowsExportDialog(
                             modifier = Modifier.padding(end = 8.dp)
                     )
 
-                    // 图标显示/选择区域
                     Box(
                             modifier =
                                     Modifier.size(80.dp)
@@ -480,7 +467,6 @@ fun WindowsExportDialog(
                         }
                     }
 
-                    // 提示文字
                     Text(
                             context.getString(R.string.click_select_icon),
                             style = MaterialTheme.typography.bodySmall,
@@ -491,7 +477,6 @@ fun WindowsExportDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // 按钮区域
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text(context.getString(R.string.cancel)) }
 
@@ -507,12 +492,11 @@ fun WindowsExportDialog(
     }
 }
 
-/** 导出进度对话框 */
 @Composable
 fun ExportProgressDialog(progress: Float, status: String, onCancel: () -> Unit) {
     val context = LocalContext.current
     Dialog(
-            onDismissRequest = { /* 不允许点击外部关闭 */},
+            onDismissRequest = { /* notexternaloff */},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         Card(
@@ -550,7 +534,6 @@ fun ExportProgressDialog(progress: Float, status: String, onCancel: () -> Unit) 
     }
 }
 
-/** 导出完成对话框 */
 @Composable
 fun ExportCompleteDialog(
         success: Boolean,
@@ -593,7 +576,6 @@ fun ExportCompleteDialog(
                             modifier = Modifier.padding(top = 4.dp)
                     )
                 } else if (errorMessage != null) {
-                    // 使用可滚动的列表显示错误信息，特别是对于长消息
                     Box(
                             modifier =
                                     Modifier.fillMaxWidth()
@@ -635,14 +617,10 @@ fun ExportCompleteDialog(
 }
 
 /**
- * 处理Android应用导出
- * @param context 应用上下文
- * @param packageName 包名
- * @param appName 应用名称
- * @param iconUri 图标URI
- * @param webContentDir 网页内容目录
- * @param onProgress 进度回调
- * @param onComplete 完成回调
+ * processAndroidappexport
+ * @param context appcontext
+ * @param appName appname
+ * @param onComplete donecallback
  */
 suspend fun exportAndroidApp(
         context: Context,
@@ -659,17 +637,14 @@ suspend fun exportAndroidApp(
         withContext(Dispatchers.IO) {
             onProgress(0.1f, context.getString(R.string.export_prepare_base_apk))
 
-            // 1. 初始化APK编辑器
             val apkEditor = ApkEditor.fromAsset(context, "subpack/android.apk")
 
-            // 2. 修改包名和应用名
             onProgress(0.3f, context.getString(R.string.export_modify_app_info))
             apkEditor.changePackageName(packageName)
             apkEditor.changeAppName(appName)
             apkEditor.changeVersionName(versionName)
             apkEditor.changeVersionCode(versionCode)
 
-            // 4. 更改图标（如果提供）
             if (iconUri != null) {
                 onProgress(0.4f, context.getString(R.string.export_change_app_icon))
                 context.contentResolver.openInputStream(iconUri)?.use { inputStream ->
@@ -677,18 +652,14 @@ suspend fun exportAndroidApp(
                 }
             }
 
-            // 6. 准备签名文件
             onProgress(0.7f, context.getString(R.string.export_prepare_signing))
-            // 使用KeyStoreHelper获取密钥库
             val keyStoreFile = KeyStoreHelper.getOrCreateKeystore(context)
             AppLogger.d(
                     "ExportDialogs",
-                    "签名使用密钥库: ${keyStoreFile.absolutePath}, 大小: ${keyStoreFile.length()}"
+                    "signatureusingkey: ${keyStoreFile.absolutePath}, largesmall: ${keyStoreFile.length()}"
             )
 
-            // 7. 设置签名信息并执行签名
             onProgress(0.8f, context.getString(R.string.export_signing_apk))
-            // 使用下载目录下的Operit/exports子目录
             val outputDir =
                     File(
                             android.os.Environment.getExternalStoragePublicDirectory(
@@ -703,13 +674,13 @@ suspend fun exportAndroidApp(
             val outputName = "WebApp_${Date().time}.apk"
             val outputFile = File(outputDir, outputName)
 
-            AppLogger.d("ExportDialogs", "即将签名APK，使用密钥: ${keyStoreFile.absolutePath}, 别名: androidkey")
+            AppLogger.d("ExportDialogs", "i.e.willsignatureAPK，usingkey: ${keyStoreFile.absolutePath}, : androidkey")
             apkEditor
                     .withSignature(
                             keyStoreFile,
-                            "android", // 密码
-                            "androidkey", // 别名
-                            "android" // 密钥密码
+                            "android", // password
+                            "androidkey", // 
+                            "android" // keypassword
                     )
                     .setOutput(outputFile)
 
@@ -718,24 +689,24 @@ suspend fun exportAndroidApp(
                 onProgress(0.9f, context.getString(R.string.export_finish_packaging))
                 val signedApk = apkEditor.repackAndSignWithWebContent(webContentDir)
 
-                // 9. 清理
+                // 9. cleanup
                 apkEditor.cleanup()
 
                 onProgress(1.0f, context.getString(R.string.export_completed))
                 onComplete(true, signedApk.absolutePath, null)
             } catch (e: Exception) {
-                AppLogger.e("ExportDialogs", "签名APK失败", e)
+                AppLogger.e("ExportDialogs", "signatureAPKfailed", e)
                 onComplete(false, null, context.getString(R.string.export_sign_apk_failed, e.message ?: ""))
-                apkEditor.cleanup() // 确保失败时也清理资源
+                apkEditor.cleanup() // correctfailedwhenalsocleanup
             }
         }
     } catch (e: Exception) {
-        AppLogger.e("ExportDialogs", "导出失败", e)
+        AppLogger.e("ExportDialogs", "exportfailed", e)
         onComplete(false, null, context.getString(R.string.export_failed_with_reason, e.message ?: ""))
     }
 }
 
-/** 处理Windows应用导出 */
+/** processWindowsappexport */
 suspend fun exportWindowsApp(
         context: Context,
         appName: String,
@@ -748,7 +719,6 @@ suspend fun exportWindowsApp(
         withContext(Dispatchers.IO) {
             onProgress(0.1f, context.getString(R.string.export_prepare_windows_template))
 
-            // 创建输出目录 - 使用下载目录下的Operit/exports子目录
             val outputDir =
                     File(
                             android.os.Environment.getExternalStoragePublicDirectory(
@@ -760,7 +730,6 @@ suspend fun exportWindowsApp(
                 outputDir.mkdirs()
             }
 
-            // 创建临时工作目录
             val tempDir = File(context.cacheDir, "windows_export_temp")
             if (tempDir.exists()) {
                 tempDir.deleteRecursively()
@@ -768,19 +737,18 @@ suspend fun exportWindowsApp(
             tempDir.mkdirs()
 
             try {
-                // 1. 从assets复制windows.zip模板到临时目录
                 onProgress(0.2f, context.getString(R.string.export_copy_template))
                 val templateZip = File(tempDir, "windows.zip")
                 context.assets.open("subpack/windows.zip").use { input ->
                     FileOutputStream(templateZip).use { output -> input.copyTo(output) }
                 }
 
-                // 2. 解压windows.zip
+                // 2. decompresswindows.zip
                 onProgress(0.3f, context.getString(R.string.export_extract_template))
                 val extractedDir = File(tempDir, "extracted")
                 extractedDir.mkdirs()
 
-                // 解压ZIP文件
+                // decompressZIPfile
                 java.util.zip.ZipFile(templateZip).use { zip ->
                     val entries = zip.entries()
                     while (entries.hasMoreElements()) {
@@ -798,7 +766,6 @@ suspend fun exportWindowsApp(
                     }
                 }
 
-                // 3. 如果提供了图标，修改assistance_subpack.exe的图标
                 if (iconUri != null) {
                     onProgress(0.4f, context.getString(R.string.export_change_app_icon))
                     val mainExe = File(extractedDir, "assistance_subpack.exe")
@@ -808,17 +775,15 @@ suspend fun exportWindowsApp(
                             context.contentResolver.openInputStream(iconUri)?.use { input ->
                                 exeEditor.changeIcon(input).setOutput(mainExe).process()
                             }
-                            AppLogger.d("ExportDialogs", "已更换Windows应用图标")
+                            AppLogger.d("ExportDialogs", "alreadymoreWindowsappgraph")
                         } catch (e: Exception) {
-                            AppLogger.e("ExportDialogs", "更换Windows应用图标失败", e)
-                            // 继续执行，不因图标失败而中断整个导出流程
+                            AppLogger.e("ExportDialogs", "moreWindowsappgraphfailed", e)
                         }
                     } else {
-                        AppLogger.e("ExportDialogs", "未找到assistance_subpack.exe文件")
+                        AppLogger.e("ExportDialogs", "nottoassistance_subpack.exefile")
                     }
                 }
 
-                // 4. 复制网页内容到data\flutter_assets\assets\web_content
                 onProgress(0.5f, context.getString(R.string.export_copy_web_content))
                 val webContentTarget = File(extractedDir, "data/flutter_assets/assets/web_content")
                 if (!webContentTarget.exists()) {
@@ -827,54 +792,49 @@ suspend fun exportWindowsApp(
 
                 AppLogger.d(
                         "ExportDialogs",
-                        "复制网页文件到Windows应用: ${webContentDir.absolutePath} -> ${webContentTarget.absolutePath}"
+                        "copyfiletoWindowsapp: ${webContentDir.absolutePath} -> ${webContentTarget.absolutePath}"
                 )
                 copyDirectory(webContentDir, webContentTarget)
 
-                // 5. 创建最终输出文件名
                 val timestamp =
                         java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault())
                                 .format(java.util.Date())
                 val safeName = appName.replace(Regex("[^a-zA-Z0-9_-]"), "_")
                 val outputZip = File(outputDir, "${safeName}_${timestamp}.zip")
 
-                // 6. 重新打包为ZIP
                 onProgress(0.8f, context.getString(R.string.export_pack_app))
 
-                // 确保输出文件不存在
                 if (outputZip.exists()) {
                     outputZip.delete()
                 }
 
-                // 创建ZIP文件
+                // createZIPfile
                 val buffer = ByteArray(1024)
                 java.util.zip.ZipOutputStream(FileOutputStream(outputZip)).use { zipOut ->
-                    // 添加文件到ZIP
                     addDirToZip(extractedDir, extractedDir, zipOut, buffer)
                 }
 
                 onProgress(1.0f, context.getString(R.string.export_completed))
                 onComplete(true, outputZip.absolutePath, null)
             } catch (e: Exception) {
-                AppLogger.e("ExportDialogs", "Windows应用导出过程失败", e)
+                AppLogger.e("ExportDialogs", "Windowsappexportthroughfailed", e)
                 onComplete(false, null, context.getString(R.string.export_process_failed, e.message ?: ""))
             } finally {
-                // 7. 清理临时文件
+                // 7. cleanuptemporaryfile
                 try {
                     onProgress(0.9f, context.getString(R.string.export_cleanup_temp_files))
                     tempDir.deleteRecursively()
                 } catch (e: Exception) {
-                    AppLogger.e("ExportDialogs", "清理临时文件失败", e)
+                    AppLogger.e("ExportDialogs", "cleanuptemporaryfilefailed", e)
                 }
             }
         }
     } catch (e: Exception) {
-        AppLogger.e("ExportDialogs", "Windows应用导出失败", e)
+        AppLogger.e("ExportDialogs", "Windowsappexportfailed", e)
         onComplete(false, null, context.getString(R.string.export_failed_with_reason, e.message ?: ""))
     }
 }
 
-/** 递归添加目录到ZIP文件 */
 private fun addDirToZip(
         rootDir: File,
         currentDir: File,
@@ -906,27 +866,22 @@ private fun addDirToZip(
                 }
 
                 zipOut.closeEntry()
-                AppLogger.d("ExportDialogs", "已添加文件到ZIP: $relativePath")
+                AppLogger.d("ExportDialogs", "alreadyaddfiletoZIP: $relativePath")
             } catch (e: Exception) {
-                AppLogger.e("ExportDialogs", "添加文件到ZIP失败: $relativePath", e)
+                AppLogger.e("ExportDialogs", "addfiletoZIPfailed: $relativePath", e)
             }
         }
     }
 }
 
-/** 创建或获取应用签名密钥库 */
 private fun createOrGetKeystore(context: Context): File {
-    // 直接使用KeyStoreHelper
     return KeyStoreHelper.getOrCreateKeystore(context)
 }
 
-/** 验证密钥库文件是否有效 */
 private fun validateKeystore(file: File, type: String, password: String): Boolean {
-    // 直接使用KeyStoreHelper
     return KeyStoreHelper.validateKeystore(file, type, password)
 }
 
-/** 复制目录及其内容 */
 private fun copyDirectory(sourceDir: File, destDir: File) {
     if (!destDir.exists()) {
         destDir.mkdirs()
@@ -938,24 +893,22 @@ private fun copyDirectory(sourceDir: File, destDir: File) {
             copyDirectory(file, destFile)
         } else {
             try {
-                // 如果目标文件已存在，则先删除
                 if (destFile.exists()) {
                     destFile.delete()
                 }
 
-                // 确保父目录存在
                 destFile.parentFile?.mkdirs()
 
-                // 复制文件内容
+                // copyfilecontent
                 file.inputStream().use { input ->
                     FileOutputStream(destFile).use { output -> input.copyTo(output) }
                 }
 
-                AppLogger.d("ExportDialogs", "成功复制文件: ${file.absolutePath} -> ${destFile.absolutePath}")
+                AppLogger.d("ExportDialogs", "successcopyfile: ${file.absolutePath} -> ${destFile.absolutePath}")
             } catch (e: Exception) {
                 AppLogger.e(
                         "ExportDialogs",
-                        "复制文件失败: ${file.absolutePath} -> ${destFile.absolutePath}",
+                        "copyfilefailed: ${file.absolutePath} -> ${destFile.absolutePath}",
                         e
                 )
             }

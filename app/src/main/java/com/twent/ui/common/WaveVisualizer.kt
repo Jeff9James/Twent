@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.math.sin
 
 /**
- * 波浪可视化组件
- * 用于显示静态波浪或根据音量动态变化的波浪
  */
 @Composable
 fun WaveVisualizer(
@@ -33,26 +31,21 @@ fun WaveVisualizer(
     activeWaveColor: Color = Color(0xFF00B0FF),
     onToggleActive: () -> Unit = {}
 ) {
-    // 波浪状态
     var currentVolume by remember { mutableStateOf(0f) }
     // isExpanded is no longer used, remove it.
     
-    // 从音量流收集数据，这是离散的
     LaunchedEffect(volumeFlow) {
         volumeFlow?.collect { volume ->
-            // 音量值通常在0-1之间，可以根据需要调整
             currentVolume = volume
         }
     }
     
-    // 创建一个平滑的、经过补间动画处理的音量值，以解决数据离散导致的卡顿问题
     val animatedVolume by animateFloatAsState(
         targetValue = currentVolume,
-        animationSpec = tween(durationMillis = 100, easing = LinearEasing), // 快速响应的补间动画
+        animationSpec = tween(durationMillis = 100, easing = LinearEasing), // fastresponsebetween
         label = "animated_volume"
     )
     
-    // 静态波浪动画
     val infiniteTransition = rememberInfiniteTransition(label = "wave_animation")
     val animatedProgress = infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -64,7 +57,6 @@ fun WaveVisualizer(
         label = "wave_progress"
     )
     
-    // 脉冲动画 - 用于非活跃模式中的脉冲效果
     val pulseAnimation = infiniteTransition.animateFloat(
         initialValue = 0.9f,
         targetValue = 1.1f,
@@ -75,7 +67,6 @@ fun WaveVisualizer(
         label = "pulse_animation"
     )
     
-    // 呼吸光效动画 - 用于控制非活跃模式的光晕效果
     val glowAnimation = infiniteTransition.animateFloat(
         initialValue = 0.2f,
         targetValue = 0.6f, 
@@ -94,7 +85,6 @@ fun WaveVisualizer(
         label = "rotation"
     )
     
-    // 波浪扩散动画 - 减少波浪数量使其更稀疏
     val waves = listOf(0.2f, 0.6f, 1.0f)
     val animatedScales = waves.map { initialScale ->
         val animSpec = infiniteRepeatable<Float>(
@@ -126,7 +116,6 @@ fun WaveVisualizer(
                 val centerY = size.height / 2
                 val maxRadius = size.width.coerceAtMost(size.height) / 2
 
-                // 使用平滑处理后的 animatedVolume 来驱动动画，而不是直接使用离散的 currentVolume
                 val radius = maxRadius * (0.4f + animatedVolume * 0.6f)
 
                 // Center circle
@@ -139,7 +128,6 @@ fun WaveVisualizer(
 
                 // Two rotating arcs, their thickness also pulses with volume.
                 // Increase the impact of volume for a more noticeable effect.
-                // 使用平滑处理后的 animatedVolume 来驱动动画
                 val strokeWidth = (2f + animatedVolume * 12f).dp.toPx()
                 drawArc(
                     color = activeWaveColor,
@@ -161,16 +149,13 @@ fun WaveVisualizer(
                 )
             }
         } else {
-            // 非活跃状态 - 全新的更现代的设计
             
-            // 背景光晕 (最底层)
             Canvas(
                 modifier = Modifier.fillMaxSize()
             ) {
                 val center = Offset(size.width / 2, size.height / 2)
                 val outerRadius = size.minDimension * 0.5f * pulseAnimation.value
                 
-                // 外部光晕效果
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -185,7 +170,6 @@ fun WaveVisualizer(
                 )
             }
 
-            // 静态扩散波浪 - 现在使用渐变色 (中间层)
             animatedScales.forEach { animatedScale ->
                 Canvas(
                     modifier = Modifier
@@ -196,22 +180,20 @@ fun WaveVisualizer(
                     val radius = size.minDimension / 2 * animatedScale.value
                     
                     drawCircle(
-                        color = activeWaveColor.copy(alpha = 0.7f), // 使用主题颜色而不是灰色
+                        color = activeWaveColor.copy(alpha = 0.7f), // usingnotyesgray
                         center = center,
                         radius = radius,
-                        style = Stroke(width = (1.5f + animatedScale.value * 1.5f).dp.toPx()) // 动态调整线宽
+                        style = Stroke(width = (1.5f + animatedScale.value * 1.5f).dp.toPx()) // dynamicwide
                     )
                 }
             }
             
-            // 中心圆 - 现在是线框样式 (最顶层)
             Canvas(
                 modifier = Modifier.fillMaxSize()
             ) {
                 val center = Offset(size.width / 2, size.height / 2)
                 val innerRadius = size.minDimension * 0.18f * pulseAnimation.value
                 
-                // 主圆体 - 线框样式
                 drawCircle(
                     color = activeWaveColor.copy(alpha = 0.9f),
                     style = Stroke(width = 2.dp.toPx()),

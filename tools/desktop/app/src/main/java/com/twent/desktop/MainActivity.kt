@@ -90,7 +90,6 @@ private fun loadDesktopApps(context: Context): List<DesktopApp> {
             val appInfo = packageInfo.applicationInfo ?: return@mapNotNull null
             val packageName = appInfo.packageName
 
-            // 过滤掉没有启动入口的应用
             pm.getLaunchIntentForPackage(packageName) ?: return@mapNotNull null
 
             val label = appInfo.loadLabel(pm)?.toString() ?: packageName
@@ -131,7 +130,6 @@ fun DesktopScreen(modifier: Modifier = Modifier) {
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures { _, dragAmount ->
                         coroutineScope.launch {
-                            // 从右向左滑动（dragAmount < 0）视为向下滚动；反方向视为向上滚动
                             val currentIndex = gridState.firstVisibleItemIndex
                             val currentOffset = gridState.firstVisibleItemScrollOffset
                             val newOffset = (currentOffset - dragAmount.toInt()).coerceAtLeast(0)
@@ -204,7 +202,7 @@ private fun launchApp(context: Context, packageName: String) {
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launchIntent)
     } else {
-        Toast.makeText(context, "未找到应用：$packageName", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "nottoapp：$packageName", Toast.LENGTH_SHORT).show()
     }
 }
 

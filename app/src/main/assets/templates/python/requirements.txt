@@ -1,6 +1,6 @@
-# Operit Python 项目依赖
-# 在此添加您需要的 Python 包
+# Operit Python itemdependent
+# inthisaddneedwant Python 
 
-# 示例：
+# ：
 # requests==2.31.0
 # flask==3.0.0

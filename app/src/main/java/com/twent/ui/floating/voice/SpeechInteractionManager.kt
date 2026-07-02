@@ -22,16 +22,14 @@ import kotlinx.coroutines.launch
 private const val TAG = "SpeechInteractionManager"
 
 /**
- * 通用语音交互管理器
- * 封装了：语音识别、TTS、焦点获取、文本累积、静默检测等逻辑
  */
 class SpeechInteractionManager(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
     private val onSpeechResult: (String, Boolean) -> Unit, // (text, isFinal)
-    private val onStateChange: (String) -> Unit // 更新状态提示文本
+    private val onStateChange: (String) -> Unit // updatestatetext
 ) {
-    // ===== 状态 =====
+    // ===== state =====
     var isRecording by mutableStateOf(false)
         private set
     var isProcessingSpeech by mutableStateOf(false)
@@ -39,26 +37,22 @@ class SpeechInteractionManager(
     var hasFocus by mutableStateOf(false)
         private set
 
-    // 文本累积
     var userMessage by mutableStateOf("")
         private set
     private var accumulatedText = ""
     private var latestPartialText = ""
 
-    // 任务控制
     private var timeoutJob: Job? = null
     private var silenceTimeoutJob: Job? = null
 
-    // ===== 服务 =====
+    // ===== service =====
     val speechService = SpeechServiceFactory.getInstance(context)
     val voiceService = VoiceServiceFactory.getInstance(context)
     private val inputMethodManager = context.getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
 
-    // 暴露 Flow 给外部使用
     val volumeLevelFlow get() = speechService.volumeLevelFlow
     val recognitionResultFlow get() = speechService.recognitionResultFlow
 
-    // ===== 初始化与清理 =====
     suspend fun initialize() {
         resetState()
         try {
@@ -89,7 +83,6 @@ class SpeechInteractionManager(
         silenceTimeoutJob?.cancel()
     }
 
-    // ===== 焦点管理 =====
     fun requestFocus(view: View?): Boolean {
         if (view == null) {
             hasFocus = false
@@ -106,10 +99,9 @@ class SpeechInteractionManager(
         view?.let {
             inputMethodManager.hideSoftInputFromWindow(it.windowToken, 0)
         }
-        hasFocus = false // 逻辑上释放，虽然物理上可能还在
+        hasFocus = false // uprelease，althoughupcancanalsoin
     }
 
-    // ===== 语音识别流程 =====
 
     fun startListening(onStartFailure: ((String) -> Unit)? = null) {
         if (!hasFocus) {
@@ -117,18 +109,16 @@ class SpeechInteractionManager(
             return
         }
 
-        // 停止当前 TTS 和超时
         coroutineScope.launch { voiceService.stop() }
         timeoutJob?.cancel()
         
-        // 重置文本状态
         isRecording = true
         userMessage = ""
         accumulatedText = ""
         latestPartialText = ""
         onStateChange(context.getString(R.string.floating_listening))
 
-        // 启动监听
+        // startlisten
         coroutineScope.launch {
             try {
                 try {
@@ -165,10 +155,6 @@ class SpeechInteractionManager(
             }
         }
 
-        // 监听结果流 (假设这是 ViewModel 或者外部调用者通过 collectLatest 连接到 handleRecognitionResult)
-        // 注意：SpeechService 的结果是通过 Flow 发出的，这里我们需要一个桥接方式，
-        // 或者让 ViewModel 监听 Flow 并调用这里的 handleRecognitionResult。
-        // 为了简化，这里我们假设 ViewModel 负责监听 SpeechService 的 Flow 并调用本类的 handleRecognitionResult
     }
 
     fun stopListening(isCancel: Boolean) {
@@ -192,7 +178,6 @@ class SpeechInteractionManager(
         }
     }
 
-    // 处理识别结果
     fun handleRecognitionResult(resultText: String, isFinal: Boolean, autoSendSilence: Boolean = false) {
         val effectiveText = resultText
         if (isRecording) {
@@ -200,13 +185,11 @@ class SpeechInteractionManager(
                 // Barge-in
                 if (userMessage.isBlank()) coroutineScope.launch { voiceService.stop() }
 
-                // 处理增量
                 if (latestPartialText.isNotEmpty() && !effectiveText.startsWith(latestPartialText)) {
                     accumulatedText += (if (accumulatedText.isNotEmpty()) "。" else "") + latestPartialText
                 }
                 latestPartialText = effectiveText
 
-                // 静默检测
                 if (autoSendSilence) {
                     silenceTimeoutJob?.cancel()
                     silenceTimeoutJob = coroutineScope.launch {
@@ -246,14 +229,11 @@ class SpeechInteractionManager(
             onStateChange(context.getString(R.string.floating_didnt_hear_clearly))
         }
 
-        // 如果不是静默超时触发的，重置文本（静默超时可能意味着这一句结束，准备下一句，或者直接发送）
-        // 这里我们统一重置，因为 onSpeechResult 通常会触发发送
         userMessage = ""
         accumulatedText = ""
         latestPartialText = ""
     }
     
-    // ===== TTS 辅助 =====
     
     fun speak(text: String, interrupt: Boolean = true) {
         if (text.isBlank()) return

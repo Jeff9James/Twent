@@ -1,29 +1,27 @@
-# 内置 Shizuku APK 说明
+# built-in Shizuku APK description
 
-## 如何添加 Shizuku APK 到项目中
 
-为了让应用能够内置 Shizuku APK，请按照以下步骤操作：
+forletappcanbuilt-in Shizuku APK，perwithdownstep：
 
-1. 下载最新版的 Shizuku APK：
-   - 从 [GitHub Releases](https://github.com/RikkaApps/Shizuku/releases/latest) 下载最新版 Shizuku APK
-   - 或者从 [Google Play Store](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) 获取 APK
+1. downloadlatest Shizuku APK：
+- from [GitHub Releases](https://github.com/RikkaApps/Shizuku/releases/latest) downloadlatest Shizuku APK
+- orfrom [Google Play Store](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) get APK
 
-2. 将下载的 APK 文件重命名为 `shizuku.apk`
+2. willdownload APK filefor `shizuku.apk`
 
-3. 将 `shizuku.apk` 文件复制到此目录 (`app/src/main/assets/`)
+3. will `shizuku.apk` filecopytothisdirectory (`app/src/main/assets/`)
 
-4. 更新 `shizuku_version.txt` 文件中的版本号，使其与复制的 APK 版本一致
+4. update `shizuku_version.txt` filemediumversion，itsandcopy APK version
 
-## 注意事项
 
-- 确保使用最新的稳定版 Shizuku APK，以保持与最新 Android 版本的兼容性
-- Shizuku 使用 Apache-2.0 许可证开源，包含一些限制条款。详细信息请参阅 [Shizuku 许可证](https://github.com/RikkaApps/Shizuku#license)
-- 内置 Shizuku 仅用于没有应用商店访问权限的用户，正常情况仍应优先使用应用商店安装
+- correctusinglatest Shizuku APK，withandlatest Android version
+- Shizuku using Apache-2.0 cancertificateon，includingitem。detailedinformation [Shizuku cancertificate](https://github.com/RikkaApps/Shizuku#license)
+- built-in Shizuku onlyused forapppermissionuser，normalusingappinstall
 
-## 版本信息
+## versioninformation
 
-- 目前内置版本: 见 `shizuku_version.txt` 文件
-- 最后更新时间: <!-- 更新时添加日期 -->
+- frontbuilt-inversion: `shizuku_version.txt` file
+- finallyupdatewhenbetween: <!-- updatewhenaddday -->
 
 ## Bundled Applications
 

@@ -168,7 +168,7 @@ Line 6
     fun testFuzzyReplace_ShouldNotEarlyStopOnWrongWindowSize() = runBlocking {
         val originalContent = """
 <div id=\"catDetail\" class=\"cat-detail\">
-    <p>点击上面的小猫图片查看详细信息</p>
+    <p>upsmallimagedetailedinformation</p>
 </div>
 </div>
 </div>
@@ -179,7 +179,7 @@ Line 6
 
         val oldContent = """
 <div id=\"catDetail\" class=\"cat-detail\">
-    <p>点击上面的小猫图片查看详细信息</p>
+    <p>upsmallimagedetailedinformation</p>
 </div>
 </div>
 </div>
@@ -189,7 +189,7 @@ Line 6
 
         val newContent = """
 <div id=\"catDetail\" class=\"cat-detail\">
-    <p>点击上面的小猫图片查看详细信息</p>
+    <p>upsmallimagedetailedinformation</p>
 </div>
 </div>
         """.trimIndent()
@@ -208,7 +208,7 @@ Line 6
 
         val expectedContent = """
 <div id=\"catDetail\" class=\"cat-detail\">
-    <p>点击上面的小猫图片查看详细信息</p>
+    <p>upsmallimagedetailedinformation</p>
 </div>
 </div>
 <script src=\"js/app.js\"></script>

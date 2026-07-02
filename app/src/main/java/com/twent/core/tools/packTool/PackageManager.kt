@@ -242,22 +242,18 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
             // Extract metadata from comments at the top of the file
             val metadataString = extractMetadataFromJs(jsContent)
 
-            // 先将元数据解析为 JSONObject 以便修改 tools 数组中的每个元素
             val metadataJson = org.json.JSONObject(JsonValue.readHjson(metadataString).toString())
 
-            // 检查并修复 tools 数组中的元素，确保每个工具都有 script 字段
             if (metadataJson.has("tools") && metadataJson.get("tools") is org.json.JSONArray) {
                 val toolsArray = metadataJson.getJSONArray("tools")
                 for (i in 0 until toolsArray.length()) {
                     val tool = toolsArray.getJSONObject(i)
                     if (!tool.has("script")) {
-                        // 添加一个临时的空 script 字段
                         tool.put("script", "")
                     }
                 }
             }
 
-            // 检查并修复 states.tools 数组中的元素，确保每个工具都有 script 字段
             if (metadataJson.has("states") && metadataJson.get("states") is org.json.JSONArray) {
                 val statesArray = metadataJson.getJSONArray("states")
                 for (i in 0 until statesArray.length()) {
@@ -274,21 +270,17 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
                 }
             }
 
-            // 使用修改后的 JSON 字符串进行反序列化
             val jsonString = metadataJson.toString()
 
             val jsonConfig = Json { ignoreUnknownKeys = true }
             val packageMetadata = jsonConfig.decodeFromString<ToolPackage>(jsonString)
 
-            // 更新所有工具，使用相同的完整脚本内容，但记录每个工具的函数名
             val tools =
                 packageMetadata.tools.map { tool ->
-                    // 检查函数是否存在于脚本中
                     if (!tool.advice) {
                         validateToolFunctionExists(jsContent, tool.name)
                     }
 
-                    // 使用整个脚本，并记录函数名，而不是提取单个函数
                     tool.copy(script = jsContent)
                 }
 
@@ -324,9 +316,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
         return packageLoadErrors.toMap()
     }
 
-    /** 验证JavaScript文件中是否存在指定的函数 这确保了我们可以在运行时调用该函数 */
     private fun validateToolFunctionExists(jsContent: String, toolName: String): Boolean {
-        // 各种函数声明模式
         val patterns =
             listOf(
                 """async\s+function\s+$toolName\s*\(""",
@@ -365,7 +355,6 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
      */
     fun getExternalPackagesPath(): String {
         val path = externalPackagesDir.absolutePath
-        // 为了更易读，改成Android/data/包名/files/packages的形式
         return "Android/data/${context.packageName}/files/packages"
     }
 
@@ -657,19 +646,14 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * 检查是否是已注册的MCP服务器
      *
-     * @param serverName 服务器名称
-     * @return 如果是已注册的MCP服务器则返回true
      */
     private fun isRegisteredMCPServer(serverName: String): Boolean {
         return mcpManager.isServerRegistered(serverName)
     }
 
     /**
-     * 获取所有可用的MCP服务器包
      *
-     * @return MCP服务器列表
      */
     fun getAvailableServerPackages(): Map<String, MCPServerConfig> {
         return mcpManager.getRegisteredServers()
@@ -820,11 +804,9 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
         val prefs = context.getSharedPreferences(PACKAGE_PREFS, Context.MODE_PRIVATE)
         val packagesJson = prefs.getString(IMPORTED_PACKAGES_KEY, "[]")
         return try {
-            // 创建配置了ignoreUnknownKeys的JSON解析器
             val jsonConfig = Json { ignoreUnknownKeys = true }
             val packages = jsonConfig.decodeFromString<List<String>>(packagesJson ?: "[]")
 
-            // 自动清理不存在的包
             cleanupNonExistentPackages(packages)
 
             packages
@@ -835,13 +817,9 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * 清理导入列表中不存在的包
-     * 自动移除那些已经被删除但仍然在导入列表中的包
-     * @param currentPackages 当前的导入包列表
      */
     private fun cleanupNonExistentPackages(currentPackages: List<String>) {
         val packagesToRemove = currentPackages.filter { packageName ->
-            // 如果包不在availablePackages中，说明已被删除
             !availablePackages.containsKey(packageName)
         }
 
@@ -962,38 +940,28 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * 使用MCP服务器
      *
-     * @param serverName 服务器名称
-     * @return 成功或失败的消息
      */
     fun useMCPServer(serverName: String): String {
-        // 检查服务器是否已注册
         if (!mcpManager.isServerRegistered(serverName)) {
             return "MCP server '$serverName' does not exist or is not registered."
         }
 
-        // 获取服务器配置
         val serverConfig =
             mcpManager.getRegisteredServers()[serverName]
                 ?: return "Cannot get MCP server configuration: $serverName"
 
-        // 创建MCP包
         val mcpPackage =
             MCPPackage.fromServer(context, serverConfig)
                 ?: return "Cannot connect to MCP server: $serverName"
 
-        // 转换为标准工具包
         val toolPackage = mcpPackage.toToolPackage()
 
-        // 获取或创建MCP工具执行器
         val mcpToolExecutor = MCPToolExecutor(context, mcpManager)
 
-        // 注册包中的每个工具 - 使用 serverName:toolName 格式
         toolPackage.tools.forEach { packageTool ->
             val toolName = "$serverName:${packageTool.name}"
 
-            // 使用MCP特定的执行器注册工具
             aiToolHandler.registerTool(
                 name = toolName,
                 executor = mcpToolExecutor
@@ -1005,7 +973,6 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
         return generateMCPSystemPrompt(toolPackage, serverName)
     }
 
-    /** 为MCP服务器生成系统提示 */
     private fun generateMCPSystemPrompt(toolPackage: ToolPackage, serverName: String): String {
         val sb = StringBuilder()
 
@@ -1016,7 +983,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
         sb.appendLine("Available tools:")
 
         toolPackage.tools.forEach { tool ->
-            // 使用 serverName:toolName 格式
+            // using serverName:toolName format
             sb.appendLine("- $serverName:${tool.name}: ${tool.description.resolve(context)}")
             if (tool.parameters.isNotEmpty()) {
                 sb.appendLine("  Parameters:")
@@ -1107,15 +1074,11 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * 将 ToolPackage 转换为 PackageToolPromptCategory
-     * 用于生成结构化的包工具提示词
      *
-     * @param toolPackage 要转换的工具包
-     * @return PackageToolPromptCategory 对象
+     * @return PackageToolPromptCategory object
      */
     fun toPromptCategory(toolPackage: ToolPackage): PackageToolPromptCategory {
         val toolPrompts = toolPackage.tools.map { packageTool ->
-            // 将 PackageTool 转换为 ToolPrompt
             val parametersString = if (packageTool.parameters.isNotEmpty()) {
                 packageTool.parameters.joinToString(", ") { param ->
                     val required = if (param.required) "required" else "optional"
@@ -1140,9 +1103,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * 获取所有已导入包的提示词分类列表
      *
-     * @return 已导入包的 PackageToolPromptCategory 列表
      */
     fun getImportedPackagesPromptCategories(): List<PackageToolPromptCategory> {
         ensureInitialized()

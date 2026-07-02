@@ -100,19 +100,18 @@ object OnnxEmbeddingService {
                 AppLogger.d(TAG, "Model outputs: ${session.outputNames}")
             }
             
-            // 触发自动分类（使用 ProblemLibrary）
-            AppLogger.d(TAG, "准备触发记忆库未分类记忆的自动分类...")
+            AppLogger.d(TAG, "triggernotclassautoclass...")
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    AppLogger.d(TAG, "开始获取 EnhancedAIService 实例...")
+                    AppLogger.d(TAG, "startget EnhancedAIService instance...")
                     val enhancedAIService = EnhancedAIService.getInstance(context)
-                    AppLogger.d(TAG, "开始获取 PROBLEM_LIBRARY 功能的 AIService...")
+                    AppLogger.d(TAG, "startget PROBLEM_LIBRARY feature AIService...")
                     val aiService = enhancedAIService.getAIServiceForFunction(com.twent.data.model.FunctionType.PROBLEM_LIBRARY)
-                    AppLogger.d(TAG, "开始调用 ProblemLibrary.autoCategorizeMemoriesAsync...")
+                    AppLogger.d(TAG, "start ProblemLibrary.autoCategorizeMemoriesAsync...")
                     ProblemLibrary.autoCategorizeMemoriesAsync(context, aiService)
-                    AppLogger.d(TAG, "已触发自动分类任务")
+                    AppLogger.d(TAG, "alreadytriggerautoclasstask")
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "触发自动分类失败", e)
+                    AppLogger.e(TAG, "triggerautoclassfailed", e)
                 }
             }
             

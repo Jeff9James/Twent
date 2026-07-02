@@ -59,7 +59,6 @@ fun TerminalScreen(
     val terminalState by manager.terminalState.collectAsState()
     val isTerminalReady = terminalState.currentSession?.isInitializing == false
     
-    // 更新检查器
     val updateChecker = remember { UpdateChecker(context) }
 
     LaunchedEffect(Unit) {
@@ -71,13 +70,11 @@ fun TerminalScreen(
             else -> TerminalRoutes.TERMINAL_HOME_ROUTE
         }
         
-        // 后台静默检查更新，不显示 Toast
         coroutineScope.launch {
             updateChecker.checkForUpdates(showToast = true)
         }
     }
 
-    // 使用 NavHost 处理所有导航
     NavHost(
         navController = navController,
         startDestination = if (startDestination != null) startDestination!! else TerminalRoutes.TERMINAL_HOME_ROUTE
@@ -124,7 +121,6 @@ fun TerminalScreen(
         }
     }
     
-    // 当确定了目标页面后，导航到相应页面
     LaunchedEffect(startDestination) {
         if (startDestination != null && navController.currentBackStackEntry?.destination?.route != startDestination) {
             navController.navigate(startDestination!!) {

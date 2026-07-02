@@ -77,11 +77,9 @@ class MemoryRepository(private val context: Context, profileId: String) {
     private val linkBox = store.boxFor<MemoryLink>()
     private val chunkBox = store.boxFor<DocumentChunk>()
     
-    // --- HNSW向量索引集成 ---
     private val vectorIndexManager: VectorIndexManager<IndexItem<Memory>, String> by lazy {
         val indexFile = File(OperitPaths.vectorIndexDir(context), "memory_hnsw_${profileId}.idx")
         
-        // 检查是否有旧的100维向量，如果有则删除旧索引
         val hasOldEmbeddings = memoryBox.all.any { it.embedding != null && it.embedding!!.vector.size == 100 }
         if (hasOldEmbeddings && indexFile.exists()) {
             com.twent.util.AppLogger.w("MemoryRepo", "Detected old 100-dim embeddings, deleting old index file")
@@ -90,12 +88,11 @@ class MemoryRepository(private val context: Context, profileId: String) {
         
         val manager =
                 VectorIndexManager<IndexItem<Memory>, String>(
-                        dimensions = 384, // ONNX模型的embedding维度为384
+                        dimensions = 384, // ONNXmodelembeddingfor384
                         maxElements = 100_000,
                         indexFile = indexFile
                 )
         manager.initIndex()
-        // 首次构建索引 - 只添加384维的向量
         memoryBox.all.filter { it.embedding != null && it.embedding!!.vector.size == 384 }.forEach { memory ->
             manager.addItem(IndexItem(memory.uuid, memory.embedding!!.vector, memory))
         }
@@ -103,18 +100,10 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
     
     /**
-     * 从外部文档创建记忆。
-     * @param title 文档记忆的标题。
-     * @param filePath 文档的路径。
-     * @param fileContent 文档的文本内容。
-     * @param folderPath 文件夹路径。
-     * @return 创建的Memory对象。
      */
     suspend fun createMemoryFromDocument(documentName: String, originalPath: String, text: String, folderPath: String = ""): Memory = withContext(Dispatchers.IO) {
-        // 1. 为文档本身生成嵌入
         val documentEmbedding = OnnxEmbeddingService.generateEmbedding(documentName)?.vector ?: FloatArray(384)
 
-        // 2. 创建一个初始的Memory对象并立即保存以获得ID
         val documentMemory = Memory(
             title = documentName,
             content = context.getString(R.string.memory_repository_document_node_content, documentName),
@@ -127,19 +116,17 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
         memoryBox.put(documentMemory)
 
-        // 3. 为文档块创建专用的HNSW索引，确保从干净的状态开始
         val indexFile = File(OperitPaths.vectorIndexDir(context), "doc_index_${documentMemory.id}.hnsw")
         if (indexFile.exists()) {
             indexFile.delete()
         }
         documentMemory.chunkIndexFilePath = indexFile.absolutePath
         val chunkIndexManager = VectorIndexManager<IndexItem<ChunkReference>, String>(
-            dimensions = 384, // ONNX模型的embedding维度
+            dimensions = 384, // ONNXmodelembedding
             maxElements = 20000,
             indexFile = indexFile
         )
 
-        // 4. 分割、清洗和处理文本块
         val chunks = text.split(Regex("(\\r?\\n[\\t ]*){2,}"))
             .mapNotNull { chunkText ->
                 val cleanedText = chunkText.replace(Regex("(?m)^[\\*\\-=_]{3,}\\s*$"), "").trim()
@@ -152,59 +139,44 @@ class MemoryRepository(private val context: Context, profileId: String) {
                 chunk.apply { this.chunkIndex = index }
             }
 
-        // 5. 为所有块生成嵌入并添加到索引和数据库
         if (chunks.isNotEmpty()) {
-            // 首先，将所有块链接到父级Memory
             chunks.forEach { it.memory.target = documentMemory }
-            // 其次，将chunks存入数据库以获取它们的永久ID
             chunkBox.put(chunks)
 
-            // 然后为所有块生成嵌入
             val embeddings = chunks.map { OnnxEmbeddingService.generateEmbedding(it.content) }
 
-            // 最后，用有效ID和嵌入更新块，并将它们添加到索引管理器中
             chunks.forEachIndexed { index, chunk ->
                 if (index < embeddings.size) {
                     val embedding = embeddings[index]
                     if (embedding != null) {
                         chunk.embedding = embedding
-                        // 此时 chunk.id 是有效的, 存入ChunkReference而不是整个chunk
                         val reference = ChunkReference(chunk.id)
                         chunkIndexManager.addItem(IndexItem("chunk_${chunk.id}", embedding.vector, reference))
                     }
                 }
             }
-            // 因为embedding被设置了，再次put来更新它们
             chunkBox.put(chunks)
         }
 
-        // 保存索引到文件
         chunkIndexManager.save()
         com.twent.util.AppLogger.d("MemoryRepo", "Chunk index saved to: ${indexFile.absolutePath}. File exists: ${indexFile.exists()}")
 
-        // 更新父Memory以保存ToMany关系和索引路径
         com.twent.util.AppLogger.d("MemoryRepo", "Saving memory ${documentMemory.id} with chunkIndexFilePath: ${documentMemory.chunkIndexFilePath}")
         memoryBox.put(documentMemory)
         documentMemory
     }
 
     /**
-     * 生成带有元数据（可信度、重要性）的文本，用于embedding。
      */
     private fun generateTextForEmbedding(memory: Memory): String {
-        // 只使用核心内容来生成向量，以确保语义的纯粹性。
-        // 元数据（如credibility, importance）应该在评分阶段作为权重使用，而不是成为文本本身的一部分。
         return memory.content
     }
 
     /**
-     * 检查并修复旧的嵌入向量（从100维升级到384维）
-     * 如果检测到旧向量，自动重新生成
      */
     private suspend fun ensureEmbeddingUpToDate(memory: Memory): Boolean = withContext(Dispatchers.IO) {
         val embedding = memory.embedding
         if (embedding != null && embedding.vector.size == 100) {
-            // 检测到旧的100维向量，重新生成
             com.twent.util.AppLogger.d("MemoryRepo", "Upgrading embedding for '${memory.title}' from 100 to 384 dimensions")
             val textForEmbedding = generateTextForEmbedding(memory)
             val newEmbedding = OnnxEmbeddingService.generateEmbedding(textForEmbedding)
@@ -283,7 +255,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     suspend fun deleteMemory(memoryId: Long): Boolean = withContext(Dispatchers.IO) {
         val memory = findMemoryById(memoryId) ?: return@withContext false
 
-        // 如果是文档节点，删除其专属的区块索引文件和所有区块
         if (memory.isDocumentNode) {
             if (memory.chunkIndexFilePath != null) {
                 try {
@@ -299,7 +270,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                     com.twent.util.AppLogger.e("MemoryRepo", "Error deleting chunk index file for memory ID $memoryId", e)
                 }
             }
-            // 删除关联的区块
             val chunkIds = memory.documentChunks.map { it.id }
             if (chunkIds.isNotEmpty()) {
                 chunkBox.removeByIds(chunkIds)
@@ -328,9 +298,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
         link.description = description
         linkBox.put(link)
 
-        // 在更新link后，同样put其所属的source memory。
-        // 这是为了向ObjectBox明确指出，这个父实体的关系集合“脏了”，
-        // 以此来避免后续查询时拿到缓存的旧数据。
         if (sourceMemory != null) {
             memoryBox.put(sourceMemory)
         }
@@ -339,14 +306,12 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     suspend fun deleteLink(linkId: Long): Boolean = withContext(Dispatchers.IO) {
-        // 为了健壮性，在删除链接后，也更新其父实体。
         val link = findLinkById(linkId)
         val sourceMemory = link?.source?.target
 
         val wasRemoved = linkBox.remove(linkId)
 
         if (wasRemoved && sourceMemory != null) {
-            // 通过put源实体，我们确保它的ToMany关系缓存在其他线程或未来的查询中得到更新。
             memoryBox.put(sourceMemory)
         }
         wasRemoved
@@ -396,15 +361,12 @@ class MemoryRepository(private val context: Context, profileId: String) {
             weight: Float = MEDIUM_LINK,
             description: String = ""
     ) = withContext(Dispatchers.IO) {
-        // 检查链接是否已存在
         val existingLink = source.links.find { link ->
             link.target.target?.id == target.id && 
             link.type == type
         }
         
         if (existingLink != null) {
-            // 链接已存在，可以选择更新或直接返回
-            // 这里我们选择直接返回，不创建重复链接
             com.twent.util.AppLogger.d("MemoryRepo", "Link already exists from memory ${source.id} to ${target.id} with type $type")
             return@withContext
         }
@@ -470,7 +432,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             }
         }
 
-        // 支持通配符搜索：如果查询是 "*"，返回所有记忆（在文件夹过滤后）
         if (query.trim() == "*") {
             return@withContext timeFilteredMemoriesInScope
         }
@@ -479,7 +440,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             return@withContext timeFilteredMemoriesInScope
         }
 
-        // 支持两种分隔符：'|' 或空格
         val keywords = if (query.contains('|')) {
             query.split('|').map { it.trim() }.filter { it.isNotEmpty() }
         } else {
@@ -522,7 +482,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
 
         // 2. Reverse Containment Search (Query contains Memory Title)
-        // This is crucial for finding "长安大学" within the query "长安大学在西安".
         val reverseContainmentResults =
                 memoriesToSearch.filter { memory -> query.contains(memory.title, ignoreCase = true) }
         
@@ -539,7 +498,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
 
         // 3. Semantic search (for conceptual matches)
-        // 自动升级旧的100维向量到384维
         memoriesToSearch.forEach { memory ->
             if (memory.embedding != null && memory.embedding!!.vector.size == 100) {
                 ensureEmbeddingUpToDate(memory)
@@ -547,9 +505,8 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
         
         val allMemoriesWithEmbedding = memoriesToSearch.filter { it.embedding != null }
-        val minSimilarityThreshold = semanticThreshold // 语义相似度阈值（可配置）
+        val minSimilarityThreshold = semanticThreshold // value（canconfiguration）
 
-        // 对每个关键词分别进行语义搜索和评分
         com.twent.util.AppLogger.d("MemoryRepo", "--- Starting Semantic Search for ${keywords.size} keywords ---")
         keywords.forEachIndexed { keywordIndex, keyword ->
             val queryEmbedding = OnnxEmbeddingService.generateEmbedding(keyword)
@@ -571,7 +528,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                     .filter { it.third }
                     .map { Pair(it.first, it.second) }
 
-                // 只在有结果时输出关键词信息
                 if (semanticResultsWithScores.isNotEmpty()) {
                     com.twent.util.AppLogger.d("MemoryRepo", "Keyword '${keyword}': ${semanticResultsWithScores.size} matches (top: ${String.format("%.2f", allSimilarities.firstOrNull()?.second ?: 0f)})")
                 }
@@ -608,7 +564,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             val sourceMemory = memoriesToSearch.find { it.id == sourceId } ?: return@forEach
             val sourceScore = scores[sourceId] ?: 0.0
             
-            // 重置关系缓存以获取最新连接
             sourceMemory.links.reset()
             sourceMemory.backlinks.reset()
             
@@ -616,7 +571,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             sourceMemory.links.forEach { link ->
                 val targetMemory = link.target.target
                 if (targetMemory != null) {
-                    // 边权重越高，传播的分数越多
                     val propagatedScore = (sourceScore * link.weight * graphPropagationWeight) + basePropagationScore
                     scores[targetMemory.id] = scores.getOrDefault(targetMemory.id, 0.0) + propagatedScore
                     edgesTraversed++
@@ -627,7 +581,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             sourceMemory.backlinks.forEach { link ->
                 val targetMemory = link.source.target
                 if (targetMemory != null) {
-                    // 边权重越高，传播的分数越多
                     val propagatedScore = (sourceScore * link.weight * graphPropagationWeight) + basePropagationScore
                     scores[targetMemory.id] = scores.getOrDefault(targetMemory.id, 0.0) + propagatedScore
                     edgesTraversed++
@@ -643,13 +596,11 @@ class MemoryRepository(private val context: Context, profileId: String) {
             return@withContext emptyList()
         }
         
-        // 添加相关性阈值过滤，避免返回不相关的记忆
-        val minScoreThreshold = 0.025 // 最低分数阈值，可根据实际效果调整
+        val minScoreThreshold = 0.025 // mostlowvalue，canaccording toactually
         val filteredScores = scores.entries.filter { it.value >= minScoreThreshold }
         
         com.twent.util.AppLogger.d("MemoryRepo", "Final results: ${filteredScores.size}/${scores.size} above threshold")
         
-        // 只显示前3个结果的分数
         val sortedScoresForLogging = scores.entries.sortedByDescending { it.value }
         sortedScoresForLogging.take(3).forEach { (id, score) ->
             val memory = memoriesToSearch.find { it.id == id }
@@ -674,21 +625,13 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 获取指定记忆的所有文档区块。
-     * @param memoryId 父记忆的ID。
-     * @return 该记忆关联的DocumentChunk列表。
      */
     suspend fun getChunksForMemory(memoryId: Long): List<DocumentChunk> = withContext(Dispatchers.IO) {
         val memory = findMemoryById(memoryId)
-        // 从数据库关系中获取，并按原始顺序排序
         memory?.documentChunks?.sortedBy { it.chunkIndex } ?: emptyList()
     }
 
     /**
-     * 根据索引获取单个文档区块。
-     * @param memoryId 父记忆的ID。
-     * @param chunkIndex 区块索引（0-based）。
-     * @return 对应的DocumentChunk，如果不存在则返回null。
      */
     suspend fun getChunkByIndex(memoryId: Long, chunkIndex: Int): DocumentChunk? = withContext(Dispatchers.IO) {
         val chunks = getChunksForMemory(memoryId)
@@ -696,11 +639,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 获取指定范围内的文档区块。
-     * @param memoryId 父记忆的ID。
-     * @param startIndex 起始索引（0-based，包含）。
-     * @param endIndex 结束索引（0-based，包含）。
-     * @return 指定范围内的DocumentChunk列表。
      */
     suspend fun getChunksByRange(memoryId: Long, startIndex: Int, endIndex: Int): List<DocumentChunk> = withContext(Dispatchers.IO) {
         val chunks = getChunksForMemory(memoryId)
@@ -708,19 +646,12 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 获取文档的总区块数。
-     * @param memoryId 父记忆的ID。
-     * @return 总区块数。
      */
     suspend fun getTotalChunkCount(memoryId: Long): Int = withContext(Dispatchers.IO) {
         getChunksForMemory(memoryId).size
     }
 
     /**
-     * 在指定文档的区块内进行搜索。
-     * @param memoryId 父记忆的ID。
-     * @param query 搜索查询。
-     * @return 匹配的DocumentChunk列表。
      */
     suspend fun searchChunksInDocument(memoryId: Long, query: String): List<DocumentChunk> = withContext(Dispatchers.IO) {
         com.twent.util.AppLogger.d("MemoryRepo", "--- Starting search in document (Memory ID: $memoryId) for query: '$query' ---")
@@ -730,7 +661,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
 
         if (query.isBlank()) {
             com.twent.util.AppLogger.d("MemoryRepo", "Query is blank, returning all chunks sorted by index.")
-            return@withContext getChunksForMemory(memoryId) // 返回有序的全部区块
+            return@withContext getChunksForMemory(memoryId) // backallblock
         }
 
         val keywords = query.split('|').map { it.trim() }.filter { it.isNotEmpty() }
@@ -738,12 +669,10 @@ class MemoryRepository(private val context: Context, profileId: String) {
             return@withContext getChunksForMemory(memoryId)
         }
 
-        // --- 关键词搜索（作为补充） ---
         val keywordResults = getChunksForMemory(memoryId)
             .filter { chunk -> keywords.any { keyword -> chunk.content.contains(keyword, ignoreCase = true) } }
             .toMutableList()
 
-        // 2. 向量语义搜索
         val semanticResults = mutableListOf<DocumentChunk>()
         val documentMemory = memoryBox.get(memoryId)
         if (documentMemory?.chunkIndexFilePath != null && File(documentMemory.chunkIndexFilePath!!).exists()) {
@@ -758,7 +687,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                     )
                     val searchResults = chunkIndexManager.findNearest(queryEmbedding, 20)
                     val chunkIds = searchResults.map { it.value.chunkId }
-                    // 从数据库批量获取完整的chunk对象
                     semanticResults.addAll(chunkBox.get(chunkIds))
 
                     com.twent.util.AppLogger.d("MemoryRepo", "Semantic search found ${semanticResults.size} results (similarity > 0.82).")
@@ -770,7 +698,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             com.twent.util.AppLogger.w("MemoryRepo", "Chunk index file not found or path is null for document ID $memoryId. Skipping semantic search.")
         }
 
-        // 3. 合并并去重结果
         val combinedResults = (keywordResults + semanticResults).distinctBy { it.id }
         com.twent.util.AppLogger.d("MemoryRepo", "Combined and deduplicated results count: ${combinedResults.size}. Results are now ordered by relevance.")
         com.twent.util.AppLogger.d("MemoryRepo", "--- Search in document finished ---")
@@ -779,28 +706,24 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 更新单个文档区块的内容。
-     * @param chunkId 要更新的区块ID。
-     * @param newContent 新的文本内容。
      */
     suspend fun updateChunk(chunkId: Long, newContent: String) = withContext(Dispatchers.IO) {
         val chunk = chunkBox.get(chunkId) ?: return@withContext
         val memory = chunk.memory.target ?: return@withContext
 
         chunk.content = newContent
-        val newEmbeddingVector = OnnxEmbeddingService.generateEmbedding(newContent)?.vector ?: return@withContext // 重新生成向量并获取vector
+        val newEmbeddingVector = OnnxEmbeddingService.generateEmbedding(newContent)?.vector ?: return@withContext // newdonegetvector
         chunk.embedding = Embedding(newEmbeddingVector)
         chunkBox.put(chunk)
 
-        // 同时更新专用索引文件中的向量
         val parentMemory = memory
         if (parentMemory?.chunkIndexFilePath != null) {
             val indexFile = File(parentMemory.chunkIndexFilePath!!)
             if (indexFile.exists()) {
                 val chunkIndexManager = VectorIndexManager<IndexItem<ChunkReference>, String>(384, 20_000, indexFile)
-                chunkIndexManager.initIndex() // 加载
+                chunkIndexManager.initIndex() // 
                 chunkIndexManager.addItem(IndexItem(chunk.id.toString(), newEmbeddingVector, ChunkReference(chunk.id)))
-                chunkIndexManager.save() // 保存更改
+                chunkIndexManager.save() // savemore
                 com.twent.util.AppLogger.d("MemoryRepo", "Updated chunk ${chunk.id} in index file: ${indexFile.path}")
             }
         }
@@ -808,7 +731,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
 
     suspend fun addMemoryToIndex(memory: Memory) = withContext(Dispatchers.IO) {
         if (memory.embedding != null) {
-            // 只添加384维的向量到索引
             if (memory.embedding!!.vector.size == 384) {
                 vectorIndexManager.addItem(IndexItem(memory.uuid, memory.embedding!!.vector, memory))
             } else {
@@ -817,15 +739,12 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
     }
     suspend fun removeMemoryFromIndex(memory: Memory) = withContext(Dispatchers.IO) {
-        // hnswlib支持removeEnabled时可用，若不支持可忽略
         // vectorIndexManager.removeItem(memory.uuid)
     }
 
-    /** 使用HNSW索引的高效语义检索。 */
     suspend fun searchMemoriesPrecise(query: String, similarityThreshold: Float = 0.95f): List<Memory> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         val queryEmbedding = OnnxEmbeddingService.generateEmbedding(query) ?: return@withContext emptyList()
-        // 取前100个最相近的记忆，再按阈值过滤
         val candidates = vectorIndexManager.findNearest(queryEmbedding.vector, 100)
         candidates.mapNotNull {
             val memory = it.value
@@ -869,8 +788,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             }
 
     /**
-     * 获取所有唯一的文件夹路径。
-     * @return 所有唯一的文件夹路径列表。
      */
     suspend fun getAllFolderPaths(): List<String> = withContext(Dispatchers.IO) {
         val allMemories = memoryBox.all
@@ -884,9 +801,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 按文件夹路径获取记忆（包括所有子文件夹）。
-     * @param folderPath 文件夹路径。
-     * @return 该文件夹及其所有子文件夹下的记忆列表。
      */
     suspend fun getMemoriesByFolderPath(folderPath: String): List<Memory> = withContext(Dispatchers.IO) {
         val normalizedTarget = normalizeFolderPath(folderPath)
@@ -901,9 +815,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 获取指定文件夹的图谱（包括跨文件夹的边）。
-     * @param folderPath 文件夹路径。
-     * @return 该文件夹的图谱对象。
      */
     suspend fun getGraphForFolder(folderPath: String): Graph = withContext(Dispatchers.IO) {
         val memories = getMemoriesByFolderPath(folderPath)
@@ -911,10 +822,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 重命名文件夹（更新该文件夹下所有记忆的 folderPath）。
-     * @param oldPath 旧的文件夹路径。
-     * @param newPath 新的文件夹路径。
-     * @return 是否成功。
+     * @return yesnosuccess。
      */
     suspend fun renameFolder(oldPath: String, newPath: String): Boolean = withContext(Dispatchers.IO) {
         val normalizedOldPath = normalizeFolderPath(oldPath) ?: return@withContext false
@@ -922,13 +830,11 @@ class MemoryRepository(private val context: Context, profileId: String) {
         if (normalizedOldPath == normalizedNewPath) return@withContext true
         
         try {
-            // 获取该文件夹及其所有子文件夹下的记忆
             val memories = memoryBox.all.filter { memory ->
                 val path = normalizeFolderPath(memory.folderPath) ?: return@filter false
                 path == normalizedOldPath || path.startsWith("$normalizedOldPath/")
             }
             
-            // 批量更新路径
             memories.forEach { memory ->
                 val currentPath = normalizeFolderPath(memory.folderPath) ?: return@forEach
                 memory.folderPath = if (currentPath == normalizedOldPath) {
@@ -947,10 +853,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 移动记忆到新文件夹。
-     * @param memoryIds 要移动的记忆ID列表。
-     * @param targetFolderPath 目标文件夹路径。
-     * @return 是否成功。
+     * @return yesnosuccess。
      */
     suspend fun moveMemoriesToFolder(memoryIds: List<Long>, targetFolderPath: String): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -970,18 +873,14 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 创建新文件夹（实际上是通过在该路径下创建一个占位记忆来实现）。
-     * @param folderPath 新文件夹的路径。
-     * @return 是否成功。
+     * @return yesnosuccess。
      */
     suspend fun createFolder(folderPath: String): Boolean = withContext(Dispatchers.IO) {
         try {
             val normalizedFolderPath = normalizeFolderPath(folderPath) ?: return@withContext false
-            // 检查是否已存在该文件夹
             val exists = memoryBox.all.any { normalizeFolderPath(it.folderPath) == normalizedFolderPath }
             if (exists) return@withContext true
             
-            // 创建一个占位记忆
             val placeholder = Memory(
                 title = context.getString(R.string.memory_repository_folder_description_title),
                 content = context.getString(R.string.memory_repository_folder_description_content, normalizedFolderPath),
@@ -1003,7 +902,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             }
 
     /**
-     * 创建新记忆并自动生成embedding，保存到数据库并同步索引。
      */
     suspend fun createMemory(title: String, content: String, contentType: String = "text/plain", source: String = "user_input", folderPath: String = ""): Memory? = withContext(Dispatchers.IO) {
         val memory = Memory(
@@ -1021,7 +919,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 更新已有记忆内容（title/content等），自动更新embedding和索引。
      */
     suspend fun updateMemory(
         memory: Memory,
@@ -1032,19 +929,16 @@ class MemoryRepository(private val context: Context, profileId: String) {
         newCredibility: Float = memory.credibility,
         newImportance: Float = memory.importance,
         newFolderPath: String? = memory.folderPath,
-        newTags: List<String>? = null // 可选的要更新的标签列表
+        newTags: List<String>? = null // optionalwantupdatetaglist
     ): Memory? = withContext(Dispatchers.IO) {
-        // 检查是否有旧的100维向量需要升级
         val hasOldEmbedding = memory.embedding != null && memory.embedding!!.vector.size == 100
         
         val contentChanged = memory.content != newContent
         val credibilityChanged = memory.credibility != newCredibility
         val importanceChanged = memory.importance != newImportance
 
-        // 只有在影响embedding的因素变化时才重新生成，或者发现旧向量时强制升级
         val needsReEmbedding = contentChanged || credibilityChanged || importanceChanged || hasOldEmbedding
 
-        // 更新记忆属性
         memory.apply {
             title = newTitle
             content = newContent
@@ -1063,9 +957,9 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
         memory.embedding = newEmbedding
 
-        // 更新标签
+        // updatetag
         if (newTags != null) {
-            memory.tags.clear() // 清除旧标签
+            memory.tags.clear() // clearoldtag
             newTags.forEach { tagName ->
                 // Find existing tag or create a new one
                 val tag = tagBox.query(MemoryTag_.name.equal(tagName, QueryBuilder.StringOrder.CASE_SENSITIVE))
@@ -1074,13 +968,10 @@ class MemoryRepository(private val context: Context, profileId: String) {
             }
         }
 
-        // 更新记忆属性
         memory.apply {
             this.updatedAt = java.util.Date()
         }
 
-        // 这里不再需要调用 saveMemory，因为 memory 对象已经被修改，
-        // 最后的 memoryBox.put(memory) 会保存所有更改。
         memoryBox.put(memory)
 
         if (needsReEmbedding) {
@@ -1181,7 +1072,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 删除记忆并同步索引。
      */
     suspend fun deleteMemoryAndIndex(memoryId: Long): Boolean = withContext(Dispatchers.IO) {
         val memory = findMemoryById(memoryId) ?: return@withContext false
@@ -1190,9 +1080,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 根据UUID批量删除记忆及其所有关联。
-     * @param uuids 要删除的记忆的UUID集合。
-     * @return 如果操作成功，返回true。
      */
     suspend fun deleteMemoriesByUuids(uuids: Set<String>): Boolean = withContext(Dispatchers.IO) {
         com.twent.util.AppLogger.d("MemoryRepo", "Attempting to delete memories with UUIDs: $uuids")
@@ -1201,9 +1088,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
             return@withContext true
         }
 
-        // 使用QueryBuilder动态构建OR查询
         val builder = memoryBox.query()
-        // ObjectBox的QueryBuilder.equal()不支持字符串，我们必须从Property本身开始构建条件
         if (uuids.isNotEmpty()) {
             var finalCondition: QueryCondition<Memory> = Memory_.uuid.equal(uuids.first())
             uuids.drop(1).forEach { uuid ->
@@ -1218,10 +1103,8 @@ class MemoryRepository(private val context: Context, profileId: String) {
             return@withContext true
         }
 
-        // 在一个事务中执行所有数据库写入操作
         try {
             store.runInTx {
-                // 1. 收集所有相关链接和区块的ID
                 val linkIdsToDelete = mutableSetOf<Long>()
                 val chunkIdsToDelete = mutableSetOf<Long>()
                 for (memory in memoriesToDelete) {
@@ -1237,7 +1120,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                 }
                 com.twent.util.AppLogger.d("MemoryRepo", "Found ${linkIdsToDelete.size} unique links and ${chunkIdsToDelete.size} chunks to delete.")
 
-                // 2. 批量删除链接和区块
                 if (linkIdsToDelete.isNotEmpty()) {
                     linkBox.removeByIds(linkIdsToDelete)
                     com.twent.util.AppLogger.d("MemoryRepo", "Bulk-deleted ${linkIdsToDelete.size} links.")
@@ -1247,7 +1129,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                     com.twent.util.AppLogger.d("MemoryRepo", "Bulk-deleted ${chunkIdsToDelete.size} chunks.")
                 }
 
-                // 3. 批量删除记忆本身
                 val memoryIdsToDelete = memoriesToDelete.map { it.id }
                 memoryBox.removeByIds(memoryIdsToDelete)
                 com.twent.util.AppLogger.d("MemoryRepo", "Bulk-deleted ${memoriesToDelete.size} memories.")
@@ -1258,10 +1139,8 @@ class MemoryRepository(private val context: Context, profileId: String) {
             return@withContext false
         }
 
-        // 4. 在事务外处理向量索引和文件
         for (memory in memoriesToDelete) {
             removeMemoryFromIndex(memory)
-            // 删除文档的专属索引文件
             if (memory.isDocumentNode && memory.chunkIndexFilePath != null) {
                 try {
                     val indexFile = File(memory.chunkIndexFilePath!!)
@@ -1288,8 +1167,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     /**
      * Private helper to construct a graph from a specific list of memories. Ensures that edges are
      * only created if both source and target nodes are in the list.
-     * @param memories 要构建图谱的记忆列表
-     * @param currentFolderPath 当前选中的文件夹路径（用于判断跨文件夹连接），null表示显示全部
      */
     private fun buildGraphFromMemories(memories: List<Memory>, currentFolderPath: String? = null): Graph {
         val memoryUuids = memories.map { it.uuid }.toSet()
@@ -1314,7 +1191,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
 
         val edges = mutableListOf<Edge>()
         memories.forEach { memory ->
-            // 关键：重置关系缓存，确保获取最新的连接信息
             memory.links.reset()
             memory.links.forEach { link ->
                 val sourceMemory = link.source.target
@@ -1328,8 +1204,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                     sourceId in memoryUuids &&
                     targetId in memoryUuids
                 ) {
-                    // 检测是否为跨文件夹连接
-                    // 始终检测跨文件夹连接，无论是否选择了特定文件夹
                     val isCrossFolder = if (sourceMemory != null && targetMemory != null) {
                         val sourcePath = normalizeFolderPath(sourceMemory.folderPath) ?: context.getString(R.string.memory_uncategorized)
                         val targetPath = normalizeFolderPath(targetMemory.folderPath) ?: context.getString(R.string.memory_uncategorized)
@@ -1363,7 +1237,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 删除文件夹：将所有属于 folderPath 的记忆移动到"未分类"
      */
     suspend fun deleteFolder(folderPath: String) {
         withContext(Dispatchers.IO) {
@@ -1382,16 +1255,12 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
 
     /**
-     * 导出所有记忆（不包括文档节点）为 JSON 字符串
-     * @return JSON 格式的记忆库数据
      */
     suspend fun exportMemoriesToJson(): String = withContext(Dispatchers.IO) {
-        // 获取所有非文档节点的记忆
         val memories = memoryBox.query(Memory_.isDocumentNode.equal(false)).build().find()
         
-        // 转换为可序列化格式
         val serializableMemories = memories.map { memory ->
-            // 获取标签名称
+            // gettagname
             memory.tags.reset()
             val tagNames = memory.tags.map { it.name }
             
@@ -1410,7 +1279,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
             )
         }
         
-        // 获取所有链接关系（只包含非文档节点之间的链接）
         val memoryUuids = memories.map { it.uuid }.toSet()
         val serializableLinks = mutableListOf<SerializableLink>()
         
@@ -1420,7 +1288,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                 val sourceUuid = link.source.target?.uuid
                 val targetUuid = link.target.target?.uuid
                 
-                // 只导出两端都是非文档节点的链接
                 if (sourceUuid != null && targetUuid != null && 
                     sourceUuid in memoryUuids && targetUuid in memoryUuids) {
                     serializableLinks.add(
@@ -1436,15 +1303,14 @@ class MemoryRepository(private val context: Context, profileId: String) {
             }
         }
         
-        // 创建导出数据
+        // createexportdata
         val exportData = MemoryExportData(
             memories = serializableMemories,
-            links = serializableLinks.distinct(), // 去重
+            links = serializableLinks.distinct(), // 
             exportDate = Date(),
             version = "1.0"
         )
         
-        // 序列化为 JSON
         val json = Json { 
             prettyPrint = true
             ignoreUnknownKeys = true
@@ -1453,10 +1319,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
     
     /**
-     * 从 JSON 字符串导入记忆
-     * @param jsonString JSON 格式的记忆库数据
-     * @param strategy 导入策略（遇到重复记忆时的处理方式）
-     * @return 导入结果统计
      */
     suspend fun importMemoriesFromJson(
         jsonString: String,
@@ -1472,9 +1334,8 @@ class MemoryRepository(private val context: Context, profileId: String) {
             var newCount = 0
             var updatedCount = 0
             var skippedCount = 0
-            val uuidMap = mutableMapOf<String, Memory>() // 旧UUID -> 新Memory对象
+            val uuidMap = mutableMapOf<String, Memory>() // oldUUID -> newMemoryobject
             
-            // 导入记忆
             exportData.memories.forEach { serializableMemory ->
                 val existingMemory = memoryBox.query(Memory_.uuid.equal(serializableMemory.uuid))
                     .build().findFirst()
@@ -1486,7 +1347,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                     }
                     
                     existingMemory != null && strategy == ImportStrategy.UPDATE -> {
-                        // 更新现有记忆
                         existingMemory.apply {
                             title = serializableMemory.title
                             content = serializableMemory.content
@@ -1501,12 +1361,11 @@ class MemoryRepository(private val context: Context, profileId: String) {
                         updatedCount++
                         uuidMap[serializableMemory.uuid] = existingMemory
                         
-                        // 更新标签
+                        // updatetag
                         updateMemoryTags(existingMemory, serializableMemory.tagNames)
                     }
                     
                     else -> {
-                        // 创建新记忆
                         val newMemory = createMemoryFromSerializable(
                             serializableMemory,
                             strategy == ImportStrategy.CREATE_NEW
@@ -1517,14 +1376,12 @@ class MemoryRepository(private val context: Context, profileId: String) {
                 }
             }
             
-            // 导入链接关系
             var newLinksCount = 0
             exportData.links.forEach { serializableLink ->
                 val sourceMemory = uuidMap[serializableLink.sourceUuid]
                 val targetMemory = uuidMap[serializableLink.targetUuid]
                 
                 if (sourceMemory != null && targetMemory != null) {
-                    // 检查链接是否已存在 - 查询所有链接并手动过滤
                     val existingLink = sourceMemory.links.find { link ->
                         link.target.target?.id == targetMemory.id && 
                         link.type == serializableLink.type
@@ -1538,8 +1395,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
                         )
                         newLink.source.target = sourceMemory
                         newLink.target.target = targetMemory
-                        // 将链接添加到源记忆的 links 集合中，并保存源记忆
-                        // 这与 linkMemories 方法保持一致
                         sourceMemory.links.add(newLink)
                         memoryBox.put(sourceMemory)
                         newLinksCount++
@@ -1563,10 +1418,6 @@ class MemoryRepository(private val context: Context, profileId: String) {
     }
     
     /**
-     * 从可序列化的记忆数据创建 Memory 对象
-     * @param serializable 可序列化的记忆数据
-     * @param forceNewUuid 是否强制生成新的 UUID
-     * @return 创建的 Memory 对象
      */
     private fun createMemoryFromSerializable(
         serializable: SerializableMemory,
@@ -1587,16 +1438,14 @@ class MemoryRepository(private val context: Context, profileId: String) {
         
         memoryBox.put(memory)
         
-        // 添加标签
+        // addtag
         updateMemoryTags(memory, serializable.tagNames)
         
         return memory
     }
     
     /**
-     * 更新记忆的标签
-     * @param memory 要更新的记忆
-     * @param tagNames 标签名称列表
+     * @param tagNames tagnamelist
      */
     private fun updateMemoryTags(memory: Memory, tagNames: List<String>) {
         memory.tags.clear()

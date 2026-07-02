@@ -12,9 +12,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 本地终端提供者
  * 
- * 使用 proot + Ubuntu 环境提供本地 Linux 终端
  */
 class LocalTerminalProvider(
     private val context: Context
@@ -33,17 +31,14 @@ class LocalTerminalProvider(
     }
     
     override suspend fun isConnected(): Boolean {
-        // 本地终端总是"连接"的
         return true
     }
     
     override suspend fun connect(): Result<Unit> {
-        // 本地终端不需要连接操作
         return Result.success(Unit)
     }
     
     override suspend fun disconnect() {
-        // 关闭所有会话
         activeSessions.keys.forEach { sessionId ->
             closeSession(sessionId)
         }

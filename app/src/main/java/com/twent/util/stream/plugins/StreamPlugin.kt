@@ -18,8 +18,7 @@ enum class PluginState {
 }
 
 /**
- * 流处理插件接口
- * 用于实现各种针对字符流的处理逻辑
+ * streamprocessplugininterface
  */
 interface StreamPlugin {
     /**
@@ -29,26 +28,20 @@ interface StreamPlugin {
     val state: PluginState
     
     /**
-     * 处理单个字符，并决定是否应将其发射到流中。
-     * @param c 要处理的字符
-     * @param atStartOfLine 标记字符是否位于一行的开头
-     * @return 如果该字符应被包含在最终的组流中，则返回 `true`；如果希望过滤掉（不发射），则返回 `false`。
      */
     fun processChar(c: Char, atStartOfLine: Boolean): Boolean
     
     /**
-     * 初始化插件
-     * @return 是否初始化成功
+     * initializeplugin
+     * @return yesnoinitializesuccess
      */
     fun initPlugin(): Boolean
     
     /**
-     * 销毁插件，释放资源
      */
     fun destroy()
     
     /**
-     * 重置插件状态
      */
     fun reset()
 } 

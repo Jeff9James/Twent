@@ -14,8 +14,6 @@ private val Context.personaCardChatDataStore by preferencesDataStore(
 )
 
 /**
- * 人设卡生成界面的对话历史管理器
- * 为每个角色卡提供单独的对话历史存储槽位
  */
 class PersonaCardChatHistoryManager private constructor(private val context: Context) {
     
@@ -34,7 +32,7 @@ class PersonaCardChatHistoryManager private constructor(private val context: Con
     }
     
     /**
-     * 聊天消息数据类
+     * chatmessagedataclass
      */
     data class ChatMessage(
         val role: String, // "user" | "assistant"
@@ -43,14 +41,13 @@ class PersonaCardChatHistoryManager private constructor(private val context: Con
     )
     
     /**
-     * 获取指定角色卡的聊天历史Key
      */
     private fun getChatHistoryKey(characterCardId: String): Preferences.Key<String> {
         return stringPreferencesKey("chat_history_$characterCardId")
     }
     
     /**
-     * 保存聊天历史
+     * savechathistory
      */
     suspend fun saveChatHistory(characterCardId: String, messages: List<ChatMessage>) {
         dataStore.edit { preferences ->
@@ -60,7 +57,6 @@ class PersonaCardChatHistoryManager private constructor(private val context: Con
     }
     
     /**
-     * 加载聊天历史
      */
     suspend fun loadChatHistory(characterCardId: String): List<ChatMessage> {
         val preferences = dataStore.data.first()
@@ -74,7 +70,7 @@ class PersonaCardChatHistoryManager private constructor(private val context: Con
     }
     
     /**
-     * 获取聊天历史Flow
+     * getchathistoryFlow
      */
     fun getChatHistoryFlow(characterCardId: String): Flow<List<ChatMessage>> {
         return dataStore.data.map { preferences ->
@@ -89,7 +85,6 @@ class PersonaCardChatHistoryManager private constructor(private val context: Con
     }
     
     /**
-     * 清空指定角色卡的聊天历史
      */
     suspend fun clearChatHistory(characterCardId: String) {
         dataStore.edit { preferences ->
@@ -98,7 +93,6 @@ class PersonaCardChatHistoryManager private constructor(private val context: Con
     }
     
     /**
-     * 清空所有聊天历史
      */
     suspend fun clearAllChatHistory() {
         dataStore.edit { preferences ->

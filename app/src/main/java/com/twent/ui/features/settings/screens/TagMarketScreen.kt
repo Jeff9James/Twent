@@ -56,7 +56,6 @@ fun TagMarketScreen(onBackPressed: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 按分类分组显示标签 (Group tags by category)
             val groupedTags = bilingualPresetTags.groupBy { it.getLocalizedCategory(context) }
             groupedTags.forEach { (category, tags) ->
                 item {
@@ -74,7 +73,7 @@ fun TagMarketScreen(onBackPressed: () -> Unit) {
                         context = context,
                         onUseClick = {
                             selectedPreset = it
-                            newTagName = it.getLocalizedName(context) // 默认使用预设名称 (Use preset name by default)
+                            newTagName = it.getLocalizedName(context) // defaultusingpresetname (Use preset name by default)
                             showCreateDialog = true
                         }
                     )
@@ -113,7 +112,6 @@ fun TagMarketScreen(onBackPressed: () -> Unit) {
                                 )
                                 showCreateDialog = false
                                 showSaveSuccessHighlight = true
-                                // 保留在标签市场页面，用户可继续添加或编辑标签
                             }
                         }
                     }
@@ -125,7 +123,6 @@ fun TagMarketScreen(onBackPressed: () -> Unit) {
         )
     }
 
-    // 保存成功的底部高亮提示（1.5s 自动消失）
     if (showSaveSuccessHighlight) {
         LaunchedEffect(Unit) {
             delay(1500)
@@ -178,7 +175,6 @@ private fun PresetTagCard(preset: PresetTagBilingual, context: android.content.C
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                // 标签类型徽章 (Tag type badge)
                 AssistChip(
                     onClick = { },
                     label = { Text(preset.tagType.name, fontSize = 10.sp) },
@@ -193,7 +189,7 @@ private fun PresetTagCard(preset: PresetTagBilingual, context: android.content.C
                 text = preset.getLocalizedDescription(context),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.height(40.dp) // 保证差不多两行的高度 (Ensure about two lines height)
+                modifier = Modifier.height(40.dp) // certificatenotmanyhigh (Ensure about two lines height)
             )
             Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider()

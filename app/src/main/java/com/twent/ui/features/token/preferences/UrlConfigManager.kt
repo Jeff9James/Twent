@@ -22,7 +22,7 @@ class UrlConfigManager(private val context: Context) {
     companion object {
         private val URL_CONFIG_KEY = stringPreferencesKey("url_config")
         
-        // 预设配置
+        // presetconfiguration
         val PRESET_CONFIGS = listOf(
             UrlConfig(
                 name = "Claude",
@@ -69,7 +69,6 @@ class UrlConfigManager(private val context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    // 获取URL配置的Flow
     val urlConfigFlow: Flow<UrlConfig> = context.urlConfigDataStore.data.map { preferences ->
         val configJson = preferences[URL_CONFIG_KEY]
         if (configJson != null) {
@@ -83,14 +82,13 @@ class UrlConfigManager(private val context: Context) {
         }
     }
 
-    // 保存URL配置
+    // saveURLconfiguration
     suspend fun saveUrlConfig(urlConfig: UrlConfig) {
         context.urlConfigDataStore.edit { preferences ->
             preferences[URL_CONFIG_KEY] = json.encodeToString(urlConfig)
         }
     }
 
-    // 重置为默认配置
     suspend fun resetToDefault() {
         saveUrlConfig(UrlConfig().localizePresetTabNames(context))
     }
@@ -101,15 +99,15 @@ private fun UrlConfig.localizePresetTabNames(context: Context): UrlConfig {
 
     val mappedTabs = tabs.map { tab ->
         val localizedTitle = when (tab.title) {
-            "Chat", "聊天" -> context.getString(R.string.url_tab_chat)
-            "Projects", "项目" -> context.getString(R.string.url_tab_projects)
-            "Artifacts", "工件" -> context.getString(R.string.url_tab_artifacts)
-            "Settings", "设置" -> context.getString(R.string.url_tab_settings)
-            "Account", "账户" -> context.getString(R.string.url_tab_account)
-            "History", "历史" -> context.getString(R.string.url_tab_history)
-            "Help", "帮助" -> context.getString(R.string.url_tab_help)
-            "Explore", "探索" -> context.getString(R.string.url_tab_explore)
-            "Create", "创建" -> context.getString(R.string.url_tab_create)
+            "Chat", "chat" -> context.getString(R.string.url_tab_chat)
+            "Projects", "item" -> context.getString(R.string.url_tab_projects)
+            "Artifacts", "item" -> context.getString(R.string.url_tab_artifacts)
+            "Settings", "settings" -> context.getString(R.string.url_tab_settings)
+            "Account", "account" -> context.getString(R.string.url_tab_account)
+            "History", "history" -> context.getString(R.string.url_tab_history)
+            "Help", "" -> context.getString(R.string.url_tab_help)
+            "Explore", "" -> context.getString(R.string.url_tab_explore)
+            "Create", "create" -> context.getString(R.string.url_tab_create)
             else -> tab.title
         }
 

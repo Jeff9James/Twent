@@ -88,10 +88,8 @@ fun ThemeSettingsScreen() {
     val displayPreferencesManager = remember { DisplayPreferencesManager.getInstance(context) }
     val scope = rememberCoroutineScope()
 
-    // 添加角色卡管理器
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
 
-    // 获取当前活跃角色卡
     val activeCharacterCard = characterCardManager.activeCharacterCardFlow.collectAsState(
         initial = CharacterCard(
             id = "default_character",
@@ -213,14 +211,12 @@ fun ThemeSettingsScreen() {
 
     var showSaveSuccessMessage by remember { mutableStateOf(false) }
 
-    // 自动保存主题到当前角色卡的函数
     val saveThemeToActiveCharacterCard: () -> Unit = {
         scope.launch {
             preferencesManager.saveCurrentThemeToCharacterCard(activeCharacterCard.id)
         }
     }
 
-    // 包装的保存函数，会同时保存设置和角色卡主题
     fun saveThemeSettingsWithCharacterCard(saveAction: suspend () -> Unit) {
         scope.launch {
             saveAction()
@@ -299,18 +295,15 @@ fun ThemeSettingsScreen() {
     var avatarShapeInput by remember { mutableStateOf(avatarShape) }
     var avatarCornerRadiusInput by remember { mutableStateOf(avatarCornerRadius) }
 
-    // 添加全局用户头像状态（已迁移到DisplayPreferencesManager）
     val globalUserAvatarUri = displayPreferencesManager.globalUserAvatarUri.collectAsState(initial = null).value
     var globalUserAvatarUriInput by remember { mutableStateOf(globalUserAvatarUri) }
 
-    // 添加全局用户名称状态（已迁移到DisplayPreferencesManager）
     val globalUserName = displayPreferencesManager.globalUserName.collectAsState(initial = null).value
     var globalUserNameInput by remember { mutableStateOf(globalUserName) }
 
     // On color mode state
     var onColorModeInput by remember { mutableStateOf(onColorMode) }
 
-    // 字体设置状态
     val useCustomFont = preferencesManager.useCustomFont.collectAsState(initial = false).value
     val fontType = preferencesManager.fontType.collectAsState(initial = UserPreferencesManager.FONT_TYPE_SYSTEM).value
     val systemFontName = preferencesManager.systemFontName.collectAsState(initial = UserPreferencesManager.SYSTEM_FONT_DEFAULT).value
@@ -395,7 +388,7 @@ fun ThemeSettingsScreen() {
                 exoPlayer.prepare()
                 exoPlayer.play()
             } catch (e: Exception) {
-                AppLogger.e("ThemeSettings", "更新视频来源错误", e)
+                AppLogger.e("ThemeSettings", "updatevideoerror", e)
             }
         }
     }
@@ -407,7 +400,7 @@ fun ThemeSettingsScreen() {
             exoPlayer.repeatMode =
                     if (videoBackgroundLoopInput) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
         } catch (e: Exception) {
-            AppLogger.e("ThemeSettings", "更新视频设置错误", e)
+            AppLogger.e("ThemeSettings", "updatevideosettingserror", e)
         }
     }
 
@@ -730,17 +723,13 @@ fun ThemeSettingsScreen() {
         fontScaleInput = fontScale
     }
 
-    // 字体文件选择器 launcher
     val fontPickerLauncher =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
                 scope.launch {
-                    // 获取文件扩展名进行验证
                     val extension = FileUtils.getFileExtension(context, uri)?.lowercase()
                     
-                    // 检查是否是支持的字体文件格式
                     if (extension != null && (extension == "ttf" || extension == "otf" || extension == "ttc")) {
-                        // 复制字体文件到内部存储
                         val internalUri = FileUtils.copyFileToInternalStorage(context, uri, "custom_font")
                         if (internalUri != null) {
                             AppLogger.d("ThemeSettings", "Font file saved to: $internalUri")
@@ -757,7 +746,6 @@ fun ThemeSettingsScreen() {
                             Toast.makeText(context, context.getString(R.string.font_file_save_failed), Toast.LENGTH_LONG).show()
                         }
                     } else {
-                        // 不是支持的字体格式
                         Toast.makeText(
                             context, 
                             context.getString(R.string.unsupported_font_format),
@@ -862,7 +850,6 @@ fun ThemeSettingsScreen() {
     val scrollState = rememberScrollState()
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(scrollState)) {
-        // ======= 角色卡主题绑定信息 =======
         Card(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             colors = cardModifier,
@@ -873,7 +860,6 @@ fun ThemeSettingsScreen() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 显示头像但不可编辑
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -1645,7 +1631,7 @@ fun ThemeSettingsScreen() {
         // ======= SECTION 2: CHAT STYLE =======
         ThemeSectionTitle(
             title = stringResource(id = R.string.chat_style_title),
-            icon = Icons.Default.ColorLens // 您可以根据需要更改图标
+            icon = Icons.Default.ColorLens // canwithaccording toneedwantmoregraph
         )
 
         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = cardModifier) {
@@ -1812,7 +1798,6 @@ fun ThemeSettingsScreen() {
 
         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = cardModifier) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // 启用自定义字体开关
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1840,11 +1825,9 @@ fun ThemeSettingsScreen() {
                     )
                 }
 
-                // 字体设置只在启用自定义字体时显示
                 if (useCustomFontInput) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    // 字体类型选择
                     Text(
                         text = context.getString(R.string.font_type_label),
                         style = MaterialTheme.typography.titleMedium,
@@ -1855,7 +1838,6 @@ fun ThemeSettingsScreen() {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // 系统字体按钮
                         FilterChip(
                             selected = fontTypeInput == UserPreferencesManager.FONT_TYPE_SYSTEM,
                             onClick = {
@@ -1869,7 +1851,6 @@ fun ThemeSettingsScreen() {
                             label = { Text(context.getString(R.string.system_font)) }
                         )
 
-                        // 自定义文件按钮
                         FilterChip(
                             selected = fontTypeInput == UserPreferencesManager.FONT_TYPE_FILE,
                             onClick = {
@@ -1886,10 +1867,8 @@ fun ThemeSettingsScreen() {
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // 根据选择的类型显示不同的设置
                     when (fontTypeInput) {
                         UserPreferencesManager.FONT_TYPE_SYSTEM -> {
-                            // 系统字体选择
                             Text(
                                 text = context.getString(R.string.select_system_font),
                                 style = MaterialTheme.typography.titleMedium,
@@ -1935,7 +1914,6 @@ fun ThemeSettingsScreen() {
                         }
 
                         UserPreferencesManager.FONT_TYPE_FILE -> {
-                            // 自定义字体文件
                             Text(
                                 text = context.getString(R.string.custom_font_file_title),
                                 style = MaterialTheme.typography.titleMedium,
@@ -1955,7 +1933,6 @@ fun ThemeSettingsScreen() {
                             ) {
                                 Button(
                                     onClick = {
-                                        // 使用 */* 让用户可以选择任意文件，包括 .ttf 和 .otf 字体文件
                                         fontPickerLauncher.launch("*/*")
                                     },
                                     modifier = Modifier.weight(1f)
@@ -2004,7 +1981,6 @@ fun ThemeSettingsScreen() {
                         }
                     }
 
-                    // 添加字体大小调整滑块
                     HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
                     Text(
                         text = context.getString(R.string.font_size_scale_label, String.format("%.1f", fontScaleInput)),
@@ -2033,7 +2009,6 @@ fun ThemeSettingsScreen() {
         )
         Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = cardModifier) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // User Avatar Pickers - 横向排列
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
@@ -2071,7 +2046,6 @@ fun ThemeSettingsScreen() {
                     )
                 }
 
-                // 添加说明文字
                 Text(
                     text = stringResource(R.string.theme_avatar_description),
                     style = MaterialTheme.typography.bodySmall,
@@ -2081,7 +2055,6 @@ fun ThemeSettingsScreen() {
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                // 全局用户名称设置
                 Text(
                     text = stringResource(id = R.string.global_user_name_title),
                     style = MaterialTheme.typography.titleMedium,
@@ -2761,7 +2734,6 @@ fun ThemeSettingsScreen() {
                 onClick = {
                     scope.launch {
                         preferencesManager.resetThemeSettings()
-                        // 同时删除当前角色卡的主题配置
                         preferencesManager.deleteCharacterCardTheme(activeCharacterCard.id)
                         // Reset local state after reset
                         themeModeInput = UserPreferencesManager.THEME_MODE_LIGHT

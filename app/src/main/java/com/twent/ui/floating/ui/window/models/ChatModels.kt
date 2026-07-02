@@ -1,6 +1,5 @@
 package com.twent.ui.floating.ui.window.models
 
-// 定义边缘类型
 enum class ResizeEdge {
     NONE,
     LEFT,
@@ -13,7 +12,6 @@ enum class ResizeEdge {
     BOTTOM_RIGHT
 }
 
-// 自定义线性插值函数
 fun lerp(start: Float, end: Float, fraction: Float): Float {
     return start + (end - start) * fraction.coerceIn(0f, 1f)
 }

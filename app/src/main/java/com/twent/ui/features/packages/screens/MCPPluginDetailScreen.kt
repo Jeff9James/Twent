@@ -351,7 +351,6 @@ private fun PluginMetadata(
     val repositoryInfo = repositoryCache[pluginInfo.repositoryUrl]
     val installedPluginIds by viewModel.installedPluginIds.collectAsState()
     
-    // 生成插件ID以检查安装状态
     val pluginId = remember(issue) {
         pluginInfo.title.replace("[^a-zA-Z0-9_]".toRegex(), "_")
     }

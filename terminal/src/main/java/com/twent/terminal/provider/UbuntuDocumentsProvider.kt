@@ -18,23 +18,18 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Ubuntu文件系统的DocumentsProvider
  *
- * 通过Android的Storage Access Framework (SAF)暴露Ubuntu文件系统，
- * 允许其他应用通过标准文件选择器访问Ubuntu环境中的文件
  */
 class UbuntuDocumentsProvider : DocumentsProvider() {
 
     companion object {
         private const val TAG = "UbuntuDocumentsProvider"
 
-        // Authority需要与AndroidManifest中的声明一致
         private const val AUTHORITY = "com.twent.documents.ubuntu"
 
         // Root ID
         private const val ROOT_ID = "ubuntu_root"
 
-        // 默认文档列
         private val DEFAULT_ROOT_PROJECTION = arrayOf(
             DocumentsContract.Root.COLUMN_ROOT_ID,
             DocumentsContract.Root.COLUMN_MIME_TYPES,
@@ -118,7 +113,6 @@ class UbuntuDocumentsProvider : DocumentsProvider() {
 
         val files = parent.listFiles() ?: emptyArray()
         for (file in files) {
-            // 显示隐藏文件（以.开头）
             includeFile(result, file)
         }
 
@@ -205,7 +199,6 @@ class UbuntuDocumentsProvider : DocumentsProvider() {
     }
 
     /**
-     * 将文件信息添加到cursor
      */
     private fun includeFile(result: MatrixCursor, documentId: String) {
         val file = getFileForDocId(documentId)
@@ -217,17 +210,14 @@ class UbuntuDocumentsProvider : DocumentsProvider() {
 
         var flags = 0
         if (file.isDirectory) {
-            // 目录支持创建子文件
             if (file.canWrite()) {
                 flags = flags or DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE
             }
         } else if (file.canWrite()) {
-            // 文件支持写入和删除
             flags = flags or DocumentsContract.Document.FLAG_SUPPORTS_WRITE
             flags = flags or DocumentsContract.Document.FLAG_SUPPORTS_DELETE
         }
 
-        // 支持重命名
         if (file.parentFile?.canWrite() == true) {
             flags = flags or DocumentsContract.Document.FLAG_SUPPORTS_RENAME
         }
@@ -249,8 +239,7 @@ class UbuntuDocumentsProvider : DocumentsProvider() {
     }
 
     /**
-     * 根据文件获取Document ID
-     * 使用相对于Ubuntu根目录的路径作为ID
+     * according tofilegetDocument ID
      */
     private fun getDocIdForFile(file: File): String {
         val path = file.absolutePath
@@ -266,7 +255,7 @@ class UbuntuDocumentsProvider : DocumentsProvider() {
     }
 
     /**
-     * 根据Document ID获取文件
+     * according toDocument IDgetfile
      */
     private fun getFileForDocId(documentId: String): File {
         val file = resolveFileForDocId(documentId)
@@ -343,7 +332,6 @@ class UbuntuDocumentsProvider : DocumentsProvider() {
     }
 
     /**
-     * 获取文件的MIME类型
      */
     private fun getMimeType(file: File): String {
         val extension = file.extension.lowercase()

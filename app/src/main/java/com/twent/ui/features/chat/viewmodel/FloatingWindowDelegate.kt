@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 委托类，负责管理悬浮窗交互 */
 class FloatingWindowDelegate(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
@@ -36,11 +35,11 @@ class FloatingWindowDelegate(
         private const val TAG = "FloatingWindowDelegate"
     }
 
-    // 悬浮窗状态
+    // floating windowstate
     private val _isFloatingMode = MutableStateFlow(false)
     val isFloatingMode: StateFlow<Boolean> = _isFloatingMode.asStateFlow()
 
-    // 悬浮窗服务
+    // floating windowservice
     private var floatingService: FloatingChatService? = null
 
     private var floatingBinder: FloatingChatService.LocalBinder? = null
@@ -61,30 +60,27 @@ class FloatingWindowDelegate(
             }
         }
 
-    // 服务连接
     private val serviceConnection =
         object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 val binder = service as FloatingChatService.LocalBinder
                 floatingService = binder.getService()
                 floatingBinder = binder
-                // 设置回调，允许服务通知委托关闭
                 binder.setCloseCallback {
                     closeFloatingWindow()
                 }
-                // 设置反向通信回调，允许悬浮窗通知应用重新加载消息
                 binder.setReloadCallback {
                     coroutineScope.launch {
                         try {
                             val chatId = chatHistoryDelegate?.currentChatId?.value
                             if (chatId != null) {
-                                AppLogger.d(TAG, "收到悬浮窗重新加载请求，chatId: $chatId")
+                                AppLogger.d(TAG, "tofloating windownewrequest，chatId: $chatId")
                                 chatHistoryDelegate?.reloadChatMessagesSmart(chatId)
                             } else {
-                                AppLogger.w(TAG, "当前没有活跃对话，无法重新加载消息")
+                                AppLogger.w(TAG, "currentchat，nonenewmessage")
                             }
                         } catch (e: Exception) {
-                            AppLogger.e(TAG, "重新加载消息失败", e)
+                            AppLogger.e(TAG, "newmessagefailed", e)
                         }
                     }
                 }
@@ -98,11 +94,11 @@ class FloatingWindowDelegate(
 
                             val currentId = chatHistoryDelegate?.currentChatId?.value
                             if (currentId == chatId) {
-                                AppLogger.d(TAG, "收到悬浮窗消息同步(改为DB重新加载): chatId=$chatId, messages=${messages.size}")
+                                AppLogger.d(TAG, "tofloating windowmessagesynchronous(forDBnew): chatId=$chatId, messages=${messages.size}")
                                 chatHistoryDelegate?.reloadChatMessagesSmart(chatId)
                             }
                         } catch (e: Exception) {
-                            AppLogger.e(TAG, "处理悬浮窗消息同步失败", e)
+                            AppLogger.e(TAG, "processfloating windowmessagesynchronousfailed", e)
                         }
                     }
                 }
@@ -110,7 +106,6 @@ class FloatingWindowDelegate(
                 binder.setChatStatsCallback { chatId, inputTokens, outputTokens, windowSize ->
                     onChatStatsUpdate?.invoke(chatId, inputTokens, outputTokens, windowSize)
                 }
-                // 订阅聊天历史更新
                 setupChatHistoryCollection()
             }
 
@@ -154,21 +149,19 @@ class FloatingWindowDelegate(
             val ok = context.bindService(intent, serviceConnection, 0)
             if (ok) {
                 isBoundToService = true
-                AppLogger.d(TAG, "已绑定到已运行的悬浮窗服务")
+                AppLogger.d(TAG, "alreadytoalreadyfloating windowservice")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "绑定到已运行的悬浮窗服务失败", e)
+            AppLogger.e(TAG, "toalreadyfloating windowservicefailed", e)
         }
     }
 
-    /** 切换悬浮窗模式 */
     fun toggleFloatingMode(colorScheme: ColorScheme? = null, typography: Typography? = null) {
         val newMode = !_isFloatingMode.value
 
         if (newMode) {
             _isFloatingMode.value = true
 
-            // 先启动并绑定服务
             val intent = Intent(context, FloatingChatService::class.java)
             colorScheme?.let {
                 intent.putExtra("COLOR_SCHEME", it.toSerializable())
@@ -183,13 +176,11 @@ class FloatingWindowDelegate(
             }
             context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
         } else {
-            // 统一调用关闭逻辑，确保服务被正确关闭
             floatingService?.onClose()
         }
     }
 
     /**
-     * 启动悬浮窗并指定一个初始模式
      */
     fun launchInMode(
         mode: FloatingMode,
@@ -197,17 +188,14 @@ class FloatingWindowDelegate(
         typography: Typography? = null
     ) {
         if (_isFloatingMode.value && floatingService != null) {
-            // 如果服务已在运行，直接切换模式
             floatingService?.switchToMode(mode)
-            AppLogger.d(TAG, "悬浮窗已在运行，直接切换到模式: $mode")
+            AppLogger.d(TAG, "floating windowalreadyin，tomode: $mode")
             return
         }
 
         _isFloatingMode.value = true
 
-        // 先启动并绑定服务
         val intent = Intent(context, FloatingChatService::class.java)
-        // 添加初始模式参数
         intent.putExtra("INITIAL_MODE", mode.name)
 
         colorScheme?.let {
@@ -225,7 +213,6 @@ class FloatingWindowDelegate(
     }
 
     /**
-     * 由服务回调或用户操作调用，用于关闭悬浮窗并更新状态
      */
     private fun closeFloatingWindow() {
         disconnectFromService(updateFloatingMode = true)
@@ -261,48 +248,41 @@ class FloatingWindowDelegate(
         }
     }
 
-    /** 设置聊天历史收集 - 订阅ChatHistoryDelegate的chatHistory流 */
     private fun setupChatHistoryCollection() {
         chatHistoryFlow?.let { flow ->
             coroutineScope.launch {
                 try {
-                    // 先立即同步当前的消息历史（服务刚连接时）
                     val currentMessages = flow.value
                     if (currentMessages.isNotEmpty()) {
-                        AppLogger.d(TAG, "悬浮窗服务连接，立即同步当前消息: ${currentMessages.size} 条")
+                        AppLogger.d(TAG, "floating windowservice，i.e.synchronouscurrentmessage: ${currentMessages.size} item")
                         floatingService?.updateChatMessages(currentMessages)
                     }
 
-                    // 然后订阅后续的更新
                     flow.collect { messages ->
-                        // 只在悬浮窗模式激活时同步消息
                         if (_isFloatingMode.value) {
-                            AppLogger.d(TAG, "从ChatHistoryDelegate收到消息更新: ${messages.size} 条")
+                            AppLogger.d(TAG, "fromChatHistoryDelegatetomessageupdate: ${messages.size} item")
                             floatingService?.updateChatMessages(messages)
                         }
                     }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "收集聊天历史时出错", e)
+                    AppLogger.e(TAG, "chathistorywhenoutwrong", e)
                 }
             }
-        } ?: AppLogger.w(TAG, "chatHistoryFlow为空，无法订阅聊天历史更新")
+        } ?: AppLogger.w(TAG, "chatHistoryFlowfornull，nonechathistoryupdate")
     }
 
-    /** 通知悬浮窗服务重新加载消息 */
     fun notifyFloatingServiceReload() {
         if (_isFloatingMode.value && floatingService != null) {
-            AppLogger.d(TAG, "通知悬浮窗服务重新加载消息")
+            AppLogger.d(TAG, "notifyfloating windowservicenewmessage")
             floatingService?.reloadChatMessages()
         }
     }
 
-    /** 清理资源 */
     fun cleanup() {
         try {
             context.unregisterReceiver(serviceLifecycleReceiver)
         } catch (_: Exception) {
         }
-        // 解绑服务
         disconnectFromService(updateFloatingMode = false)
     }
 }

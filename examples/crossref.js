@@ -2,7 +2,7 @@
 {
     "name": "crossref",
     "description": {
-        "zh": "Crossref 学术文献查询工具，提供 DOI 查询、关键词搜索、作者搜索等功能，帮助用户查找和获取学术文章元数据。",
+        "zh": "Crossref tool， DOI 、offkey、etc.feature，userandgetdata。",
         "en": "Crossref scholarly literature search tools: query by DOI, keyword, author, title, ISSN, and retrieve publication metadata."
     },
     "category": "NETWORK",
@@ -10,11 +10,11 @@
     "tools": [
         {
             "name": "search_by_doi",
-            "description": { "zh": "通过 DOI (Digital Object Identifier) 查询文章的详细信息", "en": "Query article details by DOI (Digital Object Identifier)." },
+            "description": { "zh": "via DOI (Digital Object Identifier) detailedinformation", "en": "Query article details by DOI (Digital Object Identifier)." },
             "parameters": [
                 {
                     "name": "doi",
-                    "description": { "zh": "文章的 DOI 标识符，例如 '10.1038/nature12373'", "en": "DOI identifier, e.g. '10.1038/nature12373'" },
+                    "description": { "zh": " DOI identify，e.g. '10.1038/nature12373'", "en": "DOI identifier, e.g. '10.1038/nature12373'" },
                     "type": "string",
                     "required": true
                 }
@@ -22,29 +22,29 @@
         },
         {
             "name": "search_by_keyword",
-            "description": { "zh": "通过关键词搜索学术文章", "en": "Search scholarly articles by keyword." },
+            "description": { "zh": "viaoffkey", "en": "Search scholarly articles by keyword." },
             "parameters": [
                 {
                     "name": "query",
-                    "description": { "zh": "搜索关键词", "en": "Search query keyword(s)" },
+                    "description": { "zh": "offkey", "en": "Search query keyword(s)" },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "rows",
-                    "description": { "zh": "返回结果数量，默认 10，最大 100", "en": "Number of results to return (default: 10, max: 100)" },
+                    "description": { "zh": "backresult，default 10，mostlarge 100", "en": "Number of results to return (default: 10, max: 100)" },
                     "type": "number",
                     "required": false
                 },
                 {
                     "name": "sort",
-                    "description": { "zh": "排序方式，可选值：'relevance'(相关性), 'score'(评分), 'updated'(更新时间), 'deposited'(提交时间), 'indexed'(索引时间), 'published'(发布时间)", "en": "Sort mode. Options: 'relevance', 'score', 'updated', 'deposited', 'indexed', 'published'." },
+                    "description": { "zh": "，optionalvalue：'relevance'(related), 'score'(), 'updated'(updatewhenbetween), 'deposited'(commitwhenbetween), 'indexed'(whenbetween), 'published'(releasewhenbetween)", "en": "Sort mode. Options: 'relevance', 'score', 'updated', 'deposited', 'indexed', 'published'." },
                     "type": "string",
                     "required": false
                 },
                 {
                     "name": "order",
-                    "description": { "zh": "排序顺序，可选值：'asc'(升序), 'desc'(降序)，默认 'desc'", "en": "Sort order: 'asc' or 'desc' (default: 'desc')." },
+                    "description": { "zh": "，optionalvalue：'asc'(), 'desc'()，default 'desc'", "en": "Sort order: 'asc' or 'desc' (default: 'desc')." },
                     "type": "string",
                     "required": false
                 }
@@ -52,17 +52,17 @@
         },
         {
             "name": "search_by_author",
-            "description": { "zh": "通过作者名字搜索文章", "en": "Search articles by author name." },
+            "description": { "zh": "via", "en": "Search articles by author name." },
             "parameters": [
                 {
                     "name": "author",
-                    "description": { "zh": "作者名字", "en": "Author name" },
+                    "description": { "zh": "", "en": "Author name" },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "rows",
-                    "description": { "zh": "返回结果数量，默认 10，最大 100", "en": "Number of results to return (default: 10, max: 100)" },
+                    "description": { "zh": "backresult，default 10，mostlarge 100", "en": "Number of results to return (default: 10, max: 100)" },
                     "type": "number",
                     "required": false
                 }
@@ -70,17 +70,17 @@
         },
         {
             "name": "search_by_title",
-            "description": { "zh": "通过文章标题搜索", "en": "Search articles by title." },
+            "description": { "zh": "viatitle", "en": "Search articles by title." },
             "parameters": [
                 {
                     "name": "title",
-                    "description": { "zh": "文章标题或标题关键词", "en": "Article title or title keyword(s)" },
+                    "description": { "zh": "titleortitleoffkey", "en": "Article title or title keyword(s)" },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "rows",
-                    "description": { "zh": "返回结果数量，默认 10，最大 100", "en": "Number of results to return (default: 10, max: 100)" },
+                    "description": { "zh": "backresult，default 10，mostlarge 100", "en": "Number of results to return (default: 10, max: 100)" },
                     "type": "number",
                     "required": false
                 }
@@ -88,17 +88,17 @@
         },
         {
             "name": "search_by_issn",
-            "description": { "zh": "通过期刊 ISSN 查询该期刊发表的文章", "en": "Search articles published in a journal by ISSN." },
+            "description": { "zh": "via ISSN this", "en": "Search articles published in a journal by ISSN." },
             "parameters": [
                 {
                     "name": "issn",
-                    "description": { "zh": "期刊的 ISSN 标识符，例如 '1476-4687'", "en": "Journal ISSN identifier, e.g. '1476-4687'" },
+                    "description": { "zh": " ISSN identify，e.g. '1476-4687'", "en": "Journal ISSN identifier, e.g. '1476-4687'" },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "rows",
-                    "description": { "zh": "返回结果数量，默认 10，最大 100", "en": "Number of results to return (default: 10, max: 100)" },
+                    "description": { "zh": "backresult，default 10，mostlarge 100", "en": "Number of results to return (default: 10, max: 100)" },
                     "type": "number",
                     "required": false
                 }
@@ -112,13 +112,12 @@ const CrossrefSearch = (function () {
     const DEFAULT_ROWS = 10;
     const MAX_ROWS = 100;
     /**
-     * 格式化作者信息
      */
     function formatAuthors(authors) {
         if (!authors || authors.length === 0)
             return "N/A";
         return authors
-            .slice(0, 5) // 只显示前5个作者
+            .slice(0, 5) // onlyshowfront5
             .map((author) => {
             const given = author.given || "";
             const family = author.family || "";
@@ -128,7 +127,6 @@ const CrossrefSearch = (function () {
             .join(", ");
     }
     /**
-     * 格式化日期
      */
     function formatDate(dateParts) {
         if (!dateParts || dateParts.length === 0 || !dateParts[0])
@@ -143,7 +141,6 @@ const CrossrefSearch = (function () {
         return "N/A";
     }
     /**
-     * 格式化单篇文章信息
      */
     function formatArticle(item, index) {
         var _a, _b, _c;
@@ -151,7 +148,7 @@ const CrossrefSearch = (function () {
         if (index !== undefined) {
             lines.push(`\n=== Article ${index + 1} ===`);
         }
-        // 标题
+        // title
         const title = item.title && item.title.length > 0 ? item.title[0] : "No Title";
         lines.push(`Title: ${title}`);
         // DOI
@@ -159,13 +156,10 @@ const CrossrefSearch = (function () {
             lines.push(`DOI: ${item.DOI}`);
             lines.push(`URL: https://doi.org/${item.DOI}`);
         }
-        // 作者
         const authors = formatAuthors(item.author);
         lines.push(`Authors: ${authors}`);
-        // 发表日期
         const publishedDate = formatDate(((_a = item.published) === null || _a === void 0 ? void 0 : _a['date-parts']) || ((_b = item['published-print']) === null || _b === void 0 ? void 0 : _b['date-parts']) || ((_c = item['published-online']) === null || _c === void 0 ? void 0 : _c['date-parts']));
         lines.push(`Published: ${publishedDate}`);
-        // 期刊/会议
         if (item['container-title'] && item['container-title'].length > 0) {
             lines.push(`Journal/Conference: ${item['container-title'][0]}`);
         }
@@ -173,35 +167,30 @@ const CrossrefSearch = (function () {
         if (item.ISSN && item.ISSN.length > 0) {
             lines.push(`ISSN: ${item.ISSN.join(', ')}`);
         }
-        // 出版商
         if (item.publisher) {
             lines.push(`Publisher: ${item.publisher}`);
         }
-        // 类型
+        // type
         if (item.type) {
             lines.push(`Type: ${item.type}`);
         }
-        // 引用次数
         if (item['is-referenced-by-count'] !== undefined) {
             lines.push(`Citations: ${item['is-referenced-by-count']}`);
         }
-        // 摘要（如果有）
         if (item.abstract) {
-            // 移除 HTML 标签
             const abstractText = item.abstract.replace(/<[^>]*>/g, '');
             lines.push(`Abstract: ${abstractText.substring(0, 500)}${abstractText.length > 500 ? '...' : ''}`);
         }
         return lines.join('\n');
     }
     /**
-     * 通过 DOI 查询文章
      */
     async function searchByDoi(params) {
         const { doi } = params;
         if (!doi || doi.trim() === "") {
             return {
                 success: false,
-                message: "请提供有效的 DOI"
+                message: "valid DOI"
             };
         }
         try {
@@ -213,7 +202,7 @@ const CrossrefSearch = (function () {
             if (!response.isSuccessful()) {
                 return {
                     success: false,
-                    message: `查询失败: HTTP ${response.statusCode} - ${response.statusMessage}`
+                    message: `failed: HTTP ${response.statusCode} - ${response.statusMessage}`
                 };
             }
             const data = response.json();
@@ -221,33 +210,32 @@ const CrossrefSearch = (function () {
                 const article = formatArticle(data.message);
                 return {
                     success: true,
-                    message: "查询成功",
+                    message: "success",
                     data: article
                 };
             }
             else {
                 return {
                     success: false,
-                    message: "未找到该 DOI 对应的文章"
+                    message: "nottothis DOI pair"
                 };
             }
         }
         catch (error) {
             return {
                 success: false,
-                message: `查询失败: ${error.message}`
+                message: `failed: ${error.message}`
             };
         }
     }
     /**
-     * 通过关键词搜索文章
      */
     async function searchByKeyword(params) {
         const { query, rows = DEFAULT_ROWS, sort = "relevance", order = "desc" } = params;
         if (!query || query.trim() === "") {
             return {
                 success: false,
-                message: "请提供有效的搜索关键词"
+                message: "validoffkey"
             };
         }
         const actualRows = Math.min(Math.max(rows, 1), MAX_ROWS);
@@ -266,7 +254,7 @@ const CrossrefSearch = (function () {
             if (!response.isSuccessful()) {
                 return {
                     success: false,
-                    message: `搜索失败: HTTP ${response.statusCode} - ${response.statusMessage}`
+                    message: `failed: HTTP ${response.statusCode} - ${response.statusMessage}`
                 };
             }
             const data = response.json();
@@ -277,7 +265,7 @@ const CrossrefSearch = (function () {
                 const summary = `Found ${totalResults} results (showing ${items.length}):\n${results.join('\n\n')}`;
                 return {
                     success: true,
-                    message: "搜索成功",
+                    message: "success",
                     data: summary,
                     total: totalResults,
                     count: items.length
@@ -286,26 +274,25 @@ const CrossrefSearch = (function () {
             else {
                 return {
                     success: false,
-                    message: "未找到相关文章"
+                    message: "nottorelated"
                 };
             }
         }
         catch (error) {
             return {
                 success: false,
-                message: `搜索失败: ${error.message}`
+                message: `failed: ${error.message}`
             };
         }
     }
     /**
-     * 通过作者搜索文章
      */
     async function searchByAuthor(params) {
         const { author, rows = DEFAULT_ROWS } = params;
         if (!author || author.trim() === "") {
             return {
                 success: false,
-                message: "请提供有效的作者名字"
+                message: "valid"
             };
         }
         const actualRows = Math.min(Math.max(rows, 1), MAX_ROWS);
@@ -322,7 +309,7 @@ const CrossrefSearch = (function () {
             if (!response.isSuccessful()) {
                 return {
                     success: false,
-                    message: `搜索失败: HTTP ${response.statusCode} - ${response.statusMessage}`
+                    message: `failed: HTTP ${response.statusCode} - ${response.statusMessage}`
                 };
             }
             const data = response.json();
@@ -333,7 +320,7 @@ const CrossrefSearch = (function () {
                 const summary = `Found ${totalResults} results for author "${author}" (showing ${items.length}):\n${results.join('\n\n')}`;
                 return {
                     success: true,
-                    message: "搜索成功",
+                    message: "success",
                     data: summary,
                     total: totalResults,
                     count: items.length
@@ -342,26 +329,25 @@ const CrossrefSearch = (function () {
             else {
                 return {
                     success: false,
-                    message: `未找到该作者 "${author}" 的文章`
+                    message: `nottothis "${author}" `
                 };
             }
         }
         catch (error) {
             return {
                 success: false,
-                message: `搜索失败: ${error.message}`
+                message: `failed: ${error.message}`
             };
         }
     }
     /**
-     * 通过标题搜索文章
      */
     async function searchByTitle(params) {
         const { title, rows = DEFAULT_ROWS } = params;
         if (!title || title.trim() === "") {
             return {
                 success: false,
-                message: "请提供有效的文章标题"
+                message: "validtitle"
             };
         }
         const actualRows = Math.min(Math.max(rows, 1), MAX_ROWS);
@@ -383,7 +369,7 @@ const CrossrefSearch = (function () {
                 const summary = `Found ${totalResults} results matching title "${title}" (showing ${items.length}):\n${results.join('\n\n')}`;
                 return {
                     success: true,
-                    message: "搜索成功",
+                    message: "success",
                     data: summary,
                     total: totalResults,
                     count: items.length
@@ -392,26 +378,25 @@ const CrossrefSearch = (function () {
             else {
                 return {
                     success: false,
-                    message: `未找到标题包含 "${title}" 的文章`
+                    message: `nottotitleincluding "${title}" `
                 };
             }
         }
         catch (error) {
             return {
                 success: false,
-                message: `搜索失败: ${error.message}`
+                message: `failed: ${error.message}`
             };
         }
     }
     /**
-     * 通过 ISSN 查询期刊文章
      */
     async function searchByISSN(params) {
         const { issn, rows = DEFAULT_ROWS } = params;
         if (!issn || issn.trim() === "") {
             return {
                 success: false,
-                message: "请提供有效的 ISSN"
+                message: "valid ISSN"
             };
         }
         const actualRows = Math.min(Math.max(rows, 1), MAX_ROWS);
@@ -424,7 +409,7 @@ const CrossrefSearch = (function () {
             if (!response.isSuccessful()) {
                 return {
                     success: false,
-                    message: `查询失败: HTTP ${response.statusCode} - ${response.statusMessage}`
+                    message: `failed: HTTP ${response.statusCode} - ${response.statusMessage}`
                 };
             }
             const data = response.json();
@@ -435,7 +420,7 @@ const CrossrefSearch = (function () {
                 const summary = `Found ${totalResults} articles from journal ISSN ${issn} (showing ${items.length}):\n${results.join('\n\n')}`;
                 return {
                     success: true,
-                    message: "查询成功",
+                    message: "success",
                     data: summary,
                     total: totalResults,
                     count: items.length
@@ -444,19 +429,18 @@ const CrossrefSearch = (function () {
             else {
                 return {
                     success: false,
-                    message: `未找到 ISSN "${issn}" 对应期刊的文章`
+                    message: `notto ISSN "${issn}" pair`
                 };
             }
         }
         catch (error) {
             return {
                 success: false,
-                message: `查询失败: ${error.message}`
+                message: `failed: ${error.message}`
             };
         }
     }
     /**
-     * 包装函数，统一处理错误
      */
     async function wrapToolExecution(func, params) {
         try {
@@ -464,39 +448,35 @@ const CrossrefSearch = (function () {
             complete(result);
         }
         catch (error) {
-            console.error(`工具执行失败`, error);
+            console.error(`toolfailed`, error);
             complete({
                 success: false,
-                message: `工具执行时发生意外错误: ${error.message}`,
+                message: `toolwhenoutererror: ${error.message}`,
             });
         }
     }
     /**
-     * 测试函数
+     * testfunction
      */
     async function main() {
-        console.log("=== Crossref API 测试 ===\n");
-        // 测试 1: 通过 DOI 查询
-        console.log("1. 测试通过 DOI 查询...");
+        console.log("=== Crossref API test ===\n");
+        console.log("1. testvia DOI ...");
         const doiResult = await searchByDoi({ doi: "10.1038/nature12373" });
         console.log(JSON.stringify(doiResult, null, 2));
         console.log("\n");
-        // 测试 2: 通过关键词搜索
-        console.log("2. 测试通过关键词搜索...");
+        console.log("2. testviaoffkey...");
         const keywordResult = await searchByKeyword({ query: "machine learning", rows: 3 });
         console.log(JSON.stringify(keywordResult, null, 2));
         console.log("\n");
-        // 测试 3: 通过作者搜索
-        console.log("3. 测试通过作者搜索...");
+        console.log("3. testvia...");
         const authorResult = await searchByAuthor({ author: "John Smith", rows: 3 });
         console.log(JSON.stringify(authorResult, null, 2));
         console.log("\n");
-        // 测试 4: 通过标题搜索
-        console.log("4. 测试通过标题搜索...");
+        console.log("4. testviatitle...");
         const titleResult = await searchByTitle({ title: "neural networks", rows: 3 });
         console.log(JSON.stringify(titleResult, null, 2));
         console.log("\n");
-        console.log("=== 测试完成 ===");
+        console.log("=== testdone ===");
     }
     return {
         search_by_doi: (params) => wrapToolExecution(searchByDoi, params),
@@ -507,7 +487,7 @@ const CrossrefSearch = (function () {
         main,
     };
 })();
-// 导出工具函数
+// exporttoolfunction
 exports.search_by_doi = CrossrefSearch.search_by_doi;
 exports.search_by_keyword = CrossrefSearch.search_by_keyword;
 exports.search_by_author = CrossrefSearch.search_by_author;

@@ -41,13 +41,11 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
-// --- 本地最小工具执行器：仅处理 save_character_info ---
 private object LocalCharacterToolExecutor {
     const val TOOL_NAME = "save_character_info"
 
     fun extractInvocations(raw: String): List<Pair<String, Map<String, String>>> {
         val list = mutableListOf<Pair<String, Map<String, String>>>()
-        // 简单 XML 提取：<tool name="..."> <param name="field">..</param><param name="content">..</param></tool>
         val toolRegex = Regex("(?s)<tool\\s+name=\"([^\"]+)\">([\\s\\S]*?)</tool>")
         val paramRegex = Regex("(?s)<param\\s+name=\"([^\"]+)\">([\\s\\S]*?)</param>")
         toolRegex.findAll(raw).forEach { m ->
@@ -73,7 +71,6 @@ private object LocalCharacterToolExecutor {
         return try {
             val manager = CharacterCardManager.getInstance(context)
             
-            // 获取当前角色卡
             val currentCard = manager.getCharacterCard(characterCardId)
             if (currentCard == null) {
                 return ToolResult(
@@ -84,7 +81,6 @@ private object LocalCharacterToolExecutor {
                 )
             }
             
-            // 根据字段更新对应内容
             val updatedCard = when (field) {
                 "name" -> currentCard.copy(name = content)
                 "description" -> currentCard.copy(description = content)
@@ -144,20 +140,19 @@ fun PersonaCardGenerationScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val TAG = "CharacterCardGeneration"
 
-    // 引导文案（顶部说明）
     val characterAssistantIntro = remember {
         val locale = Locale.getDefault().language
         if (locale == "zh" || locale == "zh-CN" || locale == "zh-TW") {
             """
-            嗨嗨～这里是你的角色卡小助手(｡･ω･｡)ﾉ♡ 我会陪你一起把专属角色慢慢捏出来～
-            我们按部就班来哦：先告诉我你的称呼，再说说你想要的角色大方向，比方说：
-            - 角色名字和身份大概是怎样的？
-            - 有哪些可爱的性格关键词？
-            - 长相/发型/瞳色/穿搭想要什么感觉？
-            - 有没有特别的小设定或能力？
-            - 跟其他角色的关系要不要安排一点点？
+            ～insideyesyourolesmallassistant(｡･ω･｡)ﾉ♡ Iwillyoustartroleslowslowout～
+            Iperjust：Iyou，againyouwantrolelarge，：
+            - roleandlargeyes？
+            - canoffkey？
+            - long///want？
+            - smallorcapability？
+            - otherroleoffwantnotwant？
 
-            接下来我会一步步问你关键问题，帮你把细节补齐～
+            nextIwillstepstepyouoffkeyissue，yousection～
             """.trimIndent()
         } else {
             """
@@ -179,7 +174,6 @@ fun PersonaCardGenerationScreen(
     var userInput by remember { mutableStateOf("") }
     var isGenerating by remember { mutableStateOf(false) }
 
-    // 角色卡数据
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val tagManager = remember { PromptTagManager.getInstance(context) }
     val chatHistoryManager = remember { PersonaCardChatHistoryManager.getInstance(context) }
@@ -194,10 +188,8 @@ fun PersonaCardGenerationScreen(
     var showMessageLimitWarning by remember { mutableStateOf(false) }
     var newCardName by remember { mutableStateOf("") }
     
-    // 对话数量限制
     val MESSAGE_LIMIT = 40
 
-    // 编辑器值
     var editName by remember { mutableStateOf("") }
     var editDescription by remember { mutableStateOf("") }
     var editCharacterSetting by remember { mutableStateOf("") }
@@ -206,7 +198,6 @@ fun PersonaCardGenerationScreen(
     var editAdvancedCustomPrompt by remember { mutableStateOf("") }
     var editMarks by remember { mutableStateOf("") }
 
-    // 1. 一次性初始化：加载所有卡片和标签，并确定初始活跃卡片ID
     LaunchedEffect(Unit) {
         val initResult = withContext(Dispatchers.IO) {
             characterCardManager.initializeIfNeeded()
@@ -215,7 +206,6 @@ fun PersonaCardGenerationScreen(
 
             var currentId = characterCardManager.activeCharacterCardIdFlow.first()
 
-            // 如果记录的活跃ID无效（例如卡被删除），则默认使用第一张卡
             if (characterCardManager.getCharacterCard(currentId) == null && cards.isNotEmpty()) {
                 val firstCardId = cards.first().id
                 characterCardManager.setActiveCharacterCard(firstCardId)
@@ -232,10 +222,8 @@ fun PersonaCardGenerationScreen(
         }
     }
 
-    // 2. 响应式效果：当 activeCardId 变化时（初始化或切换），加载卡片详情并重置对话
     LaunchedEffect(activeCardId) {
         if (activeCardId.isBlank()) {
-            // 没有活跃卡片的情况
             activeCard = null
             editName = ""; editDescription = ""; editCharacterSetting = ""; editOpeningStatement = ""
             editOtherContent = ""; editAdvancedCustomPrompt = ""; editMarks = ""
@@ -255,7 +243,6 @@ fun PersonaCardGenerationScreen(
         withContext(Dispatchers.Main) {
             activeCard = cardResult
 
-            // 更新编辑器内容
             cardResult?.let {
                 editName = it.name
                 editDescription = it.description
@@ -265,20 +252,16 @@ fun PersonaCardGenerationScreen(
                 editAdvancedCustomPrompt = it.advancedCustomPrompt
                 editMarks = it.marks
             } ?: run {
-                // 如果卡片加载失败，则清空编辑器
                 editName = ""; editDescription = ""; editCharacterSetting = ""; editOpeningStatement = ""
                 editOtherContent = ""; editAdvancedCustomPrompt = ""; editMarks = ""
             }
 
-            // 加载该角色卡的聊天历史
             chatMessages.clear()
             if (savedHistory.isNotEmpty()) {
-                // 转换为界面使用的消息格式
                 savedHistory.forEach { msg ->
                     chatMessages.add(CharacterChatMessage(msg.role, msg.content, msg.timestamp))
                 }
             } else {
-                // 如果没有历史记录，添加欢迎消息
                 chatMessages.add(CharacterChatMessage("assistant",
                     context.getString(R.string.persona_generation_welcome, 
                     cardResult?.name ?: context.getString(R.string.new_character))
@@ -294,7 +277,6 @@ fun PersonaCardGenerationScreen(
                 val cards = characterCardManager.getAllCharacterCards()
                 var id = characterCardManager.activeCharacterCardIdFlow.first()
 
-                // 如果记录的活跃ID无效（例如卡被删除），则默认使用第一张卡
                 if (characterCardManager.getCharacterCard(id) == null && cards.isNotEmpty()) {
                     val firstCardId = cards.first().id
                     characterCardManager.setActiveCharacterCard(firstCardId)
@@ -322,13 +304,11 @@ fun PersonaCardGenerationScreen(
         }
     }
 
-    // 构建稳定的系统提示词
     fun buildSystemPrompt(): String {
         val useEnglish = !Locale.getDefault().language.lowercase().startsWith("zh")
         return FunctionalPrompts.personaCardGenerationSystemPrompt(useEnglish)
     }
     
-    // 检查是否所有字段都已完成
     fun isCharacterCardComplete(): Boolean {
         return activeCard?.let { card ->
             listOf(
@@ -343,7 +323,6 @@ fun PersonaCardGenerationScreen(
         } ?: false
     }
 
-    // 通过默认底层 AIService 发送消息
     suspend fun requestFromDefaultService(
         prompt: String,
         historyPairs: List<Pair<String, String>>,
@@ -369,7 +348,6 @@ fun PersonaCardGenerationScreen(
         Pair(stream, aiService)
     }
 
-    // 解析并执行工具调用
     suspend fun processToolInvocations(rawContent: String, assistantIndex: Int) {
         try {
             val invList = LocalCharacterToolExecutor.extractInvocations(rawContent)
@@ -399,7 +377,7 @@ fun PersonaCardGenerationScreen(
                     AppLogger.e(TAG, "Tool '$name' execution failed for field '$field': ${result.error}")
                 }
 
-                // 刷新数据
+                // refreshdata
                 withContext(Dispatchers.Main) {
                     refreshData()
                 }
@@ -409,7 +387,7 @@ fun PersonaCardGenerationScreen(
         }
     }
 
-    // 保存聊天历史
+    // savechathistory
     fun saveChatHistory() {
         scope.launch {
             val cardId = activeCardId
@@ -428,7 +406,6 @@ fun PersonaCardGenerationScreen(
     fun sendMessage() {
         if (userInput.isBlank() || isGenerating) return
         
-        // 检查对话数量限制
         if (chatMessages.size >= MESSAGE_LIMIT) {
             showMessageLimitWarning = true
             return
@@ -439,21 +416,18 @@ fun PersonaCardGenerationScreen(
 
         scope.launch(Dispatchers.Main) {
             chatMessages.add(CharacterChatMessage("user", input))
-            saveChatHistory() // 保存用户消息
+            saveChatHistory() // saveusermessage
             isGenerating = true
 
-            // 检查是否已完成，如果已完成则直接结束
             if (isCharacterCardComplete()) {
                 chatMessages.add(CharacterChatMessage("assistant", context.getString(R.string.character_card_complete)))
-                saveChatHistory() // 保存完成消息
+                saveChatHistory() // savedonemessage
                 isGenerating = false
                 scope.launch { listState.animateScrollToItem(chatMessages.lastIndex) }
                 return@launch
             }
 
-            // 构建稳定的上下文
             val systemPrompt = buildSystemPrompt()
-            // val characterStatus = buildCharacterStatus() // REMOVED: 不再每次都发送状态
             
             val historySnapshot = chatMessages.toList()
             val historyPairs = withContext(Dispatchers.Default) {
@@ -462,7 +436,6 @@ fun PersonaCardGenerationScreen(
 
             val (stream, aiService) = requestFromDefaultService(input, historyPairs, systemPrompt)
 
-            // 提前插入占位的"生成中…"助手消息
             val generatingText = context.getString(R.string.generating)
             chatMessages.add(CharacterChatMessage("assistant", generatingText))
             val assistantIndex = chatMessages.lastIndex
@@ -471,7 +444,6 @@ fun PersonaCardGenerationScreen(
             val toolResultRegex = Regex("(?s)\\s*<tool_result\\s+name=\"[^\"]+\"\\s+status=\"[^\"]+\"[^>]*>[\\s\\S]*?</tool_result>\\s*")
             val statusRegex = Regex("(?s)\\s*<status\\b[^>]*>[\\s\\S]*?</status>\\s*")
 
-            // 原始缓冲，用于工具解析
             val rawBuffer = StringBuilder()
             var firstChunkReceived = false
 
@@ -507,12 +479,10 @@ fun PersonaCardGenerationScreen(
                     apiPreferences.incrementRequestCountForProviderModel(aiService.providerModel)
                 }
 
-                // 流结束后解析并执行工具
                 withContext(Dispatchers.IO) {
                     processToolInvocations(rawBuffer.toString(), assistantIndex)
                 }
                 
-                // 保存助手回复
                 saveChatHistory()
             } catch (e: Exception) {
                 chatMessages.add(
@@ -521,7 +491,7 @@ fun PersonaCardGenerationScreen(
                         content = context.getString(R.string.send_failed, e.message ?: "Unknown error")
                     )
                 )
-                saveChatHistory() // 保存错误消息
+                saveChatHistory() // saveerrormessage
             } finally {
                 isGenerating = false
             }
@@ -538,7 +508,6 @@ fun PersonaCardGenerationScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp)
                 ) {
-                    // 关闭按钮
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -558,7 +527,6 @@ fun PersonaCardGenerationScreen(
                     Text(context.getString(R.string.character_card_config), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
 
-                    // 选择不同角色卡
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
                         OutlinedTextField(
                             value = activeCard?.name ?: context.getString(R.string.no_character_card),
@@ -581,7 +549,7 @@ fun PersonaCardGenerationScreen(
                                         expanded = false
                                         scope.launch {
                                             characterCardManager.setActiveCharacterCard(card.id)
-                                            activeCardId = card.id // 更新ID以触发Effect
+                                            activeCardId = card.id // updateIDwithtriggerEffect
                                         }
                                     }
                                 )
@@ -596,7 +564,6 @@ fun PersonaCardGenerationScreen(
                         }
                     }
 
-                    // 删除当前角色卡（默认卡不可删）
                     if (activeCard?.isDefault == false) {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -608,7 +575,6 @@ fun PersonaCardGenerationScreen(
                         }
                     }
 
-                    // 新建角色卡弹窗
                     if (showCreateDialog) {
                         AlertDialog(
                             onDismissRequest = { showCreateDialog = false },
@@ -654,7 +620,6 @@ fun PersonaCardGenerationScreen(
                         )
                     }
 
-                    // 删除角色卡确认对话框
                     if (showDeleteConfirm) {
                         AlertDialog(
                             onDismissRequest = { showDeleteConfirm = false },
@@ -667,8 +632,6 @@ fun PersonaCardGenerationScreen(
                                         activeCard?.let { card ->
                                             withContext(Dispatchers.IO) {
                                                 characterCardManager.deleteCharacterCard(card.id)
-                                                // 删除后，activeCharacterCardIdFlow 会自动更新为列表中的第一项
-                                                // 或者如果没有角色卡，会是空字符串
                                             }
                                             refreshData()
                                         }
@@ -685,7 +648,7 @@ fun PersonaCardGenerationScreen(
                     Text(context.getString(R.string.current_character_card_content), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
                     
-                    // 角色名称
+                    // rolename
                     OutlinedTextField(
                         value = editName,
                         onValueChange = { newValue ->
@@ -705,7 +668,7 @@ fun PersonaCardGenerationScreen(
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    // 角色描述
+                    // roledescription
                     OutlinedTextField(
                         value = editDescription,
                         onValueChange = { newValue ->
@@ -725,7 +688,6 @@ fun PersonaCardGenerationScreen(
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    // 角色设定
                     OutlinedTextField(
                         value = editCharacterSetting,
                         onValueChange = { newValue ->
@@ -745,7 +707,6 @@ fun PersonaCardGenerationScreen(
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    // 开场白
                     OutlinedTextField(
                         value = editOpeningStatement,
                         onValueChange = { newValue ->
@@ -765,7 +726,7 @@ fun PersonaCardGenerationScreen(
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    // 其他内容
+                    // othercontent
                     OutlinedTextField(
                         value = editOtherContent,
                         onValueChange = { newValue ->
@@ -785,7 +746,6 @@ fun PersonaCardGenerationScreen(
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    // 高级自定义提示词
                     OutlinedTextField(
                         value = editAdvancedCustomPrompt,
                         onValueChange = { newValue ->
@@ -805,7 +765,6 @@ fun PersonaCardGenerationScreen(
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    // 备注信息
                     OutlinedTextField(
                         value = editMarks,
                         onValueChange = { newValue ->
@@ -827,7 +786,6 @@ fun PersonaCardGenerationScreen(
         }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 顶栏
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), 
                 verticalAlignment = Alignment.CenterVertically
@@ -849,7 +807,7 @@ fun PersonaCardGenerationScreen(
                 }
             }
 
-            // 聊天列表
+            // chatlist
             val timeFormatter = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
             LaunchedEffect(chatMessages.size) {
                 if (chatMessages.isNotEmpty()) {
@@ -916,7 +874,6 @@ fun PersonaCardGenerationScreen(
                 item { Spacer(Modifier.height(80.dp)) }
             }
 
-            // 底部输入栏
             Surface(color = Color.Transparent) {
                 Row(
                     modifier = Modifier
@@ -941,7 +898,6 @@ fun PersonaCardGenerationScreen(
                                 errorContainerColor = Color.Transparent
                             )
                         )
-                        // 对话计数器 - 右上角小标签
                         Text(
                             text = "${chatMessages.size}/$MESSAGE_LIMIT",
                             style = MaterialTheme.typography.labelSmall,
@@ -969,7 +925,6 @@ fun PersonaCardGenerationScreen(
         }
     }
     
-    // 对话数量限制警告对话框
     if (showMessageLimitWarning) {
         AlertDialog(
             onDismissRequest = { showMessageLimitWarning = false },
@@ -989,7 +944,6 @@ fun PersonaCardGenerationScreen(
         )
     }
     
-    // 清空对话记录确认对话框
     if (showClearHistoryConfirm) {
         AlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
@@ -1002,9 +956,7 @@ fun PersonaCardGenerationScreen(
                         withContext(Dispatchers.IO) {
                             chatHistoryManager.clearChatHistory(activeCardId)
                         }
-                        // 清空界面显示的消息
                         chatMessages.clear()
-                        // 添加欢迎消息
                         chatMessages.add(CharacterChatMessage("assistant",
                             context.getString(R.string.persona_generation_welcome, 
                             activeCard?.name ?: context.getString(R.string.new_character))

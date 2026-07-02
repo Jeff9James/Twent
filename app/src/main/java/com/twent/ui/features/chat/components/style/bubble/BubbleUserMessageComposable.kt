@@ -112,7 +112,6 @@ fun BubbleUserMessageComposable(
         }
     }.collectAsState(initial = null)
 
-    // 头像回退逻辑：优先使用角色卡专属头像，为空时使用全局头像
     val avatarUri = remember(customUserAvatarUri, globalUserAvatarUri, proxyAvatarUri, isProxySender) {
         when {
             isProxySender && !proxyAvatarUri.isNullOrEmpty() -> proxyAvatarUri
@@ -130,11 +129,9 @@ fun BubbleUserMessageComposable(
         }
     }
 
-    // 添加状态控制内容预览
     val showContentPreview = remember { mutableStateOf(false) }
     val selectedChatAttachment = remember { mutableStateOf<ChatAttachment?>(null) }
 
-    // 添加状态控制图片预览
     val showImagePreview = remember { mutableStateOf(false) }
     val selectedImageBitmap = remember { mutableStateOf<Bitmap?>(null) }
 
@@ -196,7 +193,6 @@ fun BubbleUserMessageComposable(
             ) {
                 imageLinks.forEach { imageLink ->
                     imageLink.bitmap?.let { bitmap ->
-                        // 图片还在池子里，显示图片
                         Card(
                             modifier = Modifier
                                 .size(120.dp)
@@ -215,7 +211,6 @@ fun BubbleUserMessageComposable(
                             )
                         }
                     } ?: run {
-                        // 图片已过期，显示为附件标签
                         AttachmentTag(
                             attachment = AttachmentData(
                                 id = imageLink.id,
@@ -273,7 +268,6 @@ fun BubbleUserMessageComposable(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.Top
         ) {
-            // 使用Column来垂直排列用户名和消息气泡
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -283,7 +277,6 @@ fun BubbleUserMessageComposable(
                     ),
                 horizontalAlignment = Alignment.End
             ) {
-                // 显示用户名（如果开启了显示选项并且设置了用户名）
                 val displayName = if (isProxySender) proxySenderName else globalUserName
                 val shouldShowName = if (isProxySender) true else showUserName
                 if (shouldShowName) {
@@ -345,7 +338,6 @@ fun BubbleUserMessageComposable(
         }
     }
 
-    // 内容预览对话框
     if (enableDialogs && showContentPreview.value) {
         AttachmentViewerDialog(
             visible = true,
@@ -354,7 +346,6 @@ fun BubbleUserMessageComposable(
         )
     }
 
-    // 图片预览对话框
     if (enableDialogs && showImagePreview.value && selectedImageBitmap.value != null) {
         Dialog(onDismissRequest = { showImagePreview.value = false }) {
             Surface(
@@ -366,7 +357,6 @@ fun BubbleUserMessageComposable(
                 tonalElevation = 4.dp
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // 头部
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -399,7 +389,6 @@ fun BubbleUserMessageComposable(
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    // 图片显示区域
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -493,7 +482,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
     val replyMatch = replyRegex.find(cleanedContent)
     val replyInfo = replyMatch?.let { match ->
         val fullContent = match.groupValues[3]
-        // 指示语，用于从回复内容中提取纯净的预览文本
         val instruction = context.getString(R.string.chat_reply_instruction)
         val displayContent = fullContent
             .removePrefix(instruction)
@@ -535,7 +523,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
     val trailingAttachments = mutableListOf<AttachmentData>()
     val messageText = StringBuilder()
 
-    // 先用简单的分割方式检测有没有附件标签
     if (!cleanedContent.contains("<attachment")) {
         return MessageParseResult(
             cleanedContent,
@@ -550,7 +537,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
         // Enhanced regex pattern to find attachments in both formats:
         // 1. New format (paired tags): <attachment ...>content</attachment>
         // 2. Old format (self-closing): <attachment ... content="..." />
-        // 注意：优先匹配新格式（配对标签），回退到旧格式（自闭合标签）
         val pairedTagPattern =
                 "<attachment\\s+id=\"([^\"]+)\"\\s+filename=\"([^\"]+)\"\\s+type=\"([^\"]+)\"(?:\\s+size=\"([^\"]+)\")?\\s*>([\\s\\S]*?)</attachment>".toRegex()
         val selfClosingPattern =
@@ -629,7 +615,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
 
                 val isTrailingAttachment = trailingAttachmentIndices.contains(index)
 
-                // 特殊处理屏幕内容附件，始终将其作为trailing attachment
                 val isScreenContent =
                         (type == "text/json" && filename == "screen_content.json")
 
@@ -672,7 +657,7 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
             proxySenderName
         )
     } catch (e: Exception) {
-        // 如果解析失败，返回原始内容
+        // ifparsefailed，backoriginalcontent
         com.twent.util.AppLogger.e("BubbleUserMessageComposable", "Failed to parse message content", e)
         return MessageParseResult(
             cleanedContent,
@@ -703,7 +688,6 @@ private fun AttachmentTag(
     onClick: (AttachmentData) -> Unit = {}
 ) {
     val context = LocalContext.current
-    // 根据附件类型选择图标
     val icon: ImageVector =
         when {
             attachment.type.startsWith("image/") -> Icons.Default.Image
@@ -715,7 +699,6 @@ private fun AttachmentTag(
             else -> Icons.Default.Description
         }
 
-    // 根据附件类型调整显示标签
     val displayLabel =
         when {
             attachment.type == "text/json" && attachment.filename == "screen_content.json" -> context.getString(R.string.screen_content)

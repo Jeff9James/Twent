@@ -96,7 +96,7 @@ class StreamKmpGraphTest {
 
     @Test
     fun testStreamKmpGraphBuilder() {
-        // 测试字符串模式构建
+        // teststringmodebuild
         val builder1 = StreamKmpGraphBuilder()
         val graph1 = builder1.build(kmpPattern { literal("test") })
 
@@ -107,7 +107,6 @@ class StreamKmpGraphTest {
         val result = graph1.processChar('t')
         assertTrue(result is StreamKmpMatchResult.Match && result.isFullMatch)
 
-        // 测试条件列表构建
         val builder2 = StreamKmpGraphBuilder()
         val conditions =
                 listOf(
@@ -135,19 +134,16 @@ class StreamKmpGraphTest {
                 )
         val graph = builder.build(kmpPattern { conditions.forEach { add(it) } })
 
-        // 测试小写匹配
         graph.reset()
         graph.processChar('a')
         graph.processChar('b')
         assertTrue((graph.processChar('c') as StreamKmpMatchResult.Match).isFullMatch)
 
-        // 测试大写匹配
         graph.reset()
         graph.processChar('A')
         graph.processChar('B')
         assertTrue((graph.processChar('C') as StreamKmpMatchResult.Match).isFullMatch)
 
-        // 测试混合匹配
         graph.reset()
         graph.processChar('a')
         graph.processChar('B')
@@ -168,19 +164,16 @@ class StreamKmpGraphTest {
 
     @Test
     fun testKmpConditionOperators() {
-        // 测试加法操作符 (OR)
         val orCondition = CharCondition('a') + CharCondition('b')
         assertTrue(orCondition.matches('a'))
         assertTrue(orCondition.matches('b'))
         assertFalse(orCondition.matches('c'))
 
-        // 测试乘法操作符 (AND)
         val andCondition = CharRangeCondition('a', 'z') * CharRangeCondition('m', 'z')
-        assertFalse(andCondition.matches('a')) // 不在两个范围的交集中
-        assertTrue(andCondition.matches('n')) // 在两个范围的交集中
+        assertFalse(andCondition.matches('a')) // notinmedium
+        assertTrue(andCondition.matches('n')) // inmedium
         assertFalse(andCondition.matches('0'))
 
-        // 测试取反操作符
         val notCondition = !CharCondition('a')
         assertFalse(notCondition.matches('a'))
         assertTrue(notCondition.matches('b'))
@@ -188,18 +181,15 @@ class StreamKmpGraphTest {
 
     @Test
     fun testCharOperators() {
-        // 测试 Char.unaryPlus 操作符
         val charCondition = +'a'
         assertTrue(charCondition.matches('a'))
         assertFalse(charCondition.matches('b'))
 
-        // 测试 or 中缀操作符
         val ignoreCase = 'a' or 'A'
         assertTrue(ignoreCase.matches('a'))
         assertTrue(ignoreCase.matches('A'))
         assertFalse(ignoreCase.matches('b'))
 
-        // 测试 to 中缀操作符 (字符范围)
         val rangeCondition = 'a' to 'c'
         assertTrue(rangeCondition.matches('a'))
         assertTrue(rangeCondition.matches('b'))
@@ -226,7 +216,6 @@ class StreamKmpGraphTest {
         val result = graph.processChar('b')
         assertTrue(result is StreamKmpMatchResult.Match && result.isFullMatch)
 
-        // 测试特殊字符匹配
         val specialPattern = kmpPattern { charIgnoreCase('a') }
 
         val specialGraph = builder.build(specialPattern)
@@ -240,7 +229,6 @@ class StreamKmpGraphTest {
 
     @Test
     fun testPredefinedConditions() {
-        // 测试预定义常量
         assertTrue(DIGITS.matches('0'))
         assertTrue(DIGITS.matches('9'))
         assertFalse(DIGITS.matches('a'))
@@ -264,17 +252,17 @@ class StreamKmpGraphTest {
 
     @Test
     fun testNegationFunctions() {
-        // 测试 not 函数
+        // test not function
         val notDigit = not(DIGITS)
         assertFalse(notDigit.matches('0'))
         assertTrue(notDigit.matches('a'))
 
-        // 测试 notChars 函数
+        // test notChars function
         val noVowels = notChars('a', 'e', 'i', 'o', 'u')
         assertFalse(noVowels.matches('a'))
         assertTrue(noVowels.matches('b'))
 
-        // 测试 notInRange 函数
+        // test notInRange function
         val notLowerCase = notInRange('a', 'z')
         assertFalse(notLowerCase.matches('a'))
         assertTrue(notLowerCase.matches('A'))
@@ -283,7 +271,6 @@ class StreamKmpGraphTest {
 
     @Test
     fun testInversePredefinedConditions() {
-        // 测试反向预定义常量
         assertFalse(NOT_DIGITS.matches('0'))
         assertTrue(NOT_DIGITS.matches('a'))
 
@@ -310,33 +297,30 @@ class StreamKmpGraphTest {
 
         assertEquals(5, pattern.conditions.size)
 
-        // 按照上面的条件，字符'b'应该满足所有条件
         val builder = StreamKmpGraphBuilder()
         val graph = builder.build(pattern)
 
         graph.reset()
-        graph.processChar('b') // 匹配第1个条件
-        graph.processChar('b') // 匹配第2个条件
-        graph.processChar('b') // 匹配第3个条件
-        graph.processChar('b') // 匹配第4个条件
-        val result = graph.processChar('b') // 匹配第5个条件，是最后一个，返回true
+        graph.processChar('b') // 1itemitem
+        graph.processChar('b') // 2itemitem
+        graph.processChar('b') // 3itemitem
+        graph.processChar('b') // 4itemitem
+        val result = graph.processChar('b') // 5itemitem，yesfinally，backtrue
         assertTrue(result is StreamKmpMatchResult.Match && result.isFullMatch)
     }
 
     @Test
     fun testComplexDSLPattern() {
-        // 创建一个复杂的模式：字母+数字+非空白字符
         val pattern = kmpPattern {
             letter()
             digit()
             notWhitespace()
-            any() // 匹配任何字符
+            any() // 
         }
 
         val builder = StreamKmpGraphBuilder()
         val graph = builder.build(pattern)
 
-        // 测试正面案例："a1b!"
         graph.reset()
         graph.processChar('a')
         graph.processChar('1')
@@ -344,7 +328,6 @@ class StreamKmpGraphTest {
         val result = graph.processChar('!')
         assertTrue(result is StreamKmpMatchResult.Match && result.isFullMatch)
 
-        // 测试复杂模式："ab123"
         val complexBuilder = StreamKmpGraphBuilder()
         val complexPattern = kmpPattern {
             char('a')
@@ -356,8 +339,8 @@ class StreamKmpGraphTest {
         val complexGraph = complexBuilder.build(complexPattern)
         complexGraph.reset()
         complexGraph.processChar('a')
-        complexGraph.processChar('B') // 大写B也匹配
-        complexGraph.processChar('c') // 不是'x'，所以匹配
+        complexGraph.processChar('B') // largeBalso
+        complexGraph.processChar('c') // notyes'x'，so
         val result2 = complexGraph.processChar('1')
         assertTrue(result2 is StreamKmpMatchResult.Match && result2.isFullMatch)
     }
@@ -471,41 +454,39 @@ class StreamKmpGraphTest {
         graph.reset()
         var result: StreamKmpMatchResult = StreamKmpMatchResult.NoMatch
 
-        println("初始result: $result")
+        println("startresult: $result")
 
         result = graph.processChar('a')
-        println("处理字符 'a' 后的result: $result")
+        println("process 'a' backresult: $result")
 
         result = graph.processChar('b')
-        println("处理字符 'b' 后的result: $result")
+        println("process 'b' backresult: $result")
 
         result = graph.processChar('c')
-        println("处理字符 'c' 后的result: $result")
+        println("process 'c' backresult: $result")
 
         assertTrue(result is StreamKmpMatchResult.Match)
         val match = result as StreamKmpMatchResult.Match
         assertTrue(match.isFullMatch)
         assertEquals("ab", match.groups[GROUP_TAG_NAME])
 
-        // 测试更多情况
-        println("\n测试不匹配的情况：")
+        println("\ntestnot：")
         graph.reset()
         result = graph.processChar('x')
-        println("处理字符 'x' 后的result: $result")
+        println("process 'x' backresult: $result")
 
-        println("\n测试部分匹配后失败的情况：")
+        println("\ntestpartialbackfailed：")
         graph.reset()
         result = graph.processChar('a')
-        println("处理字符 'a' 后的result: $result")
+        println("process 'a' backresult: $result")
         result = graph.processChar('x')
-        println("处理字符 'x' 后的result: $result")
+        println("process 'x' backresult: $result")
     }
 
     @Test
     fun testAdvancedGroupCapture() {
         val builder = StreamKmpGraphBuilder()
 
-        // 测试多个分组
         val multiGroupPattern = kmpPattern {
             group(1) { char('a') }
             char('-')
@@ -524,7 +505,6 @@ class StreamKmpGraphTest {
         assertEquals("a", match.groups[1])
         assertEquals("5", match.groups[2])
 
-        // 测试嵌套分组
         val nestedGroupPattern = kmpPattern {
             group(1) {
                 char('(')
@@ -549,7 +529,6 @@ class StreamKmpGraphTest {
         assertEquals("(x7)", match.groups[1])
         assertEquals("x7", match.groups[2])
 
-        // 测试分组与贪婪星号组合
         val greedyGroupPattern = kmpPattern {
             group(1) {
                 char('a')
@@ -571,7 +550,6 @@ class StreamKmpGraphTest {
         assertTrue(match.isFullMatch)
         assertEquals("axyz", match.groups[1])
 
-        // 测试分组与重复组合
         val repeatGroupPattern = kmpPattern { group(1) { repeat(2) { digit() } } }
 
         graph = builder.build(repeatGroupPattern)
@@ -584,11 +562,10 @@ class StreamKmpGraphTest {
         assertTrue(match.isFullMatch)
         assertEquals("12", match.groups[1])
 
-        // 测试分组内使用复杂条件
         val complexGroupPattern = kmpPattern {
             group(1) {
                 char('x')
-                group(2) { predicate("偶数") { it.isDigit() && it.digitToInt() % 2 == 0 } }
+                group(2) { predicate("") { it.isDigit() && it.digitToInt() % 2 == 0 } }
                 charIgnoreCase('y')
             }
         }

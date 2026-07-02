@@ -76,7 +76,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     private val attachments = mutableStateOf<List<AttachmentInfo>>(emptyList())
     private val inputProcessingState = mutableStateOf<InputProcessingState>(InputProcessingState.Idle)
 
-    // 聊天服务核心 - 整合所有业务逻辑
     private lateinit var chatCore: ChatServiceCore
 
     private var lastCrashTime = 0L
@@ -252,37 +251,33 @@ class FloatingChatService : Service(), FloatingWindowCallback {
         try {
             acquireWakeLock()
             
-            // 初始化 ChatServiceCore
+            // initialize ChatServiceCore
             chatCore = ChatServiceCore(context = this, coroutineScope = serviceScope)
-            AppLogger.d(TAG, "ChatServiceCore 已初始化")
+            AppLogger.d(TAG, "ChatServiceCore alreadyinitialize")
             
-            // 设置额外的 onTurnComplete 回调，用于通知应用重新加载消息
             chatCore.setAdditionalOnTurnComplete { chatId, inputTokens, outputTokens, windowSize ->
                 binder.notifyChatStats(chatId, inputTokens, outputTokens, windowSize)
-                AppLogger.d(TAG, "流完成，通知主界面重新加载消息. chatId=$chatId")
+                AppLogger.d(TAG, "streamdone，notifymain interfacenewmessage. chatId=$chatId")
                 if (!binder.notifyChatSync(chatId, emptyList())) {
-                    AppLogger.d(TAG, "主界面未注册同步回调，回退为重新加载请求")
+                    AppLogger.d(TAG, "main interfacenotregistersynchronouscallback，timefornewrequest")
                     binder.notifyReload()
                 }
             }
             
-            // 订阅聊天历史更新
             serviceScope.launch {
                 chatCore.chatHistory.collect { messages ->
                     chatMessages.value = messages
-                    AppLogger.d(TAG, "聊天历史已更新: ${messages.size} 条消息")
+                    AppLogger.d(TAG, "chathistoryalreadyupdate: ${messages.size} itemmessage")
                 }
             }
             
-            // 订阅附件列表更新
             serviceScope.launch {
                 chatCore.attachments.collect { newAttachments ->
                     attachments.value = newAttachments
-                    AppLogger.d(TAG, "附件列表已更新: ${newAttachments.size} 个附件")
+                    AppLogger.d(TAG, "itemlistalreadyupdate: ${newAttachments.size} item")
                 }
             }
 
-            // 订阅输入处理状态更新
             serviceScope.launch {
                 combine(
                     chatCore.currentChatId,
@@ -292,23 +287,21 @@ class FloatingChatService : Service(), FloatingWindowCallback {
                     else stateMap[chatId] ?: InputProcessingState.Idle
                 }.collect { state ->
                     inputProcessingState.value = state
-                    AppLogger.d(TAG, "输入处理状态已更新: $state")
+                    AppLogger.d(TAG, "inputprocessstatealreadyupdate: $state")
                 }
             }
             
-            // 设置 EnhancedAIService 就绪回调，以便监听输入处理状态
             chatCore.setOnEnhancedAiServiceReady { aiService ->
-                AppLogger.d(TAG, "EnhancedAIService 已就绪，开始监听输入处理状态")
+                AppLogger.d(TAG, "EnhancedAIService alreadyjust，startlisteninputprocessstate")
                 serviceScope.launch {
                     try {
                         aiService.inputProcessingState.collect { _ -> }
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "监听输入处理状态失败", e)
+                        AppLogger.e(TAG, "listeninputprocessstatefailed", e)
                     }
                 }
             }
 
-            // 订阅 Toast 事件
             serviceScope.launch {
                 chatCore.getUiStateDelegate().toastEvent.collect { message ->
                     message?.let {
@@ -549,7 +542,7 @@ class FloatingChatService : Service(), FloatingWindowCallback {
 
     override fun onLowMemory() {
         super.onLowMemory()
-        AppLogger.d(TAG, "onLowMemory: 系统内存不足")
+        AppLogger.d(TAG, "onLowMemory: systemmemorynot")
         saveState()
     }
 
@@ -569,9 +562,8 @@ class FloatingChatService : Service(), FloatingWindowCallback {
         AppLogger.d(TAG, "Attachment request received: $request")
         serviceScope.launch {
             try {
-                // 直接使用 chatCore 的 AttachmentDelegate 处理附件
                 chatCore.handleAttachment(request)
-                AppLogger.d(TAG, "附件已添加: $request")
+                AppLogger.d(TAG, "itemalreadyadd: $request")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Error handling attachment request", e)
             }
@@ -579,8 +571,7 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     }
 
     fun removeAttachment(filePath: String) {
-        AppLogger.d(TAG, "移除附件: $filePath")
-        // 直接使用 chatCore 的 AttachmentDelegate 移除附件
+        AppLogger.d(TAG, "item: $filePath")
         chatCore.removeAttachment(filePath)
     }
 
@@ -588,30 +579,27 @@ class FloatingChatService : Service(), FloatingWindowCallback {
         serviceScope.launch {
             AppLogger.d(
                     TAG,
-                    "服务收到消息更新: ${messages.size} 条. 最后一条消息的 stream is null: ${messages.lastOrNull()?.contentStream == null}"
+                    "servicetomessageupdate: ${messages.size} item. finallyitemmessage stream is null: ${messages.lastOrNull()?.contentStream == null}"
             )
             
-            // 智能合并：通过 timestamp 匹配已存在的消息，保持原实例不变
             val currentMessages = chatMessages.value
             val currentMessageMap = currentMessages.associateBy { it.timestamp }
             
             val mergedMessages = messages.map { newMsg ->
                 val existingMsg = currentMessageMap[newMsg.timestamp]
                 if (existingMsg != null) {
-                    // 消息已存在，保持原实例，但更新内容（如果内容有变化）
                     if (existingMsg.content != newMsg.content || existingMsg.roleName != newMsg.roleName) {
                         existingMsg.copy(content = newMsg.content, roleName = newMsg.roleName)
                     } else {
                         existingMsg
                     }
                 } else {
-                    // 新消息，直接添加
                     newMsg
                 }
             }
             
             chatMessages.value = mergedMessages
-            AppLogger.d(TAG, "智能合并完成: 当前 ${currentMessages.size} 条 -> 合并后 ${mergedMessages.size} 条")
+            AppLogger.d(TAG, "canmergedone: current ${currentMessages.size} item -> mergeback ${mergedMessages.size} item")
         }
     }
 
@@ -710,18 +698,16 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     override fun onSendMessage(message: String, promptType: PromptFunctionType) {
         AppLogger.d(TAG, "onSendMessage: $message, promptType: $promptType")
         
-        // 直接使用 chatCore 发送消息，不再通过 SharedFlow
         serviceScope.launch {
             try {
-                // 发送消息（包含总结逻辑）
                 chatCore.sendUserMessage(
                     promptFunctionType = promptType,
                     messageTextOverride = message
                 )
                 
-                AppLogger.d(TAG, "消息已通过 chatCore 发送")
+                AppLogger.d(TAG, "messagealreadyvia chatCore send")
             } catch (e: Exception) {
-                AppLogger.e(TAG, "发送消息时出错", e)
+                AppLogger.e(TAG, "sendmessagewhenoutwrong", e)
             }
         }
     }
@@ -729,7 +715,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     override fun onCancelMessage() {
         AppLogger.d(TAG, "onCancelMessage")
         
-        // 直接使用 chatCore 取消消息，不再通过 SharedFlow
         chatCore.cancelCurrentMessage()
     }
 
@@ -772,8 +757,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     }
 
     /**
-     * 获取悬浮窗的ComposeView实例，用于申请输入法焦点
-     * @return ComposeView? 当前悬浮窗的ComposeView实例，如果未初始化则返回null
      */
     fun getComposeView(): View? {
         return if (::windowManager.isInitialized) {
@@ -833,22 +816,19 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     }
 
     /**
-     * 获取 ChatServiceCore 实例
-     * @return ChatServiceCore 聊天服务核心实例
+     * get ChatServiceCore instance
      */
     fun getChatServiceCore(): ChatServiceCore? {
         return if (::chatCore.isInitialized) chatCore else null
     }
 
     /**
-     * 获取 ChatServiceCore 实例（别名方法）
-     * @return ChatServiceCore 聊天服务核心实例
      */
     fun getChatCore(): ChatServiceCore? = getChatServiceCore()
     
     /**
-     * 获取 EnhancedAIService 实例
-     * @return EnhancedAIService AI服务实例
+     * get EnhancedAIService instance
+     * @return EnhancedAIService AIserviceinstance
      */
     fun getAiService(): EnhancedAIService? {
         return chatCore?.let { core ->
@@ -862,7 +842,6 @@ class FloatingChatService : Service(), FloatingWindowCallback {
     }
 
     /**
-     * 重新加载聊天消息（从数据库刷新）
      */
     fun reloadChatMessages() {
         serviceScope.launch {

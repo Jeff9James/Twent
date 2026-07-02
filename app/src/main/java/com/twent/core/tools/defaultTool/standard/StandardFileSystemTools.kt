@@ -81,7 +81,6 @@ open class StandardFileSystemTools(protected val context: Context) {
     companion object {
         protected const val TAG = "FileSystemTools"
 
-        // 特殊文件类型扩展名列表（需要特殊处理提取文本的文件类型）
         protected val SPECIAL_FILE_EXTENSIONS = listOf(
             "doc", "docx",      // Word documents
             "pdf",              // PDF documents
@@ -92,29 +91,25 @@ open class StandardFileSystemTools(protected val context: Context) {
         )
     }
 
-    // ApiPreferences 实例，用于动态获取配置
+    // ApiPreferences instance，used fordynamicgetconfiguration
     protected val apiPreferences: ApiPreferences by lazy {
         ApiPreferences.getInstance(context)
     }
 
-    // SSH文件管理器（单例，懒加载）
     private val sshFileManager by lazy {
         SSHFileConnectionManager.getInstance(context)
     }
 
-    // TerminalManager（单例，懒加载）
     private val terminalManager by lazy {
         TerminalManager.getInstance(context)
     }
 
     private var lastLinuxFileSystemProviderLabel: String? = null
 
-    // Linux文件系统提供者，优先使用SSH连接，否则从TerminalManager获取
     protected fun getLinuxFileSystem(): FileSystemProvider {
-        // 先尝试获取SSH连接的文件系统
         val sshProvider = sshFileManager.getFileSystemProvider()
         
-        // 如果SSH已登录，使用SSH文件系统
+        // ifSSHalreadylogin，usingSSHfilesystem
         if (sshProvider != null) {
             if (lastLinuxFileSystemProviderLabel != "ssh") {
                 AppLogger.d(TAG, "Using SSH file system provider")
@@ -123,7 +118,6 @@ open class StandardFileSystemTools(protected val context: Context) {
             return sshProvider
         }
         
-        // 否则使用本地Terminal的文件系统
         if (lastLinuxFileSystemProviderLabel != "local") {
             AppLogger.d(TAG, "Using local terminal file system provider")
             lastLinuxFileSystemProviderLabel = "local"
@@ -131,7 +125,7 @@ open class StandardFileSystemTools(protected val context: Context) {
         return terminalManager.getFileSystemProvider()
     }
 
-    // Linux文件系统工具实例
+    // Linuxfilesystemtoolinstance
     protected val linuxTools: LinuxFileSystemTools by lazy {
         LinuxFileSystemTools(context)
     }
@@ -144,7 +138,7 @@ open class StandardFileSystemTools(protected val context: Context) {
         return environment?.startsWith("repo:", ignoreCase = true) == true
     }
 
-    /** 检查是否是Linux环境 */
+    /** checkyesnoyesLinuxenvironment */
     protected fun isLinuxEnvironment(environment: String?): Boolean {
         return environment?.lowercase() == "linux"
     }
@@ -785,12 +779,10 @@ open class StandardFileSystemTools(protected val context: Context) {
         }.joinToString("\n")
     }
 
-    /** 判断是否为需要特殊处理的文件类型 */
     protected fun isSpecialFileType(fileExtension: String): Boolean {
         return fileExtension.lowercase() in SPECIAL_FILE_EXTENSIONS
     }
 
-    /** 统计文件总行数 */
     protected fun countFileLines(file: File): Int {
         var totalLines = 0
         file.bufferedReader().use { reader ->
@@ -801,7 +793,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         return totalLines
     }
 
-    /** 从文件中读取指定范围的行 */
     private fun readLinesFromFile(file: File, startLine: Int, endLine: Int): String {
         val partContent = StringBuilder()
         var currentLine = 0
@@ -827,7 +818,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.listFiles(tool)
         }
@@ -1038,16 +1028,14 @@ open class StandardFileSystemTools(protected val context: Context) {
             }
 
             "jpg", "jpeg", "png", "gif", "bmp" -> {
-                // 获取可选的intent参数和direct_image参数
                 val intent = tool.parameters.find { it.name == "intent" }?.value
                 val directImage = tool.parameters.find { it.name == "direct_image" }?.value?.toBoolean() ?: false
 
                 AppLogger.d(
                     TAG,
-                    "Detected image file, intent=${intent ?: "无"}, direct_image=$directImage"
+                    "Detected image file, intent=${intent ?: "none"}, direct_image=$directImage"
                 )
 
-                // 情况1：direct_image 为 true，直接返回图片链接，供支持识图的聊天模型自己查看
                 if (directImage) {
                     try {
                         val imageId = ImagePoolManager.addImage(path)
@@ -1070,10 +1058,8 @@ open class StandardFileSystemTools(protected val context: Context) {
                     } catch (e: Exception) {
                         AppLogger.e(TAG, "Error generating direct image link, falling back to intent/OCR", e)
                     }
-                    // 如果生成图片链接失败，则继续走下面的 intent/OCR 逻辑
                 }
 
-                // 情况2：提供了 intent，使用后端识图模型
                 if (!intent.isNullOrBlank()) {
                     try {
                         val enhancedService =
@@ -1093,12 +1079,10 @@ open class StandardFileSystemTools(protected val context: Context) {
                             error = ""
                         )
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "识图模型调用失败，回退到OCR", e)
-                        // 回退到默认OCR处理
+                        AppLogger.e(TAG, "identifygraphmodelfailed，timetoOCR", e)
                     }
                 }
 
-                // 情况3：默认OCR处理
                 try {
                     val bitmap = withContext(Dispatchers.IO) {
                         android.graphics.BitmapFactory.decodeFile(path)
@@ -1195,7 +1179,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                 val intent = tool.parameters.find { it.name == "intent" }?.value
                 val directAudio = tool.parameters.find { it.name == "direct_audio" }?.value?.toBoolean() ?: false
 
-                AppLogger.d(TAG, "Detected audio file, intent=${intent ?: "无"}, direct_audio=$directAudio")
+                AppLogger.d(TAG, "Detected audio file, intent=${intent ?: "none"}, direct_audio=$directAudio")
 
                 if (directAudio) {
                     try {
@@ -1242,7 +1226,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                             error = ""
                         )
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "音频识别模型调用失败，回退到媒体信息", e)
+                        AppLogger.e(TAG, "audioidentifymodelfailed，timetoinformation", e)
                     }
                 }
 
@@ -1281,7 +1265,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                 val intent = tool.parameters.find { it.name == "intent" }?.value
                 val directVideo = tool.parameters.find { it.name == "direct_video" }?.value?.toBoolean() ?: false
 
-                AppLogger.d(TAG, "Detected video file, intent=${intent ?: "无"}, direct_video=$directVideo")
+                AppLogger.d(TAG, "Detected video file, intent=${intent ?: "none"}, direct_video=$directVideo")
 
                 if (directVideo) {
                     try {
@@ -1328,7 +1312,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                             error = ""
                         )
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "视频识别模型调用失败，回退到媒体信息", e)
+                        AppLogger.e(TAG, "videoidentifymodelfailed，timetoinformation", e)
                     }
                 }
 
@@ -1378,7 +1362,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val environment = tool.parameters.find { it.name == "environment" }?.value
         val textOnly = tool.parameters.find { it.name == "text_only" }?.value?.toBoolean() ?: false
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.readFileFull(tool)
         }
@@ -1420,9 +1403,7 @@ open class StandardFileSystemTools(protected val context: Context) {
 
             val fileExt = file.extension.lowercase()
             
-            // 如果启用了 text_only 模式，检查文件是否为文本
             if (textOnly) {
-                // 读取文件前 512 字节进行判断
                 if (!FileUtils.isTextLike(file, 512)) {
                     return ToolResult(
                         toolName = tool.name,
@@ -1433,7 +1414,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                 }
             }
 
-            // 尝试特殊文件处理
             if (isSpecialFileType(fileExt)) {
                 val specialReadResult = handleSpecialFileRead(tool, path, fileExt)
                 if (specialReadResult != null) {
@@ -1479,7 +1459,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.readFileBinary(tool)
         }
@@ -1540,7 +1519,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.readFile(tool)
         }
@@ -1560,7 +1538,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         }
 
         try {
-            // 从配置中获取最大文件大小
             val maxFileSizeBytes = apiPreferences.getMaxFileSizeBytes()
 
             val file = File(path)
@@ -1651,14 +1628,12 @@ open class StandardFileSystemTools(protected val context: Context) {
         }
     }
 
-    /** 按行号范围读取文件内容（行号从1开始，包括开始行和结束行） */
     open suspend fun readFilePart(tool: AITool): ToolResult {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
         val startLineParam = tool.parameters.find { it.name == "start_line" }?.value?.toIntOrNull() ?: 1
         val endLineParam = tool.parameters.find { it.name == "end_line" }?.value?.toIntOrNull()
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.readFilePart(tool)
         }
@@ -1691,8 +1666,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                     )
                 }
 
-                // 1. 准备数据源 & 获取总行数
-                // 如果是特殊文件，先提取所有文本到内存；如果是普通文件，只统计行数
                 val inMemoryLines: List<String>?
                 val totalLines: Int
 
@@ -1714,26 +1687,20 @@ open class StandardFileSystemTools(protected val context: Context) {
                     totalLines = countFileLines(file)
                 }
 
-                // 2. 计算实际的行号范围（行号从1开始，转换为0-based索引）
                 val startLine = maxOf(1, startLineParam).coerceIn(1, maxOf(1, totalLines))
                 val endLine = (endLineParam ?: (startLine + 99)).coerceIn(startLine, maxOf(1, totalLines))
                 
-                // 转换为0-based索引
                 val startIndex = startLine - 1
-                val endIndex = endLine // endLine 本身就是最后一行的1-based行号，转成exclusive的end需要不减1
+                val endIndex = endLine // endLine justyesfinally1-based，doneexclusiveendneedwantnot1
 
-                // 3. 获取分段内容
                 val partContent = if (inMemoryLines != null) {
-                    // 内存模式：直接切片
                     if (totalLines > 0 && startIndex < totalLines) {
                         inMemoryLines.subList(startIndex, minOf(endIndex, totalLines)).joinToString("\n")
                     } else ""
                 } else {
-                    // 磁盘流模式：读取指定行
                     if (totalLines > 0) readLinesFromFile(file, startIndex, endIndex) else ""
                 }
 
-                // 4. 封装返回结果
                 var truncatedPartContent = partContent
                 val isTruncated = truncatedPartContent.length > maxFileSizeBytes
                 if (isTruncated) {
@@ -1751,8 +1718,8 @@ open class StandardFileSystemTools(protected val context: Context) {
                     result = FilePartContentData(
                         path = path,
                         content = contentWithLineNumbers,
-                        partIndex = 0, // 保留兼容性，但不再使用
-                        totalParts = 1, // 保留兼容性，但不再使用
+                        partIndex = 0, // ，notagainusing
+                        totalParts = 1, // ，notagainusing
                         startLine = startIndex,
                         endLine = minOf(endIndex, totalLines),
                         totalLines = totalLines
@@ -1779,7 +1746,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val append =
             tool.parameters.find { it.name == "append" }?.value?.toBoolean() ?: false
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.writeFile(tool)
         }
@@ -1916,7 +1882,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val environment = tool.parameters.find { it.name == "environment" }?.value
         val base64Content = tool.parameters.find { it.name == "base64Content" }?.value ?: ""
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.writeFileBinary(tool)
         }
@@ -2032,7 +1997,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val recursive =
             tool.parameters.find { it.name == "recursive" }?.value?.toBoolean() ?: false
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.deleteFile(tool)
         }
@@ -2157,7 +2121,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.fileExists(tool)
         }
@@ -2226,7 +2189,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val destPath = tool.parameters.find { it.name == "destination" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.moveFile(tool)
         }
@@ -2404,8 +2366,6 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * 跨环境复制文件或目录
-     * 支持 Android <-> Linux 之间的文件复制
      */
     private suspend fun copyFileCrossEnvironment(
         toolName: String,
@@ -2415,7 +2375,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         destEnvironment: String,
         recursive: Boolean
     ): ToolResult {
-        // 目标路径保持原样，让 Linux 文件系统提供者处理 ~ 的展开
         val finalDestPath = destPath
 
         return try {
@@ -2424,7 +2383,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                 "Cross-environment copy: $sourceEnvironment:$sourcePath -> $destEnvironment:$finalDestPath"
             )
 
-            // 1. 检查源文件是否存在
             val sourceExists = if (isLinuxEnvironment(sourceEnvironment)) {
                 getLinuxFileSystem().exists(sourcePath)
             } else {
@@ -2445,7 +2403,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                 )
             }
 
-            // 2. 检查是否是目录
+            // 2. checkyesnoyesdirectory
             val isDirectory = if (isLinuxEnvironment(sourceEnvironment)) {
                 getLinuxFileSystem().isDirectory(sourcePath)
             } else {
@@ -2467,7 +2425,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                     )
                 }
 
-                // 目录复制：递归复制所有文件
                 return copyDirectoryCrossEnvironment(
                     toolName,
                     sourcePath,
@@ -2477,19 +2434,17 @@ open class StandardFileSystemTools(protected val context: Context) {
                 )
             }
 
-            // 3. 获取文件大小
+            // 3. getfilelargesmall
             val fileSize = if (isLinuxEnvironment(sourceEnvironment)) {
                 getLinuxFileSystem().getFileSize(sourcePath)
             } else {
                 File(sourcePath).length()
             }
 
-            // 4. 统一分块传输（10MB 缓冲）
             val BUFFER_SIZE = 10 * 1024 * 1024
             var totalBytes = 0L
 
             if (isLinuxEnvironment(sourceEnvironment)) {
-                // 从 Linux 读取并写入
                 val content = getLinuxFileSystem().readFile(sourcePath) ?: return ToolResult(
                     toolName = toolName,
                     success = false,
@@ -2523,7 +2478,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                 }
                 totalBytes = bytes.size.toLong()
             } else {
-                // 从 Android 读取并写入
                 val sourceFile = File(sourcePath)
                 sourceFile.inputStream().use { input ->
                     val buffer = ByteArray(BUFFER_SIZE)
@@ -2561,7 +2515,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                 }
             }
 
-            // 5. 验证成功
+            // 5. verifysuccess
             AppLogger.d(TAG, "Successfully copied file cross-environment: $totalBytes bytes")
             return ToolResult(
                 toolName = toolName,
@@ -2591,7 +2545,6 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * 跨环境递归复制目录
      */
     private suspend fun copyDirectoryCrossEnvironment(
         toolName: String,
@@ -2600,7 +2553,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         sourceEnvironment: String,
         destEnvironment: String
     ): ToolResult {
-        // 目标路径保持原样，让 Linux 文件系统提供者处理 ~ 的展开
         val finalDestPath = destPath
 
         return try {
@@ -2609,7 +2561,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                 "Cross-environment directory copy: $sourceEnvironment:$sourcePath -> $destEnvironment:$finalDestPath"
             )
 
-            // 1. 创建目标目录
             if (isLinuxEnvironment(destEnvironment)) {
                 val result = getLinuxFileSystem().createDirectory(finalDestPath, createParents = true)
                 if (!result.success) {
@@ -2632,7 +2583,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                 }
             }
 
-            // 2. 列出源目录内容
             val entries = if (isLinuxEnvironment(sourceEnvironment)) {
                 getLinuxFileSystem().listDirectory(sourcePath)?.map { fileInfo ->
                     Pair(fileInfo.name, fileInfo.isDirectory)
@@ -2643,7 +2593,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                 } ?: emptyList()
             }
 
-            // 3. 递归复制每个条目
             var copiedFiles = 0
             var copiedDirs = 0
             for ((name, isDir) in entries) {
@@ -2739,7 +2688,6 @@ open class StandardFileSystemTools(protected val context: Context) {
             )
         }
 
-        // 确定源和目标环境
         val srcEnv = sourceEnvironment ?: environment ?: "android"
         val dstEnv = destEnvironment ?: environment ?: "android"
 
@@ -2758,10 +2706,8 @@ open class StandardFileSystemTools(protected val context: Context) {
             )
         }
 
-        // 检查是否是跨环境复制
         val isCrossEnvironment = srcEnv.lowercase() != dstEnv.lowercase()
 
-        // 如果是跨环境复制，使用特殊处理
         if (isCrossEnvironment) {
             return copyFileCrossEnvironment(
                 toolName = tool.name,
@@ -2773,7 +2719,6 @@ open class StandardFileSystemTools(protected val context: Context) {
             )
         }
 
-        // 同环境复制 - 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(srcEnv)) {
             return linuxTools.copyFile(
                 AITool(
@@ -2793,7 +2738,7 @@ open class StandardFileSystemTools(protected val context: Context) {
         PathValidator.validateAndroidPath(sourcePath, tool.name, "source")?.let { return it }
         PathValidator.validateAndroidPath(destPath, tool.name, "destination")?.let { return it }
 
-        // Android环境内复制
+        // Androidenvironmentinnercopy
         return try {
             val sourceFile = File(sourcePath)
             val destFile = File(destPath)
@@ -2935,7 +2880,6 @@ open class StandardFileSystemTools(protected val context: Context) {
             tool.parameters.find { it.name == "create_parents" }?.value?.toBoolean()
                 ?: false
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.makeDirectory(tool)
         }
@@ -3056,7 +3000,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val environment = tool.parameters.find { it.name == "environment" }?.value
         val pattern = tool.parameters.find { it.name == "pattern" }?.value ?: ""
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.findFiles(tool)
         }
@@ -3343,7 +3286,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.fileInfo(tool)
         }
@@ -3743,7 +3685,6 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * 智能应用文件绑定，将AI生成的代码与原始文件内容智能合并 该工具会读取原始文件内容，应用AI生成的代码（通常包含//existing code标记）， 然后将合并后的内容写回文件
      */
     open fun applyFile(tool: AITool): Flow<ToolResult> = flow {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
@@ -4371,7 +4312,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val path = tool.parameters.find { it.name == "path" }?.value ?: ""
         val environment = tool.parameters.find { it.name == "environment" }?.value
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.openFile(tool)
         }
@@ -4472,8 +4412,6 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * Grep代码搜索工具 - 在指定目录中搜索包含指定模式的代码
-     * 依赖 findFiles 和 readFileFull 函数，不直接使用 File 类
      */
     open suspend fun grepCode(tool: AITool): ToolResult {
         val startTime = System.currentTimeMillis()
@@ -4494,7 +4432,6 @@ open class StandardFileSystemTools(protected val context: Context) {
 
         ToolProgressBus.update(tool.name, 0.02f, "Finding files...")
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.grepCode(tool)
         }
@@ -4523,7 +4460,6 @@ open class StandardFileSystemTools(protected val context: Context) {
 
         return withContext(Dispatchers.IO) {
             try {
-                // 1. 使用 findFiles 查找所有匹配的文件
                 val findFilesResult = findFiles(
                     AITool(
                         name = "find_files",
@@ -4571,14 +4507,12 @@ open class StandardFileSystemTools(protected val context: Context) {
                     )
                 }
 
-                // 2. 创建正则表达式用于匹配
                 val regex = if (caseInsensitive) {
                     Regex(pattern, RegexOption.IGNORE_CASE)
                 } else {
                     Regex(pattern)
                 }
 
-                // 3. 遍历每个文件，搜索匹配的行
                 val fileMatches = mutableListOf<GrepResultData.FileMatch>()
                 val fileMatchesLock = Mutex()
                 val totalMatches = AtomicInteger(0)
@@ -4606,7 +4540,6 @@ open class StandardFileSystemTools(protected val context: Context) {
                             ToolProgressBus.update(tool.name, p.coerceIn(0f, 0.95f), "Searching files ($done/${foundFiles.size})")
                         }
 
-                        // 读取文件内容（启用 text_only 模式，跳过图片等非文本文件）
                         val readResult = readFileFull(
                             AITool(
                                 name = "read_file_full",
@@ -4708,7 +4641,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                     }
                 }
 
-                // 4. 返回结果
+                // 4. backresult
                 val totalElapsed = System.currentTimeMillis() - startTime
                 val totalMatchesValue = totalMatches.get()
                 val filesSearchedValue = filesSearched.get()
@@ -4722,7 +4655,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                     result = GrepResultData(
                         searchPath = path,
                         pattern = pattern,
-                        matches = fileMatches.take(20), // 最多显示20个文件
+                        matches = fileMatches.take(20), // mostmanyshow20file
                         totalMatches = totalMatchesValue,
                         filesSearched = filesSearchedValue,
                         env = envLabel
@@ -4899,23 +4832,19 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * 将文件内容分段
-     * 返回段落的起始和结束行索引对 (startLine, endLine)
      */
     protected fun segmentFileContent(lines: List<String>): List<Pair<Int, Int>> {
         if (lines.isEmpty()) return emptyList()
         
         val segments = mutableListOf<Pair<Int, Int>>()
-        val segmentSize = 30 // 每段30行
+        val segmentSize = 30 // eachsegment30
         
         var currentStart = 0
         while (currentStart < lines.size) {
             val currentEnd = minOf(currentStart + segmentSize - 1, lines.size - 1)
             
-            // 尝试在代码块边界处分段（寻找空行或大括号）
             var adjustedEnd = currentEnd
             if (currentEnd < lines.size - 1) {
-                // 向后查找最多5行，寻找更好的分段点
                 for (i in currentEnd until minOf(currentEnd + 5, lines.size)) {
                     val line = lines[i].trim()
                     if (line.isEmpty() || line == "}" || line == "})" || line.endsWith("{")) {
@@ -4933,11 +4862,6 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * 合并相近的匹配行
-     * 如果两个匹配行之间的距离小于等于 2 * contextLines，则合并它们
-     * @param matchedLines 所有匹配的行号列表（已排序）
-     * @param contextLines 上下文行数
-     * @return 合并后的匹配组列表
      */
     private fun mergeNearbyMatches(matchedLines: List<Int>, contextLines: Int): List<List<Int>> {
         if (matchedLines.isEmpty()) return emptyList()
@@ -4950,18 +4874,14 @@ open class StandardFileSystemTools(protected val context: Context) {
             val prev = sorted[i - 1]
             val curr = sorted[i]
             
-            // 如果两个匹配的上下文窗口会重叠或相邻，则合并
-            // 窗口重叠条件：curr - prev <= 2 * contextLines + 1
             if (curr - prev <= 2 * contextLines + 1) {
                 currentGroup.add(curr)
             } else {
-                // 开始新的组
                 merged.add(currentGroup)
                 currentGroup = mutableListOf(curr)
             }
         }
         
-        // 添加最后一组
         if (currentGroup.isNotEmpty()) {
             merged.add(currentGroup)
         }
@@ -4970,10 +4890,8 @@ open class StandardFileSystemTools(protected val context: Context) {
     }
 
     /**
-     * 执行语法检查
-     * @param filePath 文件路径
-     * @param content 文件内容
-     * @return 语法检查结果的字符串表示，如果不支持该文件类型则返回null
+     * @param filePath file path
+     * @param content filecontent
      */
     protected fun performSyntaxCheck(filePath: String, content: String): String? {
         return try {
@@ -4991,7 +4909,6 @@ open class StandardFileSystemTools(protected val context: Context) {
         val environment = tool.parameters.find { it.name == "environment" }?.value
         val title = tool.parameters.find { it.name == "title" }?.value ?: "Share File"
 
-        // 如果是Linux环境，委托给LinuxFileSystemTools
         if (isLinuxEnvironment(environment)) {
             return linuxTools.shareFile(tool)
         }

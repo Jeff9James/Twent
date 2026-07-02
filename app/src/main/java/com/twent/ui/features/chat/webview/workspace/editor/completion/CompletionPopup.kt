@@ -23,7 +23,6 @@ import androidx.compose.ui.window.PopupProperties
 import com.twent.ui.features.chat.webview.workspace.editor.language.LanguageSupport
 
 /**
- * 代码补全弹出组件
  */
 @Composable
 fun CompletionPopup(
@@ -39,13 +38,13 @@ fun CompletionPopup(
     
     Popup(
         alignment = Alignment.TopEnd,
-        offset = offset.copy(x = -16), // 使用.copy确保在现有y偏移基础上修改
+        offset = offset.copy(x = -16), // using.copycorrectinnowyup
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(
-            focusable = false, // 设置为false，避免抢占焦点
+            focusable = false, // settingsforfalse，
             dismissOnBackPress = true,
             dismissOnClickOutside = true,
-            clippingEnabled = false // 允许在父布局边界外绘制，防止截断
+            clippingEnabled = false // inedgeouter，
         )
     ) {
         Surface(
@@ -53,13 +52,13 @@ fun CompletionPopup(
             shadowElevation = 8.dp,
             color = MaterialTheme.colorScheme.surface,
             modifier = modifier
-                .width(240.dp) // 减小宽度
-                .heightIn(max = 180.dp) // 减小最大高度
+                .width(240.dp) // smallwide
+                .heightIn(max = 180.dp) // smallmostlargehigh
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 4.dp) // 减小顶部和底部的内边距
+                contentPadding = PaddingValues(vertical = 4.dp) // smallandinneredge
             ) {
                 items(completionItems) { item ->
                     CompletionItemRow(item, onItemSelected)
@@ -70,7 +69,6 @@ fun CompletionPopup(
 }
 
 /**
- * 补全项行组件
  */
 @Composable
 fun CompletionItemRow(
@@ -81,10 +79,9 @@ fun CompletionItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onItemSelected(item) }
-            .padding(horizontal = 12.dp, vertical = 4.dp), // 减小垂直和水平padding
+            .padding(horizontal = 12.dp, vertical = 4.dp), // smallandpadding
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 图标
         Icon(
             imageVector = when (item.kind) {
                 CompletionItemKind.KEYWORD -> Icons.Default.Code
@@ -108,9 +105,9 @@ fun CompletionItemRow(
             modifier = Modifier.size(20.dp)
         )
         
-        Spacer(modifier = Modifier.width(8.dp)) // 减小间隔
+        Spacer(modifier = Modifier.width(8.dp)) // smallbetween
         
-        // 标签
+        // tag
         Column {
             Text(
                 text = item.label,
@@ -118,7 +115,6 @@ fun CompletionItemRow(
                 fontWeight = FontWeight.Medium
             )
             
-            // 详情信息
             if (item.detail != null) {
                 Text(
                     text = item.detail,

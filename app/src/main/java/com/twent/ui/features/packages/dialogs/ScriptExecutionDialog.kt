@@ -66,7 +66,6 @@ fun ScriptExecutionDialog(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                // 紧凑的标题栏
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -95,7 +94,6 @@ fun ScriptExecutionDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    // 脚本编辑器
                     Text(
                         text = stringResource(R.string.script_code),
                         style = MaterialTheme.typography.titleMedium,
@@ -135,7 +133,7 @@ fun ScriptExecutionDialog(
                         )
                     }
 
-                    // 参数输入
+                    // parametersinput
                     if (tool.parameters.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
@@ -165,7 +163,6 @@ fun ScriptExecutionDialog(
                         }
                     }
 
-                    // 执行结果
                     if (executionResults.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
@@ -215,7 +212,6 @@ fun ScriptExecutionDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 操作按钮
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)

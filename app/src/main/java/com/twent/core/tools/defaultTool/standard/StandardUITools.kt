@@ -56,75 +56,75 @@ open class StandardUITools(protected val context: Context) : ToolImplementations
         internal val APP_PACKAGES: MutableMap<String, String> =
                 mutableMapOf(
                         // Social & Messaging
-                        "微信" to "com.tencent.mm",
+                        "" to "com.tencent.mm",
                         "QQ" to "com.tencent.mobileqq",
-                        "微博" to "com.sina.weibo",
+                        "" to "com.sina.weibo",
                         // E-commerce
-                        "淘宝" to "com.taobao.taobao",
-                        "京东" to "com.jingdong.app.mall",
-                        "拼多多" to "com.xunmeng.pinduoduo",
-                        "淘宝闪购" to "com.taobao.taobao",
-                        "京东秒送" to "com.jingdong.app.mall",
+                        "" to "com.taobao.taobao",
+                        "" to "com.jingdong.app.mall",
+                        "manymany" to "com.xunmeng.pinduoduo",
+                        "" to "com.taobao.taobao",
+                        "" to "com.jingdong.app.mall",
                         // Lifestyle & Social
-                        "小红书" to "com.xingin.xhs",
-                        "豆瓣" to "com.douban.frodo",
-                        "知乎" to "com.zhihu.android",
+                        "smallred" to "com.xingin.xhs",
+                        "" to "com.douban.frodo",
+                        "know" to "com.zhihu.android",
                         // Maps & Navigation
-                        "高德地图" to "com.autonavi.minimap",
-                        "百度地图" to "com.baidu.BaiduMap",
+                        "highgraph" to "com.autonavi.minimap",
+                        "graph" to "com.baidu.BaiduMap",
                         // Food & Services
-                        "美团" to "com.sankuai.meituan",
-                        "大众点评" to "com.dianping.v1",
-                        "饿了么" to "me.ele",
-                        "肯德基" to "com.yek.android.kfc.activitys",
+                        "" to "com.sankuai.meituan",
+                        "large" to "com.dianping.v1",
+                        "" to "me.ele",
+                        "" to "com.yek.android.kfc.activitys",
                         // Travel
-                        "携程" to "ctrip.android.view",
-                        "铁路12306" to "com.MobileTicket",
+                        "" to "ctrip.android.view",
                         "12306" to "com.MobileTicket",
-                        "去哪儿" to "com.Qunar",
-                        "去哪儿旅行" to "com.Qunar",
-                        "滴滴出行" to "com.sdu.did.psnger",
+                        "12306" to "com.MobileTicket",
+                        "" to "com.Qunar",
+                        "" to "com.Qunar",
+                        "out" to "com.sdu.did.psnger",
                         // Video & Entertainment
                         "bilibili" to "tv.danmaku.bili",
-                        "哔哩哔哩" to "tv.danmaku.bili",
-                        "B站" to "tv.danmaku.bili",
-                        "b站" to "tv.danmaku.bili",
-                        "抖音" to "com.ss.android.ugc.aweme",
-                        "快手" to "com.smile.gifmaker",
-                        "腾讯视频" to "com.tencent.qqlive",
-                        "爱奇艺" to "com.qiyi.video",
-                        "优酷视频" to "com.youku.phone",
-                        "芒果TV" to "com.hunantv.imgo.activity",
-                        "红果短剧" to "com.phoenix.read",
+                        "" to "tv.danmaku.bili",
+                        "B" to "tv.danmaku.bili",
+                        "b" to "tv.danmaku.bili",
+                        "" to "com.ss.android.ugc.aweme",
+                        "fast" to "com.smile.gifmaker",
+                        "video" to "com.tencent.qqlive",
+                        "" to "com.qiyi.video",
+                        "video" to "com.youku.phone",
+                        "TV" to "com.hunantv.imgo.activity",
+                        "redshort" to "com.phoenix.read",
                         // Music & Audio
-                        "网易云音乐" to "com.netease.cloudmusic",
-                        "QQ音乐" to "com.tencent.qqmusic",
-                        "汽水音乐" to "com.luna.music",
-                        "喜马拉雅" to "com.ximalaya.ting.android",
+                        "easy" to "com.netease.cloudmusic",
+                        "QQ" to "com.tencent.qqmusic",
+                        "" to "com.luna.music",
+                        "" to "com.ximalaya.ting.android",
                         // Reading
-                        "番茄小说" to "com.dragon.read",
-                        "番茄免费小说" to "com.dragon.read",
-                        "七猫免费小说" to "com.kmxs.reader",
+                        "small" to "com.dragon.read",
+                        "small" to "com.dragon.read",
+                        "small" to "com.kmxs.reader",
                         // Productivity
-                        "飞书" to "com.ss.android.lark",
-                        "QQ邮箱" to "com.tencent.androidqqmail",
+                        "" to "com.ss.android.lark",
+                        "QQ" to "com.tencent.androidqqmail",
                         // AI & Tools
-                        "豆包" to "com.larus.nova",
+                        "" to "com.larus.nova",
                         // Health & Fitness
                         "keep" to "com.gotokeep.keep",
-                        "美柚" to "com.lingan.seeyou",
+                        "" to "com.lingan.seeyou",
                         // News & Information
-                        "腾讯新闻" to "com.tencent.news",
-                        "今日头条" to "com.ss.android.article.news",
+                        "new" to "com.tencent.news",
+                        "dayitem" to "com.ss.android.article.news",
                         // Real Estate
-                        "贝壳找房" to "com.lianjia.beike",
-                        "安居客" to "com.anjuke.android.app",
+                        "" to "com.lianjia.beike",
+                        "" to "com.anjuke.android.app",
                         // Finance
-                        "同花顺" to "com.hexin.plat.android",
+                        "" to "com.hexin.plat.android",
                         // Games
-                        "星穹铁道" to "com.miHoYo.hkrpg",
-                        "崩坏：星穹铁道" to "com.miHoYo.hkrpg",
-                        "恋与深空" to "com.papegames.lysk.cn",
+                        "" to "com.miHoYo.hkrpg",
+                        "：" to "com.miHoYo.hkrpg",
+                        "anddeepnull" to "com.papegames.lysk.cn",
                         // System & Utilities (English mappings)
                         "AndroidSystemSettings" to "com.android.settings",
                         "Android System Settings" to "com.android.settings",
@@ -291,7 +291,6 @@ open class StandardUITools(protected val context: Context) : ToolImplementations
         }
     }
 
-    // UI操作反馈覆盖层（使用单例避免多窗口叠加）
     protected val operationOverlay = UIOperationOverlay.getInstance(context)
 
     private var cachedMediaProjection: MediaProjection? = null

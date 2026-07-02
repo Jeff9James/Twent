@@ -291,7 +291,6 @@ def connect_and_run(host: str, port: int, width: int, height: int, dpi: int, dur
                 elif kind == "touch_move":
                     x, y = vals
                     cmd = f"TOUCH_MOVE {x} {y}"
-                    # 不必每一帧都打印，避免刷屏
                     try:
                         ws.send(cmd)
                     except Exception as e:

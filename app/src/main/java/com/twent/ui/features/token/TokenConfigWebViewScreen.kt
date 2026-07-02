@@ -90,7 +90,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Token配置屏幕 */
 @Composable
 fun TokenConfigWebViewScreen(
     onNavigateBack: () -> Unit,
@@ -103,7 +102,7 @@ fun TokenConfigWebViewScreen(
     val urlConfigManager = remember { UrlConfigManager(context) }
     val modelConfigManager = remember { ModelConfigManager(context) }
     
-    // 获取URL配置
+    // getURLconfiguration
     val urlConfig by urlConfigManager.urlConfigFlow.collectAsState(initial = com.twent.ui.features.token.model.UrlConfig())
 
     // State
@@ -133,10 +132,9 @@ fun TokenConfigWebViewScreen(
         context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager 
     }
     
-    // 创建WebView实例
+    // createWebViewinstance
     val webView = remember { WebViewConfig.createWebView(context) }
 
-    // 根据配置创建导航目标
     val navDestinations = remember(urlConfig) {
         urlConfig.tabs.take(4).mapIndexed { index, tabConfig ->
             NavDestination(
@@ -147,7 +145,6 @@ fun TokenConfigWebViewScreen(
         }
     }
 
-    // 导航到指定URL
     fun navigateTo(url: String, index: Int) {
         isLoading = true
         webView.loadUrl(url)
@@ -240,7 +237,6 @@ fun TokenConfigWebViewScreen(
         }
     }
 
-    // 简化的WebViewClient
     val webViewClient = remember {
         object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
@@ -250,7 +246,6 @@ fun TokenConfigWebViewScreen(
                 request?.url?.let { uri ->
                     val url = uri.toString()
                     
-                    // 只拦截明确需要外部应用处理的协议
                     if (url.startsWith("alipays:") || 
                         url.startsWith("alipay:") || 
                         url.startsWith("weixin:") ||
@@ -262,19 +257,15 @@ fun TokenConfigWebViewScreen(
                             context.startActivity(intent)
                             return true
                         } catch (e: Exception) {
-                            AppLogger.e("TokenConfigWebView", "无法打开外部应用: ${e.message}")
-                            // 如果打开失败，返回false让WebView尝试处理
+                            AppLogger.e("TokenConfigWebView", "noneopenexternalapp: ${e.message}")
                             return false
                         }
                     }
                     
-                    // 对于http/https链接，让WebView正常加载
                     if (url.startsWith("http://") || url.startsWith("https://")) {
                         return false
                     }
                     
-                    // 对于其他协议（如javascript:, about:等），也让WebView处理
-                    // 不要尝试用外部应用打开
                 }
                 return false
             }
@@ -303,11 +294,10 @@ fun TokenConfigWebViewScreen(
         }
     }
 
-    // 设置WebView
+    // settingsWebView
     DisposableEffect(webView, selectedProviderInfo) {
         webView.webViewClient = webViewClient
         
-        // 加载初始URL - use the selected provider's API key URL if available
         val initialUrl = selectedProviderInfo?.apiKeyUrl?.takeIf { it.isNotEmpty() } 
             ?: urlConfig.signInUrl
         
@@ -347,12 +337,10 @@ fun TokenConfigWebViewScreen(
         }
     }
 
-    // 从CompositionLocal获取设置TopBar Actions的函数
     val setTopBarActions = LocalTopBarActions.current
     val appBarContentColor = LocalAppBarContentColor.current
     val isCurrentScreen = LocalIsCurrentScreen.current
 
-    // UI布局
     CustomScaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->

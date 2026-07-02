@@ -28,7 +28,7 @@ object UIAgentModeManager {
         "open", "tap", "click", "scroll", "swipe", "type", "input",
         "navigate", "press", "back", "home", "switch", "delete",
         "settings", "app", "screen", "menu", "button", "text field",
-        "打开", "点击", "滑动", "输入", "导航", "按", "设置", "应用", "屏幕", "菜单", "按钮"
+        "open", "", "", "input", "", "per", "settings", "app", "", "simple", "per"
     )
     
     fun setEnabled(enabled: Boolean) {

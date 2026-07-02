@@ -51,13 +51,12 @@ fun ModelParametersSection(
     val scope = rememberCoroutineScope()
     var showAddParameterDialog by remember { mutableStateOf(false) }
 
-    // 参数状态
+    // parametersstate
     var parameters by remember { mutableStateOf<List<ModelParameter<*>>>(emptyList()) }
 
-    // 参数错误状态
+    // parameterserrorstate
     val parameterErrors = remember { mutableStateMapOf<String, String>() }
 
-    // 获取字符串资源
     val maxTokensName = stringResource(R.string.max_tokens_name)
     val maxTokensDescription = stringResource(R.string.max_tokens_description)
     val temperatureName = stringResource(R.string.temperature_name)
@@ -79,14 +78,13 @@ fun ModelParametersSection(
     val valueText = stringResource(R.string.value)
     val rangeFormatText = stringResource(R.string.range_format)
 
-    // 自定义参数相关字符串资源
     val customParameterAddedText = stringResource(R.string.custom_parameter_added)
     val addCustomParameterFailedText = stringResource(R.string.add_custom_parameter_failed)
     val addCustomParameterText = stringResource(R.string.add_custom_parameter)
     val customParametersSectionText = stringResource(R.string.custom_parameters_section)
     val customParameterUpdatedText = stringResource(R.string.custom_parameter_updated)
 
-    // 初始化参数
+    // initializeparameters
     LaunchedEffect(config) {
         val context = configManager.appContext
 
@@ -131,7 +129,7 @@ fun ModelParametersSection(
 
         val paramList = standardParams.toMutableList()
 
-        // 添加自定义参数
+        // addcustomparameters
         if (config.hasCustomParameters &&
             config.customParameters.isNotBlank() &&
             config.customParameters != "[]"
@@ -238,11 +236,11 @@ fun ModelParametersSection(
             }
         }
 
-        // 更新参数列表
+        // updateparameterslist
         parameters = paramList
     }
 
-    // 更新参数值
+    // updateparametersvalue
     val updateParameterValue = { parameter: ModelParameter<*>, newValue: Any ->
         val newParameters =
                 parameters.map { p ->
@@ -280,7 +278,6 @@ fun ModelParametersSection(
         scope.launch { configManager.updateParameters(config.id, newParameters) }
     }
 
-    // 切换参数启用状态
     val toggleParameter = { parameter: ModelParameter<*>, isEnabled: Boolean ->
         val newParameters =
                 parameters.map { p ->
@@ -318,11 +315,9 @@ fun ModelParametersSection(
         scope.launch { configManager.updateParameters(config.id, newParameters) }
     }
 
-    // 重置所有参数
     val resetParameters = {
         scope.launch {
             try {
-                // 重置所有参数为默认值
                 val resetParams =
                         parameters.map { param ->
                             when (param.valueType) {
@@ -368,7 +363,6 @@ fun ModelParametersSection(
                         }
                 parameters = resetParams
 
-                // 保存重置后的参数
                 configManager.updateParameters(config.id, resetParams)
                 showNotification(parametersResetText)
             } catch (e: Exception) {
@@ -377,13 +371,12 @@ fun ModelParametersSection(
         }
     }
 
-    // 分类参数
     val generationParams = parameters.filter { it.category == ParameterCategory.GENERATION && !it.isCustom }
     val creativityParams = parameters.filter { it.category == ParameterCategory.CREATIVITY && !it.isCustom }
     val repetitionParams = parameters.filter { it.category == ParameterCategory.REPETITION && !it.isCustom }
     val customParams = parameters.filter { it.isCustom }
 
-    // 状态
+    // state
     var parameterToEdit by remember { mutableStateOf<com.twent.data.model.CustomParameterData?>(null) }
 
     if (showAddParameterDialog || parameterToEdit != null) {
@@ -397,7 +390,6 @@ fun ModelParametersSection(
                 scope.launch {
                     try {
                         val updatedParameters = if (parameterToEdit != null) {
-                            // 更新现有参数
                             parameters.map {
                                 if (it.id == newParamData.id) {
                                     convertCustomParameterDataToModelParameter(newParamData)
@@ -406,13 +398,12 @@ fun ModelParametersSection(
                                 }
                             }
                         } else {
-                            // 添加新参数
+                            // addnewparameters
                             val newModelParam = convertCustomParameterDataToModelParameter(newParamData)
                             parameters + newModelParam
                         }
                         parameters = updatedParameters
 
-                        // 保存到存储
                         configManager.updateParameters(config.id, updatedParameters)
 
                         showNotification(if (parameterToEdit != null) customParameterUpdatedText else customParameterAddedText)
@@ -432,7 +423,7 @@ fun ModelParametersSection(
         )
     }
 
-    // UI部分
+    // UIpartial
     var parametersExpanded by rememberSaveable { mutableStateOf(false) }
     
     Card(
@@ -447,7 +438,7 @@ fun ModelParametersSection(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 标题
+            // title
             Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -479,7 +470,7 @@ fun ModelParametersSection(
                     exit = shrinkVertically() + fadeOut()
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // 参数描述
+                    // parametersdescription
                     Text(
                         text = stringResource(R.string.parameters_description),
                             style = MaterialTheme.typography.bodyMedium,
@@ -620,7 +611,6 @@ fun ModelParametersSection(
                         }
                     }
 
-                    // 操作按钮
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -819,12 +809,11 @@ private fun AddCustomParameterDialog(
         title = { Text(dialogTitle) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                // 参数名称 - 总是显示
                 OutlinedTextField(
                     value = name,
                     onValueChange = { 
                         name = it
-                        // 如果是创建模式，自动设置 apiName
+                        // ifyescreatemode，autosettings apiName
                         if (!isEditing) {
                             apiName = it.replace(" ", "_").lowercase()
                         }
@@ -842,7 +831,6 @@ private fun AddCustomParameterDialog(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Value Type Dropdown - 总是显示
                 ExposedDropdownMenuBox(
                     expanded = valueTypeExpanded,
                     onExpandedChange = { valueTypeExpanded = !valueTypeExpanded }
@@ -882,12 +870,10 @@ private fun AddCustomParameterDialog(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Default Value - 总是显示
                 OutlinedTextField(
                     value = defaultValue,
                     onValueChange = {
                         defaultValue = it
-                        // 实时校验 JSON 格式（仅在对象类型时）
                         if (valueType == ParameterValueType.OBJECT) {
                             val isValid = try {
                                 Json.parseToJsonElement(it)
@@ -913,7 +899,6 @@ private fun AddCustomParameterDialog(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 以下字段只在编辑模式下显示
                 if (isEditing) {
                     OutlinedTextField(
                         value = apiName,
@@ -973,7 +958,6 @@ private fun AddCustomParameterDialog(
 
                 }
 
-                // Category Dropdown - 创建/编辑均显示
                 Spacer(modifier = Modifier.height(8.dp))
                 ExposedDropdownMenuBox(
                     expanded = categoryExpanded,
@@ -1293,7 +1277,6 @@ private fun ParameterItem(
             )
         }
 
-        // 参数值设置（仅在展开时显示）
         AnimatedVisibility(visible = expanded) {
             Column(modifier = Modifier.padding(top = 8.dp)) {
                 when (parameter.valueType) {
@@ -1410,7 +1393,6 @@ private fun ParameterItem(
                                 value = textValue,
                                 onValueChange = {
                                     textValue = it
-                                    // 实时校验 JSON
                                     val isValid = try {
                                         Json.parseToJsonElement(it)
                                         true
@@ -1432,7 +1414,7 @@ private fun ParameterItem(
                     }
                 }
 
-                // 显示默认值
+                // showdefaultvalue
                 Text(
                     text = stringResource(
                         R.string.default_value_format,

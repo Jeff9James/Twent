@@ -10,9 +10,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * SSH 配置管理器（单一配置）
  * 
- * 只管理一个 SSH 连接配置
  */
 class SSHConfigManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences(
@@ -27,7 +25,7 @@ class SSHConfigManager(context: Context) {
     }
     
     /**
-     * 获取 SSH 配置
+     * get SSH configuration
      */
     suspend fun getConfig(): SSHConfig? = withContext(Dispatchers.IO) {
         val configJson = prefs.getString(KEY_CONFIG, null)
@@ -50,7 +48,7 @@ class SSHConfigManager(context: Context) {
     }
     
     /**
-     * 保存 SSH 配置
+     * save SSH configuration
      */
     suspend fun saveConfig(config: SSHConfig) = withContext(Dispatchers.IO) {
         Log.d(TAG, "saveConfig: Saving config for ${config.username}@${config.host}:${config.port}")
@@ -61,13 +59,13 @@ class SSHConfigManager(context: Context) {
         val success = prefs.edit().putString(KEY_CONFIG, jsonString).commit()
         Log.d(TAG, "saveConfig: Save result = $success")
         
-        // 验证保存
+        // verifysave
         val savedJson = prefs.getString(KEY_CONFIG, null)
         Log.d(TAG, "saveConfig: Verification read = $savedJson")
     }
     
     /**
-     * 删除 SSH 配置
+     * delete SSH configuration
      */
     suspend fun deleteConfig() = withContext(Dispatchers.IO) {
         Log.d(TAG, "deleteConfig: Deleting SSH config")
@@ -76,21 +74,20 @@ class SSHConfigManager(context: Context) {
     }
     
     /**
-     * 检查是否有配置
      */
     suspend fun hasConfig(): Boolean = withContext(Dispatchers.IO) {
         prefs.contains(KEY_CONFIG)
     }
     
     /**
-     * 获取 SSH 是否启用
+     * get SSH yesnoenable
      */
     fun isEnabled(): Boolean {
         return prefs.getBoolean(KEY_ENABLED, false)
     }
     
     /**
-     * 设置 SSH 是否启用
+     * settings SSH yesnoenable
      */
     fun setEnabled(enabled: Boolean) {
         Log.d(TAG, "setEnabled: $enabled")
@@ -106,7 +103,6 @@ class SSHConfigManager(context: Context) {
             password = json.optString("password", "").takeIf { it.isNotEmpty() },
             privateKeyPath = json.optString("privateKeyPath", "").takeIf { it.isNotEmpty() },
             passphrase = json.optString("passphrase", "").takeIf { it.isNotEmpty() },
-            // 反向隧道配置
             enableReverseTunnel = json.optBoolean("enableReverseTunnel", false),
             remoteTunnelPort = json.optInt("remoteTunnelPort", 8888),
             localSshPort = json.optInt("localSshPort", 8022),
@@ -124,7 +120,6 @@ class SSHConfigManager(context: Context) {
         config.password?.let { json.put("password", it) }
         config.privateKeyPath?.let { json.put("privateKeyPath", it) }
         config.passphrase?.let { json.put("passphrase", it) }
-        // 反向隧道配置
         json.put("enableReverseTunnel", config.enableReverseTunnel)
         json.put("remoteTunnelPort", config.remoteTunnelPort)
         json.put("localSshPort", config.localSshPort)

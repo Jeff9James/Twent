@@ -52,24 +52,22 @@ fun FunctionalConfigScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // 配置管理器
+    // configurationmanager
     val functionalConfigManager = remember { FunctionalConfigManager(context) }
     val modelConfigManager = remember { ModelConfigManager(context) }
 
-    // 配置映射状态
+    // configurationmapstate
     val configMapping =
             functionalConfigManager.functionConfigMappingFlow.collectAsState(initial = emptyMap())
     val configMappingWithIndex =
             functionalConfigManager.functionConfigMappingWithIndexFlow.collectAsState(initial = emptyMap())
 
-    // 配置摘要列表
     var configSummaries by remember { mutableStateOf<List<ModelConfigSummary>>(emptyList()) }
 
-    // UI状态
+    // UIstate
     var isLoading by remember { mutableStateOf(true) }
     var showSaveSuccess by remember { mutableStateOf(false) }
 
-    // 加载配置摘要
     LaunchedEffect(Unit) {
         isLoading = true
         configSummaries = modelConfigManager.getAllConfigSummaries()
@@ -156,7 +154,7 @@ fun FunctionalConfigScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                // 功能类型列表
+                // featuretypelist
                 items(FunctionType.values()) { functionType ->
                     val currentConfigMapping =
                             configMappingWithIndex.value[functionType]
@@ -175,7 +173,7 @@ fun FunctionalConfigScreen(
                                             configId,
                                             modelIndex
                                     )
-                                    // 刷新服务实例
+                                    // refreshserviceinstance
                                     EnhancedAIService.refreshServiceForFunction(
                                             context,
                                             functionType
@@ -189,12 +187,10 @@ fun FunctionalConfigScreen(
                 }
 
                 item {
-                    // 重置按钮
                     OutlinedButton(
                             onClick = {
                                 scope.launch {
                                     functionalConfigManager.resetAllFunctionConfigs()
-                                    // 刷新所有服务实例
                                     EnhancedAIService.refreshAllServices(context)
                                     showSaveSuccess = true
                                 }
@@ -212,7 +208,6 @@ fun FunctionalConfigScreen(
                         Text(stringResource(id = R.string.reset_all_functions_to_default))
                     }
 
-                    // 成功提示
                     androidx.compose.animation.AnimatedVisibility(
                             visible = showSaveSuccess,
                             enter = fadeIn() + expandVertically(),
@@ -265,7 +260,7 @@ fun FunctionConfigCard(
         onConfigSelected: (String, Int) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var expandedConfigId by remember { mutableStateOf<String?>(null) } // 记录当前展开的配置的模型列表
+    var expandedConfigId by remember { mutableStateOf<String?>(null) } // currentexpandconfigurationmodellist
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val modelConfigManager = remember { ModelConfigManager(context) }
@@ -326,7 +321,6 @@ fun FunctionConfigCard(
                     )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 功能标题和描述
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                         text = getFunctionDisplayName(functionType),
@@ -342,7 +336,7 @@ fun FunctionConfigCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 当前配置
+                // currentconfiguration
                 Surface(
                         modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
                         shape = RoundedCornerShape(8.dp),
@@ -402,7 +396,7 @@ fun FunctionConfigCard(
                                 }
                             }
                             
-                            // 测试结果显示
+                            // testresultshow
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = testResult != null,
                                 enter = fadeIn() + slideInHorizontally(),
@@ -442,7 +436,6 @@ fun FunctionConfigCard(
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            // 测试按钮
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
@@ -456,11 +449,9 @@ fun FunctionConfigCard(
                                             val fullConfig =
                                                     modelConfigManager.getModelConfigFlow(configId).first()
 
-                                            // 异步获取自定义请求头
                                             val apiPreferences = ApiPreferences.getInstance(context)
                                             val customHeadersJson = apiPreferences.getCustomHeaders()
 
-                                            // 根据 modelIndex 选择具体的模型
                                             val actualIndex = getValidModelIndex(fullConfig.modelName, currentModelIndex)
                                             val selectedModelName = getModelByIndex(fullConfig.modelName, actualIndex)
                                             val configWithSelectedModel = fullConfig.copy(modelName = selectedModelName)
@@ -569,9 +560,9 @@ fun FunctionConfigCard(
                                                             )
                                                         } else {
                                                             FunctionalPrompts.grepContextSelectPrompt(
-                                                                intent = "找到包含问候语的片段。",
-                                                                displayPath = "<测试>",
-                                                                candidatesDigest = "#1 [file: example.txt]\n你好世界\n#2 [file: main.kt]\nfun main() {}",
+                                                                intent = "toincludingsegment。",
+                                                                displayPath = "<test>",
+                                                                candidatesDigest = "#1 [file: example.txt]\nyou\n#2 [file: main.kt]\nfun main() {}",
                                                                 maxResults = 1,
                                                                 useEnglish = false
                                                             )
@@ -600,7 +591,7 @@ fun FunctionConfigCard(
                                                         if (useEnglish) {
                                                             "Conversation:\nUser: Connection test question.\nAssistant: Connection test answer."
                                                         } else {
-                                                            "对话内容:\n用户: 连接测试问题。\n助手: 连接测试回答。"
+                                                            "chatcontent:\nuser: testissue。\nassistant: testtime。"
                                                         }
                                                     val parameters =
                                                         modelConfigManager.getModelParametersForConfig(configWithSelectedModel.id)
@@ -666,7 +657,7 @@ fun FunctionConfigCard(
                 }
             }
 
-            // 配置列表
+            // configurationlist
             Box(modifier = Modifier.fillMaxWidth()) {
                 androidx.compose.animation.AnimatedVisibility(visible = expanded) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -691,10 +682,8 @@ fun FunctionConfigCard(
                                         modifier =
                                                 Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
                                                     if (hasMultipleModels) {
-                                                        // 如果有多个模型，切换展开状态
                                                         expandedConfigId = if (isExpanded) null else config.id
                                                     } else {
-                                                        // 如果只有一个模型，直接选择
                                                         onConfigSelected(config.id, 0)
                                                         expanded = false
                                                     }
@@ -769,14 +758,12 @@ fun FunctionConfigCard(
                                     }
                                 }
                                 
-                                // 如果有多个模型且已展开，显示模型列表
                                 androidx.compose.animation.AnimatedVisibility(visible = hasMultipleModels && isExpanded) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 8.dp)
                                     ) {
-                                        // 计算有效索引一次，避免重复计算
                                         val validIndex = getValidModelIndex(config.modelName, currentModelIndex)
                                         modelList.forEachIndexed { index, modelName ->
                                             val isModelSelected = isSelected && validIndex == index
@@ -841,7 +828,6 @@ fun FunctionConfigCard(
     }
 }
 
-// 获取功能类型的显示名称
 @Composable
 fun getFunctionDisplayName(functionType: FunctionType): String {
     return when (functionType) {
@@ -856,7 +842,6 @@ fun getFunctionDisplayName(functionType: FunctionType): String {
     }
 }
 
-// 获取功能类型的描述
 @Composable
 fun getFunctionDescription(functionType: FunctionType): String {
     return  when (functionType) {

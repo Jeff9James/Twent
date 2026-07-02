@@ -115,7 +115,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 }
             }
 
-    /** Handles a file or image attachment selected by the user 确保在IO线程执行所有文件操作 */
     suspend fun handleAttachment(filePath: String) =
             withContext(Dispatchers.IO) {
                 try {
@@ -134,24 +133,20 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                         }
                     }
 
-                    // 检查是否是媒体选择器特殊路径
                     if (filePath.contains("/sdcard/.transforms/synthetic/picker/") ||
                                     filePath.contains("/com.android.providers.media.photopicker/")
                     ) {
                         AppLogger.d(TAG, "Detected media picker special path: $filePath")
 
                         try {
-                            // 尝试从特殊路径提取实际URI
                             val actualUri = extractMediaStoreUri(filePath)
                             if (actualUri != null) {
-                                // 使用提取出的URI创建临时文件
                                 val fileName = filePath.substringAfterLast('/')
                                 val tempFile = createTempFileFromUri(actualUri, fileName)
 
                                 if (tempFile != null) {
                                     AppLogger.d(TAG, "Successfully created temp file from media picker path: ${tempFile.absolutePath}")
 
-                                    // 创建附件对象
                                     val mimeType =
                                             getMimeTypeFromPath(tempFile.name) ?: "image/jpeg"
                                     val attachmentInfo =
@@ -162,7 +157,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                                                     fileSize = tempFile.length()
                                             )
 
-                                    // 添加到附件列表
                                     val currentList = _attachments.value
                                     if (!currentList.any { it.filePath == tempFile.absolutePath }) {
                                         _attachments.value = currentList + attachmentInfo
@@ -177,7 +171,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                             }
                         } catch (e: Exception) {
                             AppLogger.e(TAG, "Error handling media picker path", e)
-                            // 继续尝试常规处理方法
                         }
                     }
 
@@ -226,7 +219,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                         val fileSize = file.length()
                         val mimeType = getMimeTypeFromPath(filePath) ?: "application/octet-stream"
 
-                        // 图片文件使用绝对路径
                         val actualFilePath =
                                 if (mimeType.startsWith("image/")) {
                                     file.absolutePath
@@ -256,23 +248,18 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 }
             }
 
-    /** 从媒体选择器路径提取真实的MediaStore URI */
     private fun extractMediaStoreUri(filePath: String): Uri? {
         try {
-            // 从文件名中提取媒体ID
             val mediaId = filePath.substringAfterLast('/').substringBefore('.')
             if (mediaId.toLongOrNull() != null) {
-                // 构造MediaStore URI
                 return Uri.parse("content://media/external/images/media/$mediaId")
             }
 
-            // 尝试通过直接构造content URI
             if (filePath.contains("com.android.providers.media.photopicker")) {
                 val path = "content://com.android.providers.media.photopicker/media/$mediaId"
                 return Uri.parse(path)
             }
 
-            // 最后尝试直接将路径转为URI
             return Uri.parse("file://$filePath")
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to extract media URI: $filePath", e)
@@ -280,21 +267,18 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
         }
     }
 
-    /** 从URI创建临时文件 */
+    /** fromURIcreatetemporaryfile */
     private suspend fun createTempFileFromUri(uri: Uri, fileName: String): java.io.File? =
             withContext(Dispatchers.IO) {
                 try {
                     val fileExtension = fileName.substringAfterLast('.', "jpg")
 
-                    // 使用外部存储Download/Operit/cleanOnExit目录，而不是缓存目录
                     val externalDir = OperitPaths.cleanOnExitDir()
 
-                    // 确保目录存在
                     if (!externalDir.exists()) {
                         externalDir.mkdirs()
                     }
 
-                    // 确保.nomedia文件存在，防止媒体扫描
                     val noMediaFile = java.io.File(externalDir, ".nomedia")
                     if (!noMediaFile.exists()) {
                         noMediaFile.createNewFile()
@@ -340,7 +324,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
 
     /**
      * Captures the current screen content and attaches it to the message Uses the get_page_info
-     * AITool to retrieve UI structure 确保在IO线程中执行
      */
     suspend fun captureScreenContent() =
             withContext(Dispatchers.IO) {
@@ -404,7 +387,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
 
                     _toastEvent.emit(context.getString(R.string.attachment_screen_content_added))
 
-                    // 清理临时截图文件
                     try {
                         File(screenshotPath).delete()
                     } catch (_: Exception) {}
@@ -414,30 +396,26 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 }
             }
 
-    /** 获取设备当前通知并作为附件添加到消息 使用get_notifications AITool获取通知数据 确保在IO线程中执行 */
     suspend fun captureNotifications(limit: Int = 10) =
             withContext(Dispatchers.IO) {
                 try {
-                    // 创建工具参数
+                    // createtoolparameters
                     val toolParams =
                             listOf(
                                     ToolParameter("limit", limit.toString()),
                                     ToolParameter("include_ongoing", "true")
                             )
 
-                    // 创建工具
+                    // createtool
                     val notificationsToolTask =
                             AITool(name = "get_notifications", parameters = toolParams)
 
-                    // 执行工具
                     val result = toolHandler.executeTool(notificationsToolTask)
 
                     if (result.success) {
-                        // 生成唯一ID
                         val captureId = "notifications_${System.currentTimeMillis()}"
                         val notificationsContent = result.result.toString()
 
-                        // 创建附件信息
                         val attachmentInfo =
                                 AttachmentInfo(
                                         filePath = captureId,
@@ -447,7 +425,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                                         content = notificationsContent
                                 )
 
-                        // 添加到附件列表
                         val currentList = _attachments.value
                         _attachments.value = currentList + attachmentInfo
 
@@ -461,30 +438,26 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 }
             }
 
-    /** 获取设备当前位置并作为附件添加到消息 使用get_device_location AITool获取位置数据 确保在IO线程中执行 */
     suspend fun captureLocation(highAccuracy: Boolean = true) =
             withContext(Dispatchers.IO) {
                 try {
-                    // 创建工具参数
+                    // createtoolparameters
                     val toolParams =
                             listOf(
                                     ToolParameter("high_accuracy", highAccuracy.toString()),
-                                    ToolParameter("timeout", "10") // 10秒超时
+                                    ToolParameter("timeout", "10") // 10timeout
                             )
 
-                    // 创建工具
+                    // createtool
                     val locationToolTask =
                             AITool(name = "get_device_location", parameters = toolParams)
 
-                    // 执行工具
                     val result = toolHandler.executeTool(locationToolTask)
 
                     if (result.success) {
-                        // 生成唯一ID
                         val captureId = "location_${System.currentTimeMillis()}"
                         val locationContent = result.result.toString()
 
-                        // 创建附件信息
                         val attachmentInfo =
                                 AttachmentInfo(
                                         filePath = captureId,
@@ -494,7 +467,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                                         content = locationContent
                                 )
 
-                        // 添加到附件列表
                         val currentList = _attachments.value
                         _attachments.value = currentList + attachmentInfo
 
@@ -508,7 +480,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 }
             }
 
-    /** 获取当前时间并作为附件添加到消息 */
     suspend fun captureCurrentTime() =
             withContext(Dispatchers.IO) {
                 try {
@@ -537,8 +508,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
             }
 
     /**
-     * 捕获记忆文件夹并作为附件添加到消息
-     * @param folderPaths 选中的记忆文件夹路径列表
      */
     suspend fun captureMemoryFolders(folderPaths: List<String>) =
             withContext(Dispatchers.IO) {
@@ -548,13 +517,10 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                         return@withContext
                     }
 
-                    // 生成唯一ID
                     val captureId = "memory_context_${System.currentTimeMillis()}"
 
-                    // 构建XML格式的记忆上下文
                     val memoryContext = buildMemoryContextXml(folderPaths)
 
-                    // 创建附件信息
                     val attachmentInfo =
                             AttachmentInfo(
                                     filePath = captureId,
@@ -564,7 +530,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                                     content = memoryContext
                             )
 
-                    // 添加到附件列表
                     val currentList = _attachments.value
                     _attachments.value = currentList + attachmentInfo
 
@@ -581,7 +546,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
             }
 
     /**
-     * 构建记忆上下文XML字符串
      */
     private fun buildMemoryContextXml(folderPaths: List<String>): String {
         val foldersText = folderPaths.joinToString("\n") { "  - $it" }
@@ -601,28 +565,22 @@ $foldersText
 </memory_context>""".trimIndent()
     }
 
-    /** 从Content URI获取文件的实际路径，不复制文件内容 */
     private fun getFilePathFromUri(uri: Uri): String? {
         try {
-            // 尝试直接从URI获取路径
             if (uri.scheme == "file") {
                 return uri.path
             }
 
-            // 对于content URI，使用不同的方法尝试获取实际路径
             if (uri.scheme == "content") {
-                // 特殊处理: Downloads提供程序URI
                 if (uri.authority == "com.android.providers.downloads.documents") {
                     val id = android.provider.DocumentsContract.getDocumentId(uri)
 
-                    // 处理raw:前缀，直接解码路径
                     if (id.startsWith("raw:")) {
                         val decodedPath = java.net.URLDecoder.decode(id.substring(4), "UTF-8")
                         AppLogger.d(TAG, "Downloads document URI resolved to: $decodedPath")
                         return decodedPath
                     }
 
-                    // 处理msf:前缀
                     else if (id.startsWith("msf:")) {
                         // MediaStore format.
                         val mediaId = id.substring(4)
@@ -634,7 +592,7 @@ $foldersText
                         return getDataColumn(contentUri, selection, selectionArgs)
                     }
 
-                    // 普通ID，使用下载内容URI
+                    // normalID，usingdownloadcontentURI
                     else {
                         val contentUri = android.content.ContentUris.withAppendedId(
                             Uri.parse("content://downloads/public_downloads"),
@@ -644,18 +602,16 @@ $foldersText
                     }
                 }
 
-                // 方法1: 通过DocumentsContract获取路径 (API 19+)
+                // method1: viaDocumentsContractgetpath (API 19+)
                 try {
                     val docId = android.provider.DocumentsContract.getDocumentId(uri)
                     val split = docId.split(":")
                     val type = split[0]
 
-                    // 对于外部存储文件
                     if ("primary".equals(type, ignoreCase = true)) {
                         return "/storage/emulated/0/${split[1]}"
                     }
 
-                    // 对于SD卡
                     if ("sdcard".equals(type, ignoreCase = true) && split.size > 1) {
                         return "/storage/sdcard1/${split[1]}"
                     }
@@ -663,7 +619,6 @@ $foldersText
                     AppLogger.d(TAG, "Failed to get path through DocumentsContract", e)
                 }
 
-                // 方法2: 通过MediaStore查询
                 return getDataColumn(uri, null, null)
             }
         } catch (e: Exception) {
@@ -673,7 +628,6 @@ $foldersText
         return null
     }
 
-    /** 从URI获取数据列(DATA)的值 */
     private fun getDataColumn(uri: Uri, selection: String?, selectionArgs: Array<String>?): String? {
         val projection = arrayOf(android.provider.MediaStore.MediaColumns.DATA)
 

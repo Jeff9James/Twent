@@ -26,7 +26,6 @@ import com.twent.data.preferences.ApiPreferences
 import com.twent.ui.features.chat.components.config.TokenInfoDialog
 import kotlinx.coroutines.CoroutineScope
 
-/** 简洁风格的AI助手配置界面 */
 @Composable
 fun ConfigurationScreen(
         apiEndpoint: String,
@@ -46,14 +45,12 @@ fun ConfigurationScreen(
         onNavigateToSettings: () -> Unit = {},
         onNavigateToModelConfig: () -> Unit = {}
 ) {
-        // 获取Context
+        // getContext
         val context = LocalContext.current
 
-        // 状态管理
         var apiKeyInput by remember { mutableStateOf(if (isUsingDefault) "" else apiKey) }
         var showTokenInfoDialog by remember { mutableStateOf(false) }
 
-        // 使用默认密钥的状态检测
         val isUsingDefaultApiKey by
                 remember(apiKeyInput) {
                         derivedStateOf {
@@ -62,18 +59,15 @@ fun ConfigurationScreen(
                         }
                 }
 
-        // 检测用户是否输入了自己的token
         val hasEnteredToken =
                 apiKeyInput.isNotBlank() && apiKeyInput != ApiPreferences.DEFAULT_API_KEY
 
-        // 导航处理
         LaunchedEffect(isUsingDefault) {
                 if (!isUsingDefault) {
                         onNavigateToChat()
                 }
         }
 
-        // 密钥信息对话框
         if (showTokenInfoDialog) {
                 TokenInfoDialog(
                         onDismiss = { showTokenInfoDialog = false },
@@ -84,7 +78,6 @@ fun ConfigurationScreen(
                 )
         }
 
-        // 主界面 - 简洁设计
         Box(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
@@ -97,7 +90,6 @@ fun ConfigurationScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                 ) {
-                        // 标题和说明
                         Text(
                                 text = stringResource(id = R.string.config_title),
                                 style = MaterialTheme.typography.titleMedium,
@@ -118,7 +110,6 @@ fun ConfigurationScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // API密钥输入框 - 简洁设计
                         OutlinedTextField(
                                 value = apiKeyInput,
                                 onValueChange = { apiKeyInput = it },
@@ -166,11 +157,9 @@ fun ConfigurationScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // 主按钮 - 根据输入状态动态变化
                         Button(
                                 onClick = {
                                         if (hasEnteredToken) {
-                                                // 如果用户已输入token，直接保存配置
                                                 onApiKeyChange(apiKeyInput)
                                                 onApiEndpointChange(
                                                         ApiPreferences.DEFAULT_API_ENDPOINT
@@ -179,7 +168,6 @@ fun ConfigurationScreen(
                                                 onApiProviderTypeChange(ApiProviderType.DEEPSEEK)
                                                 onSaveConfig()
                                         } else {
-                                                // 否则显示获取token的对话框
                                                 showTokenInfoDialog = true
                                         }
                                 },
@@ -225,12 +213,10 @@ fun ConfigurationScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        // 底部选项
                         Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.Center
                         ) {
-                                // 右侧 - 自定义
                                 TextButton(
                                         onClick = { onNavigateToModelConfig() }
                                 ) {

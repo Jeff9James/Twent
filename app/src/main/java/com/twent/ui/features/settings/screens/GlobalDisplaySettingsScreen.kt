@@ -37,7 +37,6 @@ fun GlobalDisplaySettingsScreen(
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    // 收集显示设置状态
     val showModelProvider by displayPreferencesManager.showModelProvider.collectAsState(initial = false)
     val showModelName by displayPreferencesManager.showModelName.collectAsState(initial = false)
     val showRoleName by displayPreferencesManager.showRoleName.collectAsState(initial = false)
@@ -61,7 +60,6 @@ fun GlobalDisplaySettingsScreen(
     var userNameInput by remember { mutableStateOf(globalUserName ?: "") }
     var showBasicModeWarning by remember { mutableStateOf(false) }
 
-    // 自动化状态指示样式（使用与 FloatingChatService 相同的 SharedPreferences）
     val statusIndicatorPrefs = remember {
         context.getSharedPreferences("floating_chat_prefs", android.content.Context.MODE_PRIVATE)
     }
@@ -79,7 +77,7 @@ fun GlobalDisplaySettingsScreen(
         )
     }
 
-    // 同步全局用户名状态
+    // synchronousglobalusernamestate
     LaunchedEffect(globalUserName) {
         userNameInput = globalUserName ?: ""
     }
@@ -98,7 +96,7 @@ fun GlobalDisplaySettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .verticalScroll(scrollState)
         ) {
-            // ======= 消息显示设置 =======
+            // ======= messageshowsettings =======
             SectionTitle(
                 text = stringResource(R.string.message_display_settings),
                 icon = Icons.Default.Message
@@ -156,7 +154,6 @@ fun GlobalDisplaySettingsScreen(
                 backgroundColor = componentBackgroundColor
             )
 
-            // 用户名字输入框
             if (showUserName) {
                 OutlinedTextField(
                     value = userNameInput,
@@ -183,7 +180,7 @@ fun GlobalDisplaySettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ======= 系统显示设置 =======
+            // ======= systemshowsettings =======
             SectionTitle(
                 text = stringResource(R.string.system_display_settings),
                 icon = Icons.Default.Settings
@@ -230,7 +227,6 @@ fun GlobalDisplaySettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ======= 自动化状态指示样式 =======
             SectionTitle(
                 text = stringResource(id = R.string.global_display_automation_behavior),
                 icon = Icons.Default.AutoAwesome
@@ -527,7 +523,6 @@ fun GlobalDisplaySettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ======= 重置按钮 =======
             Button(
                 onClick = {
                     scope.launch {
@@ -555,11 +550,9 @@ fun GlobalDisplaySettingsScreen(
                 )
             }
 
-            // 底部间距
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // 保存成功提示
         if (showSaveSuccessMessage) {
             LaunchedEffect(Unit) {
                 kotlinx.coroutines.delay(1500)

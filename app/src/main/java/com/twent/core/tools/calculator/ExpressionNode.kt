@@ -1,24 +1,20 @@
 package com.twent.core.tools.calculator
 
-/** 表达式语法树的基础节点接口 */
 sealed interface ExpressionNode {
-    /** 计算节点的值 */
     fun evaluate(): Double
 }
 
-/** 常量节点（数字字面量） */
 data class NumberNode(val value: Double) : ExpressionNode {
     override fun evaluate(): Double = value
 }
 
-/** 变量引用节点 */
+/** variablesreferencenode */
 data class VariableNode(val name: String) : ExpressionNode {
     override fun evaluate(): Double {
         return ExpressionContext.getVariable(name)
     }
 }
 
-/** 二元操作符节点 */
 data class BinaryOperationNode(
         val left: ExpressionNode,
         val operator: String,
@@ -48,7 +44,6 @@ data class BinaryOperationNode(
     }
 }
 
-/** 一元操作符节点 */
 data class UnaryOperationNode(val operator: String, val operand: ExpressionNode) : ExpressionNode {
     override fun evaluate(): Double {
         val value = operand.evaluate()
@@ -62,7 +57,6 @@ data class UnaryOperationNode(val operator: String, val operand: ExpressionNode)
     }
 }
 
-/** 函数调用节点 */
 data class FunctionCallNode(val name: String, val arguments: List<ExpressionNode>) :
         ExpressionNode {
     override fun evaluate(): Double {
@@ -71,7 +65,6 @@ data class FunctionCallNode(val name: String, val arguments: List<ExpressionNode
     }
 }
 
-/** 三元运算符节点 (condition ? trueExpr : falseExpr) */
 data class TernaryOperationNode(
         val condition: ExpressionNode,
         val trueExpression: ExpressionNode,
@@ -87,7 +80,6 @@ data class TernaryOperationNode(
     }
 }
 
-/** 变量赋值节点 */
 data class AssignmentNode(val variableName: String, val value: ExpressionNode) : ExpressionNode {
     override fun evaluate(): Double {
         val result = value.evaluate()
@@ -96,7 +88,6 @@ data class AssignmentNode(val variableName: String, val value: ExpressionNode) :
     }
 }
 
-/** 复合赋值节点 (+=, -=, *=, /=) */
 data class CompoundAssignmentNode(
         val variableName: String,
         val operator: String,
@@ -123,16 +114,15 @@ data class CompoundAssignmentNode(
     }
 }
 
-/** 数组元素访问节点 */
 data class ArrayAccessNode(val array: ExpressionNode, val index: ExpressionNode) : ExpressionNode {
     override fun evaluate(): Double {
         return ExpressionContext.getArrayElement(array, index)
     }
 }
 
-/** 字符串模板节点 */
+/** stringtemplatenode */
 data class TemplateStringNode(
-        val parts: List<Any> // String 或 ExpressionNode
+        val parts: List<Any> // String or ExpressionNode
 ) : ExpressionNode {
     override fun evaluate(): Double {
         val result =
@@ -147,7 +137,6 @@ data class TemplateStringNode(
         return try {
             result.toDouble()
         } catch (e: NumberFormatException) {
-            // JS的行为是返回NaN
             Double.NaN
         }
     }

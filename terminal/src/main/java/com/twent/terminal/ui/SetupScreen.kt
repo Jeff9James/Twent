@@ -67,7 +67,7 @@ fun SetupScreen(
     val sourceManager = remember { SourceManager(context) }
     val sshConfigManager = remember { SSHConfigManager(context) }
     
-    // 检查SSH是否启用
+    // checkSSHyesnoenable
     var isSSHEnabled by remember { mutableStateOf(false) }
     
     LaunchedEffect(Unit) {
@@ -152,22 +152,17 @@ PackageCategory(
         }
     }
 
-    // 跟踪每个分类的展开状态
     val expandedCategories = remember { mutableStateMapOf<String, Boolean>() }
     
-    // 跟踪选中的包
     val selectedPackages = remember { mutableStateMapOf<String, Boolean>() }
     
-    // 跟踪每个分类的全选状态
     val categorySelectAll = remember { mutableStateMapOf<String, Boolean>() }
     
-    // 新增：跟踪包的安装状态
     val packageStatus = remember { mutableStateMapOf<String, InstallStatus>() }
     val terminalManager = remember(context) { TerminalManager.getInstance(context) }
     val coroutineScope = rememberCoroutineScope()
     var checkSessionId by remember { mutableStateOf<String?>(null) }
 
-    // 创建一个用于检查的会话，并在Composable销毁时关闭它
     DisposableEffect(terminalManager) {
         val job = coroutineScope.launch {
             try {
@@ -188,17 +183,14 @@ PackageCategory(
         }
     }
 
-    // 当会话准备好后，开始检查包状态
     LaunchedEffect(checkSessionId) {
         val sessionId = checkSessionId ?: return@LaunchedEffect
 
-        // 初始化所有包为检查中状态
         val allPackages = packageCategories.flatMap { it.packages }
         allPackages.forEach { pkg ->
             packageStatus[pkg.id] = InstallStatus.CHECKING
         }
 
-        // 并发检查所有包
         allPackages.forEach { pkg ->
             launch {
                 val isInstalled = checkPackageInstalled(terminalManager, sessionId, pkg, this)
@@ -209,7 +201,6 @@ PackageCategory(
                     packageStatus[pkg.id] = InstallStatus.NOT_INSTALLED
                 }
 
-                // 检查是否需要更新分类的全选状态
                 val category = packageCategories.find { c -> c.packages.any { it.id == pkg.id } }
                 category?.let { cat ->
                     val allInCategoryFinishedChecking = cat.packages.all { p -> packageStatus[p.id] != InstallStatus.CHECKING }
@@ -234,11 +225,10 @@ PackageCategory(
                 Button(
                     onClick = {
                         showSetupDialog = false
-                        // 在开始设置前，显式关闭检查会话
                         checkSessionId?.let { sid ->
                             Log.d("SetupScreen", "Closing check session $sid before starting setup.")
                             terminalManager.closeSession(sid)
-                            checkSessionId = null // 防止 onDispose 重复关闭
+                            checkSessionId = null //  onDispose repeatoff
                         }
                         onSetup(commandsToRun.value)
                     },
@@ -267,7 +257,7 @@ PackageCategory(
             .background(Color(0xFF1A1A1A))
             .padding(16.dp)
     ) {
-        // 标题
+        // title
         Text(
             text = context.getString(com.twent.terminal.R.string.setup_title),
             color = Color.White,
@@ -283,7 +273,6 @@ PackageCategory(
             modifier = Modifier.padding(bottom = 16.dp)
         )
         
-        // SSH模式警告横幅
         if (isSSHEnabled) {
             Card(
                 modifier = Modifier
@@ -324,7 +313,6 @@ PackageCategory(
             }
         }
 
-        // 包分类列表
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -341,7 +329,6 @@ PackageCategory(
             }
         }
 
-        // 底部按钮
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -360,14 +347,12 @@ PackageCategory(
                 onClick = {
                     val commands = mutableListOf<String>()
                     
-                    // 系统修复（串行）
                     commands.add("dpkg --configure -a")
                     commands.add("apt install -f -y")
 
-                    // 更新软件源
                     commands.add("apt update -y")
 
-                    // 系统升级
+                    // systemupgrade
                     commands.add("apt upgrade -y")
                     
                     // Configure pip/pipx to use official PyPI
@@ -379,7 +364,6 @@ PackageCategory(
                     commands.add("mkdir -p ~/.config/uv")
                     commands.add("echo 'index-url = \"https://pypi.org/simple\"' > ~/.config/uv/uv.toml")
                     
-                    // 收集选中的包
                     val selectedAptPackages = mutableListOf<String>()
                     val selectedNpmPackages = mutableListOf<String>()
                     val selectedCustomCommands = mutableListOf<String>()
@@ -387,12 +371,9 @@ PackageCategory(
                     packageCategories.forEach { category ->
                         category.packages.forEach { pkg ->
                             if (selectedPackages[pkg.id] == true && packageStatus[pkg.id] != InstallStatus.INSTALLED) {
-                                // 根据分类和包ID判断包管理器
                                 if (pkg.id == "rust") {
-                                    // 获取当前选择的Rust镜像源
                                     val rustSource = sourceManager.getSelectedSource(PackageManagerType.RUST)
                                     val rustEnvCommand = sourceManager.getRustSourceEnvCommand(rustSource)
-                                    // 添加环境变量设置和安装命令
                                     selectedCustomCommands.add("$rustEnvCommand && curl -v --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y")
 } else if (pkg.id == "uv" || pkg.id == "nodejs" || pkg.id == "duckduckgo-mcp-server") {
                                     selectedCustomCommands.add(pkg.command)
@@ -405,15 +386,12 @@ PackageCategory(
                         }
                     }
 
-// 添加 pip 作为 duckduckgo-mcp-server 的备选依赖 (如果 uv 未安装)
                     if (selectedPackages.getOrDefault("duckduckgo-mcp-server", false) && packageStatus["python3-pip"] != InstallStatus.INSTALLED && packageStatus["uv"] != InstallStatus.INSTALLED) {
                         selectedAptPackages.add("python3-pip")
                     }
 
-                    // 首先安装所有依赖包
                     val allAptDeps = mutableSetOf<String>()
                     
-                    // 添加自定义命令的依赖
                     if (selectedCustomCommands.isNotEmpty()) {
                         if (selectedPackages.getOrDefault("rust", false)) {
                             allAptDeps.add("curl")
@@ -424,28 +402,22 @@ PackageCategory(
                         }
                     }
                     
-                    // 添加选中的 apt 包
                     allAptDeps.addAll(selectedAptPackages)
                     
-                    // 使用 apt 安装所有 apt 包和依赖
                     if (allAptDeps.isNotEmpty()) {
                         commands.add("apt install -y ${allAptDeps.joinToString(" ")}")
                     }
                     
-                    // 然后运行自定义命令（如安装 rust, uv, nodejs 等）
                     if (selectedCustomCommands.isNotEmpty()) {
                         commands.addAll(selectedCustomCommands)
                     }
                     
-                    // 安装 NPM 包（如果 nodejs 已经安装或被选中）
                     if (selectedNpmPackages.isNotEmpty()) {
                         // Use official npm registry
                         commands.add("npm config set registry https://registry.npmjs.org/")
-                        // 清理 npm 缓存
+                        // cleanup npm cache
                         commands.add("npm cache clean --force")
-                        // 安装pnpm (先尝试corepack，再fallback到npm)
                         commands.add("corepack enable pnpm || npm install -g pnpm")
-                        // 使用 pnpm 安装其他包
                         commands.add("pnpm add -g ${selectedNpmPackages.joinToString(" ")}")
                     }
                     
@@ -480,7 +452,6 @@ private fun CategoryCard(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            // 分类标题行
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -488,14 +459,12 @@ private fun CategoryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    // 标题 - 第一行
                     Text(
                         text = category.name,
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    // Operit必须标签 - 第二行
                     if (category.id == "nodejs" || category.id == "python" || category.id == "websearch") {
                         Text(
                             text = "(${context.getString(com.twent.terminal.R.string.operit_required)})",
@@ -505,7 +474,6 @@ private fun CategoryCard(
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                    // 描述 - 第三行
                     Text(
                         text = category.description,
                         color = Color.Gray,
@@ -514,7 +482,6 @@ private fun CategoryCard(
                     )
                 }
                 
-                // 全选按钮
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(end = 8.dp)
@@ -542,7 +509,6 @@ private fun CategoryCard(
                     )
                 }
                 
-                // 展开/收起图标
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = if (isExpanded) context.getString(com.twent.terminal.R.string.collapse) else context.getString(com.twent.terminal.R.string.expand),
@@ -550,7 +516,6 @@ private fun CategoryCard(
                 )
             }
             
-            // 包列表（可展开）
             if (isExpanded) {
                 Spacer(modifier = Modifier.height(12.dp))
                 
@@ -560,7 +525,6 @@ private fun CategoryCard(
                         isSelected = selectedPackages[pkg.id] ?: false,
                         onSelectionChange = { selected ->
                             selectedPackages[pkg.id] = selected
-                            // 检查是否需要更新全选状态
                             val allSelectedAfterChange = category.packages.all { p ->
                                 selectedPackages[p.id] == true
                             }
@@ -664,11 +628,11 @@ private suspend fun checkPackageInstalled(
     }
 
     val output = executeCommandAndGetOutput(terminalManager, sessionId, command, scope)
-    if (output == null) return false // 超时或错误
+    if (output == null) return false // timeoutorerror
 
     return when (pkg.id) {
         "nodejs" -> {
-            // 检查 Node.js 版本是否 >= 24
+            // check Node.js versionyesno >= 24
             if (output.isBlank() || output.contains("not found")) return false
             val versionMatch = Regex("""v(\d+)\..*""").find(output.trim())
             val majorVersion = versionMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0

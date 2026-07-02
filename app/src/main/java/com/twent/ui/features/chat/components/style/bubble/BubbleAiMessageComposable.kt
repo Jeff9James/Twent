@@ -64,12 +64,10 @@ fun BubbleAiMessageComposable(
     val avatarShapePref by preferencesManager.avatarShape.collectAsState(initial = UserPreferencesManager.AVATAR_SHAPE_CIRCLE)
     val avatarCornerRadius by preferencesManager.avatarCornerRadius.collectAsState(initial = 8f)
     
-    // 收集显示偏好设置
     val showModelProvider by displayPreferencesManager.showModelProvider.collectAsState(initial = false)
     val showModelName by displayPreferencesManager.showModelName.collectAsState(initial = false)
     val showRoleName by displayPreferencesManager.showRoleName.collectAsState(initial = false)
     
-    // 根据角色名获取头像
     val aiAvatarUri by remember(message.roleName) {
         if (message.roleName != null) {
             try {
@@ -97,11 +95,9 @@ fun BubbleAiMessageComposable(
         }
     }
 
-    // 链接预览弹窗状态
     var showLinkDialog by remember { mutableStateOf(false) }
     var linkToPreview by remember { mutableStateOf("") }
     
-    // 创建并保存StreamMarkdownRenderer的状态，使用message.timestamp作为key确保同一条消息共享状态
     val rendererState = remember(message.timestamp) { StreamMarkdownRendererState() }
 
     val xmlRenderer = remember(showThinkingProcess, showStatusTags, enableDialogs) {
@@ -179,7 +175,6 @@ fun BubbleAiMessageComposable(
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        // 使用Column来垂直排列名称和消息气泡
         Column(
             modifier = Modifier
                 .padding(
@@ -188,20 +183,18 @@ fun BubbleAiMessageComposable(
                 )
                 .weight(1f, fill = false)
         ) {
-            // 根据用户设置显示角色名称、模型名称和供应商信息
             val displayText = buildString {
-                // 根据用户设置添加角色名称
+                // according tousersettingsaddrolename
                 if (showRoleName && message.roleName.isNotEmpty()) {
                     append(message.roleName)
                 }
                 
-                // 根据用户设置添加模型名称
+                // according tousersettingsaddmodelname
                 if (showModelName && message.modelName.isNotEmpty()) {
                     if (isNotEmpty()) append(" | ")
                     append(message.modelName)
                 }
                 
-                // 根据用户设置添加供应商
                 if (showModelProvider && message.provider.isNotEmpty()) {
                     if (showModelName && message.modelName.isNotEmpty()) {
                         append(" by ")
@@ -246,7 +239,6 @@ fun BubbleAiMessageComposable(
                     // Strip delegate_subagent XML from rendered content
                     val cleanContent = stripSubagentXml(message.content)
 
-                    // 使用 message.timestamp 作为 key
                     key(message.timestamp) {
                         val stream = message.contentStream
                         if (stream != null) {
@@ -260,11 +252,9 @@ fun BubbleAiMessageComposable(
                                 nodeGrouper = nodeGrouper,
                                 modifier = Modifier.padding(12.dp),
                                 state = rendererState,
-                                fillMaxWidth = false  // bubble模式：横向缩紧
+                                fillMaxWidth = false  // bubblemode：
                             )
                         } else {
-                            // 对于已完成的静态消息，使用清理后的内容（去除subagent XML）
-                            // 共享相同的state，避免重新计算nodes等状态
                             StreamMarkdownRenderer(
                                 content = cleanContent,
                                 textColor = textColor,
@@ -274,7 +264,7 @@ fun BubbleAiMessageComposable(
                                 nodeGrouper = nodeGrouper,
                                 modifier = Modifier.padding(12.dp),
                                 state = rendererState,
-                                fillMaxWidth = false  // bubble模式：横向缩紧
+                                fillMaxWidth = false  // bubblemode：
                             )
                         }
                     }
@@ -290,7 +280,6 @@ fun BubbleAiMessageComposable(
         }
     }
 
-    // 链接预览弹窗
     if (showLinkDialog && linkToPreview.isNotEmpty() && enableDialogs) {
         LinkPreviewDialog(
             url = linkToPreview,

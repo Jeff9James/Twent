@@ -78,7 +78,6 @@ fun AdvancedSettingsSection(
         }
     }
 
-    // 文件选择器
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->

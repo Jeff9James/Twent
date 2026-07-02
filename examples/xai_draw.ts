@@ -3,7 +3,7 @@
 {
   "name": "xai_draw",
   "description": {
-    "zh": "使用 xAI 图像生成 API (grok-2-image-1212) 根据提示词画图，将图片保存到本地 /sdcard/Download/Operit/draws/ 目录，并返回 Markdown 图片提示。",
+    "zh": "using xAI graphdone API (grok-2-image-1212) according tograph，willimagesavetolocal /sdcard/Download/Operit/draws/ directory，back Markdown image。",
     "en": "Generate images with the xAI image generation API (grok-2-image-1212) from a prompt, save to /sdcard/Download/Operit/draws/, and return a Markdown image reference."
   },
   "env": [
@@ -13,14 +13,14 @@
     {
       "name": "draw_image",
       "description": {
-        "zh": "根据提示词调用 xAI 图像生成 API 生成图片，保存到本地并返回 Markdown 图片提示。",
+        "zh": "according to xAI graphdone API doneimage，savetolocalback Markdown image。",
         "en": "Generate an image via the xAI image generation API using a prompt, save it locally, and return a Markdown image reference."
       },
       "parameters": [
-        { "name": "prompt", "description": { "zh": "绘图提示词（英文或中文皆可）", "en": "Prompt for image generation (Chinese or English)" }, "type": "string", "required": true },
-        { "name": "model", "description": { "zh": "xAI 图像模型名称，默认 grok-2-image-1212", "en": "xAI image model name (default: grok-2-image-1212)" }, "type": "string", "required": false },
-        { "name": "size", "description": { "zh": "图片尺寸，例如 '1024x1024'，可选", "en": "Image size, e.g. '1024x1024' (optional)" }, "type": "string", "required": false },
-        { "name": "file_name", "description": { "zh": "自定义保存到本地的文件名（不含路径和扩展名）", "en": "Custom output file name (without path or extension)" }, "type": "string", "required": false }
+        { "name": "prompt", "description": { "zh": "graph（orChinesecan）", "en": "Prompt for image generation (Chinese or English)" }, "type": "string", "required": true },
+        { "name": "model", "description": { "zh": "xAI graphmodelname，default grok-2-image-1212", "en": "xAI image model name (default: grok-2-image-1212)" }, "type": "string", "required": false },
+        { "name": "size", "description": { "zh": "image，e.g. '1024x1024'，optional", "en": "Image size, e.g. '1024x1024' (optional)" }, "type": "string", "required": false },
+        { "name": "file_name", "description": { "zh": "customsavetolocalfile（notpathandextension）", "en": "Custom output file name (without path or extension)" }, "type": "string", "required": false }
       ]
     }
   ]
@@ -32,7 +32,6 @@ const xaiDraw = (function () {
     const API_ENDPOINT = "https://api.x.ai/v1/images/generations";
     const DEFAULT_MODEL = "grok-2-image-1212";
 
-    // Android 实际路径为 /sdcard/Download，对应系统中文名“下载”
     const DOWNLOAD_ROOT = "/sdcard/Download";
     const OPERIT_DIR = `${DOWNLOAD_ROOT}/Operit`;
     const DRAWS_DIR = `${OPERIT_DIR}/draws`;
@@ -40,7 +39,7 @@ const xaiDraw = (function () {
     function getApiKey(): string {
         const apiKey = getEnv("XAI_API_KEY");
         if (!apiKey) {
-            throw new Error("XAI_API_KEY 未配置，请在环境变量中设置 x.ai 的 API Key。");
+            throw new Error("XAI_API_KEY notconfiguration，inenvironmentvariablesmediumsettings x.ai  API Key。");
         }
         return apiKey;
     }
@@ -69,10 +68,10 @@ const xaiDraw = (function () {
             try {
                 const result = await Tools.Files.mkdir(dir);
                 if (!result.successful) {
-                    console.warn(`创建目录失败(可能已存在): ${dir} -> ${result.details}`);
+                    console.warn(`createdirectoryfailed(cancanalreadyin): ${dir} -> ${result.details}`);
                 }
             } catch (e: any) {
-                console.warn(`创建目录异常: ${dir} -> ${e?.message || e}`);
+                console.warn(`createdirectoryexception: ${dir} -> ${e?.message || e}`);
             }
         }
     }
@@ -106,18 +105,18 @@ const xaiDraw = (function () {
         const response = await request.build().execute();
 
         if (!response.isSuccessful()) {
-            throw new Error(`xAI 图片 API 调用失败: ${response.statusCode} - ${response.content}`);
+            throw new Error(`xAI image API failed: ${response.statusCode} - ${response.content}`);
         }
 
         let parsed: any;
         try {
             parsed = JSON.parse(response.content);
         } catch (e: any) {
-            throw new Error(`解析 xAI 响应失败: ${e?.message || e}`);
+            throw new Error(`parse xAI responsefailed: ${e?.message || e}`);
         }
 
         if (!parsed || !parsed.data || !parsed.data[0] || !parsed.data[0].url) {
-            throw new Error("xAI 响应中未找到图片 URL，请检查模型和参数是否正确。");
+            throw new Error("xAI responsemediumnottoimage URL，checkmodelandparametersyesnocorrect。");
         }
 
         return String(parsed.data[0].url);
@@ -133,7 +132,7 @@ const xaiDraw = (function () {
 
     async function draw_image(params: { prompt: string; model?: string; size?: string; file_name?: string; }) {
         if (!params || !params.prompt || params.prompt.trim().length === 0) {
-            throw new Error("参数 prompt 不能为空。");
+            throw new Error("parameters prompt notcanfornull。");
         }
 
         const prompt = params.prompt.trim();
@@ -152,17 +151,17 @@ const xaiDraw = (function () {
 
         const downloadResult = await Tools.Files.download(imageUrl, filePath);
         if (!downloadResult.successful) {
-            throw new Error(`下载图片失败: ${downloadResult.details}`);
+            throw new Error(`downloadimagefailed: ${downloadResult.details}`);
         }
 
         const fileUri = `file://${filePath}`;
-        const markdown = `![AI生成的图片](${fileUri})`;
+        const markdown = `![AIdoneimage](${fileUri})`;
 
         const hintLines: string[] = [];
-        hintLines.push("图片已生成并保存在本地 /sdcard/Download/Operit/draws/ 目录。");
-        hintLines.push(`本地路径: ${filePath}`);
+        hintLines.push("imagealreadydonesaveinlocal /sdcard/Download/Operit/draws/ directory。");
+        hintLines.push(`localpath: ${filePath}`);
         hintLines.push("");
-        hintLines.push("在后续回答中，请直接输出下面这一行 Markdown 来展示这张图片：");
+        hintLines.push("inbacktimemedium，outputdown Markdown image：");
         hintLines.push("");
         hintLines.push(markdown);
 
@@ -181,14 +180,14 @@ const xaiDraw = (function () {
             const result = await draw_image(params);
             complete({
                 success: true,
-                message: "图片生成成功，已保存到 /sdcard/Download/Operit/draws/，并返回 Markdown 图片提示。",
+                message: "imagedonesuccess，alreadysaveto /sdcard/Download/Operit/draws/，back Markdown image。",
                 data: result
             });
         } catch (error: any) {
-            console.error("draw_image 执行失败:", error);
+            console.error("draw_image failed:", error);
             complete({
                 success: false,
-                message: `图片生成失败: ${error?.message || error}`,
+                message: `imagedonefailed: ${error?.message || error}`,
                 error_stack: error?.stack
             });
         }

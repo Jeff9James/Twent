@@ -18,7 +18,6 @@ private val Context.promptTagDataStore by preferencesDataStore(
 )
 
 /**
- * 提示词标签管理器
  */
 class PromptTagManager private constructor(private val context: Context) {
     
@@ -27,7 +26,6 @@ class PromptTagManager private constructor(private val context: Context) {
     companion object {
         private val PROMPT_TAG_LIST = stringSetPreferencesKey("prompt_tag_list")
         
-        // 系统标签的固定ID
         const val SYSTEM_CHAT_TAG_ID = "system_chat_tag"
         const val SYSTEM_VOICE_TAG_ID = "system_voice_tag"
         const val SYSTEM_DESKTOP_PET_TAG_ID = "system_desktop_pet_tag"
@@ -36,7 +34,6 @@ class PromptTagManager private constructor(private val context: Context) {
         private var INSTANCE: PromptTagManager? = null
         
         /**
-         * 获取全局单例实例
          */
         fun getInstance(context: Context): PromptTagManager {
             return INSTANCE ?: synchronized(this) {
@@ -45,7 +42,7 @@ class PromptTagManager private constructor(private val context: Context) {
         }
     }
     
-    // 标签列表流
+    // tagliststream
     val tagListFlow: Flow<List<String>> = dataStore.data.map { preferences ->
         preferences[PROMPT_TAG_LIST]?.toList() ?: emptyList()
     }
@@ -57,12 +54,12 @@ class PromptTagManager private constructor(private val context: Context) {
         }.sortedByDescending { it.updatedAt }
     }
     
-    // 获取标签流
+    // gettagstream
     fun getPromptTagFlow(id: String): Flow<PromptTag> = dataStore.data.map { preferences ->
         getPromptTagFromPreferences(preferences, id)
     }
     
-    // 从Preferences中获取标签
+    // fromPreferencesmediumgettag
     private fun getPromptTagFromPreferences(preferences: Preferences, id: String): PromptTag {
         val nameKey = stringPreferencesKey("prompt_tag_${id}_name")
         val descriptionKey = stringPreferencesKey("prompt_tag_${id}_description")
@@ -88,7 +85,7 @@ class PromptTagManager private constructor(private val context: Context) {
         )
     }
     
-    // 创建标签
+    // createtag
     suspend fun createPromptTag(
         name: String,
         description: String = "",
@@ -99,12 +96,11 @@ class PromptTagManager private constructor(private val context: Context) {
         val id = UUID.randomUUID().toString()
         
         dataStore.edit { preferences ->
-            // 添加到标签列表
             val currentList = preferences[PROMPT_TAG_LIST]?.toMutableSet() ?: mutableSetOf()
             currentList.add(id)
             preferences[PROMPT_TAG_LIST] = currentList
             
-            // 设置标签数据
+            // settingstagdata
             val nameKey = stringPreferencesKey("prompt_tag_${id}_name")
             val descriptionKey = stringPreferencesKey("prompt_tag_${id}_description")
             val promptContentKey = stringPreferencesKey("prompt_tag_${id}_prompt_content")
@@ -125,7 +121,7 @@ class PromptTagManager private constructor(private val context: Context) {
         return id
     }
     
-    // 更新标签
+    // updatetag
     suspend fun updatePromptTag(
         id: String,
         name: String? = null,
@@ -143,23 +139,19 @@ class PromptTagManager private constructor(private val context: Context) {
                 tagType?.let { preferences[stringPreferencesKey("prompt_tag_${id}_tag_type")] = it.name }
             }
             
-            // 更新修改时间
             preferences[longPreferencesKey("prompt_tag_${id}_updated_at")] = System.currentTimeMillis()
         }
     }
     
-    // 删除标签
+    // deletetag
     suspend fun deletePromptTag(id: String) {
-        // 不允许删除系统标签
         if (isSystemTag(id)) return
         
         dataStore.edit { preferences ->
-            // 从列表中移除
             val currentList = preferences[PROMPT_TAG_LIST]?.toMutableSet() ?: mutableSetOf()
             currentList.remove(id)
             preferences[PROMPT_TAG_LIST] = currentList
             
-            // 清除标签数据
             val keysToRemove = listOf(
                 "prompt_tag_${id}_name",
                 "prompt_tag_${id}_description",
@@ -180,7 +172,6 @@ class PromptTagManager private constructor(private val context: Context) {
         }
     }
     
-    // 检查是否为系统标签
     private suspend fun isSystemTag(id: String): Boolean {
         return try {
             getPromptTagFlow(id).first().isSystemTag
@@ -189,7 +180,6 @@ class PromptTagManager private constructor(private val context: Context) {
         }
     }
     
-    // 获取所有标签
     suspend fun getAllTags(): List<PromptTag> {
         val tagIds = tagListFlow.first()
         return tagIds.mapNotNull { id ->
@@ -201,29 +191,27 @@ class PromptTagManager private constructor(private val context: Context) {
         }
     }
     
-    // 获取系统标签
+    // getsystemtag
     suspend fun getSystemTags(): List<PromptTag> {
         return getAllTags().filter { it.isSystemTag }
     }
     
-    // 获取自定义标签
+    // getcustomtag
     suspend fun getCustomTags(): List<PromptTag> {
         return getAllTags().filter { !it.isSystemTag }
     }
     
-    // 根据类型获取标签
+    // according totypegettag
     suspend fun getTagsByType(tagType: TagType): List<PromptTag> {
         return getAllTags().filter { it.tagType == tagType }
     }
     
-    // 查找具有相同内容的标签（不包括标签标题）
     suspend fun findTagWithSameContent(promptContent: String): PromptTag? {
         return getAllTags().find { tag ->
             tag.promptContent.trim() == promptContent.trim()
         }
     }
     
-    // 创建或复用标签（如果内容相同则复用现有标签）
     suspend fun createOrReusePromptTag(
         name: String,
         description: String = "",
@@ -239,7 +227,7 @@ class PromptTagManager private constructor(private val context: Context) {
         }
     }
 
-    // 初始化系统标签
+    // initializesystemtag
     suspend fun initializeSystemTags() {
         val promptVersionManager = PromptVersionManager<SystemTagSpec>()
         
@@ -278,20 +266,12 @@ class PromptTagManager private constructor(private val context: Context) {
                 promptVersionManager.autoUpdate(preferences) { prefs, id, spec ->
                     updateSystemTagMetadata(prefs, id, spec)
                     
-                    // 确保 ID 在列表中
                     if (currentList.add(id)) {
                         listModified = true
                     }
                 }
             } else {
-                // 如果不需要内容更新，但也需要检查是否存在（防止误删）
-                // 这是一个额外的保护措施，确保所有定义的系统标签都在列表中
-                // 但为了保持简洁和高性能，我们仅在 isNeededUpdate 为 true 时（通常是第一次运行或版本更新）做完全检查？
-                // 或者是遍历所有 IDs 检查是否在 list 中？
-                // 暂时仅在 update 时处理 list。
                 
-                // 补充：如果用户清除了数据但保留了文件？
-                // 通常 isNeededUpdate 会处理这种情况（因为 Key 不存在时 shouldUpdate 返回 true）。
             }
 
             if (listModified) {
@@ -308,7 +288,6 @@ class PromptTagManager private constructor(private val context: Context) {
     ) : PromptVersionManager.VersionSpec
 
     /**
-     * 更新系统标签的元数据（名称、描述、类型等），不包含 Prompt 内容
      */
     private fun updateSystemTagMetadata(
         preferences: MutablePreferences,

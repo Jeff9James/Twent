@@ -20,34 +20,30 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Android测试类，用于测试Stream的基本操作符和功能 */
 @RunWith(AndroidJUnit4::class)
 @MediumTest
 class StreamAndroidTest {
 
-    // 获取应用上下文
+    // getappcontext
     private val appContext by lazy { 
         InstrumentationRegistry.getInstrumentation().targetContext
     }
     
     @Before
     fun setUp() {
-        // 测试开始前的准备工作
     }
 
     @Test
     fun testStreamCreation() = runBlocking {
-        // 测试单个值
         val collected = mutableListOf<Int>()
         streamOf(1).collect { collected.add(it) }
         assertEquals(listOf(1), collected)
 
-        // 测试多个值
         collected.clear()
         streamOf(1, 2, 3).collect { collected.add(it) }
         assertEquals(listOf(1, 2, 3), collected)
 
-        // 测试从集合创建
+        // testfromsetcreate
         collected.clear()
         listOf(1, 2, 3).asStream().collect { collected.add(it) }
         assertEquals(listOf(1, 2, 3), collected)
@@ -69,12 +65,12 @@ class StreamAndroidTest {
 
     @Test
     fun testStreamTakeAndDrop() = runBlocking {
-        // 测试take
+        // testtake
         val collected1 = mutableListOf<Int>()
         streamOf(1, 2, 3, 4, 5).take(3).collect { collected1.add(it) }
         assertEquals(listOf(1, 2, 3), collected1)
 
-        // 测试drop
+        // testdrop
         val collected2 = mutableListOf<Int>()
         streamOf(1, 2, 3, 4, 5).drop(2).collect { collected2.add(it) }
         assertEquals(listOf(3, 4, 5), collected2)
@@ -112,15 +108,15 @@ class StreamAndroidTest {
         val errors = mutableListOf<String>()
 
         stream<String> {
-            emit("开始")
-            throw RuntimeException("测试错误")
-            emit("不应该到达这里")
+            emit("start")
+            throw RuntimeException("testerror")
+            emit("notthistoinside")
         }
-        .catch { errors.add(it.message ?: "未知错误") }
+        .catch { errors.add(it.message ?: "unknownerror") }
         .collect { collected.add(it) }
 
-        assertEquals(listOf("开始"), collected)
-        assertEquals(listOf("测试错误"), errors)
+        assertEquals(listOf("start"), collected)
+        assertEquals(listOf("testerror"), errors)
     }
 
     @Test
@@ -132,7 +128,6 @@ class StreamAndroidTest {
 
     @Test
     fun testStreamFlowInteroperation() = runBlocking {
-        // Flow转Stream
         val myFlow = flow<Int> {
             emit(1)
             emit(2)
@@ -143,7 +138,6 @@ class StreamAndroidTest {
         myFlow.asStream().collect { collected1.add(it) }
         assertEquals(listOf(1, 2, 3), collected1)
 
-        // Stream转Flow
         val collected2 = mutableListOf<Int>()
         streamOf(4, 5, 6).asFlow().collect { collected2.add(it) }
         assertEquals(listOf(4, 5, 6), collected2)
@@ -152,23 +146,22 @@ class StreamAndroidTest {
     @Test
     fun testStreamFinally() = runBlocking {
         var finallyExecuted = false
-        streamOf(1, 2, 3).finally { finallyExecuted = true }.collect { /* 忽略 */ }
-        assertTrue("finally块应该执行", finallyExecuted)
+        streamOf(1, 2, 3).finally { finallyExecuted = true }.collect { /* ignore */ }
+        assertTrue("finallyblockthis", finallyExecuted)
 
-        // 测试异常情况下finally也执行
         finallyExecuted = false
         try {
             stream<Int> {
                 emit(1)
-                throw RuntimeException("测试错误")
+                throw RuntimeException("testerror")
             }
             .finally { finallyExecuted = true }
-            .collect { /* 忽略 */ }
+            .collect { /* ignore */ }
         } catch (e: RuntimeException) {
-            // 忽略异常
+            // ignoreexception
         }
 
-        assertTrue("异常情况下finally块也应该执行", finallyExecuted)
+        assertTrue("exceptiondownfinallyblockalsothis", finallyExecuted)
     }
 
     @Test
@@ -176,16 +169,14 @@ class StreamAndroidTest {
         val latch = CountDownLatch(1)
         val collected = mutableListOf<Int>()
         
-        // 使用IO调度器代替Main调度器，避免在测试时阻塞主线程
         val scope = CoroutineScope(Dispatchers.IO)
 
         val job = scope.launch {
             try {
-                // 使用withTimeout限制测试时间
                 withTimeout(3000) {
                     streamOf(1, 2, 3, 4, 5).throttleFirst(100.milliseconds).collect {
                         collected.add(it)
-                        delay(30) // 模拟处理时间
+                        delay(30) // processwhenbetween
                     }
                 }
             } finally {
@@ -193,15 +184,12 @@ class StreamAndroidTest {
             }
         }
 
-        // 等待收集完成或超时
-        assertTrue("收集操作应该在5秒内完成", latch.await(5, TimeUnit.SECONDS))
+        assertTrue("thisin5innerdone", latch.await(5, TimeUnit.SECONDS))
         
-        // 尝试取消任务
         runBlocking {
             job.cancelAndJoin()
         }
         
-        // 由于throttle设置为100ms，收集时每项间延迟30ms，应该能收集到多个值
-        assertTrue("应该至少收集到一个值", collected.size >= 1)
+        assertTrue("thismissingtovalue", collected.size >= 1)
     }
 }

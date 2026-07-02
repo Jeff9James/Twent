@@ -100,7 +100,6 @@ class MCPStarter(private val context: Context) {
 
     /** Initialize and start the bridge */
     private suspend fun initBridge(): Boolean {
-        // 检查 bridge 是否已经在运行
         val bridge = MCPBridge.getInstance(context)
         val listResult = bridge.listMcpServices()
         if (listResult != null && listResult.optBoolean("success", false)) {
@@ -109,7 +108,6 @@ class MCPStarter(private val context: Context) {
             return true
         }
 
-        // Bridge 未运行，需要启动
         AppLogger.d(TAG, "Bridge is not running, starting fresh...")
 
         // Check if terminal service is available
@@ -186,9 +184,8 @@ class MCPStarter(private val context: Context) {
             if (serviceType == "local") {
                 val isDeployed = mcpLocalServer.isPluginDeployed(pluginId)
                 if (!isDeployed) {
-                    // 自动部署未部署的插件
                     statusCallback(StartStatus.InProgress(context.getString(R.string.plugin_deploying, pluginId)))
-                    AppLogger.d(TAG, "插件 $pluginId 未部署，开始自动部署")
+                    AppLogger.d(TAG, "plugin $pluginId notdeploy，startautodeploy")
 
                     val pluginPath = mcpRepository.installedPluginIds.first()
                         .find { it == pluginId }
@@ -199,23 +196,20 @@ class MCPStarter(private val context: Context) {
                         return false
                     }
 
-                    // 使用MCPDeployer自动部署
+                    // usingMCPDeployerautodeploy
                     val deployer = MCPDeployer(context)
 
-                    // 对于虚拟路径（npx/uvx/uv 插件），直接使用空命令列表
                     val deployCommands = if (pluginPath.startsWith("virtual://")) {
                         emptyList()
                     } else {
                         deployer.getDeployCommands(pluginId, pluginPath)
                     }
 
-                    // 只有非虚拟路径且命令为空时才报错
                     if (deployCommands.isEmpty() && !pluginPath.startsWith("virtual://")) {
                         statusCallback(StartStatus.Error(context.getString(R.string.plugin_cannot_determine_deploy, pluginId)))
                         return false
                     }
 
-                    // 执行部署
                     var deploySuccess = false
                     deployer.deployPluginWithCommands(
                         pluginId = pluginId,
@@ -252,7 +246,7 @@ class MCPStarter(private val context: Context) {
             }
 
             // Check if plugin is enabled by the user
-            val isEnabled = mcpLocalServer.isServerEnabled(pluginId) // 从配置读取
+            val isEnabled = mcpLocalServer.isServerEnabled(pluginId) // fromconfiguration
             if (!isEnabled) {
                 statusCallback(StartStatus.Error("Plugin not enabled by user: $pluginId"))
                 return false
@@ -272,7 +266,7 @@ class MCPStarter(private val context: Context) {
                 val env = pluginInfo.env
                 val oauthConfig = pluginInfo.oauthConfig
 
-                AppLogger.d(TAG, "启动远程服务 $pluginId: endpoint=$endpoint, bearerToken=${bearerToken?.take(10)}..., headers=${headers?.keys}, env=${env?.keys}, hasOAuth=${oauthConfig != null}")
+                AppLogger.d(TAG, "startremoteservice $pluginId: endpoint=$endpoint, bearerToken=${bearerToken?.take(10)}..., headers=${headers?.keys}, env=${env?.keys}, hasOAuth=${oauthConfig != null}")
 
                 if (endpoint == null) {
                     statusCallback(StartStatus.Error("Remote service is missing endpoint: $pluginId"))
@@ -767,10 +761,8 @@ class MCPStarter(private val context: Context) {
                 delay(5000) // Wait for services to initialize
                 val results = verifyAllMcpPlugins()
 
-                // 自动生成空描述的工具包描述
                 generateMissingDescriptions(results)
 
-                // 注册验证成功的插件的工具
                 registerToolsForVerifiedPlugins(results)
 
                 progressListener.onAllPluginsVerified(results)
@@ -782,19 +774,18 @@ class MCPStarter(private val context: Context) {
     }
 
     /**
-     * 从服务缓存工具列表
+     * fromservicecachetoollist
      */
     private suspend fun cacheToolsFromService(pluginId: String, serviceName: String) {
         try {
             val mcpLocalServer = MCPLocalServer.getInstance(context)
             
-            // 检查是否已有有效缓存
             if (mcpLocalServer.hasValidToolCache(pluginId)) {
-                AppLogger.d(TAG, "插件 $pluginId 已有工具缓存，跳过")
+                AppLogger.d(TAG, "plugin $pluginId alreadytoolcache，skip")
                 return
             }
 
-            AppLogger.d(TAG, "开始为插件 $pluginId 缓存工具列表")
+            AppLogger.d(TAG, "startforplugin $pluginId cachetoollist")
             val client = MCPBridgeClient(context, serviceName)
             val tools = client.getTools()
 
@@ -813,18 +804,16 @@ class MCPStarter(private val context: Context) {
                 }
                 
                 mcpLocalServer.cacheServerTools(pluginId, cachedTools)
-                AppLogger.i(TAG, "成功缓存插件 $pluginId 的 ${cachedTools.size} 个工具")
+                AppLogger.i(TAG, "successcacheplugin $pluginId  ${cachedTools.size} tool")
             } else {
-                AppLogger.w(TAG, "插件 $pluginId 没有返回任何工具")
+                AppLogger.w(TAG, "plugin $pluginId backtool")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "缓存插件 $pluginId 的工具列表时出错", e)
+            AppLogger.e(TAG, "cacheplugin $pluginId toollistwhenoutwrong", e)
         }
     }
 
     /**
-     * 将缓存的工具发送到bridge
-     * 用于已有缓存的插件，使得bridge能返回工具列表而无需spawn插件
      */
     private suspend fun sendCachedToolsToBridge(pluginId: String, serviceName: String) {
         try {
@@ -832,13 +821,12 @@ class MCPStarter(private val context: Context) {
             val cachedTools = mcpLocalServer.getCachedTools(pluginId)
 
             if (cachedTools == null || cachedTools.isEmpty()) {
-                AppLogger.w(TAG, "插件 $pluginId 没有缓存的工具，跳过发送")
+                AppLogger.w(TAG, "plugin $pluginId cachetool，skipsend")
                 return
             }
 
-            AppLogger.d(TAG, "将插件 $pluginId 的 ${cachedTools.size} 个缓存工具发送到bridge")
+            AppLogger.d(TAG, "willplugin $pluginId  ${cachedTools.size} cachetoolsendtobridge")
 
-            // 将CachedToolInfo转换为JSONObject格式
             val toolJsonList = cachedTools.map { cachedTool: MCPLocalServer.CachedToolInfo ->
                 JSONObject().apply {
                     put("name", cachedTool.name)
@@ -847,24 +835,21 @@ class MCPStarter(private val context: Context) {
                 }
             }
 
-            // 发送到bridge
             val bridge = MCPBridge.getInstance(context)
             val result = bridge.cacheTools(serviceName, toolJsonList)
 
             if (result?.optBoolean("success", false) == true) {
-                AppLogger.i(TAG, "成功将插件 $pluginId 的工具缓存发送到bridge")
+                AppLogger.i(TAG, "successwillplugin $pluginId toolcachesendtobridge")
             } else {
                 val error = result?.optJSONObject("error")?.optString("message") ?: "Unknown error"
-                AppLogger.w(TAG, "发送工具缓存到bridge失败: $error")
+                AppLogger.w(TAG, "sendtoolcachetobridgefailed: $error")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "发送插件 $pluginId 的缓存工具到bridge时出错", e)
+            AppLogger.e(TAG, "sendplugin $pluginId cachetooltobridgewhenoutwrong", e)
         }
     }
 
     /**
-     * 为验证成功的插件注册工具
-     * 这确保只有真正就绪并响应的插件才会注册其工具
      */
     private suspend fun registerToolsForVerifiedPlugins(results: List<VerificationResult>) {
         try {
@@ -876,44 +861,40 @@ class MCPStarter(private val context: Context) {
             if (successfulPluginIds.isNotEmpty()) {
                 AppLogger.d(
                     TAG,
-                    "开始为 ${successfulPluginIds.size} 个验证成功的插件注册工具: $successfulPluginIds"
+                    "startfor ${successfulPluginIds.size} verifysuccesspluginregistertool: $successfulPluginIds"
                 )
                 mcpRepository.registerToolsForLoadedPlugins(successfulPluginIds)
-                AppLogger.d(TAG, "工具注册流程已完成")
+                AppLogger.d(TAG, "toolregisterstreamalreadydone")
             } else {
-                AppLogger.d(TAG, "没有验证成功的插件，跳过工具注册")
+                AppLogger.d(TAG, "verifysuccessplugin，skiptoolregister")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "注册验证成功插件的工具时出错", e)
+            AppLogger.e(TAG, "registerverifysuccessplugintoolwhenoutwrong", e)
         }
     }
 
     /**
-     * 为没有描述的工具包自动生成描述
      */
     private suspend fun generateMissingDescriptions(results: List<VerificationResult>) {
         try {
             val mcpRepository = MCPRepository(context)
             val mcpLocalServer = MCPLocalServer.getInstance(context)
 
-            // 筛选出成功响应的插件
             val respondingPlugins = results.filter { it.isResponding }
 
             for (result in respondingPlugins) {
                 try {
-                    // 获取插件信息
+                    // getplugininformation
                     val pluginInfo = mcpRepository.getInstalledPluginInfo(result.pluginId)
 
-                    // 检查描述是否为空
                     if (pluginInfo != null && pluginInfo.description.isBlank()) {
-                        AppLogger.d(TAG, "为插件 ${result.pluginId} 生成描述，当前描述为空")
+                        AppLogger.d(TAG, "forplugin ${result.pluginId} donedescription，currentdescriptionfornull")
 
-                        // 获取工具描述
+                        // gettooldescription
                         val client = MCPBridgeClient(context, result.serviceName)
                         val toolDescriptions = client.getToolDescriptions()
 
                         if (toolDescriptions.isNotEmpty()) {
-                            // 调用EnhancedAIService生成描述
                             val generatedDescription =
                                 com.twent.api.chat.EnhancedAIService.generatePackageDescription(
                                     context = context,
@@ -921,28 +902,27 @@ class MCPStarter(private val context: Context) {
                                     toolDescriptions = toolDescriptions
                                 )
 
-                            // 只有在AI成功生成描述时才保存，失败时保持原有的空描述
                             if (generatedDescription.isNotBlank()) {
                                 val updatedMetadata =
                                     pluginInfo.copy(description = generatedDescription)
                                 mcpLocalServer.addOrUpdatePluginMetadata(updatedMetadata)
                                 AppLogger.i(
                                     TAG,
-                                    "已为插件 ${result.pluginId} 生成描述: $generatedDescription"
+                                    "alreadyforplugin ${result.pluginId} donedescription: $generatedDescription"
                                 )
                             } else {
-                                AppLogger.w(TAG, "插件 ${result.pluginId} 的描述生成失败，保持原有空描述")
+                                AppLogger.w(TAG, "plugin ${result.pluginId} descriptiondonefailed，nulldescription")
                             }
                         } else {
-                            AppLogger.w(TAG, "插件 ${result.pluginId} 没有可用的工具描述")
+                            AppLogger.w(TAG, "plugin ${result.pluginId} availabletooldescription")
                         }
                     }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "为插件 ${result.pluginId} 生成描述时出错: ${e.message}", e)
+                    AppLogger.e(TAG, "forplugin ${result.pluginId} donedescriptionwhenoutwrong: ${e.message}", e)
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "生成缺失描述时出错", e)
+            AppLogger.e(TAG, "donemissingdescriptionwhenoutwrong", e)
         }
     }
 
@@ -1041,7 +1021,7 @@ class MCPStarter(private val context: Context) {
             val mcpServers = jsonObject.getAsJsonObject("mcpServers")
             return mcpServers?.keySet()?.firstOrNull()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解析配置JSON失败", e)
+            AppLogger.e(TAG, "parseconfigurationJSONfailed", e)
             return null
         }
     }
@@ -1053,7 +1033,7 @@ class MCPStarter(private val context: Context) {
         try {
             return Gson().fromJson(configJson, MCPLocalServer.MCPConfig::class.java)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解析配置JSON失败", e)
+            AppLogger.e(TAG, "parseconfigurationJSONfailed", e)
             return null
         }
     }

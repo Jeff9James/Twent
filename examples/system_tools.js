@@ -2,108 +2,108 @@
 {
     "name": "system_tools",
     "description": {
-        "zh": "提供系统级操作工具，包括设置管理、应用安装卸载与启动、通知获取、位置服务、设备信息查询，以及 Intent/广播调用。",
+        "zh": "systemleveltool，includingsettings、appinstalluninstallandstart、notifyget、service、deviceinformation，withand Intent/。",
         "en": "System-level operations: settings management, app install/uninstall & launch, notification retrieval, location services, device info queries, plus Intent/broadcast execution."
     },
     "enabledByDefault": true,
     "tools": [
         {
             "name": "get_system_setting",
-            "description": { "zh": "获取系统设置的值。需要用户授权。", "en": "Get the value of a system setting. Requires user authorization." },
+            "description": { "zh": "getsystemsettingsvalue。needwantuserauthorize。", "en": "Get the value of a system setting. Requires user authorization." },
             "parameters": [
-                { "name": "setting", "description": { "zh": "设置名称", "en": "Setting key/name" }, "type": "string", "required": true },
-                { "name": "namespace", "description": { "zh": "命名空间：system/secure/global，默认system", "en": "Namespace: system/secure/global (default: system)" }, "type": "string", "required": false }
+                { "name": "setting", "description": { "zh": "settingsname", "en": "Setting key/name" }, "type": "string", "required": true },
+                { "name": "namespace", "description": { "zh": "nullbetween：system/secure/global，defaultsystem", "en": "Namespace: system/secure/global (default: system)" }, "type": "string", "required": false }
             ]
         },
         {
             "name": "modify_system_setting",
-            "description": { "zh": "修改系统设置的值。需要用户授权。", "en": "Modify the value of a system setting. Requires user authorization." },
+            "description": { "zh": "systemsettingsvalue。needwantuserauthorize。", "en": "Modify the value of a system setting. Requires user authorization." },
             "parameters": [
-                { "name": "setting", "description": { "zh": "设置名称", "en": "Setting key/name" }, "type": "string", "required": true },
-                { "name": "value", "description": { "zh": "设置值", "en": "Setting value" }, "type": "string", "required": true },
-                { "name": "namespace", "description": { "zh": "命名空间：system/secure/global，默认system", "en": "Namespace: system/secure/global (default: system)" }, "type": "string", "required": false }
+                { "name": "setting", "description": { "zh": "settingsname", "en": "Setting key/name" }, "type": "string", "required": true },
+                { "name": "value", "description": { "zh": "settingsvalue", "en": "Setting value" }, "type": "string", "required": true },
+                { "name": "namespace", "description": { "zh": "nullbetween：system/secure/global，defaultsystem", "en": "Namespace: system/secure/global (default: system)" }, "type": "string", "required": false }
             ]
         },
         {
             "name": "install_app",
-            "description": { "zh": "安装应用程序。需要用户授权。", "en": "Install an app. Requires user authorization." },
+            "description": { "zh": "installappprogram。needwantuserauthorize。", "en": "Install an app. Requires user authorization." },
             "parameters": [
-                { "name": "path", "description": { "zh": "APK文件路径", "en": "APK file path" }, "type": "string", "required": true }
+                { "name": "path", "description": { "zh": "APKfile path", "en": "APK file path" }, "type": "string", "required": true }
             ]
         },
         {
             "name": "uninstall_app",
-            "description": { "zh": "卸载应用程序。需要用户授权。", "en": "Uninstall an app. Requires user authorization." },
+            "description": { "zh": "uninstallappprogram。needwantuserauthorize。", "en": "Uninstall an app. Requires user authorization." },
             "parameters": [
-                { "name": "package_name", "description": { "zh": "应用包名", "en": "App package name" }, "type": "string", "required": true },
-                { "name": "keep_data", "description": { "zh": "是否保留数据，默认false", "en": "Whether to keep app data (default: false)" }, "type": "boolean", "required": false }
+                { "name": "package_name", "description": { "zh": "app", "en": "App package name" }, "type": "string", "required": true },
+                { "name": "keep_data", "description": { "zh": "yesnodata，defaultfalse", "en": "Whether to keep app data (default: false)" }, "type": "boolean", "required": false }
             ]
         },
         {
             "name": "list_installed_apps",
-            "description": { "zh": "获取已安装应用程序列表。需要用户授权。", "en": "List installed apps. Requires user authorization." },
+            "description": { "zh": "getinstalledappprogramlist。needwantuserauthorize。", "en": "List installed apps. Requires user authorization." },
             "parameters": [
-                { "name": "include_system_apps", "description": { "zh": "是否包含系统应用，默认false", "en": "Whether to include system apps (default: false)" }, "type": "boolean", "required": false }
+                { "name": "include_system_apps", "description": { "zh": "yesnoincludingsystemapp，defaultfalse", "en": "Whether to include system apps (default: false)" }, "type": "boolean", "required": false }
             ]
         },
         {
             "name": "start_app",
-            "description": { "zh": "启动应用程序。需要用户授权。", "en": "Launch an app. Requires user authorization." },
+            "description": { "zh": "startappprogram。needwantuserauthorize。", "en": "Launch an app. Requires user authorization." },
             "parameters": [
-                { "name": "package_name", "description": { "zh": "应用包名", "en": "App package name" }, "type": "string", "required": true },
-                { "name": "activity", "description": { "zh": "可选活动名称", "en": "Optional activity name" }, "type": "string", "required": false }
+                { "name": "package_name", "description": { "zh": "app", "en": "App package name" }, "type": "string", "required": true },
+                { "name": "activity", "description": { "zh": "optionalname", "en": "Optional activity name" }, "type": "string", "required": false }
             ]
         },
         {
             "name": "stop_app",
-            "description": { "zh": "停止正在运行的应用程序。需要用户授权。", "en": "Force stop a running app. Requires user authorization." },
+            "description": { "zh": "stopcurrentlyappprogram。needwantuserauthorize。", "en": "Force stop a running app. Requires user authorization." },
             "parameters": [
-                { "name": "package_name", "description": { "zh": "应用包名", "en": "App package name" }, "type": "string", "required": true }
+                { "name": "package_name", "description": { "zh": "app", "en": "App package name" }, "type": "string", "required": true }
             ]
         },
         {
             "name": "send_broadcast",
-            "description": { "zh": "发送广播（Broadcast Intent）。需要用户授权。", "en": "Send a broadcast (Broadcast Intent). Requires user authorization." },
+            "description": { "zh": "send（Broadcast Intent）。needwantuserauthorize。", "en": "Send a broadcast (Broadcast Intent). Requires user authorization." },
             "parameters": [
-                { "name": "action", "description": { "zh": "Intent action，例如 android.intent.action.VIEW", "en": "Intent action, e.g. android.intent.action.VIEW" }, "type": "string", "required": true },
-                { "name": "package_name", "description": { "zh": "可选：限制广播目标包名", "en": "Optional: restrict target package" }, "type": "string", "required": false },
-                { "name": "component", "description": { "zh": "可选：组件名 package/class，优先于package_name", "en": "Optional: component package/class, takes priority over package_name" }, "type": "string", "required": false },
-                { "name": "uri", "description": { "zh": "可选：data uri", "en": "Optional: data uri" }, "type": "string", "required": false },
-                { "name": "extras", "description": { "zh": "可选：extras（对象，可用于传参）", "en": "Optional: extras (object for parameters)" }, "type": "object", "required": false }
+                { "name": "action", "description": { "zh": "Intent action，e.g. android.intent.action.VIEW", "en": "Intent action, e.g. android.intent.action.VIEW" }, "type": "string", "required": true },
+                { "name": "package_name", "description": { "zh": "optional：", "en": "Optional: restrict target package" }, "type": "string", "required": false },
+                { "name": "component", "description": { "zh": "optional：component package/class，atpackage_name", "en": "Optional: component package/class, takes priority over package_name" }, "type": "string", "required": false },
+                { "name": "uri", "description": { "zh": "optional：data uri", "en": "Optional: data uri" }, "type": "string", "required": false },
+                { "name": "extras", "description": { "zh": "optional：extras（object，canused for）", "en": "Optional: extras (object for parameters)" }, "type": "object", "required": false }
             ]
         },
         {
             "name": "execute_intent",
-            "description": { "zh": "执行 Intent（Activity/Service/Broadcast），支持 extras 传参。需要用户授权。", "en": "Execute an Intent (Activity/Service/Broadcast) with extras parameters. Requires user authorization." },
+            "description": { "zh": " Intent（Activity/Service/Broadcast），support extras 。needwantuserauthorize。", "en": "Execute an Intent (Activity/Service/Broadcast) with extras parameters. Requires user authorization." },
             "parameters": [
-                { "name": "type", "description": { "zh": "类型：activity/broadcast/service，默认activity", "en": "Type: activity/broadcast/service (default: activity)" }, "type": "string", "required": false },
-                { "name": "action", "description": { "zh": "Intent action（action 或 component 至少一个必填）", "en": "Intent action (either action or component is required)" }, "type": "string", "required": false },
-                { "name": "package_name", "description": { "zh": "可选：包名", "en": "Optional: package name" }, "type": "string", "required": false },
-                { "name": "component", "description": { "zh": "可选：组件名 package/class", "en": "Optional: component package/class" }, "type": "string", "required": false },
-                { "name": "uri", "description": { "zh": "可选：data uri", "en": "Optional: data uri" }, "type": "string", "required": false },
-                { "name": "flags", "description": { "zh": "可选：flags（整数或JSON数组字符串）", "en": "Optional: flags (integer or JSON array string)" }, "type": "string", "required": false },
-                { "name": "extras", "description": { "zh": "可选：extras（对象，可用于传参）", "en": "Optional: extras (object for parameters)" }, "type": "object", "required": false }
+                { "name": "type", "description": { "zh": "type：activity/broadcast/service，defaultactivity", "en": "Type: activity/broadcast/service (default: activity)" }, "type": "string", "required": false },
+                { "name": "action", "description": { "zh": "Intent action（action or component missingrequired）", "en": "Intent action (either action or component is required)" }, "type": "string", "required": false },
+                { "name": "package_name", "description": { "zh": "optional：", "en": "Optional: package name" }, "type": "string", "required": false },
+                { "name": "component", "description": { "zh": "optional：component package/class", "en": "Optional: component package/class" }, "type": "string", "required": false },
+                { "name": "uri", "description": { "zh": "optional：data uri", "en": "Optional: data uri" }, "type": "string", "required": false },
+                { "name": "flags", "description": { "zh": "optional：flags（orJSONarraystring）", "en": "Optional: flags (integer or JSON array string)" }, "type": "string", "required": false },
+                { "name": "extras", "description": { "zh": "optional：extras（object，canused for）", "en": "Optional: extras (object for parameters)" }, "type": "object", "required": false }
             ]
         },
         {
             "name": "get_notifications",
-            "description": { "zh": "获取设备通知内容。", "en": "Retrieve device notifications." },
+            "description": { "zh": "getdevicenotifycontent。", "en": "Retrieve device notifications." },
             "parameters": [
-                { "name": "limit", "description": { "zh": "最大返回条数，默认10", "en": "Max number of entries to return (default: 10)" }, "type": "number", "required": false },
-                { "name": "include_ongoing", "description": { "zh": "是否包含常驻通知，默认false", "en": "Whether to include ongoing notifications (default: false)" }, "type": "boolean", "required": false }
+                { "name": "limit", "description": { "zh": "mostlargebackitem，default10", "en": "Max number of entries to return (default: 10)" }, "type": "number", "required": false },
+                { "name": "include_ongoing", "description": { "zh": "yesnoincludingnotify，defaultfalse", "en": "Whether to include ongoing notifications (default: false)" }, "type": "boolean", "required": false }
             ]
         },
         {
             "name": "get_device_location",
-            "description": { "zh": "获取设备当前位置信息。", "en": "Get current device location." },
+            "description": { "zh": "getdevicecurrentinformation。", "en": "Get current device location." },
             "parameters": [
-                { "name": "high_accuracy", "description": { "zh": "是否使用高精度模式，默认false", "en": "Use high accuracy mode (default: false)" }, "type": "boolean", "required": false },
-                { "name": "timeout", "description": { "zh": "超时时间（秒），默认10", "en": "Timeout in seconds (default: 10)" }, "type": "number", "required": false }
+                { "name": "high_accuracy", "description": { "zh": "yesnousinghighmode，defaultfalse", "en": "Use high accuracy mode (default: false)" }, "type": "boolean", "required": false },
+                { "name": "timeout", "description": { "zh": "timeoutwhenbetween（），default10", "en": "Timeout in seconds (default: 10)" }, "type": "number", "required": false }
             ]
         },
         {
             "name": "get_device_info",
-            "description": { "zh": "获取详细的设备信息，包括型号、操作系统版本、内存、存储、网络状态等。", "en": "Get detailed device information, including model, OS version, memory, storage, network status, etc." },
+            "description": { "zh": "getdetaileddeviceinformation，including、systemversion、memory、storage、stateetc.。", "en": "Get detailed device information, including model, OS version, memory, storage, network status, etc." },
             "parameters": []
         }
     ]
@@ -112,32 +112,32 @@
 const SystemTools = (function () {
     async function get_system_setting(params) {
         const result = await Tools.System.getSetting(params.setting, params.namespace || 'system');
-        return { success: true, message: '成功获取系统设置', data: result };
+        return { success: true, message: 'successgetsystemsettings', data: result };
     }
     async function modify_system_setting(params) {
         const result = await Tools.System.setSetting(params.setting, params.value, params.namespace || 'system');
         const success = result && result.value === params.value;
-        return { success: success, message: success ? '成功修改系统设置' : '修改系统设置失败', data: result };
+        return { success: success, message: success ? 'successsystemsettings' : 'systemsettingsfailed', data: result };
     }
     async function install_app(params) {
         const result = await Tools.System.installApp(params.path);
-        return { success: result.success, message: result.success ? '应用安装成功' : '应用安装失败', data: result };
+        return { success: result.success, message: result.success ? 'appinstallsuccess' : 'appinstallfailed', data: result };
     }
     async function uninstall_app(params) {
         const result = await Tools.System.uninstallApp(params.package_name);
-        return { success: result.success, message: result.success ? '应用卸载成功' : '应用卸载失败', data: result };
+        return { success: result.success, message: result.success ? 'appuninstallsuccess' : 'appuninstallfailed', data: result };
     }
     async function list_installed_apps(params) {
         const result = await Tools.System.listApps(params.include_system_apps || false);
-        return { success: true, message: '成功获取应用列表', data: result };
+        return { success: true, message: 'successgetapplist', data: result };
     }
     async function start_app(params) {
         const result = await Tools.System.startApp(params.package_name, params.activity);
-        return { success: result.success, message: result.success ? '应用启动成功' : '应用启动失败', data: result };
+        return { success: result.success, message: result.success ? 'appstartsuccess' : 'appstartfailed', data: result };
     }
     async function stop_app(params) {
         const result = await Tools.System.stopApp(params.package_name);
-        return { success: result.success, message: result.success ? '应用停止成功' : '应用停止失败', data: result };
+        return { success: result.success, message: result.success ? 'appstopsuccess' : 'appstopfailed', data: result };
     }
     async function send_broadcast(params) {
         const result = await Tools.System.sendBroadcast({
@@ -151,7 +151,7 @@ const SystemTools = (function () {
             extra_key2: params.extra_key2,
             extra_value2: params.extra_value2
         });
-        return { success: true, message: '广播发送成功', data: result };
+        return { success: true, message: 'sendsuccess', data: result };
     }
     async function execute_intent(params) {
         const flags = Array.isArray(params.flags) ? JSON.stringify(params.flags) : params.flags;
@@ -164,19 +164,19 @@ const SystemTools = (function () {
             extras: params.extras,
             type: params.type || 'activity'
         });
-        return { success: true, message: 'Intent 执行成功', data: result };
+        return { success: true, message: 'Intent success', data: result };
     }
     async function get_notifications(params) {
         const result = await Tools.System.getNotifications(params.limit || 10, params.include_ongoing || false);
-        return { success: true, message: '成功获取通知', data: result };
+        return { success: true, message: 'successgetnotify', data: result };
     }
     async function get_device_location(params) {
         const result = await Tools.System.getLocation(params.high_accuracy || false, params.timeout || 10);
-        return { success: true, message: '成功获取位置信息', data: result };
+        return { success: true, message: 'successgetinformation', data: result };
     }
     async function get_device_info(params) {
         const result = await Tools.System.getDeviceInfo();
-        return { success: true, message: '成功获取设备信息', data: result };
+        return { success: true, message: 'successgetdeviceinformation', data: result };
     }
     async function wrapToolExecution(func, params) {
         try {
@@ -187,103 +187,101 @@ const SystemTools = (function () {
             console.error(`Tool ${func.name} failed unexpectedly`, error);
             complete({
                 success: false,
-                message: `工具执行时发生意外错误: ${error.message}`,
+                message: `toolwhenoutererror: ${error.message}`,
             });
         }
     }
     async function main() {
-        console.log("=== System Tools 全面测试开始 ===\n");
+        console.log("=== System Tools allteststart ===\n");
         const results = [];
         try {
-            // 1. 测试 get_device_info（新增工具）
-            console.log("1. 测试 get_device_info...");
+            // 1. test get_device_info（newtool）
+            console.log("1. test get_device_info...");
             try {
                 const deviceInfoResult = await get_device_info({});
                 results.push({ tool: 'get_device_info', result: deviceInfoResult });
-                console.log("✓ get_device_info 测试完成");
+                console.log("✓ get_device_info testdone");
                 if (deviceInfoResult.data) {
-                    console.log(`  设备信息: ${JSON.stringify(deviceInfoResult.data).substring(0, 100)}...`);
+                    console.log(`  deviceinformation: ${JSON.stringify(deviceInfoResult.data).substring(0, 100)}...`);
                 }
                 console.log();
             }
             catch (error) {
-                console.log("⚠ get_device_info 测试失败:", error.message, "\n");
+                console.log("⚠ get_device_info testfailed:", error.message, "\n");
                 results.push({ tool: 'get_device_info', result: { success: false, message: error.message } });
             }
-            // 2. 测试 get_notifications
-            console.log("2. 测试 get_notifications...");
+            // 2. test get_notifications
+            console.log("2. test get_notifications...");
             try {
                 const notificationsResult = await get_notifications({ limit: 5, include_ongoing: false });
                 results.push({ tool: 'get_notifications', result: notificationsResult });
-                console.log("✓ get_notifications 测试完成");
+                console.log("✓ get_notifications testdone");
                 if (notificationsResult.data) {
-                    console.log(`  获取到 ${notificationsResult.data.length || 0} 条通知`);
+                    console.log(`  getto ${notificationsResult.data.length || 0} itemnotify`);
                 }
                 console.log();
             }
             catch (error) {
-                console.log("⚠ get_notifications 测试失败:", error.message, "\n");
+                console.log("⚠ get_notifications testfailed:", error.message, "\n");
                 results.push({ tool: 'get_notifications', result: { success: false, message: error.message } });
             }
-            // 3. 测试 get_device_location
-            console.log("3. 测试 get_device_location...");
+            // 3. test get_device_location
+            console.log("3. test get_device_location...");
             try {
                 const locationResult = await get_device_location({ high_accuracy: false, timeout: 5 });
                 results.push({ tool: 'get_device_location', result: locationResult });
-                console.log("✓ get_device_location 测试完成");
+                console.log("✓ get_device_location testdone");
                 if (locationResult.data) {
-                    console.log(`  位置: ${JSON.stringify(locationResult.data)}`);
+                    console.log(`  : ${JSON.stringify(locationResult.data)}`);
                 }
                 console.log();
             }
             catch (error) {
-                console.log("⚠ get_device_location 测试失败（可能需要位置权限）:", error.message, "\n");
+                console.log("⚠ get_device_location testfailed（cancanneedwantpermission）:", error.message, "\n");
                 results.push({ tool: 'get_device_location', result: { success: false, message: error.message } });
             }
-            // 4. 测试 list_installed_apps
-            console.log("4. 测试 list_installed_apps...");
+            // 4. test list_installed_apps
+            console.log("4. test list_installed_apps...");
             try {
                 const appsResult = await list_installed_apps({ include_system_apps: false });
                 results.push({ tool: 'list_installed_apps', result: appsResult });
-                console.log("✓ list_installed_apps 测试完成");
+                console.log("✓ list_installed_apps testdone");
                 if (appsResult.data) {
-                    console.log(`  已安装应用数量: ${appsResult.data.length || 0}`);
+                    console.log(`  installedapp: ${appsResult.data.length || 0}`);
                 }
                 console.log();
             }
             catch (error) {
-                console.log("⚠ list_installed_apps 测试失败（可能需要用户授权）:", error.message, "\n");
+                console.log("⚠ list_installed_apps testfailed（cancanneedwantuserauthorize）:", error.message, "\n");
                 results.push({ tool: 'list_installed_apps', result: { success: false, message: error.message } });
             }
-            // 5. 测试 get_system_setting（读取一个常见的系统设置）
-            console.log("5. 测试 get_system_setting...");
+            console.log("5. test get_system_setting...");
             try {
                 const settingResult = await get_system_setting({ setting: 'screen_brightness', namespace: 'system' });
                 results.push({ tool: 'get_system_setting', result: settingResult });
-                console.log("✓ get_system_setting 测试完成");
+                console.log("✓ get_system_setting testdone");
                 if (settingResult.data) {
                     console.log(`  screen_brightness = ${settingResult.data.value || settingResult.data}`);
                 }
                 console.log();
             }
             catch (error) {
-                console.log("⚠ get_system_setting 测试失败:", error.message, "\n");
+                console.log("⚠ get_system_setting testfailed:", error.message, "\n");
                 results.push({ tool: 'get_system_setting', result: { success: false, message: error.message } });
             }
-            // 6-10. 其他需要用户授权或可能造成系统变更的工具，仅做说明不实际执行
-            console.log("6-10. 跳过破坏性/需要特殊权限的工具测试:");
-            console.log("  ⊘ modify_system_setting - 需要WRITE_SETTINGS权限，会修改系统设置");
-            console.log("  ⊘ install_app - 需要INSTALL_PACKAGES权限");
-            console.log("  ⊘ uninstall_app - 需要DELETE_PACKAGES权限");
-            console.log("  ⊘ start_app - 需要应用包名，可能会启动应用");
-            console.log("  ⊘ stop_app - 需要KILL_BACKGROUND_PROCESSES权限\n");
-            results.push({ tool: 'modify_system_setting', result: { success: null, message: '未测试（避免修改系统）' } });
-            results.push({ tool: 'install_app', result: { success: null, message: '未测试（需要APK文件）' } });
-            results.push({ tool: 'uninstall_app', result: { success: null, message: '未测试（避免卸载应用）' } });
-            results.push({ tool: 'start_app', result: { success: null, message: '未测试（避免启动应用）' } });
-            results.push({ tool: 'stop_app', result: { success: null, message: '未测试（避免停止应用）' } });
-            console.log("=== System Tools 测试完成 ===\n");
-            console.log("测试结果汇总:");
+            console.log("6-10. skip/needwantspecialpermissiontooltest:");
+            console.log("  ⊘ modify_system_setting - needwantWRITE_SETTINGSpermission，willsystemsettings");
+            console.log("  ⊘ install_app - needwantINSTALL_PACKAGESpermission");
+            console.log("  ⊘ uninstall_app - needwantDELETE_PACKAGESpermission");
+            console.log("  ⊘ start_app - needwantapp，cancanwillstartapp");
+            console.log("  ⊘ stop_app - needwantKILL_BACKGROUND_PROCESSESpermission\n");
+            results.push({ tool: 'modify_system_setting', result: { success: null, message: 'untested（system）' } });
+            results.push({ tool: 'install_app', result: { success: null, message: 'untested（needwantAPKfile）' } });
+            results.push({ tool: 'uninstall_app', result: { success: null, message: 'untested（uninstallapp）' } });
+            results.push({ tool: 'start_app', result: { success: null, message: 'untested（startapp）' } });
+            results.push({ tool: 'stop_app', result: { success: null, message: 'untested（stopapp）' } });
+            console.log("=== System Tools testdone ===\n");
+            console.log("testresult:");
             results.forEach((r, i) => {
                 const status = r.result.success === true ? '✓' : r.result.success === false ? '✗' : '⊘';
                 console.log(`${i + 1}. ${status} ${r.tool}: ${r.result.message}`);
@@ -291,10 +289,10 @@ const SystemTools = (function () {
             const successCount = results.filter(r => r.result.success === true).length;
             const failCount = results.filter(r => r.result.success === false).length;
             const skipCount = results.filter(r => r.result.success === null).length;
-            console.log(`\n总计: ${successCount} 成功, ${failCount} 失败, ${skipCount} 跳过`);
+            console.log(`\n: ${successCount} success, ${failCount} failed, ${skipCount} skip`);
             complete({
                 success: true,
-                message: "系统工具全面测试完成",
+                message: "systemtoolalltestdone",
                 data: {
                     results,
                     summary: {
@@ -307,10 +305,10 @@ const SystemTools = (function () {
             });
         }
         catch (error) {
-            console.error("测试过程中发生错误:", error);
+            console.error("testthroughmediumerror:", error);
             complete({
                 success: false,
-                message: `测试失败: ${error.message}`,
+                message: `testfailed: ${error.message}`,
                 data: results
             });
         }

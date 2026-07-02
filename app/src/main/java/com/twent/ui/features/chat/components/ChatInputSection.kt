@@ -77,12 +77,12 @@ fun ChatInputSection(
     onAttachmentPanelStateChange: ((Boolean) -> Unit)? = null,
     showInputProcessingStatus: Boolean = true,
     enableTools: Boolean = true,
-    replyToMessage: ChatMessage? = null, // 回复目标消息
-    onClearReply: (() -> Unit)? = null, // 清除回复状态的回调
+    replyToMessage: ChatMessage? = null, // timecomplexmessage
+    onClearReply: (() -> Unit)? = null, // cleartimecomplexstatecallback
     isWorkspaceOpen: Boolean = false,
-    showSlashAutocomplete: Boolean = false, // 是否显示斜杠命令自动补全
-    slashSuggestions: List<Pair<String, String>> = emptyList(), // 建议列表 (command, description)
-    onSlashCommandSelected: (String) -> Unit = {}, // 选中斜杠命令
+    showSlashAutocomplete: Boolean = false, // yesnoshowcommandautoall
+    slashSuggestions: List<Pair<String, String>> = emptyList(), // suggestedlist (command, description)
+    onSlashCommandSelected: (String) -> Unit = {}, // mediumcommand
     // ── Loaded skills chip row (visible indicator above the input) ──
     loadedSkills: List<com.twent.api.chat.brain.TwLoadedSkill> = emptyList(),
     onUnloadSkill: (String) -> Unit = {} // skillId → unload
@@ -149,7 +149,6 @@ fun ChatInputSection(
             else -> false // Mic voice button removed — no action when input is empty
         }
 
-    // 控制附件面板的展开状态 - 使用外部状态或本地状态
     val (showAttachmentPanel, setShowAttachmentPanel) =
         androidx.compose.runtime.remember {
             androidx.compose.runtime.mutableStateOf(
@@ -157,12 +156,10 @@ fun ChatInputSection(
             )
         }
 
-    // 当外部状态变化时更新本地状态
     androidx.compose.runtime.LaunchedEffect(externalAttachmentPanelState) {
         externalAttachmentPanelState?.let { setShowAttachmentPanel(it) }
     }
 
-    // 当本地状态改变时通知外部
     androidx.compose.runtime.LaunchedEffect(showAttachmentPanel) {
         onAttachmentPanelStateChange?.invoke(showAttachmentPanel)
     }
@@ -200,7 +197,7 @@ fun ChatInputSection(
                         Spacer(modifier = Modifier.width(8.dp))
                         
                         val previewText = message.content
-                            .replace(Regex("<[^>]*>"), "") // 移除XML标签
+                            .replace(Regex("<[^>]*>"), "") // XMLtag
                             .trim()
                             .let { if (it.length > 50) it.take(50) + "..." else it }
                         Text(
@@ -416,7 +413,6 @@ fun ChatInputSection(
                     .wrapContentHeight(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Input field (保持原有高度)
 
                 OutlinedTextField(
                     value = userMessage,
@@ -461,7 +457,6 @@ fun ChatInputSection(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Attachment button (+ 按钮) - 确保圆形
 
                 Box(
                     modifier =
@@ -506,7 +501,6 @@ fun ChatInputSection(
                 if (isProcessing || canSendMessage) {
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    // Send button (发送按钮) - 确保圆形
                     Box(
                         modifier =
                         Modifier
@@ -543,7 +537,6 @@ fun ChatInputSection(
                                                 showTokenLimitDialog.value = true
                                             } else {
                                                 onSendMessage()
-                                                // 发送消息后关闭附件面板
                                                 setShowAttachmentPanel(
                                                     false
                                                 )
@@ -606,16 +599,13 @@ fun ChatInputSection(
                 )
             }
 
-            // 附件选择面板 - 移动到输入框下方
 
             AttachmentSelectorPanel(
                 visible = showAttachmentPanel,
                 onAttachImage = { filePath ->
-                    // 传递文件路径给外部处理函数
                     onAttachmentRequest(filePath)
                 },
                 onAttachFile = { filePath ->
-                    // 传递文件路径给外部处理函数
                     onAttachmentRequest(filePath)
                 },
                 onTakePhoto = onTakePhoto,

@@ -15,14 +15,8 @@ import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * SSH文件连接管理器
  * 
- * 独立管理SSH文件系统连接，支持：
- * - SFTP文件操作
- * - 端口转发
- * - 反向隧道（sshfs挂载）
  * 
- * 与TerminalManager解耦，可独立用于文件工具
  */
 class SSHFileConnectionManager private constructor(private val context: Context) {
     
@@ -43,21 +37,16 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     
     private val jsch = JSch()
     
-    // 连接池：<连接ID, 连接信息>
     private val connections = ConcurrentHashMap<String, SSHConnection>()
     
-    // 当前活跃连接ID
     @Volatile
     private var currentConnectionId: String? = null
     
-    // 连接操作锁
     private val connectionMutex = Mutex()
     
-    // SSHD服务器管理器（用于反向隧道）
     private val sshdServerManager = SSHDServerManager.getInstance(context)
     
     /**
-     * SSH连接信息
      */
     private data class SSHConnection(
         val id: String,
@@ -70,7 +59,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     )
     
     /**
-     * 连接参数
      */
     data class ConnectionParams(
         val host: String,
@@ -81,7 +69,7 @@ class SSHFileConnectionManager private constructor(private val context: Context)
         val passphrase: String? = null,
         val connectionId: String? = null,
         
-        // 可选功能
+        // optionalfeature
         val enableKeepAlive: Boolean = true,
         val keepAliveInterval: Int = 60,
         val enablePortForwarding: Boolean = false,
@@ -94,7 +82,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
         val localSshPassword: String = "ubuntu"
     ) {
         /**
-         * 转换为SSHConfig
          */
         fun toSSHConfig(): SSHConfig {
             val authType = if (privateKeyPath != null) {
@@ -126,10 +113,7 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 连接到SSH服务器
      * 
-     * @param params 连接参数
-     * @return 连接ID
      */
     suspend fun connect(params: ConnectionParams): Result<String> {
         return connectionMutex.withLock {
@@ -137,15 +121,13 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                 try {
                     val config = params.toSSHConfig()
                     
-                    // 生成连接ID
                     val connectionId = params.connectionId ?: generateConnectionId(params)
                     
-                    // 如果已存在同ID连接，先断开
                     connections[connectionId]?.let { disconnect(connectionId) }
                     
                     Log.d(TAG, "Connecting to SSH: ${params.username}@${params.host}:${params.port}")
                     
-                    // 配置认证
+                    // configurationauthenticate
                     when (config.authType) {
                         SSHAuthType.PUBLIC_KEY -> {
                             config.privateKeyPath?.let { keyPath ->
@@ -157,23 +139,21 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                             }
                         }
                         SSHAuthType.PASSWORD -> {
-                            // 密码会在创建session时设置
                         }
                     }
                     
-                    // 创建会话
+                    // createsession
                     val sshSession = jsch.getSession(config.username, config.host, config.port)
                     
-                    // 设置密码（如果使用密码认证）
+                    // settingspassword（ifusingpasswordauthenticate）
                     if (config.authType == SSHAuthType.PASSWORD && config.password != null) {
                         sshSession.setPassword(config.password)
                     }
                     
-                    // 配置会话
+                    // configurationsession
                     val sessionConfig = Properties()
                     sessionConfig["StrictHostKeyChecking"] = "no"
 
-                    // 配置心跳包（Keep-Alive）
                     if (config.enableKeepAlive) {
                         Log.d(TAG, "Keep-Alive enabled: interval=${config.keepAliveInterval}s")
                     }
@@ -186,27 +166,23 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                         sshSession.setServerAliveCountMax(3)
                     }
                     
-                    // 连接（3分钟超时）
                     sshSession.connect(180000)
                     Log.d(TAG, "SSH session connected")
                     
-                    // 创建SFTP文件系统提供者
+                    // createSFTPfilesystemprovider
                     val fileSystemProvider = SSHFileSystemProvider(sshSession)
                     
                     var portForwardingActive = false
                     var reverseTunnelActive = false
                     
-                    // 设置本地端口转发（用于MCP Bridge）
                     if (config.enablePortForwarding) {
                         portForwardingActive = setupPortForwarding(sshSession, config)
                     }
                     
-                    // 设置反向隧道（用于sshfs挂载本地存储）
                     if (config.enableReverseTunnel) {
                         reverseTunnelActive = setupReverseTunnel(sshSession, config)
                     }
                     
-                    // 创建连接对象
                     val connection = SSHConnection(
                         id = connectionId,
                         session = sshSession,
@@ -216,7 +192,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                         reverseTunnelActive = reverseTunnelActive
                     )
                     
-                    // 保存连接
                     connections[connectionId] = connection
                     currentConnectionId = connectionId
                     
@@ -231,7 +206,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 断开指定连接
      */
     suspend fun disconnect(connectionId: String? = null): Result<Unit> {
         return connectionMutex.withLock {
@@ -244,27 +218,22 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                     
                     val connection = connections.remove(id)
                     if (connection != null) {
-                        // 卸载存储
+                        // uninstallstorage
                         unmountStorage(connection)
                         
-                        // 关闭端口转发
                         if (connection.portForwardingActive) {
                             teardownPortForwarding(connection)
                         }
                         
-                        // 关闭反向隧道
                         if (connection.reverseTunnelActive) {
                             teardownReverseTunnel(connection)
                             sshdServerManager.stopServer()
                         }
                         
-                        // 关闭SFTP
                         connection.fileSystemProvider.close()
                         
-                        // 断开SSH会话
                         connection.session.disconnect()
                         
-                        // 如果关闭的是当前连接，切换到其他连接
                         if (id == currentConnectionId) {
                             currentConnectionId = connections.keys.firstOrNull()
                         }
@@ -283,7 +252,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 断开所有连接
      */
     suspend fun disconnectAll() {
         connectionMutex.withLock {
@@ -294,7 +262,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 切换当前活跃连接
      */
     fun switchConnection(connectionId: String): Result<Unit> {
         return if (connections.containsKey(connectionId)) {
@@ -307,7 +274,7 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 获取文件系统提供者
+     * getfilesystemprovider
      */
     fun getFileSystemProvider(connectionId: String? = null): SSHFileSystemProvider? {
         val id = connectionId ?: currentConnectionId
@@ -315,12 +282,10 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 获取当前活跃连接ID
      */
     fun getCurrentConnectionId(): String? = currentConnectionId
     
     /**
-     * 列出所有连接
      */
     fun listConnections(): Map<String, ConnectionInfo> {
         return connections.mapValues { (id, conn) ->
@@ -339,7 +304,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 连接信息（用于展示）
      */
     data class ConnectionInfo(
         val id: String,
@@ -354,7 +318,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     )
     
     /**
-     * 挂载本地存储到远程服务器
      */
     suspend fun mountStorage(connectionId: String? = null): Result<Unit> {
         return withContext(Dispatchers.IO) {
@@ -378,16 +341,14 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                 
                 val config = connection.config
                 val mountCommands = """
-                    # 检查 sshfs 是否安装
+                    # check sshfs yesnoinstall
                     if ! command -v sshfs &> /dev/null; then
                         echo "sshfs not installed"
                         exit 1
                     fi
                     
-                    # 创建挂载点目录
                     mkdir -p ~/storage ~/sdcard 2>/dev/null || true
                     
-                    # 挂载 ~/storage
                     if ! mountpoint -q ~/storage 2>/dev/null; then
                         sshfs -p ${config.remoteTunnelPort} \
                             ${config.localSshUsername}@localhost:/ \
@@ -401,7 +362,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                         echo "MOUNT_SUCCESS:~/storage"
                     fi
                     
-                    # 挂载 ~/sdcard
                     if ! mountpoint -q ~/sdcard 2>/dev/null; then
                         sshfs -p ${config.remoteTunnelPort} \
                             ${config.localSshUsername}@localhost:/ \
@@ -429,7 +389,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
                     Log.d(TAG, "Mount errors: $errorOutput")
                 }
                 
-                // 记录成功挂载的路径
                 output.lines().forEach { line ->
                     if (line.startsWith("MOUNT_SUCCESS:")) {
                         val path = line.substringAfter("MOUNT_SUCCESS:")
@@ -446,17 +405,14 @@ class SSHFileConnectionManager private constructor(private val context: Context)
         }
     }
     
-    // ==================== 私有辅助方法 ====================
     
     /**
-     * 生成连接ID
      */
     private fun generateConnectionId(params: ConnectionParams): String {
         return "ssh_${params.username}@${params.host}:${params.port}"
     }
     
     /**
-     * 设置本地端口转发
      */
     private fun setupPortForwarding(session: Session, config: SSHConfig): Boolean {
         return try {
@@ -471,11 +427,9 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 设置反向隧道
      */
     private suspend fun setupReverseTunnel(session: Session, config: SSHConfig): Boolean {
         return try {
-            // 先启动本地SSHD服务器
             val started = sshdServerManager.startServer(config)
             if (!started) {
                 Log.w(TAG, "Failed to start SSHD server")
@@ -493,7 +447,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 关闭端口转发
      */
     private fun teardownPortForwarding(connection: SSHConnection) {
         try {
@@ -505,7 +458,6 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 关闭反向隧道
      */
     private fun teardownReverseTunnel(connection: SSHConnection) {
         try {
@@ -517,7 +469,7 @@ class SSHFileConnectionManager private constructor(private val context: Context)
     }
     
     /**
-     * 卸载存储
+     * uninstallstorage
      */
     private fun unmountStorage(connection: SSHConnection) {
         if (connection.mountedPaths.isEmpty()) return

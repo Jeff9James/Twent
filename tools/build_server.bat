@@ -1,7 +1,7 @@
 @echo off
 setlocal ENABLEDELAYEDEXPANSION
 
-rem === 1. 切换到 tools\shower 并编译 Shower (release) ===
+rem === 1. to tools\shower compile Shower (release) ===
 set SCRIPT_DIR=%~dp0
 cd /d "%SCRIPT_DIR%shower"
 
@@ -12,7 +12,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem === 2. 查找生成的 release APK ===
+rem === 2. done release APK ===
 set APK_DIR=app\build\outputs\apk\release
 set APK_PATH=
 for /f "delims=" %%F in ('dir /b "%APK_DIR%\*.apk" 2^>nul') do (
@@ -20,13 +20,13 @@ for /f "delims=" %%F in ('dir /b "%APK_DIR%\*.apk" 2^>nul') do (
     goto :apk_found
 )
 
-echo [ERROR] 未在 %APK_DIR% 下找到 APK 文件，请检查构建输出。
+echo [ERROR] notin %APK_DIR% downto APK file，checkbuildoutput。
 exit /b 1
 
 :apk_found
-echo [INFO] 使用 APK: %APK_PATH%
+echo [INFO] using APK: %APK_PATH%
 
-rem === 3. 复制到 showerclient/src/main/assets 目录作为 shower-server.jar ===
+rem === 3. copyto showerclient/src/main/assets directoryfor shower-server.jar ===
 set TARGET_ASSETS_DIR=%SCRIPT_DIR%..\showerclient\src\main\assets
 if not exist "%TARGET_ASSETS_DIR%" (
     mkdir "%TARGET_ASSETS_DIR%"
@@ -35,7 +35,7 @@ set TARGET_JAR=%TARGET_ASSETS_DIR%\shower-server.jar
 echo [2/3] Copying APK to %TARGET_JAR% ...
 copy /Y "%APK_PATH%" "%TARGET_JAR%" >nul
 if errorlevel 1 (
-    echo [ERROR] 无法复制 APK 到 %TARGET_JAR%。
+    echo [ERROR] nonecopy APK to %TARGET_JAR%。
     exit /b 1
 )
 

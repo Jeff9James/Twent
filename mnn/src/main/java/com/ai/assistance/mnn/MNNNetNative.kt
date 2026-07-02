@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 
 /**
  * MNN Native JNI Interface
- * MNN 原生 JNI 接口层
  */
 object MNNNetNative {
 

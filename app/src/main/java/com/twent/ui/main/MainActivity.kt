@@ -69,12 +69,10 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val TAG = "MainActivity"
 
-    // ======== 屏幕方向变更状态 ========
     private var showOrientationChangeDialog by mutableStateOf(false)
 
     private var lastOrientation: Int? = null
 
-    // ======== 工具和管理器 ========
     private lateinit var toolHandler: AIToolHandler
     private lateinit var preferencesManager: UserPreferencesManager
     private lateinit var agreementPreferences: AgreementPreferences
@@ -82,46 +80,38 @@ class MainActivity : ComponentActivity() {
     private lateinit var anrMonitor: AnrMonitor
     private lateinit var mcpRepository: MCPRepository
 
-    // ======== 导航状态 ========
     private var showPreferencesGuide by mutableStateOf(false)
 
-    // ======== MCP插件状态 ========
+    // ======== MCPpluginstate ========
     private val pluginLoadingState = PluginLoadingState()
 
-    // ======== 数据迁移状态 ========
     private lateinit var migrationManager: ChatHistoryMigrationManager
     private var showMigrationScreen by mutableStateOf(false)
 
-    // ======== 双击返回退出相关变量 ========
     private var backPressedTime: Long = 0
-    private val backPressedInterval: Long = 2000 // 两次点击的时间间隔，单位为毫秒
+    private val backPressedInterval: Long = 2000 // nextwhenbetweenbetween，simplefor
 
-    // UpdateManager实例
+    // UpdateManagerinstance
     private lateinit var updateManager: UpdateManager
 
-    // 是否显示权限引导界面
     private var showPermissionGuide by mutableStateOf(false)
 
-    // 是否刚刚完成 onboarding（用于首次启动后导航到权限页面）
     private var justCompletedOnboarding by mutableStateOf(false)
 
-    // 是否已完成权限和迁移检查
     private var initialChecksDone = false
 
-    // 存储待处理的分享文件URIs
     private var pendingSharedFileUris: List<Uri>? = null
 
     private var pendingSharedLinks: List<String>? = null
     private var pendingNavigationDestination by mutableStateOf<String?>(null)
 
-    // 通知权限请求启动器
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            AppLogger.d(TAG, "通知权限已授予")
+            AppLogger.d(TAG, "notifypermissionalready")
         } else {
-            AppLogger.d(TAG, "通知权限被拒绝")
+            AppLogger.d(TAG, "notifypermissionby")
             Toast.makeText(this, getString(R.string.notification_permission_denied), Toast.LENGTH_LONG).show()
         }
     }
@@ -362,12 +352,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        // 获取当前设置的语言
         val code = LocaleUtils.getCurrentLanguage(newBase)
         val locale = Locale(code)
         val config = Configuration(newBase.resources.configuration)
 
-        // 设置语言配置
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             val localeList = LocaleList(locale)
             LocaleList.setDefault(localeList)
@@ -378,10 +366,9 @@ class MainActivity : ComponentActivity() {
             Locale.setDefault(locale)
         }
 
-        // 使用createConfigurationContext创建新的本地化上下文
         val context = newBase.createConfigurationContext(config)
         super.attachBaseContext(context)
-        AppLogger.d(TAG, "MainActivity应用语言设置: $code")
+        AppLogger.d(TAG, "MainActivityappsettings: $code")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -395,7 +382,6 @@ class MainActivity : ComponentActivity() {
         // Handle the intent that started the activity
         handleIntent(intent)
 
-        // 语言设置已在Application中初始化，这里无需重复
 
         initializeComponents()
         cleanTemporaryFiles()
@@ -403,37 +389,29 @@ class MainActivity : ComponentActivity() {
         setupPreferencesListener()
         configureDisplaySettings()
 
-        // 设置上下文以便获取插件元数据
         pluginLoadingState.setAppContext(this)
 
-        // 设置跳过加载的回调
         pluginLoadingState.setOnSkipCallback {
-            AppLogger.d(TAG, "用户跳过了插件加载过程")
+            AppLogger.d(TAG, "userskippluginthrough")
             Toast.makeText(this, getString(R.string.plugin_loading_skipped), Toast.LENGTH_SHORT).show()
         }
 
-        // 设置初始界面 - 显示加载占位符
         setAppContent()
 
-        // 初始化并设置更新管理器
         setupUpdateManager()
 
-        // 只在首次创建时执行检查（非配置变更）
         if (savedInstanceState == null) {
-            // 进行必要的初始检查
             performInitialChecks()
         } else {
-            // 配置变更时不重新检查，直接显示主界面
             initialChecksDone = true
         }
 
-        // 设置双击返回退出
         setupBackPressHandler()
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        setIntent(intent) // 重要：更新当前Intent
+        setIntent(intent) // important：updatecurrentIntent
         AppLogger.d(TAG, "onNewIntent: Received intent with action: ${intent?.action}")
         val uri = intent?.data
         val isOAuthCallback = uri?.let {
@@ -452,7 +430,6 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // 如果是文件分享，立即处理
         if (intent?.action == Intent.ACTION_VIEW ||
             intent?.action == Intent.ACTION_SEND ||
             intent?.action == Intent.ACTION_SEND_MULTIPLE
@@ -569,84 +546,67 @@ class MainActivity : ComponentActivity() {
             .toList()
     }
 
-    // ======== 设置初始占位内容 ========
 
-    // ======== 执行初始化检查 ========
     private fun performInitialChecks() {
         lifecycleScope.launch {
-            // 1. 检查通知权限（Android 13+）
+            // 1. checknotifypermission（Android 13+）
             checkNotificationPermission()
 
-            // 2. 检查权限级别设置
             checkPermissionLevelSet()
 
-            // 3. 检查是否需要数据迁移
             if (!showPermissionGuide && agreementPreferences.isAgreementAccepted()) {
                 try {
                     val needsMigration = migrationManager.needsMigration()
-                    AppLogger.d(TAG, "数据迁移检查: 需要迁移=$needsMigration")
+                    AppLogger.d(TAG, "datacheck: needwant=$needsMigration")
 
                     showMigrationScreen = needsMigration
 
-                    // 如果不需要迁移，直接启动插件加载
                     if (!needsMigration) {
                         startPluginLoading()
                     }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "数据迁移检查失败", e)
-                    // 检查失败，跳过迁移直接加载插件
+                    AppLogger.e(TAG, "datacheckfailed", e)
                     startPluginLoading()
                 }
             }
 
-            // 标记完成初始检查
             initialChecksDone = true
 
-            // 设置应用内容
+            // settingsappcontent
             setAppContent()
         }
     }
 
-    // ======== 检查数据迁移 ========
     private fun checkMigrationNeeded() {
         lifecycleScope.launch {
             try {
-                // 检查是否需要迁移数据
                 val needsMigration = migrationManager.needsMigration()
-                AppLogger.d(TAG, "数据迁移检查: 需要迁移=$needsMigration")
+                AppLogger.d(TAG, "datacheck: needwant=$needsMigration")
 
                 if (needsMigration) {
                     showMigrationScreen = true
                     setAppContent()
                 } else {
-                    // 不需要迁移，显示插件加载界面
                     startPluginLoading()
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "数据迁移检查失败", e)
-                // 检查失败，跳过迁移直接加载插件
+                AppLogger.e(TAG, "datacheckfailed", e)
                 startPluginLoading()
             }
         }
     }
 
-    // ======== 启动插件加载 ========
     private fun startPluginLoading() {
-        // 显示插件加载界面
         pluginLoadingState.show()
 
-        // 启动超时检测（30秒）
         pluginLoadingState.startTimeoutCheck(30000L, lifecycleScope)
 
-        // 初始化MCP服务器并启动插件
-        // 轻微延迟让首帧 Compose 完成，避免启动阶段后台重任务立刻抢占导致掉帧
         lifecycleScope.launch {
             delay(500)
             pluginLoadingState.initializeMCPServer(this@MainActivity, lifecycleScope)
         }
     }
 
-    // ======== 处理待处理的分享文件 ========
     private fun processPendingSharedFiles() {
         val uris = pendingSharedFileUris
         if (uris == null) {
@@ -677,7 +637,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // 配置双击返回退出的处理器
     private fun setupBackPressHandler() {
         onBackPressedDispatcher.addCallback(
                 this,
@@ -686,11 +645,9 @@ class MainActivity : ComponentActivity() {
                         val currentTime = System.currentTimeMillis()
 
                         if (currentTime - backPressedTime > backPressedInterval) {
-                            // 第一次点击，显示提示
                             backPressedTime = currentTime
                             Toast.makeText(this@MainActivity, getString(R.string.press_back_again_to_exit), Toast.LENGTH_SHORT).show()
                         } else {
-                            // 第二次点击，退出应用
                             finish()
                         }
                     }
@@ -703,10 +660,8 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
         AppLogger.d(TAG, "onDestroy called")
 
-        // 确保隐藏加载界面
         pluginLoadingState.hide()
 
-        // 主界面销毁时，确保关闭虚拟屏幕 Overlay 并断开 Shower WebSocket 连接
         try {
             VirtualDisplayOverlay.hideAll()
         } catch (e: Exception) {
@@ -720,65 +675,53 @@ class MainActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         AppLogger.d(TAG, "onConfigurationChanged: new orientation=${newConfig.orientation}, last orientation=${lastOrientation}")
 
-        // 屏幕方向变化时，确保加载界面不可见
         pluginLoadingState.hide()
 
-        // 仅当方向确实发生变化时才处理
         if (newConfig.orientation != lastOrientation) {
-            // 记录变化前的方向
             val orientationBeforeChange = lastOrientation
-            // 更新最后的方向记录
             lastOrientation = newConfig.orientation
 
-            // 检查是否是“转回去”的操作
             if (showOrientationChangeDialog && newConfig.orientation == orientationBeforeChange) {
-                // 如果是，隐藏弹窗并结束
                 showOrientationChangeDialog = false
                 return
             }
 
-            // 如果不是“转回去”，或者弹窗还未显示，则显示弹窗
             showOrientationChangeDialog = true
         }
     }
 
-    // ======== 初始化组件 ========
+    // ======== initializecomponent ========
     private fun initializeComponents() {
-        // 初始化工具处理器（工具注册已在Application中完成）
+        // initializetoolhandler（toolregisteralreadyinApplicationmediumdone）
         toolHandler = AIToolHandler.getInstance(this)
 
-        // 初始化MCP仓库
+        // initializeMCPrepository
         mcpRepository = MCPRepository(this)
 
         anrMonitor = AnrMonitor(this, lifecycleScope)
 
-        // 初始化用户偏好管理器并直接检查初始化状态
         preferencesManager = UserPreferencesManager.getInstance(this)
         showPreferencesGuide = false
         AppLogger.d(
                 TAG,
-                "初始化检查: 用户偏好引导界面已禁用"
+                "initializecheck: userdisabled"
         )
 
-        // 初始化协议偏好管理器
         agreementPreferences = AgreementPreferences(this)
 
-        // 初始化数据迁移管理器
         migrationManager = ChatHistoryMigrationManager(this)
     }
 
-    // ======== 检查通知权限 ========
+    // ======== checknotifypermission ========
     private fun checkNotificationPermission() {
-        // Android 13 (API 33) 及以上需要请求通知权限
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val permission = Manifest.permission.POST_NOTIFICATIONS
             when {
                 ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED -> {
-                    AppLogger.d(TAG, "通知权限已授予")
+                    AppLogger.d(TAG, "notifypermissionalready")
                 }
                 shouldShowRequestPermissionRationale(permission) -> {
-                    // 用户之前拒绝过，显示说明并再次请求
-                    AppLogger.d(TAG, "需要显示通知权限说明")
+                    AppLogger.d(TAG, "needwantshownotifypermissiondescription")
                     Toast.makeText(
                         this,
                         getString(R.string.notification_permission_rationale),
@@ -787,37 +730,30 @@ class MainActivity : ComponentActivity() {
                     notificationPermissionLauncher.launch(permission)
                 }
                 else -> {
-                    // 直接请求权限
-                    AppLogger.d(TAG, "请求通知权限")
+                    AppLogger.d(TAG, "requestnotifypermission")
                     notificationPermissionLauncher.launch(permission)
                 }
             }
         } else {
-            // Android 13 以下不需要运行时通知权限
-            AppLogger.d(TAG, "Android 版本 < 13，无需请求通知权限")
+            AppLogger.d(TAG, "Android version < 13，noneneedrequestnotifypermission")
         }
     }
 
-    // ======== 检查权限级别设置 ========
     private fun checkPermissionLevelSet() {
-        // 检查是否已设置权限级别
         val permissionLevel = androidPermissionPreferences.getPreferredPermissionLevel()
-        AppLogger.d(TAG, "当前权限级别: $permissionLevel")
+        AppLogger.d(TAG, "currentpermissionlevel: $permissionLevel")
         showPermissionGuide = permissionLevel == null
         AppLogger.d(
                 TAG,
-                "权限级别检查: 已设置=${!showPermissionGuide}, 将${if(showPermissionGuide) "" else "不"}显示权限引导界面"
+                "permissionlevelcheck: alreadysettings=${!showPermissionGuide}, will${if(showPermissionGuide) "" else "not"}showpermission"
         )
     }
 
-    // ======== 偏好监听器设置 ========
     private fun setupPreferencesListener() {
-        // 用户偏好引导界面已禁用，不再监听偏好变化来显示引导
         // lifecycleScope.launch {
         //     preferencesManager.getUserPreferencesFlow().collect { profile ->
         //         val newValue = !profile.isInitialized
         //         if (showPreferencesGuide != newValue) {
-        //             AppLogger.d(TAG, "偏好变更: 从 $showPreferencesGuide 变为 $newValue")
         //             showPreferencesGuide = newValue
         //             setAppContent()
         //         }
@@ -825,54 +761,42 @@ class MainActivity : ComponentActivity() {
         // }
     }
 
-    // ======== 显示与性能配置 ========
     private fun configureDisplaySettings() {
-        // 1. 请求持续的高性能模式 (API 31+)
-        // 这会提示系统为应用提供持续的高性能，避免CPU/GPU降频。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
                 window.setSustainedPerformanceMode(true)
-                AppLogger.d(TAG, "已成功请求持续高性能模式。")
+                AppLogger.d(TAG, "alreadysuccessrequesthighcanmode。")
             } catch (e: Exception) {
-                // 在某些设备上，此模式可能不可用或不支持。
-                AppLogger.w(TAG, "请求持续高性能模式失败。", e)
+                AppLogger.w(TAG, "requesthighcanmodefailed。", e)
             }
         }
 
-        // 2. 设置应用以最高刷新率运行
-        // 高刷新率优化：通过设置窗口属性确保流畅
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // 为Android 11+设备优化高刷新率
             val highestMode = getHighestRefreshRate()
             if (highestMode > 0) {
                 window.attributes.preferredDisplayModeId = highestMode
-                AppLogger.d(TAG, "设置窗口首选显示模式ID: $highestMode")
+                AppLogger.d(TAG, "settingsshowmodeID: $highestMode")
             }
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            // 为Android 6.0-10设备优化高刷新率
             val refreshRate = getDeviceRefreshRate()
             if (refreshRate > 60f) {
                 window.attributes.preferredRefreshRate = refreshRate
-                AppLogger.d(TAG, "设置窗口首选刷新率: $refreshRate Hz")
+                AppLogger.d(TAG, "settingsrefresh: $refreshRate Hz")
             }
         }
 
-        // 启用硬件加速以提高渲染性能
         window.setFlags(
                 android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         )
     }
 
-    // ======== 设置应用内容 ========
+    // ======== settingsappcontent ========
     private fun setAppContent() {
         setContent {
             OperitTheme {
                 Box {
-                    // 如果初始化检查未完成，则显示一个占位符，避免在检查完成前显示不完整的界面
                     if (!initialChecksDone) {
-                        // 在这里可以放置一个加载指示器，或者一个空白屏幕
-                        // 为了简单起见，我们暂时留空，因为检查过程很快
                     } else {
                         // Check if needs to show onboarding (first launch)
                         if (!agreementPreferences.isAgreementAccepted()) {
@@ -889,30 +813,24 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        // 检查是否需要显示数据迁移界面
                         else if (showMigrationScreen) {
                             MigrationScreen(
                                     migrationManager = migrationManager,
                                     onComplete = {
                                         showMigrationScreen = false
-                                        // 迁移完成后，启动插件加载
                                         startPluginLoading()
-                                        // 重新设置应用内容
                                         setAppContent()
                                     }
                             )
                         }
 
                         else {
-                            // 处理待处理的分享文件
                             processPendingSharedFiles()
                             processPendingSharedLinks()
 
                             CompositionLocalProvider(LocalPluginLoadingState provides pluginLoadingState) {
-                                // 主应用界面 (始终存在于底层)
-                                // 如果刚刚完成 onboarding，导航到权限页面；否则导航到 AI Chat
                                 val initialNavItem = if (justCompletedOnboarding) {
-                                    justCompletedOnboarding = false // 重置状态
+                                    justCompletedOnboarding = false // state
                                     NavItem.Permissions
                                 } else {
                                     NavItem.AiChat
@@ -926,19 +844,16 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    // 插件加载界面 (带有淡出效果) - 始终在最上层
                     PluginLoadingScreenWithState(
                             loadingState = pluginLoadingState,
-                            modifier = Modifier.zIndex(10f) // 确保加载界面在最上层
+                            modifier = Modifier.zIndex(10f) // correctinmostuplevel
                     )
                 }
 
-                // 方向改变时显示对话框
                 if (showOrientationChangeDialog) {
                     OrientationChangeDialog(
                         onConfirm = {
                             showOrientationChangeDialog = false
-                            // 重新创建Activity以重新加载页面
                             recreate()
                         },
                         onDismiss = {
@@ -950,12 +865,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ======== 设置更新管理器 ========
+    // ======== settingsupdatemanager ========
     private fun setupUpdateManager() {
-        // 获取UpdateManager实例
+        // getUpdateManagerinstance
         updateManager = UpdateManager.getInstance(this)
 
-        // 观察更新状态
         updateManager.updateStatus.observe(
                 this,
                 Observer { status ->
@@ -965,9 +879,8 @@ class MainActivity : ComponentActivity() {
                 }
         )
 
-        // 自动检查更新
+        // autocheckupdate
         lifecycleScope.launch {
-            // 延迟几秒，等待应用完全启动
             delay(3000)
             checkForUpdates()
         }
@@ -984,13 +897,12 @@ class MainActivity : ComponentActivity() {
                     getString(R.string.unknown_value)
                 }
 
-        // 使用UpdateManager检查更新
+        // usingUpdateManagercheckupdate
         lifecycleScope.launch {
             try {
                 updateManager.checkForUpdatesSilently(appVersion)
-                // 不需要显式处理更新状态，因为我们已经设置了观察者
             } catch (e: Exception) {
-                AppLogger.e(TAG, "更新检查失败: ${e.message}")
+                AppLogger.e(TAG, "updatecheckfailed: ${e.message}")
             }
         }
     }
@@ -1003,9 +915,8 @@ class MainActivity : ComponentActivity() {
                     getString(R.string.unknown_value)
                 }
 
-        AppLogger.d(TAG, "发现新版本: ${updateInfo.newVersion}，当前版本: $currentVersion")
+        AppLogger.d(TAG, "nownewversion: ${updateInfo.newVersion}，currentversion: $currentVersion")
 
-        // 显示更新提示
         Toast.makeText(
             this,
             getString(R.string.main_update_available_toast, updateInfo.newVersion),
@@ -1059,36 +970,30 @@ class MainActivity : ComponentActivity() {
         return refreshRate
     }
 
-    /** 清理临时文件目录 删除Download/Twent/cleanOnExit目录中的所有文件 */
     private fun cleanTemporaryFiles() {
         lifecycleScope.launch {
             try {
                 val tempDir = java.io.File(OperitPaths.cleanOnExitPathSdcard())
                 if (tempDir.exists() && tempDir.isDirectory) {
-                    // 确保.nomedia文件存在
                     val noMediaFile = java.io.File(tempDir, ".nomedia")
                     if (!noMediaFile.exists()) {
                         noMediaFile.createNewFile()
                     }
 
-                    AppLogger.d(TAG, "开始清理临时文件目录: ${tempDir.absolutePath}")
+                    AppLogger.d(TAG, "startcleanuptemporaryfiledirectory: ${tempDir.absolutePath}")
 
                     fun deleteRecursively(file: java.io.File, isRoot: Boolean = false): Int {
                         var deletedCount = 0
                         if (file.isDirectory) {
                             val children = file.listFiles()
                             children?.forEach { child ->
-                                // 递归删除所有子目录和文件，是否为根目录通过 isRoot 控制目录本身是否删除
                                 deletedCount += deleteRecursively(child, isRoot = false)
                             }
-                            // 根目录本身不删除，只删除其子目录
                             if (!isRoot && file.exists()) {
                                 if (file.delete()) {
-                                    // 目录删除不计入文件数量统计
                                 }
                             }
                         } else if (file.isFile) {
-                            // 保留根目录下的 .nomedia 文件，其余全部删除
                             val isRootNoMedia =
                                     (file.parentFile?.absolutePath == tempDir.absolutePath &&
                                             file.name == ".nomedia")
@@ -1100,10 +1005,10 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val totalDeleted = deleteRecursively(tempDir, isRoot = true)
-                    AppLogger.d(TAG, "已删除${totalDeleted}个临时文件")
+                    AppLogger.d(TAG, "alreadydelete${totalDeleted}temporaryfile")
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "清理临时文件失败", e)
+                AppLogger.e(TAG, "cleanuptemporaryfilefailed", e)
             }
         }
     }

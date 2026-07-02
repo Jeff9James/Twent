@@ -2,36 +2,35 @@ package com.twent.data.model
 
 import kotlinx.serialization.Serializable
 
-/** API提供商类型枚举 */
 @Serializable
 enum class ApiProviderType {
-        OPENAI, // OpenAI (GPT系列)
+        OPENAI, // OpenAI (GPT)
         OPENAI_RESPONSES, // OpenAI Responses API
-        OPENAI_GENERIC, // OpenAI通用（自定义端点）
-        ANTHROPIC, // Anthropic (Claude系列)
-        ANTHROPIC_GENERIC, // Anthropic通用（自定义端点）
-        GOOGLE, // Google (Gemini系列)
-        GEMINI_GENERIC, // Gemini通用（自定义端点）
-        BAIDU, // 百度 (文心一言系列)
-        ALIYUN, // 阿里云 (通义千问系列)
-        XUNFEI, // 讯飞 (星火认知系列)
-        ZHIPU, // 智谱AI (ChatGLM系列)
-        BAICHUAN, // 百川大模型
-        MOONSHOT, // 月之暗面大模型
-        DEEPSEEK, // Deepseek大模型
-        MISTRAL, // Mistral AI (Codestral等)
-        SILICONFLOW, // 硅基流动
-        OPENROUTER, // OpenRouter (多模型聚合)
-        INFINIAI, // 无问芯穹
-        ALIPAY_BAILING, // 支付宝百灵大模型
-        DOUBAO, // 豆包（火山模型）
-        LMSTUDIO, // LM Studio本地模型服务
-        MNN, // MNN本地推理引擎
-        LLAMA_CPP, // llama.cpp 本地推理引擎
-        PPINFRA, // 派欧云
-        KILO_GATEWAY, // Kilo AI Gateway (OpenAI兼容)
-        NVIDIA_NIMS_GATEWAY, // NVIDIA NIMS Gateway (OpenAI兼容)
-        OTHER // 其他提供商（自定义端点）
+        OPENAI_GENERIC, // OpenAIuniversal（customendpoint）
+        ANTHROPIC, // Anthropic (Claude)
+        ANTHROPIC_GENERIC, // Anthropicuniversal（customendpoint）
+        GOOGLE, // Google (Gemini)
+        GEMINI_GENERIC, // Geminiuniversal（customendpoint）
+        BAIDU, //  ()
+        ALIYUN, // inside (through)
+        XUNFEI, //  (recognizeknow)
+        ZHIPU, // AI (ChatGLM)
+        BAICHUAN, // largemodel
+        MOONSHOT, // monthdarklargemodel
+        DEEPSEEK, // Deepseeklargemodel
+        MISTRAL, // Mistral AI (Codestraletc.)
+        SILICONFLOW, // stream
+        OPENROUTER, // OpenRouter (manymodel)
+        INFINIAI, // none
+        ALIPAY_BAILING, // largemodel
+        DOUBAO, // （model）
+        LMSTUDIO, // LM Studiolocalmodelservice
+        MNN, // MNNlocal
+        LLAMA_CPP, // llama.cpp local
+        PPINFRA, // 
+        KILO_GATEWAY, // Kilo AI Gateway (OpenAI)
+        NVIDIA_NIMS_GATEWAY, // NVIDIA NIMS Gateway (OpenAI)
+        OTHER // other（customendpoint）
 }
 
 object ModelConfigDefaults {
@@ -44,28 +43,25 @@ object ModelConfigDefaults {
         const val DEFAULT_SUMMARY_MESSAGE_COUNT_THRESHOLD = 16
 }
 
-/** 表示完整的模型配置，包括API设置和模型参数 */
 @Serializable
 data class ModelConfigData(
         val id: String,
         val name: String,
 
-        // API设置
+        // APIsettings
         val apiKey: String = "",
         val apiEndpoint: String = "",
         val modelName: String = "",
         val apiProviderType: ApiProviderType = ApiProviderType.KILO_GATEWAY,
 
-        // 多API Key支持
-        val useMultipleApiKeys: Boolean = false, // 是否启用多API Key模式
-        val apiKeyPool: List<ApiKeyInfo> = emptyList(), // API Key池
-        val currentKeyIndex: Int = 0, // 当前使用的Key索引
-        val keyRotationMode: String = "ROUND_ROBIN", // 轮询模式: ROUND_ROBIN / RANDOM
+        val useMultipleApiKeys: Boolean = false, // yesnoenablemanyAPI Keymode
+        val apiKeyPool: List<ApiKeyInfo> = emptyList(), // API Key
+        val currentKeyIndex: Int = 0, // currentusingKey
+        val keyRotationMode: String = "ROUND_ROBIN", // mode: ROUND_ROBIN / RANDOM
 
-        // 是否包含自定义参数
+        // yesnoincludingcustomparameters
         val hasCustomParameters: Boolean = false,
 
-        // 模型参数的enabled状态
         val maxTokensEnabled: Boolean = false,
         val temperatureEnabled: Boolean = false,
         val topPEnabled: Boolean = false,
@@ -74,7 +70,7 @@ data class ModelConfigData(
         val frequencyPenaltyEnabled: Boolean = false,
         val repetitionPenaltyEnabled: Boolean = false,
 
-        // 模型参数值
+        // modelparametersvalue
         val maxTokens: Int = 4096,
         val temperature: Float = 1.0f,
         val topP: Float = 1.0f,
@@ -83,10 +79,9 @@ data class ModelConfigData(
         val frequencyPenalty: Float = 0.0f,
         val repetitionPenalty: Float = 1.0f,
 
-        // 自定义参数JSON字符串
+        // customparametersJSONstring
         val customParameters: String = "[]",
 
-        // 上下文/总结配置
         val contextLength: Float = ModelConfigDefaults.DEFAULT_CONTEXT_LENGTH,
         val maxContextLength: Float = ModelConfigDefaults.DEFAULT_MAX_CONTEXT_LENGTH,
         val enableMaxContextMode: Boolean = ModelConfigDefaults.DEFAULT_ENABLE_MAX_CONTEXT_MODE,
@@ -97,30 +92,25 @@ data class ModelConfigData(
         val summaryMessageCountThreshold: Int =
                 ModelConfigDefaults.DEFAULT_SUMMARY_MESSAGE_COUNT_THRESHOLD,
 
-        // MNN特定配置
-        // 注意：MNN模型路径会根据modelName自动构建，不需要单独存储
-        val mnnForwardType: Int = 0, // 前向计算类型 (CPU/GPU等)
-        val mnnThreadCount: Int = 4, // 推理线程数
+        val mnnForwardType: Int = 0, // fronttype (CPU/GPUetc.)
+        val mnnThreadCount: Int = 4, // thread
 
-        // llama.cpp 特定配置
-        val llamaThreadCount: Int = 4, // 推理线程数
+        val llamaThreadCount: Int = 4, // thread
         val llamaContextSize: Int = 4096, // n_ctx
 
-        // 图片处理配置
-        val enableDirectImageProcessing: Boolean = false, // 是否启用直接图片处理
+        // imageprocessconfiguration
+        val enableDirectImageProcessing: Boolean = false, // yesnoenableimageprocess
 
-        // 音频/视频处理配置
-        val enableDirectAudioProcessing: Boolean = false, // 是否启用直接音频处理
-        val enableDirectVideoProcessing: Boolean = false, // 是否启用直接视频处理
+        // audio/videoprocessconfiguration
+        val enableDirectAudioProcessing: Boolean = false, // yesnoenableaudioprocess
+        val enableDirectVideoProcessing: Boolean = false, // yesnoenablevideoprocess
 
-        // Gemini特定配置
-        val enableGoogleSearch: Boolean = false, // 是否启用Google Search Grounding (仅Gemini支持)
+        val enableGoogleSearch: Boolean = false, // yesnoenableGoogle Search Grounding (onlyGeminisupport)
 
-        // Tool Call配置
-        val enableToolCall: Boolean = true // 是否启用Tool Call接口调用工具（使用模型原生工具调用而非XML格式）
+        // Tool Callconfiguration
+        val enableToolCall: Boolean = true // yesnoenableTool Callinterfacetool（usingmodeltoolXMLformat）
 )
 
-/** 简化版的模型配置数据，用于列表显示 */
 @Serializable
 data class ModelConfigSummary(
         val id: String,
@@ -128,34 +118,28 @@ data class ModelConfigSummary(
         val modelName: String = "",
         val apiEndpoint: String = "",
         val apiProviderType: ApiProviderType = ApiProviderType.KILO_GATEWAY,
-        val modelIndex: Int = 0 // 当modelName包含多个模型（逗号分隔）时，选择第几个模型（从0开始）
+        val modelIndex: Int = 0 // whenmodelNameincludingmanymodel（）when，selectmodel（from0start）
 )
 
-/** 从逗号分隔的模型名称字符串中根据索引获取具体模型 */
 fun getModelByIndex(modelName: String, index: Int): String {
     if (modelName.isEmpty()) return ""
     val models = modelName.split(",").map { it.trim() }.filter { it.isNotEmpty() }
     return if (index >= 0 && index < models.size) models[index] else models.getOrNull(0) ?: ""
 }
 
-/** 获取模型列表 */
+/** getmodellist */
 fun getModelList(modelName: String): List<String> {
     if (modelName.isEmpty()) return emptyList()
     return modelName.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 }
 
 /**
- * 计算有效的模型索引（处理越界情况）
- * 如果索引超出范围，自动返回0（第一个模型）
- * @param modelName 逗号分隔的模型名称字符串
- * @param requestedIndex 请求的索引
- * @return 有效的索引值（0到模型数量-1之间）
  */
 fun getValidModelIndex(modelName: String, requestedIndex: Int): Int {
     val modelList = getModelList(modelName)
     return if (requestedIndex >= 0 && requestedIndex < modelList.size) {
         requestedIndex
     } else {
-        0 // 索引越界时使用第一个
+        0 // morewhenusing
     }
 }

@@ -383,13 +383,12 @@ fun AboutScreen(
     val preferences = remember { UserPreferencesManager.getInstance(context) }
     val betaEnabled = preferences.betaPlanEnabled.collectAsState(initial = false).value
 
-    // 获取UpdateManager实例
+    // getUpdateManagerinstance
     val updateManager = remember { UpdateManager.getInstance(context) }
 
-    // 监听更新状态
+    // listenupdatestate
     var updateStatus by remember { mutableStateOf<UpdateStatus>(UpdateStatus.Initial) }
 
-    // 观察UpdateManager的LiveData
     DisposableEffect(updateManager) {
         val observer = androidx.lifecycle.Observer<UpdateStatus> { newStatus -> updateStatus = newStatus }
         updateManager.updateStatus.observeForever(observer)
@@ -397,15 +396,12 @@ fun AboutScreen(
         onDispose { updateManager.updateStatus.removeObserver(observer) }
     }
 
-    // 显示更新对话框
     var showUpdateDialog by remember { mutableStateOf(false) }
-    // 添加下载源选择对话框状态
     var showDownloadSourceMenu by remember { mutableStateOf(false) }
 
-    // 补丁更新下载源选择
     var showPatchSourceMenu by remember { mutableStateOf(false) }
 
-    // 保存 patch info
+    // save patch info
     var patchUrl by remember { mutableStateOf("") }
     var metaUrl by remember { mutableStateOf("") }
     var patchNewVersion by remember { mutableStateOf("") }
@@ -414,10 +410,9 @@ fun AboutScreen(
     var pendingPatchApkPath by remember { mutableStateOf<String?>(null) }
     var pendingPatchApkVersion by remember { mutableStateOf("") }
 
-    // 添加开源许可对话框状态
     var showLicenseDialog by remember { mutableStateOf(false) }
 
-    // 获取应用版本信息
+    // getappversioninformation
     val appVersion = remember {
         try {
             val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -427,7 +422,6 @@ fun AboutScreen(
         }
     }
 
-    // 观察更新状态变化
     LaunchedEffect(updateStatus) {
         when (updateStatus) {
             is UpdateStatus.Available, is UpdateStatus.PatchAvailable, is UpdateStatus.UpToDate, is UpdateStatus.Error -> {
@@ -437,19 +431,17 @@ fun AboutScreen(
         }
     }
 
-    // 检查更新
+    // checkupdate
     fun checkForUpdates() {
         scope.launch { updateManager.checkForUpdates(appVersion) }
     }
 
-    // 处理下载更新 - 显示下载源选择对话框
     fun handleDownload() {
         when (val status = updateStatus) {
             is UpdateStatus.Available -> {
                 if (status.downloadUrl.isNotEmpty() && status.downloadUrl.endsWith(".apk")) {
-                    showDownloadSourceMenu = true // 显示下载源选择对话框
+                    showDownloadSourceMenu = true // showdownloadselectchat
                 } else {
-                    // 如果没有APK下载链接，则直接打开更新页面
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         data = Uri.parse(status.updateUrl)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -468,9 +460,7 @@ fun AboutScreen(
         }
     }
 
-    // 从指定源下载
     fun downloadFromUrl(downloadUrl: String) {
-        // 打开浏览器下载
         val intent = Intent(Intent.ACTION_VIEW).apply {
             data = Uri.parse(downloadUrl)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -519,12 +509,10 @@ fun AboutScreen(
         }
     }
 
-    // 显示开源许可对话框
     if (showLicenseDialog) {
         LicenseDialog(onDismiss = { showLicenseDialog = false })
     }
 
-    // 更新对话框
     if (showUpdateDialog) {
         UpdateDialog(
             updateStatus = updateStatus,
@@ -540,7 +528,6 @@ fun AboutScreen(
         )
     }
 
-    // 下载源选择对话框
     if (showDownloadSourceMenu) {
         DownloadSourceDialog(
             updateStatus = updateStatus,

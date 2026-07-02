@@ -4,7 +4,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * 角色卡数据模型
  */
 @Entity(tableName = "character_cards")
 data class CharacterCard(
@@ -12,19 +11,18 @@ data class CharacterCard(
     val id: String,
     val name: String,
     val description: String = "",
-    val characterSetting: String = "", // 角色设定（引导词）
-    val openingStatement: String = "", // 新增：开场白
-    val otherContent: String = "", // 其他乱七八糟的东西（引导词）
-    val attachedTagIds: List<String> = emptyList(), // 附着的标签ID列表
-    val advancedCustomPrompt: String = "", // 高级设置的自定义（引导词）
-    val marks: String = "", // 备注信息（不会被拼接到提示词中）
+    val characterSetting: String = "", // role（）
+    val openingStatement: String = "", // new：onwhite
+    val otherContent: String = "", // other（）
+    val attachedTagIds: List<String> = emptyList(), // tagIDlist
+    val advancedCustomPrompt: String = "", // highlevelsettingscustom（）
+    val marks: String = "", // information（notwillbytomedium）
     val isDefault: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )
 
 /**
- * 酒馆角色卡格式数据模型
  */
 data class TavernCharacterCard(
     val spec: String = "",

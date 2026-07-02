@@ -116,7 +116,6 @@ fun PackageDetailsDialog(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                // 紧凑的标题栏
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -156,7 +155,6 @@ fun PackageDetailsDialog(
                     }
                 }
 
-                // 包描述
                 if (packageDescription.isNotBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
@@ -168,7 +166,7 @@ fun PackageDetailsDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 工具列表
+                // toollist
                 Text(
                     text = stringResource(R.string.pkg_tool_list),
                     style = MaterialTheme.typography.titleMedium,
@@ -177,7 +175,7 @@ fun PackageDetailsDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 工具内容
+                // toolcontent
                 Box(modifier = Modifier.weight(1f)) {
                     if (!hasStates) {
                         val tools = resolvedPackage?.tools.orEmpty()
@@ -289,7 +287,6 @@ fun PackageDetailsDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 操作按钮
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
@@ -402,7 +399,7 @@ private fun ToolCard(
                 }
             }
             
-            // 参数信息
+            // parametersinformation
             if (tool.parameters.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 

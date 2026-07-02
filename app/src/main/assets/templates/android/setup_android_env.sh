@@ -244,13 +244,13 @@ ensure_android_tools() {
 }
 
 ensure_gradle() {
-  # 检查是否已安装Gradle，并且版本是否>=8.7
+  # checkyesnoinstalledGradle，andversionyesno>=8.7
   if command_exists gradle; then
     local installed_version
     installed_version=$(gradle --version 2>/dev/null | grep -oP 'Gradle \K[0-9.]+' | head -1)
     if [[ -n "$installed_version" ]]; then
       log "Gradle version $installed_version detected"
-      # 比较版本号，如果已安装版本>=8.7，则跳过安装
+      # version，ifinstalledversion>=8.7，skipinstall
       if [[ "$(printf '%s\n' "$installed_version" "8.7" | sort -V | head -1)" == "8.7" ]]; then
         log "Gradle version $installed_version is >= 8.7, skipping installation"
         return

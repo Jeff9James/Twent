@@ -86,11 +86,9 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    // 添加状态控制内容预览
     val showContentPreview = remember { mutableStateOf(false) }
     val selectedChatAttachment = remember { mutableStateOf<ChatAttachment?>(null) }
 
-    // 添加状态控制图片预览
     val showImagePreview = remember { mutableStateOf(false) }
     val selectedImageBitmap = remember { mutableStateOf<Bitmap?>(null) }
 
@@ -174,7 +172,6 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
                         textColor = effectiveTextColor,
                         backgroundColor = effectiveBackgroundColor,
                         onClick = { _ ->
-                            // 当点击图片链接时，如果图片未过期则显示预览
                             if (imageLink.bitmap != null) {
                                 selectedImageBitmap.value = imageLink.bitmap
                                 showImagePreview.value = true
@@ -217,7 +214,7 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
             Column(modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)) {
-                // 用户消息标题
+                // usermessagetitle
                 Text(
                     text = if (!proxySenderName.isNullOrBlank()) {
                         "Prompt by $proxySenderName"
@@ -239,7 +236,6 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
         }
     }
 
-    // 内容预览对话框
     if (showContentPreview.value) {
         AttachmentViewerDialog(
             visible = true,
@@ -248,7 +244,6 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
         )
     }
 
-    // 图片预览对话框
     if (showImagePreview.value && selectedImageBitmap.value != null) {
         Dialog(onDismissRequest = { showImagePreview.value = false }) {
             Surface(
@@ -260,7 +255,6 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
                 tonalElevation = 4.dp
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // 头部
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -293,7 +287,6 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    // 图片显示区域
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -319,8 +312,8 @@ fun UserMessageComposable(message: ChatMessage, backgroundColor: Color, textColo
 data class MessageParseResult(
     val processedText: String,
     val trailingAttachments: List<AttachmentData>,
-    val replyInfo: ReplyInfo? = null, // 新增回复信息
-    val imageLinks: List<ImageLinkData> = emptyList(), // 图片链接数据
+    val replyInfo: ReplyInfo? = null, // newtimecomplexinformation
+    val imageLinks: List<ImageLinkData> = emptyList(), // imagelinkdata
     val proxySenderName: String? = null
 )
 
@@ -334,7 +327,7 @@ data class ReplyInfo(
 /** Data class for image link information */
 data class ImageLinkData(
     val id: String,
-    val bitmap: Bitmap? // null表示图片已过期
+    val bitmap: Bitmap? // nullimageexpired
 )
 
 /**
@@ -391,7 +384,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
     val replyMatch = replyRegex.find(cleanedContent)
     val replyInfo = replyMatch?.let { match ->
         val fullContent = match.groupValues[3]
-        // 指示语，用于从回复内容中提取纯净的预览文本
         val instruction = context.getString(R.string.chat_reply_instruction)
         val displayContent = fullContent
             .removePrefix(instruction)
@@ -433,7 +425,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
     val trailingAttachments = mutableListOf<AttachmentData>()
     val messageText = StringBuilder()
 
-    // 先用简单的分割方式检测有没有附件标签
     if (!cleanedContent.contains("<attachment")) {
         return MessageParseResult(
             cleanedContent,
@@ -448,7 +439,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
         // Enhanced regex pattern to find attachments in both formats:
         // 1. New format (paired tags): <attachment ...>content</attachment>
         // 2. Old format (self-closing): <attachment ... content="..." />
-        // 注意：优先匹配新格式（配对标签），回退到旧格式（自闭合标签）
         val pairedTagPattern =
             "<attachment\\s+id=\"([^\"]+)\"\\s+filename=\"([^\"]+)\"\\s+type=\"([^\"]+)\"(?:\\s+size=\"([^\"]+)\")?\\s*>([\\s\\S]*?)</attachment>".toRegex()
         val selfClosingPattern =
@@ -530,7 +520,6 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
 
             val isTrailingAttachment = trailingAttachmentIndices.contains(index)
 
-            // 特殊处理屏幕内容附件，始终将其作为trailing attachment
             val isScreenContent =
                 (type == "text/json" && filename == "screen_content.json")
 
@@ -573,7 +562,7 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
             proxySenderName
         )
     } catch (e: Exception) {
-        // 如果解析失败，返回原始内容
+        // ifparsefailed，backoriginalcontent
         com.twent.util.AppLogger.e("UserMessageComposable", "Failed to parse message content", e)
         return MessageParseResult(
             cleanedContent,
@@ -603,7 +592,6 @@ private fun AttachmentTag(
     onClick: (AttachmentData) -> Unit = {}
 ) {
     val context = LocalContext.current
-    // 根据附件类型选择图标
     val icon: ImageVector =
         when {
             attachment.type.startsWith("image/") -> Icons.Default.Image
@@ -616,7 +604,6 @@ private fun AttachmentTag(
             else -> Icons.Default.Description
         }
 
-    // 根据附件类型调整显示标签
     val displayLabel =
         when {
             attachment.type == "text/json" && attachment.filename == "screen_content.json" -> context.getString(R.string.screen_content)

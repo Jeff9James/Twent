@@ -6,7 +6,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** StreamXmlPlugin的Android测试类 */
 @RunWith(AndroidJUnit4::class)
 class StreamXmlPluginTest {
 
@@ -20,13 +19,11 @@ class StreamXmlPluginTest {
 
     @Test
     fun testInitialState() {
-        // 初始状态应该是空闲的
         assertEquals(PluginState.IDLE, plugin.state)
     }
 
     @Test
     fun testStartTagDetection() {
-        // 检测"<"字符是否正确触发尝试开始状态
         plugin.processChar('<', false)
         assertEquals(PluginState.TRYING, plugin.state)
 
@@ -88,16 +85,13 @@ class StreamXmlPluginTest {
 
     @Test
     fun testResetFunction() {
-        // 先进入处理状态
         val xmlTag = "<test>"
         xmlTag.forEach { plugin.processChar(it, false) }
 
         assertEquals(PluginState.PROCESSING, plugin.state)
 
-        // 重置插件
         plugin.reset()
 
-        // 检查状态复位
         assertEquals(PluginState.IDLE, plugin.state)
     }
 

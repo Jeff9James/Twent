@@ -1,7 +1,7 @@
 package com.twent.ui.permissions
 
 /**
- * 工具权限请求结果
+ * toolpermissionrequestresult
  */
 enum class PermissionRequestResult {
     ALLOW, DENY, ALWAYS_ALLOW

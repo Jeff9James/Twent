@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /**
- * 自定义 Scaffold，自动禁用内容窗口插图以避免系统栏重复边距问题
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +31,7 @@ fun CustomScaffold(
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // 自动禁用内容窗口插图
+        contentWindowInsets = WindowInsets(0, 0, 0, 0), // autodisablecontentgraph
         content = content
     )
 } 

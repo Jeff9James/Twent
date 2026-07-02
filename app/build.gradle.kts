@@ -201,9 +201,9 @@ dependencies {
     // Desugaring support for modern Java APIs on older Android
     coreLibraryDesugaring(libs.desugar.jdk)
 
-    // ML Kit - 文本识别
+    // ML Kit - textidentify
     implementation(libs.mlkit.text.recognition)
-    // ML Kit - 多语言识别支持
+    // ML Kit - manyidentifysupport
     implementation(libs.mlkit.text.chinese)
     implementation(libs.mlkit.text.japanese)
     implementation(libs.mlkit.text.korean)
@@ -214,20 +214,20 @@ dependencies {
     // diff
     implementation(libs.java.diff.utils)
     
-    // APK解析和修改库
-    implementation(libs.android.apksig) // APK签名工具
-    implementation(libs.apk.parser) // 用于解析和处理AndroidManifest.xml
-    implementation(libs.sable.axml) // 用于Android二进制XML的读写
-    implementation(libs.zipalign.java) // 用于处理ZIP文件对齐
+    // APKparseand
+    implementation(libs.android.apksig) // APKsignaturetool
+    implementation(libs.apk.parser) // used forparseandprocessAndroidManifest.xml
+    implementation(libs.sable.axml) // used forAndroidintoXML
+    implementation(libs.zipalign.java) // used forprocessZIPfilepair
     
-    // ZIP处理库 - 用于APK解压和重打包
+    // ZIPprocess - used forAPKdecompressand
     implementation(libs.commons.compress)
-    implementation(libs.commons.io) // 添加Apache Commons IO
+    implementation(libs.commons.io) // addApache Commons IO
     
-    // 图片处理库
-    implementation(libs.glide) // 用于处理图像
+    // imageprocess
+    implementation(libs.glide) // used forprocessgraph
     
-    // XML处理
+    // XMLprocess
     implementation(libs.androidx.core.ktx)
     
     // Add missing SVG support
@@ -255,7 +255,7 @@ dependencies {
     implementation(libs.pdfbox)
     implementation(libs.zip4j)
     
-    // 图片加载库
+    // image
     implementation(libs.coil)
     implementation(libs.coil.compose)
     
@@ -281,24 +281,24 @@ dependencies {
     // HJSON dependency for human-friendly JSON parsing
     implementation(libs.hjson)
 
-    // 中文分词库 - Jieba Android
+    // Chinese - Jieba Android
     implementation(libs.jieba)
 
-    // 向量搜索库 - 轻量级实现，适合Android
+    //  - levelactuallynow，Android
     implementation(libs.hnswlib.core)
     implementation(libs.hnswlib.utils)
     
-    // 用于向量嵌入的TF Lite (如果需要自定义嵌入)
+    // used forTF Lite (ifneedwantcustom)
     implementation(libs.tensorflow.lite)
     implementation(libs.mediapipe.tasks.text)
     
-    // ONNX Runtime for Android - 支持更强大的多语言Embedding模型
+    // ONNX Runtime for Android - supportmorelargemanyEmbeddingmodel
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.17.1")
 
-    // Room 数据库
+    // Room database
     implementation(libs.room.runtime)
-    implementation(libs.room.ktx) // Kotlin扩展和协程支持
-    ksp(libs.room.compiler) // 使用ksp代替kapt
+    implementation(libs.room.ktx) // Kotlinextensionandcoroutinesupport
+    ksp(libs.room.compiler) // usingkspkapt
 
     // ObjectBox - processor is handled by the objectbox plugin
     implementation(libs.objectbox.kotlin)
@@ -361,10 +361,10 @@ dependencies {
     // NanoHTTPD for local web server
     implementation(libs.nanohttpd)
 
-    // 添加测试依赖
+    // addtestdependent
     testImplementation(libs.junit)
     
-    // Android测试依赖
+    // Androidtestdependent
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.compose.bom))
@@ -372,16 +372,16 @@ dependencies {
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.rules)
     
-    // 协程测试依赖
+    // coroutinetestdependent
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.coroutines.test)
     
-    // 模拟测试框架 - 保留现有的 mockito 并新增 mockk
+    // test - now mockito new mockk
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     androidTestImplementation(libs.mockito.android)
     
-    // // 新增的测试依赖 - mockk 和 kotlin-test
+    // // newtestdependent - mockk and kotlin-test
     // testImplementation(libs.mockk)
     // testImplementation(libs.ktor.server.test.host)
     // testImplementation(libs.kotlinx.coroutines.debug)
@@ -404,7 +404,7 @@ dependencies {
         exclude(group = "io.ktor", module = "ktor-serialization-kotlinx-json")
     }
     
-    // 强制使用兼容的版本
+    // usingversion
     configurations.all {
         resolutionStrategy {
             force("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.1")

@@ -73,7 +73,7 @@ object PromptBilingualData {
 
     fun getDefaultProfileNameBilingual(profileId: String): BilingualText {
         return profileNames[profileId]
-            ?: BilingualText(zh = "提示词", en = "Prompts")
+            ?: BilingualText(zh = "", en = "Prompts")
     }
 
     fun getDefaultProfileName(context: Context, profileId: String): String {

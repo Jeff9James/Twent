@@ -128,7 +128,6 @@ fun SpeechServicesSettingsScreen(
     var sttApiKeyInput by remember(sttHttpConfig) { mutableStateOf(sttHttpConfig.apiKey) }
     var sttModelNameInput by remember(sttHttpConfig) { mutableStateOf(sttHttpConfig.modelName) }
 
-    // 同步 DataStore 的数据到 State
     LaunchedEffect(ttsCleanerRegexs) {
         if (ttsCleanerRegexs != ttsCleanerRegexsState.toList()) {
             ttsCleanerRegexsState.clear()
@@ -136,18 +135,17 @@ fun SpeechServicesSettingsScreen(
         }
     }
 
-    // 保存状态和消息
     var isSaving by remember { mutableStateOf(false) }
     var saveMessage by remember { mutableStateOf<String?>(null) }
     
-    // 保存函数
+    // savefunction
     val saveSettings: () -> Unit = {
         scope.launch {
             try {
                 isSaving = true
                 saveMessage = null
                 
-                // 验证 JSON headers
+                // verify JSON headers
                 val headers = if (ttsServiceTypeInput == VoiceServiceFactory.VoiceServiceType.HTTP_TTS) {
                     try {
                         Json.decodeFromString<Map<String, String>>(ttsHeadersInput)
@@ -172,7 +170,7 @@ fun SpeechServicesSettingsScreen(
                     modelName = ttsModelNameInput
                 )
                 
-                // 保存 TTS 设置
+                // save TTS settings
                 prefs.saveTtsSettings(
                     serviceType = ttsServiceTypeInput,
                     httpConfig = httpConfigData,
@@ -181,7 +179,7 @@ fun SpeechServicesSettingsScreen(
                     pitch = ttsPitchInput
                 )
                 
-                // 保存 STT 设置
+                // save STT settings
                 val sttHttpConfigData = SpeechServicesPreferences.SttHttpConfig(
                     endpointUrl = sttEndpointUrlInput,
                     apiKey = sttApiKeyInput,
@@ -192,7 +190,6 @@ fun SpeechServicesSettingsScreen(
                     httpConfig = sttHttpConfigData,
                 )
                 
-                // 重置服务实例以应用新设置
                 VoiceServiceFactory.resetInstance()
                 SpeechServiceFactory.resetInstance()
                 
@@ -201,7 +198,6 @@ fun SpeechServicesSettingsScreen(
                 saveMessage = context.getString(R.string.speech_services_save_error, e.message ?: "Unknown error")
             } finally {
                 isSaving = false
-                // 3秒后清除消息
                 delay(3000)
                 saveMessage = null
             }
@@ -589,7 +585,7 @@ fun SpeechServicesSettingsScreen(
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // 模型设置
+                                // modelsettings
                                 Text(
                                     text = stringResource(R.string.speech_services_siliconflow_model_settings),
                                     style = MaterialTheme.typography.titleMedium,
@@ -616,7 +612,6 @@ fun SpeechServicesSettingsScreen(
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // 音色选择
                                 var voiceDropdownExpanded by remember { mutableStateOf(false) }
                                 val availableVoices = remember(context) { SiliconFlowVoiceProvider.getAvailableVoices(context) }
                                 val selectedVoiceName = remember(ttsVoiceIdInput) {
@@ -631,7 +626,6 @@ fun SpeechServicesSettingsScreen(
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                // 预设音色选择下拉菜单
                                 ExposedDropdownMenuBox(
                                     expanded = voiceDropdownExpanded,
                                     onExpandedChange = { voiceDropdownExpanded = it }
@@ -664,7 +658,6 @@ fun SpeechServicesSettingsScreen(
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                // 自定义音色ID输入框
                                 OutlinedTextField(
                                     value = ttsVoiceIdInput,
                                     onValueChange = { ttsVoiceIdInput = it },
@@ -1307,7 +1300,6 @@ fun SpeechServicesSettingsScreen(
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // 信息卡片
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     shape = RoundedCornerShape(12.dp),
@@ -1353,7 +1345,6 @@ fun SpeechServicesSettingsScreen(
                     }
                 }
                 
-                // 底部保存按钮区域
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 Card(
@@ -1396,7 +1387,7 @@ fun SpeechServicesSettingsScreen(
                             Text(stringResource(R.string.speech_services_test_tts))
                         }
                         
-                        // 显示保存消息
+                        // showsavemessage
                         saveMessage?.let { message ->
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -1413,7 +1404,6 @@ fun SpeechServicesSettingsScreen(
                     }
                 }
                 
-                // 底部空间
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }

@@ -18,7 +18,7 @@ class FreeUsagePreferences(private val context: Context) {
     private val KEY_TOTAL_USAGE_COUNT = "total_usage_count"
     private val KEY_NEXT_AVAILABLE_DATE = "next_available_date"
 
-    // 外部文件存储相关
+    // externalfilestoragerelated
     private val EXTERNAL_VERIFY_FILENAME = "usage_verification.dat"
     private val EXTERNAL_DIRECTORY = "Twent"
 
@@ -29,22 +29,18 @@ class FreeUsagePreferences(private val context: Context) {
     val nextAvailableDateFlow: StateFlow<LocalDate> = _nextAvailableDateFlow.asStateFlow()
 
     init {
-        // 初始化时检查外部验证文件，确保状态一致性
         checkExternalVerification()
     }
 
-    /** 获取下次可用日期 */
     private fun getNextAvailableDate(): LocalDate {
         val dateStr = prefs.getString(KEY_NEXT_AVAILABLE_DATE, "") ?: ""
         return if (dateStr.isNotBlank()) {
             LocalDate.parse(dateStr, DateTimeFormatter.ISO_LOCAL_DATE)
         } else {
-            // 默认是今天，意味着新用户可以直接使用
             LocalDate.now()
         }
     }
 
-    /** 检查外部验证文件与SharedPreferences是否一致 */
     private fun checkExternalVerification() {
         try {
             val externalFile = getExternalVerificationFile()
@@ -57,7 +53,6 @@ class FreeUsagePreferences(private val context: Context) {
                 val expectedHash = generateVerificationHash(totalUsage, nextDate)
                 val actualHash = externalData.toString(Charsets.UTF_8)
 
-                // 如果哈希不匹配，可能是用户清除了应用数据，进行恢复
                 if (actualHash != expectedHash) {
                     val parts = actualHash.split("|")
                     if (parts.size >= 2) {
@@ -87,7 +82,7 @@ class FreeUsagePreferences(private val context: Context) {
         }
     }
 
-    /** 获取外部验证文件 */
+    /** getexternalverifyfile */
     private fun getExternalVerificationFile(): File {
         val downloadsDir =
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -98,7 +93,7 @@ class FreeUsagePreferences(private val context: Context) {
         return File(operitDir, EXTERNAL_VERIFY_FILENAME)
     }
 
-    /** 更新外部验证文件 */
+    /** updateexternalverifyfile */
     private fun updateExternalVerificationFile() {
         try {
             val totalUsage = prefs.getInt(KEY_TOTAL_USAGE_COUNT, 0)
@@ -116,7 +111,6 @@ class FreeUsagePreferences(private val context: Context) {
         }
     }
 
-    /** 生成验证哈希值 */
     private fun generateVerificationHash(totalUsage: Int, nextDate: String): String {
         return "$totalUsage|$nextDate"
     }
@@ -125,7 +119,6 @@ class FreeUsagePreferences(private val context: Context) {
     fun canUseFreeTier(): Boolean {
         val today = LocalDate.now()
         val nextAvailableDate = getNextAvailableDate()
-        // 如果今天在下次可用日期之前，则不能使用
         return !today.isBefore(nextAvailableDate)
     }
 
@@ -135,8 +128,6 @@ class FreeUsagePreferences(private val context: Context) {
     fun recordUsage() {
         val totalUsageCount = prefs.getInt(KEY_TOTAL_USAGE_COUNT, 0) + 1
 
-        // 计算下次可用日期（指数退避）
-        // 第1次使用后等1天, 第2次等2天, 第3次等4天...
         val waitDays = 1L shl (totalUsageCount - 1)
         val nextAvailableDate = LocalDate.now().plusDays(waitDays)
 
@@ -146,30 +137,25 @@ class FreeUsagePreferences(private val context: Context) {
                 .putString(KEY_NEXT_AVAILABLE_DATE, nextAvailableDate.format(DateTimeFormatter.ISO_LOCAL_DATE))
                 .apply()
 
-        // 更新外部验证文件和Flow
         updateExternalVerificationFile()
         _nextAvailableDateFlow.value = nextAvailableDate
     }
 
-    /** 获取下次可使用日期 */
     fun getNextAvailableDateString(): String {
         val nextDate = getNextAvailableDate()
         return nextDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
     }
 
-    /** 重置使用记录（仅用于调试） */
     fun resetUsage() {
         prefs.edit()
                 .putInt(KEY_TOTAL_USAGE_COUNT, 0)
                 .putString(KEY_NEXT_AVAILABLE_DATE, "")
                 .apply()
 
-        // 更新外部验证文件和Flow
         updateExternalVerificationFile()
         _nextAvailableDateFlow.value = LocalDate.now()
     }
 
-    /** 获取等待天数 */
     fun getWaitDays(): Int {
         val today = LocalDate.now()
         val nextAvailable = getNextAvailableDate()

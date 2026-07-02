@@ -74,7 +74,6 @@ fun ContextSummarySettingsScreen(
         var showValidationError by remember { mutableStateOf(false) }
         var validationErrorMessage by remember { mutableStateOf("") }
 
-        // 验证输入是否为有效数字
         fun validateInputs(): Boolean {
             fun validateFloat(value: String, name: String): Boolean {
                 val floatVal = value.toFloatOrNull()
@@ -113,7 +112,6 @@ fun ContextSummarySettingsScreen(
             return true
         }
 
-        // 保存所有设置的函数
         fun saveAllSettings() {
             if (!validateInputs()) {
                 showValidationError = true
@@ -154,13 +152,11 @@ fun ContextSummarySettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // ======= 截断设置 =======
                         SectionTitle(
                                 text = stringResource(id = R.string.settings_truncation_title),
                                 icon = Icons.Default.ContentCut
                         )
 
-                        // 文件读取最大字节数滑块
                         SettingsInputField(
                             title = stringResource(id = R.string.settings_max_file_size),
                             subtitle = stringResource(id = R.string.settings_max_file_size_subtitle),
@@ -170,7 +166,6 @@ fun ContextSummarySettingsScreen(
                             backgroundColor = componentBackgroundColor
                         )
 
-                        // 分段读取行数滑块
                         SettingsInputField(
                             title = stringResource(id = R.string.settings_part_size),
                             subtitle = stringResource(id = R.string.settings_part_size_subtitle),
@@ -180,7 +175,6 @@ fun ContextSummarySettingsScreen(
                             backgroundColor = componentBackgroundColor
                         )
 
-                        // 文本结果最大长度滑块
                         SettingsInputField(
                             title = stringResource(id = R.string.settings_max_text_result),
                             subtitle = stringResource(id = R.string.settings_max_text_result_subtitle),
@@ -208,7 +202,6 @@ fun ContextSummarySettingsScreen(
                             backgroundColor = componentBackgroundColor
                         )
 
-                        // 重置按钮
                         Button(
                                 onClick = {
                                         scope.launch {
@@ -241,7 +234,6 @@ fun ContextSummarySettingsScreen(
                                 )
                         }
 
-                        // ======= 保存按钮 =======
                         Button(
                                 onClick = { saveAllSettings() },
                                 modifier = Modifier
@@ -264,11 +256,9 @@ fun ContextSummarySettingsScreen(
                                 )
                         }
 
-                        // 底部间距
                         Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                // 验证错误提示
                 if (showValidationError) {
                         AlertDialog(
                                 onDismissRequest = { showValidationError = false },
@@ -282,7 +272,6 @@ fun ContextSummarySettingsScreen(
                         )
                 }
 
-                // 保存成功提示
                 if (showSaveSuccessMessage) {
                         LaunchedEffect(Unit) {
                                 kotlinx.coroutines.delay(1500)

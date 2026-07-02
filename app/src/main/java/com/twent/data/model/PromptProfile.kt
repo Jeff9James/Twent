@@ -1,7 +1,6 @@
 package com.twent.data.model
 
 /**
- * 模型提示词配置文件数据类
  */
 data class PromptProfile(
     val id: String,

@@ -3,17 +3,12 @@ package com.twent.core.tools.calculator
 import java.util.Date
 
 /**
- * JavaScript风格的计算器
  *
- * 基于语法树解析与执行表达式，支持JavaScript语法特性
  */
 class JsCalculator {
     companion object {
         /**
-         * 计算表达式并返回结果
          *
-         * @param expression 要计算的表达式字符串
-         * @return 计算结果
          */
         fun evaluate(expression: String): Double {
             try {
@@ -26,20 +21,14 @@ class JsCalculator {
         }
 
         /**
-         * 格式化计算结果为字符串
          *
-         * @param result 计算结果
-         * @return 格式化后的字符串
          */
         fun formatResult(result: Double): String {
             return ExpressionContext.formatResult(result)
         }
 
         /**
-         * 计算表达式并返回格式化结果
          *
-         * @param expression 要计算的表达式字符串
-         * @return 格式化后的计算结果
          */
         fun calc(expression: String): String {
             val result = evaluate(expression)
@@ -47,43 +36,36 @@ class JsCalculator {
         }
 
         /**
-         * 设置变量值
+         * settingsvariablesvalue
          *
-         * @param name 变量名
-         * @param value 变量值
+         * @param value variablesvalue
          */
         fun setVariable(name: String, value: Double) {
             ExpressionContext.setVariable(name, value)
         }
 
         /**
-         * 获取变量值
+         * getvariablesvalue
          *
-         * @param name 变量名
-         * @return 变量值
+         * @return variablesvalue
          */
         fun getVariable(name: String): Double {
             return ExpressionContext.getVariable(name)
         }
 
-        /** 清除所有变量 */
         fun clearVariables() {
             ExpressionContext.clearVariables()
         }
 
         /**
-         * 格式化日期
          *
-         * @param date 日期对象
-         * @param format 格式字符串
-         * @return 格式化后的日期字符串
+         * @param format formatstring
          */
         fun formatDate(date: Date, format: String): String {
             val formatter = java.text.SimpleDateFormat(format, java.util.Locale.getDefault())
             return formatter.format(date)
         }
 
-        /** 获取支持的单位转换类型 */
         fun getSupportedUnits(): Map<String, List<String>> {
             return mapOf(
                     "Temperature" to listOf("c (Celsius)", "f (Fahrenheit)", "k (Kelvin)"),
@@ -108,7 +90,6 @@ class JsCalculator {
             )
         }
 
-        /** 获取支持的日期函数 */
         fun getSupportedDateFunctions(): List<String> {
             return listOf(
                     "today() - Current date",
@@ -123,7 +104,6 @@ class JsCalculator {
             )
         }
 
-        /** 获取支持的统计函数 */
         fun getSupportedStatFunctions(): List<String> {
             return listOf(
                     "stats.mean(values...) - Calculate average",
@@ -135,7 +115,6 @@ class JsCalculator {
             )
         }
 
-        /** 获取支持的JavaScript风格特性 */
         fun getSupportedJsFeatures(): List<String> {
             return listOf(
                     "condition ? value1 : value2 - Ternary operator",

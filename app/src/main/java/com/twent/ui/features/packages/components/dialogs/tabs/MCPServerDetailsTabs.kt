@@ -43,7 +43,6 @@ fun MCPServerDetailsTabs(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
 
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
         Column {
-            // 轻量级自定义TabRow
             Row(
                     modifier =
                             Modifier.fillMaxWidth()
@@ -51,7 +50,6 @@ fun MCPServerDetailsTabs(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
                                     .padding(horizontal = horizontalPadding),
                     verticalAlignment = Alignment.CenterVertically
             ) {
-                // 详情选项卡
                 Surface(
                         modifier =
                                 Modifier.weight(1f)
@@ -97,7 +95,6 @@ fun MCPServerDetailsTabs(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
 
                 Spacer(modifier = Modifier.width(tabSpacing))
 
-                // 配置选项卡
                 Surface(
                         modifier =
                                 Modifier.weight(1f)
@@ -142,7 +139,6 @@ fun MCPServerDetailsTabs(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
                 }
             }
 
-            // 选项卡指示器实现（下划线）
             Row(
                     modifier =
                             Modifier.fillMaxWidth()
@@ -154,7 +150,6 @@ fun MCPServerDetailsTabs(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
                                             )
                                     )
             ) {
-                // 第一个标签的区域
                 Box(
                         modifier =
                                 Modifier.weight(1f)
@@ -168,10 +163,8 @@ fun MCPServerDetailsTabs(selectedTabIndex: Int, onTabSelected: (Int) -> Unit) {
                                         )
                 )
 
-                // 间隔区域
                 Spacer(modifier = Modifier.width(tabSpacing).fillMaxHeight())
 
-                // 第二个标签的区域
                 Box(
                         modifier =
                                 Modifier.weight(1f)

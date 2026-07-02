@@ -13,9 +13,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 /**
- * 自定义表情管理 ViewModel
  * 
- * 管理自定义表情的UI状态和业务逻辑
  */
 class CustomEmojiViewModel(context: Context) : ViewModel() {
 
@@ -23,11 +21,9 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
     private val TAG = "CustomEmojiViewModel"
     private val appContext = context.applicationContext
 
-    // 当前选中的类别
     private val _selectedCategory = MutableStateFlow(CustomEmojiPreferences.BUILTIN_EMOTIONS.first())
     val selectedCategory: StateFlow<String> = _selectedCategory.asStateFlow()
 
-    // 所有类别（内置 + 自定义）
     val categories: StateFlow<List<String>> = repository.getAllCategories()
         .stateIn(
             scope = viewModelScope,
@@ -35,7 +31,6 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
             initialValue = CustomEmojiPreferences.BUILTIN_EMOTIONS
         )
 
-    // 当前类别的表情列表
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val emojisInCategory: StateFlow<List<CustomEmoji>> = _selectedCategory
         .flatMapLatest { category ->
@@ -47,30 +42,26 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
             initialValue = emptyList()
         )
 
-    // 加载状态
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    // 错误消息
+    // errormessage
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    // 成功消息
+    // successmessage
     private val _successMessage = MutableStateFlow<String?>(null)
     val successMessage: StateFlow<String?> = _successMessage.asStateFlow()
 
     /**
-     * 选择类别
      */
     fun selectCategory(category: String) {
         _selectedCategory.value = category
     }
 
     /**
-     * 批量添加表情
      * 
-     * @param category 类别名称
-     * @param uris 图片URI列表
+     * @param uris imageURIlist
      */
     fun addEmojis(category: String, uris: List<Uri>) {
         viewModelScope.launch {
@@ -109,9 +100,7 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
     }
 
     /**
-     * 删除表情
      * 
-     * @param emojiId 表情ID
      */
     fun deleteEmoji(emojiId: String) {
         viewModelScope.launch {
@@ -134,9 +123,7 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
     }
 
     /**
-     * 删除类别
      * 
-     * @param category 类别名称
      */
     fun deleteCategory(category: String) {
         viewModelScope.launch {
@@ -149,7 +136,6 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
 
             if (result.isSuccess) {
                 _successMessage.value = appContext.getString(R.string.category_deleted)
-                // 切换到第一个内置类别
                 _selectedCategory.value = CustomEmojiPreferences.BUILTIN_EMOTIONS.first()
             } else {
                 result.exceptionOrNull()?.let { ex ->
@@ -161,9 +147,7 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
     }
 
     /**
-     * 创建新类别
      * 
-     * @param categoryName 类别名称
      */
     suspend fun createCategory(categoryName: String): Boolean {
         if (!repository.isValidCategoryName(categoryName)) {
@@ -178,43 +162,36 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
 
         repository.addCategory(categoryName)
 
-        // 切换到新创建的类别
         _selectedCategory.value = categoryName
         _successMessage.value = appContext.getString(R.string.category_created)
         return true
     }
 
     /**
-     * 获取表情的URI（用于UI显示）
      */
     fun getEmojiUri(emoji: CustomEmoji): Uri {
         return repository.getEmojiUri(emoji)
     }
 
     /**
-     * 检查类别是否为自定义类别
-     * 允许删除内置类别
      */
     fun isCustomCategory(_category: String): Boolean {
         return true
     }
 
     /**
-     * 清除错误消息
      */
     fun clearErrorMessage() {
         _errorMessage.value = null
     }
 
     /**
-     * 清除成功消息
      */
     fun clearSuccessMessage() {
         _successMessage.value = null
     }
 
     /**
-     * 重置为默认表情
      */
     fun resetToDefault() {
         viewModelScope.launch {
@@ -226,7 +203,6 @@ class CustomEmojiViewModel(context: Context) : ViewModel() {
                 repository.resetToDefault()
                 _isLoading.value = false
                 _successMessage.value = appContext.getString(R.string.emoji_reset_success)
-                // 切换到第一个内置类别
                 _selectedCategory.value = CustomEmojiPreferences.BUILTIN_EMOTIONS.first()
             } catch (e: Exception) {
                 _isLoading.value = false

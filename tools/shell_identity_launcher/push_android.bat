@@ -5,7 +5,7 @@ rem Directory where this script lives (normalize without trailing backslash)
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 
-rem === Build and push Shower server (参考 run_shower_server.bat) ===
+rem === Build and push Shower server ( run_shower_server.bat) ===
 set "SHOWER_DIR=%SCRIPT_DIR%\..\shower"
 set "SHOWER_LOG=/data/local/tmp/shower.log"
 if not exist "%SHOWER_DIR%\gradlew.bat" (

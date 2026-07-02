@@ -3,70 +3,55 @@ package com.twent.ui.features.chat.webview.workspace.editor.language
 import android.graphics.Color
 
 /**
- * 语言支持接口，定义了语言高亮和语法检查的基本功能
  */
 interface LanguageSupport {
     /**
-     * 获取语言名称
      */
     fun getName(): String
     
     /**
-     * 获取语言的关键字集合
      */
     fun getKeywords(): Set<String>
     
     /**
-     * 获取语言的内置函数集合
      */
     fun getBuiltInFunctions(): Set<String> = emptySet()
     
     /**
-     * 获取语言的内置类型集合
      */
     fun getBuiltInTypes(): Set<String> = emptySet()
 
     /**
-     * 获取语言的内置变量集合
      */
     fun getBuiltInVariables(): Set<String> = emptySet()
 
     /**
-     * 获取语言的注释起始标记
-     * 如 // 或
      */
     fun getCommentStart(): List<String>
     
     /**
-     * 获取语言的多行注释结束标记
-     * 如
      */
     fun getMultiLineCommentEnd(): String?
     
     /**
-     * 检查是否是字符串开始
+     * checkyesnoyesstringstart
      */
     fun isStringDelimiter(char: Char): Boolean
     
     /**
-     * 获取语言的字符串转义字符
      */
     fun getStringEscapeChar(): Char
     
     /**
-     * 执行语法检查
-     * @param code 要检查的代码
-     * @return 错误信息列表
+     * @return errorinformationlist
      */
     fun checkSyntax(code: String): List<SyntaxError>
     
     /**
-     * 获取语言的文件扩展名
      */
     fun getFileExtensions(): List<String>
     
     /**
-     * 语法错误信息类
      */
     data class SyntaxError(
         val position: Int,
@@ -76,7 +61,6 @@ interface LanguageSupport {
     )
     
     /**
-     * 语法高亮颜色 - VSCode Dark+ Theme
      */
     companion object {
         // VSCode Dark+ Theme Colors - Professional and comfortable for long-term use

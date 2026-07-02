@@ -35,7 +35,6 @@ class SettingsViewModel(
     // SharedPreferences for shared tmp setting
     private val prefs = application.getSharedPreferences("terminal_settings", android.content.Context.MODE_PRIVATE)
 
-    // 用于跟踪缓存计算任务的Job
     private var cacheSizeCalculationJob: Job? = null
 
     private val _cacheSize = MutableStateFlow(application.getString(com.twent.terminal.R.string.cache_size_default))
@@ -50,7 +49,6 @@ class SettingsViewModel(
     private val _isClearingCache = MutableStateFlow(false)
     val isClearingCache = _isClearingCache.asStateFlow()
 
-    // FTP服务器相关状态
     private val _ftpServerStatus = MutableStateFlow(application.getString(com.twent.terminal.R.string.ftp_server_not_running))
     val ftpServerStatus = _ftpServerStatus.asStateFlow()
     
@@ -60,15 +58,13 @@ class SettingsViewModel(
     private val _isManagingFtpServer = MutableStateFlow(false)
     val isManagingFtpServer = _isManagingFtpServer.asStateFlow()
 
-    // 更新相关状态
+    // updaterelatedstate
     private val _hasUpdateAvailable = MutableStateFlow(false)
     val hasUpdateAvailable = _hasUpdateAvailable.asStateFlow()
     
-    // 源管理相关状态
     private val _sourceConfigs = MutableStateFlow<Map<PackageManagerType, SourceConfig>>(emptyMap())
     val sourceConfigs = _sourceConfigs.asStateFlow()
     
-    // SSH配置相关状态（单一配置）
     private val _sshConfig = MutableStateFlow<SSHConfig?>(null)
     val sshConfig = _sshConfig.asStateFlow()
     
@@ -91,7 +87,6 @@ class SettingsViewModel(
     private val _virtualKeyboardLayout = MutableStateFlow(virtualKeyboardConfigManager.loadLayout())
     val virtualKeyboardLayout = _virtualKeyboardLayout.asStateFlow()
 
-    // 自动检测更新，但不自动计算缓存大小
     init {
         checkForUpdates()
         updateFtpServerStatus()
@@ -155,13 +150,11 @@ class SettingsViewModel(
 
     fun updateSource(pm: PackageManagerType, sourceId: String) {
         viewModelScope.launch {
-            // 1. 保存设置
+            // 1. savesettings
             sourceManager.setSelectedSourceId(pm, sourceId)
             
-            // 2. 重新加载配置以更新UI
             loadSourceConfigs()
 
-            // 3. 应用更改
             val source = when (pm) {
                 PackageManagerType.APT -> sourceManager.aptSources.find { it.id == sourceId }
                 PackageManagerType.PIP -> sourceManager.pipSources.find { it.id == sourceId }
@@ -174,18 +167,15 @@ class SettingsViewModel(
                     PackageManagerType.PIP -> sourceManager.getPipSourceChangeCommand(it)
                     PackageManagerType.NPM -> sourceManager.getNpmSourceChangeCommand(it)
                     PackageManagerType.RUST -> {
-                        // Rust源的更改需要通过环境变量，这里只是提示用户
-                        "echo 'Rust镜像源已更新为: ${it.name}. 下次安装Rust时将使用此源。'"
+                        "echo 'Rustalreadyupdatefor: ${it.name}. downnextinstallRustwhenwillusingthis。'"
                     }
                 }
-                // 在默认会话中执行命令
                 terminalManager?.sendCommandToSession("default", command)
             }
         }
     }
     
     fun addCustomSource(pm: PackageManagerType, name: String, url: String, isHttps: Boolean) {
-        // 生成唯一ID：使用时间戳 + URL的哈希
         val id = "custom_${pm.name.lowercase()}_${System.currentTimeMillis()}"
         val source = MirrorSource(id, name, url, isHttps)
         sourceManager.saveCustomSource(pm, source)
@@ -194,7 +184,6 @@ class SettingsViewModel(
     
     fun deleteCustomSource(pm: PackageManagerType, sourceId: String) {
         sourceManager.deleteCustomSource(pm, sourceId)
-        // 如果删除的是当前选中的源，切换到第一个内置源
         if (sourceManager.getSelectedSourceId(pm) == sourceId) {
             val firstBuiltInSource = when (pm) {
                 PackageManagerType.APT -> "official_apt"
@@ -208,16 +197,13 @@ class SettingsViewModel(
     }
 
     fun getCacheSize() {
-        // 如果已经有正在运行的计算任务，先取消它
         cacheSizeCalculationJob?.cancel()
         
         cacheSizeCalculationJob = viewModelScope.launch {
             _isCalculatingCache.value = true
             _cacheSize.value = getApplication<Application>().getString(com.twent.terminal.R.string.cache_calculating)
             try {
-                // 调用新的 getCacheSize，并传入一个更新UI的回调
                 val size = cacheManager.getCacheSize { currentSize ->
-                    // 在回调中，实时更新UI状态
                     _cacheSize.value = "${getApplication<Application>().getString(com.twent.terminal.R.string.cache_calculating)} (${cacheManager.formatSize(currentSize)})"
                 }
                 _cacheSize.value = cacheManager.formatSize(size)
@@ -238,20 +224,17 @@ class SettingsViewModel(
         viewModelScope.launch {
             _isClearingCache.value = true
             
-            // 先停止正在进行的缓存计算
             val jobToCancel = cacheSizeCalculationJob
             if (jobToCancel?.isActive == true) {
                 jobToCancel.cancel()
                 try {
-                    jobToCancel.join() // 等待任务完成
+                    jobToCancel.join() // waittaskdone
                 } catch (e: Exception) {
-                    // 忽略join可能抛出的异常，因为我们就是要取消它
                 }
             }
             
             _cacheSize.value = getApplication<Application>().getString(com.twent.terminal.R.string.environment_resetting)
             try {
-                // 在清理缓存前停止FTP服务器
                 if (ftpServerManager.isFtpServerRunning()) {
                     ftpServerManager.stopFtpServer()
                     updateFtpServerStatus()
@@ -340,7 +323,6 @@ class SettingsViewModel(
         _ftpServerStatus.value = ftpServerManager.getFtpServerInfo()
     }
     
-    // ==================== SSH 配置管理 ====================
     
     private fun loadSSHConfigs() {
         viewModelScope.launch {
@@ -362,7 +344,6 @@ class SettingsViewModel(
     fun deleteSSHConfig() {
         viewModelScope.launch {
             sshConfigManager.deleteConfig()
-            // 删除配置时也禁用 SSH
             sshConfigManager.setEnabled(false)
             loadSSHConfigs()
             loadSSHEnabled()
@@ -376,7 +357,6 @@ class SettingsViewModel(
                 return
             }
             
-            // 检查是否启用了反向隧道且是否安装了openssh-server
             val config = _sshConfig.value
             if (config != null && config.enableReverseTunnel && !isOpensshServerInstalled()) {
                 _showOpensshMissingDialog.value = true
@@ -391,7 +371,6 @@ class SettingsViewModel(
         }
     }
     
-    // ==================== Shared TMP 设置管理 ====================
     
     private fun loadSharedTmpSetting() {
         _sharedTmpEnabled.value = prefs.getBoolean("shared_tmp_enabled", true)

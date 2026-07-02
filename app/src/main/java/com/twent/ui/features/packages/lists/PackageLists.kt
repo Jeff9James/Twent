@@ -23,7 +23,7 @@ fun PackagesList(
                 start = 4.dp,
                 end = 4.dp,
                 top = 8.dp,
-                bottom = 88.dp // 增加底部边距避免被FAB遮挡
+                bottom = 88.dp // edgebyFAB
             )
     ) {
         items(items = packages.entries.toList(), key = { (name, _) -> name }) { (name, pack) ->
@@ -39,7 +39,6 @@ fun PackagesList(
     }
 }
 
-// 保留这些函数以防其他地方还在使用，但标记为已弃用
 @Deprecated("Use PackagesList instead")
 @Composable
 fun AvailablePackagesList(

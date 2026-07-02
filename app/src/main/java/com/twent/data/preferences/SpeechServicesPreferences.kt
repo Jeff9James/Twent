@@ -32,11 +32,11 @@ class SpeechServicesPreferences(private val context: Context) {
         val urlTemplate: String,
         val apiKey: String, // Keep apiKey for header-based auth
         val headers: Map<String, String>,
-        val httpMethod: String = "GET", // HTTP方法：GET 或 POST
-        val requestBody: String = "", // POST请求的body模板，支持占位符如{text}
-        val contentType: String = "application/json", // POST请求的Content-Type
-        val voiceId: String = "", // 特定于TTS提供商的音色ID
-        val modelName: String = "" // TTS模型名称（用于SiliconFlow等）
+        val httpMethod: String = "GET", // HTTPmethod：GET or POST
+        val requestBody: String = "", // POSTrequestbodytemplate，supporte.g.{text}
+        val contentType: String = "application/json", // POSTrequestContent-Type
+        val voiceId: String = "", // atTTSID
+        val modelName: String = "" // TTSmodelname（used forSiliconFlowetc.）
     )
 
     @Serializable
@@ -65,7 +65,6 @@ class SpeechServicesPreferences(private val context: Context) {
         const val DEFAULT_TTS_SPEECH_RATE = 1.0f
         const val DEFAULT_TTS_PITCH = 1.0f
 
-        // HTTP TTS的默认预设
         val DEFAULT_HTTP_TTS_PRESET = TtsHttpConfig(
             urlTemplate = "",
             apiKey = "",
@@ -83,10 +82,9 @@ class SpeechServicesPreferences(private val context: Context) {
             modelName = "whisper-1",
         )
 
-        // TTS Cleaner 的默认正则表达式列表（去除中英文括号内容）
         val DEFAULT_TTS_CLEANER_REGEXS = listOf(
-            "\\([^)]+\\)",  // 英文括号
-            "（[^）]+）"     // 中文括号
+            "\\([^)]+\\)",  // 
+            "（[^）]+）"     // Chinese
         )
 
         private fun parseSttServiceType(raw: String?): SpeechServiceFactory.SpeechServiceType {
@@ -170,13 +168,11 @@ class SpeechServicesPreferences(private val context: Context) {
             speechRate?.let { prefs[TTS_SPEECH_RATE] = it }
             pitch?.let { prefs[TTS_PITCH] = it }
 
-            // 根据服务类型保存相应的配置
             when (serviceType) {
                 VoiceServiceFactory.VoiceServiceType.HTTP_TTS -> {
                     httpConfig?.let { prefs[TTS_HTTP_CONFIG] = Json.encodeToString(it) }
                 }
                 VoiceServiceFactory.VoiceServiceType.SIMPLE_TTS -> {
-                    // 系统 TTS 不需要额外配置
                 }
                 VoiceServiceFactory.VoiceServiceType.SILICONFLOW_TTS -> {
                     httpConfig?.let { prefs[TTS_HTTP_CONFIG] = Json.encodeToString(it) }
@@ -188,7 +184,6 @@ class SpeechServicesPreferences(private val context: Context) {
         }
     }
 
-    /** 只保存 TTS 清理正则列表 */
     suspend fun saveTtsCleanerRegexs(regexs: List<String>) {
         dataStore.edit { prefs ->
             prefs[TTS_CLEANER_REGEXS] = regexs.filter { it.isNotBlank() }.toSet()

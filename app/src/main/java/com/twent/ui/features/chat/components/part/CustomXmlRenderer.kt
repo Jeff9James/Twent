@@ -35,14 +35,12 @@ import com.twent.ui.common.rememberLocal
 import com.twent.ui.features.agents.genui.GenUiRenderer
 import com.twent.util.ChatMarkupRegex
 
-/** 支持多种 XML 标签的自定义渲染器 包含高效的前缀检测，直接解析标签类型 */
 class CustomXmlRenderer(
     private val showThinkingProcess: Boolean = true,
     private val showStatusTags: Boolean = true,
-    private val enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
+    private val enableDialogs: Boolean = true,  // newparameters：yesnoenablefeature，defaultenable
     private val fallback: XmlContentRenderer = DefaultXmlRenderer()
 ) : XmlContentRenderer {
-    // 定义渲染器能够处理的内置标签集合
     private val builtInTags =
             setOf("think", "thinking", "search", "tool", "status", "tool_result", "html", "mood", "font", "details", "detail", "genui")
 
@@ -51,7 +49,6 @@ class CustomXmlRenderer(
         val trimmedContent = xmlContent.trim()
         val tagName = extractTagName(trimmedContent)
         
-        // 无障碍朗读描述：只朗读块类型
         val accessibilityDesc = when (tagName) {
             "tool" -> stringResource(R.string.tool_call_block)
             "tool_result" -> stringResource(R.string.tool_result_block)
@@ -66,7 +63,6 @@ class CustomXmlRenderer(
             else -> stringResource(R.string.tool_call_block)
         }
         
-        // 用 Box 包裹所有内容，添加无障碍描述
         if (tagName == "think" || tagName == "thinking") {
             Box(modifier = modifier) {
                 RenderXmlContentInternal(trimmedContent, tagName, textColor)
@@ -81,12 +77,10 @@ class CustomXmlRenderer(
     @Composable
     private fun RenderXmlContentInternal(trimmedContent: String, tagName: String?, textColor: Color) {
 
-        // 根据设置决定是否渲染 think 和 thinking 标签
         if ((tagName == "think" || tagName == "thinking") && !showThinkingProcess) {
             return
         }
 
-        // 根据设置决定是否渲染特定的 status 标签
         if (tagName == "status") {
             val typeMatch = ChatMarkupRegex.typeAttr.find(trimmedContent)
             val statusType = typeMatch?.groupValues?.get(1)
@@ -96,25 +90,20 @@ class CustomXmlRenderer(
         }
 
 
-        // 如果无法识别为有效的XML标签，则交由默认渲染器处理
         if (tagName == null) {
             fallback.RenderXmlContent(trimmedContent, Modifier, textColor)
             return
         }
 
-        // 根据新规则处理未闭合的标签
         if (!isXmlFullyClosed(trimmedContent)) {
             if (tagName in builtInTags && tagName != "tool" && tagName != "think" && tagName != "thinking" && tagName != "search") {
-                // 是内置标签但未闭合，则不显示任何内容，等待其闭合
                 return
             } else if (!(tagName in builtInTags)) {
-                // 是未知标签且未闭合，则交由默认渲染器处理
                 fallback.RenderXmlContent(trimmedContent, Modifier, textColor)
                 return
             }
         }
 
-        // 标签已正确闭合，根据标签名分发到对应的渲染函数
         when (tagName) {
             "think" -> renderThinkContent(trimmedContent, Modifier, textColor)
             "thinking" -> renderThinkContent(trimmedContent, Modifier, textColor)
@@ -131,48 +120,39 @@ class CustomXmlRenderer(
         }
     }
 
-    /** 从XML字符串中提取第一个标签的名称。 例如: "<think>...</think>" -> "think" */
     private fun extractTagName(content: String): String? {
         val openTagRegex = "<([a-zA-Z_][a-zA-Z0-9_]*)".toRegex()
         return openTagRegex.find(content)?.groupValues?.getOrNull(1)
     }
 
-    /** 检查XML标签是否完全闭合。 支持标准配对标签 (<tag>...</tag>) 和自闭合标签 (<tag/>)。 */
     private fun isXmlFullyClosed(content: String): Boolean {
         val tagName = extractTagName(content) ?: return false
 
-        // 处理自闭合标签，例如 <status type="completion"/>
         if (content.endsWith("/>")) {
             return true
         }
 
-        // 处理标准配对标签
         val closeTag = "</$tagName>"
         return content.contains(closeTag)
     }
 
-    /** 从XML内容中提取纯文本内容 */
     private fun extractContentFromXml(content: String, tagName: String): String {
         val startTag = "<$tagName"
         val endTag = "</$tagName>"
 
-        // 找到开始标签的结束位置
         val startTagEnd = content.indexOf('>', content.indexOf(startTag)) + 1
         val endIndex = content.lastIndexOf(endTag)
 
         return if (startTagEnd > 0 && endIndex > startTagEnd) {
             content.substring(startTagEnd, endIndex).trim()
         } else {
-            // 如果无法正确提取，返回原始内容
             content
         }
     }
 
-    /** 从工具调用XML提取参数内容 */
     private fun extractParamsFromTool(content: String): Map<String, String> {
         val params = mutableMapOf<String, String>()
 
-        // 查找所有参数标签
         val matches = ChatMarkupRegex.toolParamPattern.findAll(content)
 
         for (match in matches) {
@@ -184,24 +164,21 @@ class CustomXmlRenderer(
         return params
     }
 
-    /** 渲染 <search> 标签内容 (Google Search Grounding 来源) */
     @Composable
     private fun renderSearchContent(content: String, modifier: Modifier, textColor: Color) {
         val startTag = "<search>"
         val endTag = "</search>"
         val startIndex = content.indexOf(startTag) + startTag.length
 
-        // 提取搜索来源内容
         val searchText =
                 if (content.contains(endTag)) {
                     val endIndex = content.lastIndexOf(endTag)
                     content.substring(startIndex, endIndex).trim()
                 } else {
-                    // 没有结束标签，直接使用startIndex后的所有内容
                     content.substring(startIndex).trim()
                 }
 
-        var expanded by remember { mutableStateOf(false) }  // 默认收起
+        var expanded by remember { mutableStateOf(false) }  // defaultcollapse
 
         Column(modifier = modifier.fillMaxWidth().padding(horizontal = 0.dp, vertical = 4.dp)) {
             Row(
@@ -228,7 +205,7 @@ class CustomXmlRenderer(
                 Spacer(modifier = Modifier.width(4.dp))
 
                 Text(
-                        text = stringResource(id = R.string.search_sources),  // 需要添加字符串资源
+                        text = stringResource(id = R.string.search_sources),  // needwantaddstring
                         style = MaterialTheme.typography.labelMedium,
                         color = textColor.copy(alpha = 0.7f)
                 )
@@ -245,7 +222,6 @@ class CustomXmlRenderer(
                                     Modifier.fillMaxWidth()
                                             .padding(top = 4.dp, bottom = 8.dp, start = 24.dp)
                     ) {
-                        // 使用 Markdown 渲染器来渲染搜索来源（支持链接等格式）
                         com.twent.ui.common.displays.MarkdownTextComposable(
                                 text = searchText,
                                 textColor = textColor.copy(alpha = 0.8f),
@@ -257,22 +233,18 @@ class CustomXmlRenderer(
         }
     }
 
-    /** 渲染 <think> 和 <thinking> 标签内容 */
     @Composable
     private fun renderThinkContent(content: String, modifier: Modifier, textColor: Color) {
-        // 检测使用的是哪个标签
         val isThinkingTag = content.contains("<thinking")
         val startTag = if (isThinkingTag) "<thinking>" else "<think>"
         val endTag = if (isThinkingTag) "</thinking>" else "</think>"
         val startIndex = content.indexOf(startTag) + startTag.length
 
-        // 提取思考内容，即使没有结束标签
         val thinkText =
                 if (content.contains(endTag)) {
                     val endIndex = content.lastIndexOf(endTag)
                     content.substring(startIndex, endIndex).trim()
                 } else {
-                    // 没有结束标签，直接使用startIndex后的所有内容
                     content.substring(startIndex).trim()
                 }
 
@@ -287,13 +259,10 @@ class CustomXmlRenderer(
 
         val accessibilityDesc = stringResource(R.string.thinking_process_block)
 
-        // 使用LaunchedEffect来初始化和同步状态，避免在快速重组时状态被意外重置
         LaunchedEffect(isThinkingInProgress, expandThinkingProcess) {
             expanded = if (isThinkingInProgress) {
-                // 思考过程中，状态由用户偏好决定
                 expandThinkingProcess
             } else {
-                // 思考结束后，总是折叠
                 false
             }
         }
@@ -315,8 +284,6 @@ class CustomXmlRenderer(
                 return@LaunchedEffect
             }
 
-            // 只有用户真的滚动过之后，才根据是否在底部来切换“自动贴底”。
-            // 否则在内容第一次溢出时 scrollState.value 仍为 0，会被误判为“不在底部”。
             if (userHasInteractedWithScroll && !isProgrammaticScroll) {
                 val threshold = 80
                 val atBottom = scrollState.value >= (scrollState.maxValue - threshold)
@@ -406,40 +373,34 @@ class CustomXmlRenderer(
         }
     }
 
-    /** 渲染标准工具请求标签 <tool name="..."><param name="param_name">param_value</param></tool> */
     @Composable
     private fun renderToolRequest(content: String, modifier: Modifier, textColor: Color) {
-        // 提取工具名称
         val nameRegex = "name=\"([^\"]+)\"".toRegex()
         val nameMatch = nameRegex.find(content)
         val toolName = nameMatch?.groupValues?.get(1) ?: "Unknown tool"
 
-        // 提取参数
         val params = extractParamsFromTool(content)
 
-        // 构建参数显示文本
+        // buildparametersshowtext
         val paramText = extractContentFromXml(content, "tool").trim()
         val paramsText = params.entries.joinToString("\n") { (name, value) -> "$name: $value" }
 
-        // 定义短内容和长内容的阈值
         val contentLengthThreshold = 200
         val isLongContent = paramText.length > contentLengthThreshold
 
         val isClosed = isXmlFullyClosed(content)
 
-        // 特殊处理 apply_file 工具
+        // specialprocess apply_file tool
         if (toolName == "apply_file") {
             if (isClosed) {
-                // 调用完成后，使用紧凑视图
                 CompactToolDisplay(
                     toolName = toolName,
-                    params = paramText, // 传递完整的原始参数
+                    params = paramText, // completeoriginalparameters
                     textColor = textColor,
                     modifier = modifier,
                     enableDialog = enableDialogs
                 )
             } else {
-                // 调用过程中，使用详细视图
                 DetailedToolDisplay(
                     toolName = toolName,
                     params = paramText,
@@ -449,48 +410,41 @@ class CustomXmlRenderer(
                 )
             }
         } else {
-            // 对于其他工具，保持原有逻辑
             if (isLongContent) {
-                // 使用详细工具显示组件
+                // usingdetailedtoolshowcomponent
                 DetailedToolDisplay(
                         toolName = toolName,
                         params = paramText,
                         textColor = textColor,
                         modifier = modifier,
-                        enableDialog = enableDialogs  // 传递弹窗启用状态
+                        enableDialog = enableDialogs  // enablestate
                 )
             } else {
-                // 使用简洁工具显示组件
                 CompactToolDisplay(
                         toolName = toolName,
-                        params = paramText, // 传递原始XML文本
+                        params = paramText, // originalXMLtext
                         textColor = textColor,
                         modifier = modifier,
-                        enableDialog = enableDialogs  // 传递弹窗启用状态
+                        enableDialog = enableDialogs  // enablestate
                 )
             }
         }
     }
 
-    /** 渲染工具结果标签 <tool_result name="..." status="..."><content>...</content></tool_result> */
     @Composable
     private fun renderToolResult(content: String, _modifier: Modifier, _textColor: Color) {
         val clipboardManager = LocalClipboardManager.current
 
-        // 提取工具名称
         val nameMatch = ChatMarkupRegex.nameAttr.find(content)
         val toolName = nameMatch?.groupValues?.get(1) ?: stringResource(R.string.unknown_tool)
 
-        // 提取状态
         val statusMatch = ChatMarkupRegex.statusAttr.find(content)
         val status = statusMatch?.groupValues?.get(1) ?: "success"
         val isSuccess = status.toLowerCase() == "success"
 
-        // 提取结果内容
         val contentMatch = ChatMarkupRegex.contentTag.find(content)
         val resultContent = contentMatch?.groupValues?.get(1)?.trim() ?: ""
 
-        // 检查结果是否为 file-diff
         if (toolName == "apply_file" && isSuccess && resultContent.contains("<file-diff")) {
             val pathRegex = "<file-diff path=\"([^\"]+)\"".toRegex()
             val detailsRegex = "details=\"([^\"]+)\"".toRegex()
@@ -508,18 +462,16 @@ class CustomXmlRenderer(
 
             FileDiffDisplay(diff = FileDiff(path, unescapedDiffContent, details))
         } else {
-            // 如果是错误状态，尝试提取错误信息
             val errorContent =
                     if (!isSuccess) {
                         val errorMatch = ChatMarkupRegex.errorTag.find(resultContent)
                         errorMatch?.groupValues?.get(1)?.trim() ?: resultContent
                     } else {
-                        // 从结果中移除 file-diff 块（如果存在）
                         val fileDiffRegex = """<file-diff.*</file-diff>""".toRegex(RegexOption.DOT_MATCHES_ALL)
                         resultContent.replace(fileDiffRegex, "").trim()
                     }
 
-            // 使用ToolResultDisplay组件显示结果
+            // usingToolResultDisplaycomponentshowresult
             ToolResultDisplay(
                     toolName = toolName,
                     result = if (isSuccess) errorContent else errorContent, // now errorContent contains the cleaned result for success case
@@ -530,26 +482,23 @@ class CustomXmlRenderer(
                             clipboardManager.setText(AnnotatedString(textToCopy))
                         }
                     },
-                    enableDialog = enableDialogs  // 传递弹窗启用状态
+                    enableDialog = enableDialogs  // enablestate
             )
         }
     }
 
-    /** 渲染状态信息标签 <status type="..." tool="..." uuid="..." title="..." subtitle="...">...</status> */
     @Composable
     private fun renderStatus(content: String, modifier: Modifier, textColor: Color) {
         val typeMatch = ChatMarkupRegex.typeAttr.find(content)
         val statusType = typeMatch?.groupValues?.get(1) ?: "info"
 
-        // 提取状态内容 - 只有在非特殊状态类型时才需要
         val statusContent =
                 if (statusType !in listOf("completion", "complete", "wait_for_user_need")) {
                     extractContentFromXml(content, "status")
                 } else {
-                    "" // 特殊状态类型不需要内容
+                    "" // specialstatetypenotneedwantcontent
                 }
 
-        // 非工具相关的状态信息
         val bgColor =
                 when (statusType) {
                     "completion", "complete" ->
@@ -568,7 +517,6 @@ class CustomXmlRenderer(
                     else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                 }
 
-        // 使用硬编码的文本，不管标签内有无内容
         val statusText =
                 when (statusType) {
                     "completion", "complete" -> "✓ Task completed"
@@ -601,30 +549,23 @@ class CustomXmlRenderer(
         }
     }
 
-    /** 渲染 <html> 标签内容 - 使用WebView渲染，支持完整的HTML/CSS功能 */
     @Composable
     private fun renderHtmlContent(content: String, modifier: Modifier, textColor: Color) {
-        // 提取html内部的HTML内容
         val htmlContent = extractContentFromXml(content, "html")
         
-        // 提取class属性
         val classRegex = "class=\"([^\"]+)\"".toRegex()
         val classMatch = classRegex.find(content)
         val className = classMatch?.groupValues?.get(1)
         
-        // 提取color属性 - 用于自定义卡片主题色
         val colorRegex = "color=\"([^\"]+)\"".toRegex()
         val colorMatch = colorRegex.find(content)
         val customColor = colorMatch?.groupValues?.get(1)
         
-        // 如果内容不为空，则作为HTML渲染
         if (htmlContent.isNotBlank()) {
             val context = LocalContext.current
             
-            // 应用内置样式
             val styledHtml = applyBuiltInStyles(htmlContent, className, customColor, textColor)
             
-            // 构建完整的HTML文档
             val fullHtml = buildFullHtmlDocument(styledHtml, textColor)
             
             AndroidView(
@@ -639,8 +580,6 @@ class CustomXmlRenderer(
                             builtInZoomControls = false
                             displayZoomControls = false
                         }
-                        // 使用软件渲染层，这有助于解决在Compose中嵌入WebView时可能出现的渲染线程崩溃问题，
-                        // 尤其是在涉及硬件加速的复杂视图层级中。
                         setLayerType(WebView.LAYER_TYPE_SOFTWARE, null)
                         setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     }
@@ -649,7 +588,6 @@ class CustomXmlRenderer(
                     webView.loadDataWithBaseURL(null, fullHtml, "text/html", "UTF-8", null)
                 },
                 onRelease = { webView ->
-                    // 在视图被销毁时，明确调用destroy()以释放WebView资源，防止内存泄漏和崩溃。
                     webView.destroy()
                 }
             )
@@ -657,7 +595,6 @@ class CustomXmlRenderer(
     }
     
     /**
-     * 构建完整的HTML文档，包含CSS样式
      */
     private fun buildFullHtmlDocument(bodyContent: String, textColor: Color): String {
         val textColorHex = String.format("#%06X", 0xFFFFFF and textColor.toArgb())
@@ -733,26 +670,13 @@ class CustomXmlRenderer(
     }
     
     /**
-     * 应用内置样式到HTML内容
-     * 支持的class类型：
-     * - status-card: 状态卡片样式
-     * - info-card: 信息卡片样式
-     * - warning-card: 警告卡片样式
-     * - success-card: 成功卡片样式
-     * - metric-grid: 指标网格布局
-     * - badge: 徽章样式
-     * - progress-bar: 进度条
      * 
-     * @param customColor 自定义颜色（十六进制，如 #FF2D55），会覆盖默认的卡片主题色
      */
     private fun applyBuiltInStyles(htmlContent: String, className: String?, customColor: String?, textColor: Color): String {
-        // 如果没有指定class，直接返回原内容
         if (className == null) return htmlContent
         
-        // 先处理内容中的内置组件（递归处理）
         var processedContent = processInlineComponents(htmlContent)
         
-        // 根据不同的class应用不同的样式
         return when (className) {
             "status-card" -> applyStatusCardStyle(processedContent, customColor)
             "info-card" -> applyInfoCardStyle(processedContent, customColor)
@@ -764,8 +688,6 @@ class CustomXmlRenderer(
     }
     
     /**
-     * 处理内联组件标签，将自定义标签转换为带样式的HTML
-     * 支持的组件：
      * - <metric label="xxx" value="yyy" />
      * - <badge type="xxx">text</badge>
      * - <progress value="80" />
@@ -773,19 +695,19 @@ class CustomXmlRenderer(
     private fun processInlineComponents(content: String): String {
         var result = content
         
-        // 处理 <metric> 标签
+        // process <metric> tag
         result = processMetricTags(result)
         
-        // 处理 <badge> 标签
+        // process <badge> tag
         result = processBadgeTags(result)
         
-        // 处理 <progress> 标签
+        // process <progress> tag
         result = processProgressTags(result)
         
         return result
     }
     
-    /** 处理 <metric label="标签" value="值" icon="icon_name" color="#xxx" /> */
+    /** process <metric label="tag" value="value" icon="icon_name" color="#xxx" /> */
     private fun processMetricTags(content: String): String {
         val metricRegex = """<metric\s+label="([^"]+)"\s+value="([^"]+)"(?:\s+icon="([^"]+)")?(?:\s+color="([^"]+)")?\s*/>""".toRegex()
         return metricRegex.replace(content) { matchResult ->
@@ -794,7 +716,6 @@ class CustomXmlRenderer(
             val iconName = matchResult.groupValues.getOrNull(3) ?: "analytics"
             val color = matchResult.groupValues.getOrNull(4) ?: "#007AFF"
             
-            // 将十六进制颜色转换为 RGB 值，用于生成半透明背景
             val rgb = hexToRgb(color)
             val bgGradient = "linear-gradient(135deg, rgba($rgb, 0.08) 0%, rgba($rgb, 0.04) 100%)"
             val borderColor = "rgba($rgb, 0.15)"
@@ -821,7 +742,6 @@ class CustomXmlRenderer(
         }
     }
     
-    /** 将十六进制颜色 (#RRGGBB) 转换为 RGB 字符串 "r, g, b" */
     private fun hexToRgb(hex: String): String {
         val cleanHex = hex.removePrefix("#")
         return try {
@@ -830,12 +750,11 @@ class CustomXmlRenderer(
             val b = cleanHex.substring(4, 6).toInt(16)
             "$r, $g, $b"
         } catch (e: Exception) {
-            // 如果解析失败，默认返回蓝色
             "0, 122, 255"
         }
     }
     
-    /** 处理 <badge type="success|info|warning|error" icon="icon_name">文本</badge> */
+    /** process <badge type="success|info|warning|error" icon="icon_name">text</badge> */
     private fun processBadgeTags(content: String): String {
         val badgeRegex = """<badge(?:\s+type="([^"]+)")?(?:\s+icon="([^"]+)")?>([^<]+)</badge>""".toRegex()
         return badgeRegex.replace(content) { matchResult ->
@@ -871,7 +790,6 @@ class CustomXmlRenderer(
         }
     }
     
-    /** 处理 <progress value="80" label="能量" /> */
     private fun processProgressTags(content: String): String {
         val progressRegex = """<progress\s+value="([^"]+)"(?:\s+label="([^"]+)")?\s*/>""".toRegex()
         return progressRegex.replace(content) { matchResult ->
@@ -913,9 +831,7 @@ class CustomXmlRenderer(
         }
     }
     
-    /** 状态卡片样式 - 现代渐变设计 */
     private fun applyStatusCardStyle(content: String, customColor: String? = null): String {
-        // 如果提供了自定义颜色，使用自定义颜色；否则使用默认蓝紫渐变
         val rgb = if (customColor != null) hexToRgb(customColor) else null
         
         val bgGradient = if (rgb != null) {
@@ -950,7 +866,6 @@ class CustomXmlRenderer(
         """.trimIndent()
     }
     
-    /** 信息卡片样式 - 中性色调玻璃态 */
     private fun applyInfoCardStyle(content: String, customColor: String? = null): String {
         val rgb = if (customColor != null) hexToRgb(customColor) else "120, 120, 128"
         
@@ -968,7 +883,6 @@ class CustomXmlRenderer(
         """.trimIndent()
     }
     
-    /** 警告卡片样式 - 橙色渐变 */
     private fun applyWarningCardStyle(content: String, customColor: String? = null): String {
         val rgb = if (customColor != null) hexToRgb(customColor) else "255, 159, 10"
         
@@ -986,7 +900,6 @@ class CustomXmlRenderer(
         """.trimIndent()
     }
     
-    /** 成功卡片样式 - 绿色渐变 */
     private fun applySuccessCardStyle(content: String, customColor: String? = null): String {
         val rgb = if (customColor != null) hexToRgb(customColor) else "52, 199, 89"
         
@@ -1004,7 +917,6 @@ class CustomXmlRenderer(
         """.trimIndent()
     }
     
-    /** 指标网格样式 - 用于展示多个指标 */
     private fun applyMetricGridStyle(content: String): String {
         return """
             <div style="
@@ -1018,28 +930,14 @@ class CustomXmlRenderer(
     }
 
     /** 
-     * 渲染 <mood> 标签 - 这是一个虚拟形象动画触发器，不应在聊天界面显示
      * 
-     * mood标签的格式: <mood>HAPPY</mood> 或 <mood>ANGRY</mood>
-     * 支持的mood值（在 AvatarEmotionManager 中定义）：
-     * - ANGRY: 愤怒/生气 -> 映射到 AvatarEmotion.SAD
-     * - HAPPY: 开心/快乐 -> 映射到 AvatarEmotion.HAPPY
-     * - SHY: 害羞 -> 映射到 AvatarEmotion.CONFUSED
-     * - AOJIAO: 傲娇 -> 映射到 AvatarEmotion.CONFUSED
-     * - CRY: 哭泣/难过 -> 映射到 AvatarEmotion.SAD
      * 
-     * 注意：此标签不会在UI中渲染任何内容。虚拟形象的情感控制
-     * 是在 FloatingAvatarMode 中通过 AvatarEmotionManager.analyzeEmotion() 实现的。
      */
     @Composable
     private fun renderMoodTag(_content: String, _modifier: Modifier, _textColor: Color) {
-        // mood标签不显示任何内容
-        // 它只是作为一个标记存在于文本中，供虚拟形象系统解析
-        // 实际的情感触发由 AvatarEmotionManager.analyzeEmotion() 处理
     }
 
     /**
-     * 渲染 <genui> 标签内容 — GenUI Lang v0.5 streaming renderer.
      *
      * The block content is the raw GenUI Lang source. The parser handles
      * incomplete/streaming input gracefully (drops invalid lines). The

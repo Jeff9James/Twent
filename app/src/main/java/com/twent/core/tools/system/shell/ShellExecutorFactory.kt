@@ -5,19 +5,14 @@ import com.twent.util.AppLogger
 import com.twent.core.tools.system.AndroidPermissionLevel
 import com.twent.data.preferences.androidPermissionPreferences
 
-/** Shell执行器工厂类 始终返回ACCESSIBILITY级别的执行器实例 */
 class ShellExecutorFactory {
     companion object {
         private const val TAG = "ShellExecutorFactory"
 
-        // 缓存已创建的执行器实例
         private var executor: ShellExecutor? = null
 
         /**
-         * 获取Shell执行器（始终返回ACCESSIBILITY级别）
-         * @param context Android上下文
-         * @param permissionLevel 所需权限级别（已忽略，始终返回ACCESSIBILITY）
-         * @return ACCESSIBILITY级别的Shell执行器
+         * @param context Androidcontext
          */
         fun getExecutor(context: Context, permissionLevel: AndroidPermissionLevel): ShellExecutor {
             executor?.let {
@@ -32,9 +27,7 @@ class ShellExecutorFactory {
         }
 
         /**
-         * 获取可用的Shell执行器（始终返回ACCESSIBILITY级别）
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别的Shell执行器，以及权限状态
+         * @param context Androidcontext
          */
         fun getHighestAvailableExecutor(
                 context: Context
@@ -45,34 +38,27 @@ class ShellExecutorFactory {
         }
 
         /**
-         * 获取用户首选的Shell执行器（始终返回ACCESSIBILITY级别）
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别的Shell执行器
+         * @param context Androidcontext
          */
         fun getUserPreferredExecutor(context: Context): ShellExecutor {
             return getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
         }
 
         /**
-         * 获取可用的最高权限Shell执行器，用于向后兼容
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别的Shell执行器
+         * @param context Androidcontext
          */
         fun getHighestAvailableExecutorLegacy(context: Context): ShellExecutor {
             return getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
         }
 
         /**
-         * 清除执行器缓存
          */
         fun clearCache(permissionLevel: AndroidPermissionLevel? = null) {
             AppLogger.d(TAG, "Cleared executor cache")
         }
 
         /**
-         * 获取执行器及其权限状态
-         * @param context Android上下文
-         * @return ACCESSIBILITY级别执行器和权限状态的映射
+         * @param context Androidcontext
          */
         fun getAvailableExecutors(
                 context: Context

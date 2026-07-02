@@ -27,13 +27,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * 滚动到底部按钮组件
  * 
- * @param scrollState 滚动状态
- * @param coroutineScope 协程作用域
- * @param autoScrollToBottom 是否自动滚动到底部
- * @param onAutoScrollToBottomChange 自动滚动状态变化回调
- * @param modifier 修饰符
+ * @param coroutineScope coroutinescope
  */
 @Composable
 fun ScrollToBottomButton(
@@ -46,24 +41,19 @@ fun ScrollToBottomButton(
     var showScrollButton by remember { mutableStateOf(false) }
     val isDragged by scrollState.interactionSource.collectIsDraggedAsState()
 
-    // 核心滚动逻辑 - 监听用户的手动滚动行为
     LaunchedEffect(scrollState) {
         var lastPosition = scrollState.value
         snapshotFlow { scrollState.value }
             .distinctUntilChanged()
             .collect { currentPosition ->
-                // isScrollInProgress 为 true 表示正在滚动（包括动画和手势）
                 if (scrollState.isScrollInProgress) {
                     val scrolledUp = currentPosition < lastPosition
                     if (scrolledUp) {
-                        // 用户向上滚动，禁用自动滚动并显示按钮
-                        // 只有在用户实际拖动时才禁用自动滚动，避免被自动滚动动画触发
                         if (autoScrollToBottom && isDragged) {
                             onAutoScrollToBottomChange(false)
                             showScrollButton = true
                         }
                     } else {
-                        // 用户向下滚动，检查是否已到达底部
                         val isAtBottom = scrollState.value >= scrollState.maxValue
                         if (isAtBottom && !autoScrollToBottom) {
                             onAutoScrollToBottomChange(true)
@@ -86,8 +76,8 @@ fun ScrollToBottomButton(
                 coroutineScope.launch {
                     scrollState.animateScrollTo(scrollState.maxValue)
                 }
-                onAutoScrollToBottomChange(true) // 重新启用自动滚动
-                showScrollButton = false // 点击后隐藏按钮
+                onAutoScrollToBottomChange(true) // newenableauto
+                showScrollButton = false // backhideper
             },
             modifier = Modifier
                 .background(

@@ -44,7 +44,7 @@ fun MCPServerDetailsContent(
             contentPadding = PaddingValues(vertical = 4.dp)
     ) {
 
-        // 描述内容
+        // descriptioncontent
         item {
             // Display full README content for installed plugins
             if (isInstalled && readmeContent != null) {
@@ -53,7 +53,6 @@ fun MCPServerDetailsContent(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
                 ) {
-                    // 在markdown库不可用时，简单显示原始文本
                     Text(
                         text = readmeContent,
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = mdFontSize),

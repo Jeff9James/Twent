@@ -656,7 +656,6 @@ object DocumentConversionUtil {
                 val extractor = WordExtractor(doc)
                 var text = extractor.text
                 
-                // 优化文本格式：压缩连续空行
                 text = optimizeTextFormat(text)
                 
                 // Write extracted text to target file
@@ -679,7 +678,6 @@ object DocumentConversionUtil {
                 val extractor = XWPFWordExtractor(docx)
                 var text = extractor.text
                 
-                // 优化文本格式：压缩连续空行
                 text = optimizeTextFormat(text)
                 
                 // Write extracted text to target file
@@ -694,9 +692,7 @@ object DocumentConversionUtil {
         }
     }
     
-    /** 优化提取出的文本格式，压缩连续空行 */
     private fun optimizeTextFormat(text: String): String {
-        // 将文本按行分割
         val lines = text.split("\n")
         val optimizedLines = mutableListOf<String>()
         var consecutiveEmptyLines = 0
@@ -705,21 +701,17 @@ object DocumentConversionUtil {
             val trimmedLine = line.trim()
             
             if (trimmedLine.isEmpty()) {
-                // 处理空行
                 consecutiveEmptyLines++
                 
-                // 两行空行压缩为一行，多行空行压缩为两行
                 if (consecutiveEmptyLines <= 2) {
                     optimizedLines.add("")
                 }
             } else {
-                // 非空行正常添加
                 optimizedLines.add(line)
                 consecutiveEmptyLines = 0
             }
         }
         
-        // 合并为单个字符串并返回
         return optimizedLines.joinToString("\n")
     }
 

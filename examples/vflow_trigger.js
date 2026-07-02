@@ -2,7 +2,7 @@
 {
   name: "vflow_trigger"
   description: {
-    zh: "触发vflow app的工作流。"
+    zh: "triggervflow appstream。"
     en: "Trigger VFlow app workflows."
   }
   enabledByDefault: false
@@ -10,11 +10,11 @@
     {
       name: "trigger_vflow_workflow"
       description: {
-        zh: "根据 workflow_id 触发 VFlow 工作流（需安装 com.chaomixian.vflow）。"
+        zh: "according to workflow_id trigger VFlow stream（needinstall com.chaomixian.vflow）。"
         en: "Trigger a VFlow workflow by workflow_id (requires com.chaomixian.vflow installed)."
       }
       parameters: [
-        { name: "workflow_id", description: { zh: "工作流 ID", en: "Workflow ID" }, type: "string", required: true }
+        { name: "workflow_id", description: { zh: "stream ID", en: "Workflow ID" }, type: "string", required: true }
       ]
     }
   ]
@@ -26,7 +26,7 @@ const VFlowTrigger = (function () {
     const DEFAULT_COMPONENT = "com.chaomixian.vflow/.ui.common.ShortcutExecutorActivity";
     async function trigger_vflow_workflow(params) {
         if (!params || !params.workflow_id) {
-            return { success: false, message: "workflow_id 不能为空" };
+            return { success: false, message: "workflow_id notcanfornull" };
         }
         const result = await Tools.System.intent({
             type: "activity",
@@ -38,7 +38,7 @@ const VFlowTrigger = (function () {
         });
         return {
             success: true,
-            message: "已触发 VFlow 工作流",
+            message: "alreadytrigger VFlow stream",
             data: result
         };
     }

@@ -14,7 +14,6 @@ import com.google.gson.Gson
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 计划模式管理器，负责协调整个深度搜索模式的执行
  */
 class PlanModeManager(
     private val context: Context,
@@ -25,57 +24,50 @@ class PlanModeManager(
     companion object {
         private const val TAG = "PlanModeManager"
 
-        // 用于生成执行计划的系统提示词
         private const val PLAN_GENERATION_PROMPT = """
-你是一个任务规划专家。用户将向你描述一个复杂的任务或问题，你需要将其分解为多个可以并发或顺序执行的子任务。
+youyestask。userwillyoudescriptioncomplexcomplextaskorissue，youneedwantwillitsunderstandformanycanwithconcurrencyortask。
 
-请按照以下JSON格式返回执行计划：
+perwithdownJSONformatback：
 
 ```json
 {
   "tasks": [
     {
       "id": "task_1",
-      "name": "任务描述",
-      "instruction": "具体的执行指令，这将被发送给AI执行",
+      "name": "taskdescription",
+      "instruction": "concrete，willbysendAI",
       "dependencies": [],
       "type": "chat"
     },
     {
       "id": "task_2",
-      "name": "任务描述",
-      "instruction": "具体的执行指令",
+      "name": "taskdescription",
+      "instruction": "concrete",
       "dependencies": ["task_1"],
       "type": "chat"
     }
   ],
-  "final_summary_instruction": "根据所有子任务的结果，提供最终的完整回答"
+  "final_summary_instruction": "according totaskresult，finalcompletetime"
 }
 ```
 
-规划原则：
-1. 将复杂任务分解为3-6个相对独立的子任务
-2. 确保每个子任务都有明确的执行指令
-3. 合理设置任务间的依赖关系，优先支持并发执行
-4. 所有任务类型都设为"chat"
-5. 每个instruction应该是一个完整的、可以独立执行的指令
-6. 最终汇总指令应该能够整合所有子任务的结果
+：
+1. willcomplexcomplextaskunderstandfor3-6pairindependenttask
+2. correcteachtaskalllightcorrect
+3. settingstaskbetweendependentoff，supportconcurrency
+4. tasktypeallfor"chat"
+5. eachinstructionthisyescomplete、canwithindependent
+6. finalthiscantaskresult
 
-请分析用户的请求并生成相应的执行计划。
+userrequestdone。
         """
     }
     
     private val taskExecutor = TaskExecutor(context, enhancedAIService)
     
     /**
-     * 执行深度搜索模式
-     * @param userMessage 用户消息
-     * @param chatHistory 聊天历史
-     * @param workspacePath 工作区路径
-     * @param maxTokens 最大 token 数
-     * @param tokenUsageThreshold token 使用阈值
-     * @param onNonFatalError 非致命错误回调
-     * @return 流式返回整个执行过程
+     * @param userMessage usermessage
+     * @param chatHistory chathistory
      */
     suspend fun executeDeepSearchMode(
         userMessage: String,
@@ -86,9 +78,8 @@ class PlanModeManager(
         onNonFatalError: suspend (error: String) -> Unit
     ): Stream<String> = stream {
         
-        isCancelled.set(false) // 重置取消状态
+        isCancelled.set(false) // cancelstate
         try {
-            // 开始时设置执行状态，整个计划执行期间保持这个状态
             enhancedAIService.setInputProcessingState(
                 InputProcessingState.Processing(context.getString(R.string.plan_mode_executing_deep_search))
             )
@@ -96,7 +87,6 @@ class PlanModeManager(
             emit("<log>🧠 ${context.getString(R.string.plan_mode_starting)}</log>\n")
             emit("<log>📊 ${context.getString(R.string.plan_mode_analyzing_request)}</log>\n")
 
-            // 第一步：生成执行计划
             enhancedAIService.setInputProcessingState(
                 InputProcessingState.Processing(context.getString(R.string.plan_mode_generating_plan))
             )
@@ -117,7 +107,6 @@ class PlanModeManager(
 
             if (executionGraph == null) {
                 emit("<error>❌ ${context.getString(R.string.plan_mode_failed_to_generate_plan)}</error>\n")
-                // 计划生成失败，恢复idle状态
                 enhancedAIService.setInputProcessingState(
                     InputProcessingState.Idle
                 )
@@ -132,7 +121,6 @@ class PlanModeManager(
 
             // emit("\n" + "=".repeat(50) + "\n")
             
-            // 第二步：执行计划
             enhancedAIService.setInputProcessingState(
                 InputProcessingState.Processing(context.getString(R.string.plan_mode_executing_subtasks))
             )
@@ -147,7 +135,6 @@ class PlanModeManager(
                 onNonFatalError
             )
             
-            // 转发执行过程的所有输出
             executionStream.collect { message ->
                 emit(message)
             }
@@ -162,12 +149,10 @@ class PlanModeManager(
 
             emit("</plan>\n")
 
-            // 第三步：汇总结果 - 设置汇总状态
             enhancedAIService.setInputProcessingState(
                 InputProcessingState.Processing(context.getString(R.string.plan_mode_summarizing_results))
             )
             
-            // 第三步：汇总结果
             val summaryStream = taskExecutor.summarize(
                 executionGraph,
                 userMessage,
@@ -182,30 +167,27 @@ class PlanModeManager(
                 emit(message)
             }
             
-            // 计划执行完成，设置为完成状态
             enhancedAIService.setInputProcessingState(
                 InputProcessingState.Completed
             )
             
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException || isCancelled.get()) {
-                AppLogger.d(TAG, "深度搜索模式被取消")
+                AppLogger.d(TAG, "deepmodebycancel")
                 emit("<log>🟡 ${context.getString(R.string.plan_mode_cancelled)}</log>\n")
             } else {
-                AppLogger.e(TAG, "深度搜索模式执行失败", e)
+                AppLogger.e(TAG, "deepmodefailed", e)
                 emit("<error>❌ ${context.getString(R.string.plan_mode_execution_failed)}: ${e.message}</error>\n")
             }
-            // 执行失败或取消，设置为idle状态
             enhancedAIService.setInputProcessingState(
                 InputProcessingState.Idle
             )
         } finally {
-            isCancelled.set(false) // 确保在退出时重置状态
+            isCancelled.set(false) // correctinexitwhenstate
         }
     }
     
     /**
-     * 生成执行计划
      */
     private suspend fun generateExecutionPlan(
         userMessage: String,
@@ -216,29 +198,22 @@ class PlanModeManager(
         onNonFatalError: suspend (error: String) -> Unit
     ): ExecutionGraph? {
         try {
-            // 构建规划请求
             val planningRequest = buildPlanningRequest(userMessage)
             
-            // 调用 AI 生成计划
-            // 获取专门用于聊天的AI服务实例
             val planningService = enhancedAIService.getAIServiceForFunction(FunctionType.CHAT)
 
-            // 使用获取到的服务实例来发送规划请求
-            // 准备包含系统提示词的聊天历史
             val planningHistory = listOf(Pair("system", planningRequest))
 
-            // 使用获取到的服务实例来发送规划请求
             val planningStream = planningService.sendMessage(
                 context = context,
                 message = context.getString(R.string.plan_generate_detailed_plan),
-                chatHistory = planningHistory, // 传入包含系统提示词的历史
-                modelParameters = emptyList(), // 修正类型为 List
+                chatHistory = planningHistory, // includingsystemhistory
+                modelParameters = emptyList(), // correcttypefor List
                 enableThinking = false,
-                stream = true, // 明确启用流式传输
-                onTokensUpdated = { _, _, _ -> }, // 空的 token 更新回调
+                stream = true, // lightcorrectenablestream
+                onTokensUpdated = { _, _, _ -> }, // null token updatecallback
                 onNonFatalError = onNonFatalError
             )
-            // 收集规划结果
             val planBuilder = StringBuilder()
             planningStream.collect { chunk ->
                 if (isCancelled.get()) {
@@ -253,61 +228,53 @@ class PlanModeManager(
             }
             
             val planResponse = ChatUtils.removeThinkingContent(planBuilder.toString().trim())
-            AppLogger.d(TAG, "AI生成的执行计划: $planResponse")
+            AppLogger.d(TAG, "AIdone: $planResponse")
             
-            // 解析执行计划
             val executionGraph = PlanParser.parseExecutionGraph(planResponse)
             if (executionGraph == null) {
-                AppLogger.e(TAG, "解析执行计划失败")
+                AppLogger.e(TAG, "parsefailed")
                 return null
             }
             
-            // 验证执行计划
             val (isValid, errorMessage) = PlanParser.validateExecutionGraph(executionGraph)
             if (!isValid) {
-                AppLogger.e(TAG, "执行计划验证失败: $errorMessage")
+                AppLogger.e(TAG, "verifyfailed: $errorMessage")
                 return null
             }
             
-            AppLogger.d(TAG, "执行计划生成并验证成功，包含 ${executionGraph.tasks.size} 个任务")
+            AppLogger.d(TAG, "doneverifysuccess，including ${executionGraph.tasks.size} task")
             return executionGraph
             
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) {
-                AppLogger.d(TAG, "执行计划生成被取消")
+                AppLogger.d(TAG, "donebycancel")
             } else {
-                AppLogger.e(TAG, "生成执行计划时发生错误", e)
+                AppLogger.e(TAG, "donewhenerror", e)
             }
             return null
         }
     }
     
     /**
-     * 构建规划请求
      */
     private fun buildPlanningRequest(userMessage: String): String {
         return """
 $PLAN_GENERATION_PROMPT
 
-用户请求：
+user request：
 $userMessage
         """.trim()
     }
     
     /**
-     * 取消当前执行
      */
     fun cancel() {
         isCancelled.set(true)
         taskExecutor.cancelAllTasks()
-        // 可以在这里取消正在进行的 planningService.sendMessage
-        // 但由于 planningService 是局部变量，需要修改结构或依赖注入
         AppLogger.d(TAG, "PlanModeManager cancel called")
     }
     
     /**
-     * 检查消息是否适合使用深度搜索模式
-     * 这是一个简单的启发式检查，可以根据需要进行优化
      */
     fun shouldUseDeepSearchMode(message: String): Boolean {
         val messageLength = message.length
@@ -341,7 +308,6 @@ $userMessage
             message.contains(indicator, ignoreCase = true)
         }
         
-        // 消息长度超过50字符或包含复杂性指标
         return messageLength > 50 || hasComplexityIndicators
     }
 } 

@@ -1,16 +1,13 @@
-# Operit Android 项目
 
-这是一个基于 **Jetpack Compose** 的现代化 Android 应用开发模板。
+yesbased on **Jetpack Compose** now Android appontemplate。
 
-## 🚀 项目特性
 
-✅ **Jetpack Compose** - 现代化声明式 UI 框架  
-✅ **Material Design 3** - 最新设计规范  
-✅ **Kotlin** - 100% Kotlin 编写  
-✅ **Gradle Version Catalog** - 统一依赖管理  
-✅ **开箱即用** - 包含完整项目结构  
+✅ **Jetpack Compose** - nowlight UI
+✅ **Material Design 3** - latest
+✅ **Kotlin** - 100% Kotlin
+✅ **Gradle Version Catalog** - dependent
+✅ **oni.e.** - includingcompleteitemend
 
-## 📁 项目结构
 
 ```
 android-project/
@@ -18,66 +15,59 @@ android-project/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/java/myapplication/
-│   │   │   │   ├── MainActivity.kt          # 主Activity
+│ │ │ │ ├── MainActivity.kt # Activity
 │   │   │   │   └── ui/theme/
-│   │   │   │       ├── Color.kt             # 颜色定义
-│   │   │   │       ├── Theme.kt             # 主题配置
-│   │   │   │       └── Type.kt              # 字体配置
-│   │   │   ├── res/                         # 资源文件
-│   │   │   └── AndroidManifest.xml          # 应用清单
-│   │   ├── androidTest/                     # Android测试
-│   │   └── test/                            # 单元测试
-│   ├── build.gradle.kts                     # App模块配置
-│   └── proguard-rules.pro                   # 混淆规则
+│ │ │ │ ├── Color.kt #
+│ │ │ │ ├── Theme.kt # configuration
+│ │ │ │ └── Type.kt # configuration
+│ │ │ ├── res/ # file
+│   │   │   └── AndroidManifest.xml          # appclearsimple
+│   │   ├── androidTest/                     # Androidtest
+│ │ └── test/ # simpletest
+│   ├── build.gradle.kts                     # Appmoduleconfiguration
+│ └── proguard-rules.pro #
 ├── gradle/
-│   ├── libs.versions.toml                   # 依赖版本管理
+│ ├── libs.versions.toml # dependentversion
 │   └── wrapper/                             # Gradle Wrapper
-├── build.gradle.kts                         # 项目级配置
-├── settings.gradle.kts                      # 项目设置
-├── gradle.properties                        # Gradle属性
-├── gradlew / gradlew.bat                    # Gradle命令
-└── .gitignore                               # Git忽略
+├── build.gradle.kts # itemlevelconfiguration
+├── settings.gradle.kts # itemsettings
+├── gradle.properties                        # Gradleproperty
+├── gradlew / gradlew.bat                    # Gradlecommand
+└── .gitignore                               # Gitignore
 ```
 
-## 🛠️ 快速开始
+## 🛠️ faststart
 
-### 1. 环境要求
-- ✅ **JDK 8+** (推荐 JDK 17)
-- ✅ **Gradle** (已包含 Wrapper)
-- ✅ **Android SDK** (可选，用于完整编译)
+- ✅ **JDK 8+** (recommended JDK 17)
+- ✅ **Gradle** (alreadyincluding Wrapper)
+- ✅ **Android SDK** (optional，used forcompletecompile)
 
-### 2. 构建项目
 
-#### 使用 Operit 内置命令按钮
-- 🔧 **初始化 Gradle Wrapper** - 首次使用
-- 🔨 **构建项目** - 编译整个项目
-- 🧹 **清理构建** - 清理构建缓存
-- 📋 **查看所有任务** - 列出可用任务
+- 🔧 **initialize Gradle Wrapper** - nextusing
+- 🔨 **builditem** - compileitem
+- 🧹 **cleanupbuild** - cleanupbuildcache
+- 📋 **task** - outavailabletask
 
-#### 命令行方式
 ```bash
 # Linux/Mac
-./gradlew build              # 构建项目
-./gradlew assembleDebug      # 打包Debug APK
-./gradlew installDebug       # 安装到设备
-./gradlew clean              # 清理构建
+./gradlew build # builditem
+./gradlew assembleDebug # Debug APK
+./gradlew installDebug       # installtodevice
+./gradlew clean              # cleanupbuild
 
 # Windows
 gradlew.bat build
 gradlew.bat assembleDebug
 ```
 
-### 3. 生成的APK位置
 ```
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## 📦 依赖管理
 
-项目使用 **Gradle Version Catalog** 统一管理依赖版本。
+itemusing **Gradle Version Catalog** dependentversion。
 
-### 查看当前依赖
-在 `gradle/libs.versions.toml` 中定义：
+in `gradle/libs.versions.toml` medium：
 
 ```toml
 [versions]
@@ -90,37 +80,33 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 ```
 
-### 添加新依赖
-1. 在 `gradle/libs.versions.toml` 中添加版本和库定义
-2. 在 `app/build.gradle.kts` 中引用：
+### addnewdependent
+1. in `gradle/libs.versions.toml` mediumaddversionand
+2. in `app/build.gradle.kts` mediumreference：
    ```kotlin
    dependencies {
        implementation(libs.your.library.name)
    }
    ```
 
-## 🎨 自定义应用
+## 🎨 customapp
 
-### 修改应用名称
-编辑 `app/src/main/res/values/strings.xml`：
+edit `app/src/main/res/values/strings.xml`：
 ```xml
-<string name="app_name">你的应用名</string>
+<string name="app_name">youapp</string>
 ```
 
-### 修改包名
-1. 更新 `app/build.gradle.kts` 中的 `namespace` 和 `applicationId`
-2. 重命名 `java/com/java/myapplication` 目录结构
-3. 更新 `AndroidManifest.xml` 中的包名引用
+1. update `app/build.gradle.kts` medium `namespace` and `applicationId`
+2. `java/com/java/myapplication` directoryend
+3. update `AndroidManifest.xml` mediumreference
 
-### 修改主题颜色
-编辑 `app/src/main/java/.../ui/theme/Color.kt`：
+edit `app/src/main/java/.../ui/theme/Color.kt`：
 ```kotlin
-val Purple80 = Color(0xFFD0BCFF)  // 修改为你的颜色
+val Purple80 = Color(0xFFD0BCFF) // foryou
 ```
 
-## 📱 Compose 示例
 
-当前 `MainActivity.kt` 包含一个简单的 Greeting 示例：
+current `MainActivity.kt` includingsimplesimple Greeting ：
 
 ```kotlin
 @Composable
@@ -132,43 +118,40 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 }
 ```
 
-你可以：
-- 添加更多 Composable 函数
-- 使用 Material3 组件
-- 实现导航（推荐使用 Navigation Compose）
-- 集成 ViewModel、Repository 等架构组件
+youcanwith：
+- addmore Composable function
+- using Material3 component
+- actuallynow（recommendedusing Navigation Compose）
+- done ViewModel、Repository etc.component
 
-## 🔧 常用 Gradle 任务
 
 ```bash
-./gradlew tasks              # 查看所有可用任务
-./gradlew clean              # 清理构建
-./gradlew build              # 完整构建
-./gradlew assembleDebug      # 构建Debug APK
-./gradlew assembleRelease    # 构建Release APK
-./gradlew installDebug       # 安装Debug到设备
-./gradlew test               # 运行单元测试
-./gradlew connectedAndroidTest # 运行Android测试
+./gradlew tasks # availabletask
+./gradlew clean              # cleanupbuild
+./gradlew build              # completebuild
+./gradlew assembleDebug      # buildDebug APK
+./gradlew assembleRelease    # buildRelease APK
+./gradlew installDebug       # installDebugtodevice
+./gradlew test # simpletest
+./gradlew connectedAndroidTest # Androidtest
 ```
 
-## 📝 注意事项
 
-⚠️ **关于 Android SDK**  
-- 此模板可以在 Operit 的 Ubuntu 环境中构建
-- 完整编译需要安装 Android SDK
-- 推荐使用 Android Studio 进行完整开发
+⚠️ **about Android SDK**  
+- thistemplatecanwithin Operit  Ubuntu environmentmediumbuild
+- completecompileneedwantinstall Android SDK
+- recommendedusing Android Studio intocompleteon
 
-### ⚠️ ARM64 环境 AAPT2 替换（必需）
 
-Gradle 会自动从 Google Maven 下载 AAPT2，但官方仅提供 x86_64 版本，
-在 ARM64 环境下会无法运行，必须替换为社区维护的 ARM64 版本。
+Gradle willautofrom Google Maven download AAPT2，only x86_64 version，
+in ARM64 environmentdownwillnone，for ARM64 version。
 
-**下载来源**（AndroidIDE 社区移植版）：
+**download**（AndroidIDE ）：
 - GitHub: https://github.com/AndroidIDEOfficial/platform-tools
 - Release: https://github.com/AndroidIDEOfficial/platform-tools/releases/tag/v34.0.4
 - ARM64 aapt2: https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a
 
-**步骤 1：替换 SDK build-tools 的 aapt2**
+**step 1： SDK build-tools aapt2**
 ```bash
 cd $ANDROID_SDK/build-tools/34.0.0/
 wget -O aapt2 https://github.com/AndroidIDEOfficial/platform-tools/releases/download/v34.0.4/aapt2-arm64-v8a
@@ -176,43 +159,40 @@ chmod +x aapt2
 ./aapt2 version
 ```
 
-**步骤 2：替换 Gradle 缓存中的 aapt2**（最关键）
+**step 2： Gradle cachemedium aapt2**（mostoffkey）
 ```bash
-# 进入 Gradle 缓存的 aapt2 目录（注意 hash 目录因环境不同而变化）
 cd ~/.gradle/caches/modules-2/files-2.1/com.android.tools.build/aapt2/8.6.0-11315950/<hash>/
 cp $ANDROID_SDK/build-tools/34.0.0/aapt2 .
 zip -f aapt2-8.6.0-11315950-linux.jar aapt2
 ```
 
-**可选：替换 transforms 缓存中的 aapt2**
+**optional： transforms cachemedium aapt2**
 ```bash
 find ~/.gradle/caches/transforms-4 -name "aapt2" -type f -exec cp $ANDROID_SDK/build-tools/34.0.0/aapt2 {} \;
 ```
 
-**重新编译**
+**newcompile**
 ```bash
 ./gradlew clean assembleDebug --no-daemon
 ```
 
-⚠️ **关于包名**  
-- 默认包名为 `com.java.myapplication`
-- 发布前请修改为你的唯一包名
+⚠️ **about**
+- defaultfor `com.java.myapplication`
+- releasefrontforyou
 
-⚠️ **关于签名**  
-- Debug 版本自动使用调试签名
-- Release 版本需要配置签名密钥
+⚠️ **aboutsignature**  
+- Debug versionautousingdebugsignature
+- Release versionneedwantconfigurationsignaturekey
 
-## 🌐 相关资源
 
-- [Jetpack Compose 官方文档](https://developer.android.com/jetpack/compose)
+- [Jetpack Compose document](https://developer.android.com/jetpack/compose)
 - [Material Design 3](https://m3.material.io/)
-- [Android 开发者指南](https://developer.android.com/)
-- [Kotlin 官方文档](https://kotlinlang.org/)
+- [Android on](https://developer.android.com/)
+- [Kotlin document](https://kotlinlang.org/)
 
-## 💡 提示
 
-- 使用 `./gradlew --scan` 可以查看详细的构建分析
-- 使用 `./gradlew build --info` 查看详细构建日志
-- 修改 `gradle.properties` 可以调整构建性能
+- using `./gradlew --scan` canwithdetailedbuild
+- using `./gradlew build --info` detailedbuildlog
+- `gradle.properties` canwithbuildcan
 
 Happy Coding! 🤖✨

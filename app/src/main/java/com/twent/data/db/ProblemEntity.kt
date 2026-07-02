@@ -8,7 +8,6 @@ import com.twent.api.chat.library.ProblemLibraryTool
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** 问题记录的数据库实体 */
 @Entity(tableName = "problem_records")
 @TypeConverters(StringListConverter::class)
 data class ProblemEntity(
@@ -18,9 +17,8 @@ data class ProblemEntity(
         val tools: List<String>,
         val summary: String = "",
         val timestamp: Long = System.currentTimeMillis(),
-        val vectorData: ByteArray? = null // 用于存储预计算的向量数据
+        val vectorData: ByteArray? = null // used forstoragedata
 ) {
-    // ByteArray需要自定义equals和hashCode
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (javaClass != other?.javaClass) return false
@@ -52,7 +50,6 @@ data class ProblemEntity(
         return result
     }
 
-    // 转换为ProblemRecord
     fun toProblemRecord(): ProblemLibraryTool.ProblemRecord {
         return ProblemLibraryTool.ProblemRecord(
                 uuid = uuid,
@@ -65,7 +62,6 @@ data class ProblemEntity(
     }
 
     companion object {
-        // 从ProblemRecord转换为ProblemEntity
         fun fromProblemRecord(
             record: ProblemLibraryTool.ProblemRecord,
             vectorData: ByteArray? = null
@@ -83,7 +79,6 @@ data class ProblemEntity(
     }
 }
 
-/** 用于将String列表转换为SQLite可存储的格式 */
 class StringListConverter {
     private val json = Json { ignoreUnknownKeys = true }
 

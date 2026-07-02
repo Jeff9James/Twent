@@ -121,7 +121,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val coroutineScope = rememberCoroutineScope()
 
-    // 获取主题设置
     val useSystemTheme by preferencesManager.useSystemTheme.collectAsState(initial = true)
     val themeMode by
             preferencesManager.themeMode.collectAsState(
@@ -133,13 +132,11 @@ fun OperitTheme(content: @Composable () -> Unit) {
             preferencesManager.customSecondaryColor.collectAsState(initial = null)
     val onColorMode by preferencesManager.onColorMode.collectAsState(initial = ON_COLOR_MODE_AUTO)
 
-    // 获取背景图片设置
     val useBackgroundImage by preferencesManager.useBackgroundImage.collectAsState(initial = false)
     val backgroundImageUri by preferencesManager.backgroundImageUri.collectAsState(initial = null)
     val backgroundImageOpacity by
             preferencesManager.backgroundImageOpacity.collectAsState(initial = 0.3f)
 
-    // 获取背景媒体类型和视频设置
     val backgroundMediaType by
             preferencesManager.backgroundMediaType.collectAsState(
                     initial = UserPreferencesManager.MEDIA_TYPE_IMAGE
@@ -148,7 +145,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
             preferencesManager.videoBackgroundMuted.collectAsState(initial = true)
     val videoBackgroundLoop by preferencesManager.videoBackgroundLoop.collectAsState(initial = true)
 
-    // 获取状态栏颜色设置
     val useCustomStatusBarColor by
             preferencesManager.useCustomStatusBarColor.collectAsState(initial = false)
     val customStatusBarColorValue by
@@ -158,25 +154,22 @@ fun OperitTheme(content: @Composable () -> Unit) {
     val statusBarHidden by
             preferencesManager.statusBarHidden.collectAsState(initial = false)
 
-    // 获取背景模糊设置
     val useBackgroundBlur by preferencesManager.useBackgroundBlur.collectAsState(initial = false)
     val backgroundBlurRadius by preferencesManager.backgroundBlurRadius.collectAsState(initial = 10f)
 
-    // 获取聊天页面壁纸设置
     val useChatPageWallpaper by preferencesManager.useChatPageWallpaper.collectAsState(initial = false)
     val chatPageWallpaperUri by preferencesManager.chatPageWallpaperUri.collectAsState(initial = null)
     val chatPageWallpaperOpacity by preferencesManager.chatPageWallpaperOpacity.collectAsState(initial = 0.3f)
     val chatPageWallpaperBlur by preferencesManager.chatPageWallpaperBlur.collectAsState(initial = false)
     val chatPageWallpaperBlurRadius by preferencesManager.chatPageWallpaperBlurRadius.collectAsState(initial = 10f)
 
-    // 获取字体设置
     val useCustomFont by preferencesManager.useCustomFont.collectAsState(initial = false)
     val fontType by preferencesManager.fontType.collectAsState(initial = UserPreferencesManager.FONT_TYPE_SYSTEM)
     val systemFontName by preferencesManager.systemFontName.collectAsState(initial = UserPreferencesManager.SYSTEM_FONT_DEFAULT)
     val customFontPath by preferencesManager.customFontPath.collectAsState(initial = null)
     val fontScale by preferencesManager.fontScale.collectAsState(initial = 1.0f)
 
-    // 创建自定义 Typography
+    // createcustom Typography
     val customTypography = remember(useCustomFont, fontType, systemFontName, customFontPath, fontScale) {
         createCustomTypography(
             context = context,
@@ -210,7 +203,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 else -> LightColorScheme
             }
 
-    // 应用自定义颜色和文本颜色
     if (useCustomColors) {
         customPrimaryColor?.let { primaryArgb ->
             val primary = Color(primaryArgb)
@@ -232,60 +224,42 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 androidx.core.view.WindowCompat.getInsetsController(window, decorView)
             }
 
-            // 始终保持沉浸式模式，让Compose处理状态栏背景
             WindowCompat.setDecorFitsSystemWindows(window, false)
 
-            // 隐藏或显示状态栏
             if (statusBarHidden) {
-                // 隐藏状态栏
                 insetsController?.hide(WindowInsetsCompat.Type.statusBars())
                 insetsController?.systemBarsBehavior =
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             } else {
-                // 显示状态栏
                 insetsController?.show(WindowInsetsCompat.Type.statusBars())
 
-                // 状态栏颜色和图标颜色控制
                 val statusBarColor = when {
                     statusBarTransparent -> Color.Transparent.toArgb()
-                    useBackgroundImage && backgroundImageUri != null -> Color.Transparent.toArgb()  // 有背景时透明
+                    useBackgroundImage && backgroundImageUri != null -> Color.Transparent.toArgb()  // whenlight
                     useCustomStatusBarColor && customStatusBarColorValue != null -> customStatusBarColorValue!!.toInt()
                     else -> colorScheme.primary.toArgb()
                 }
                 window.statusBarColor = statusBarColor
 
-                // 根据状态栏背景色动态设置状态栏图标颜色
-                // isAppearanceLightStatusBars = true 表示图标为深色（适用于浅色背景）
-                // isAppearanceLightStatusBars = false 表示图标为浅色（适用于深色背景）
                 insetsController?.isAppearanceLightStatusBars = !isColorLight(Color(statusBarColor))
             }
 
-            // 设置导航栏颜色（底部小白条所在的区域）
-            // 在有背景图片时，让导航栏透明
             if (useBackgroundImage && backgroundImageUri != null) {
-                // 关键：禁用导航栏对比度强制模式（Android 10+）
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = false
                 }
-                // 设置为完全透明
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                // 根据主题设置导航栏图标颜色
                 insetsController?.isAppearanceLightNavigationBars = !darkTheme
             } else {
-                // 没有背景时使用软件背景色作为导航栏背景色
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     window.isNavigationBarContrastEnforced = true
                 }
                 window.navigationBarColor = colorScheme.background.toArgb()
-                // 根据导航栏背景色动态设置导航栏图标颜色
-                // isAppearanceLightNavigationBars = true 表示图标为深色（适用于浅色背景）
-                // isAppearanceLightNavigationBars = false 表示图标为浅色（适用于深色背景）
                 insetsController?.isAppearanceLightNavigationBars = !isColorLight(colorScheme.background)
             }
         }
     }
 
-    // 视频播放器状态
     val exoPlayer =
             remember(
                     useBackgroundImage,
@@ -303,26 +277,23 @@ fun OperitTheme(content: @Composable () -> Unit) {
                             .setLoadControl(
                                     DefaultLoadControl.Builder()
                                             .setBufferDurationsMs(
-                                                    5000,  // 最小缓冲时间，减少到5秒
-                                                    10000, // 最大缓冲时间，减少到10秒
-                                                    500,   // 回放所需的最小缓冲
-                                                    1000   // 重新缓冲后回放所需的最小缓冲
+                                                    5000,  // mostsmallwhenbetween，missingto5
+                                                    10000, // mostlargewhenbetween，missingto10
+                                                    500,   // timeneedmostsmall
+                                                    1000   // newbacktimeneedmostsmall
                                             )
-                                            .setTargetBufferBytes(5 * 1024 * 1024) // 将缓冲限制为5MB
+                                            .setTargetBufferBytes(5 * 1024 * 1024) // willfor5MB
                                             .setPrioritizeTimeOverSizeThresholds(true)
                                             .build()
                             )
                             .build()
                             .apply {
-                                // 设置循环播放
                                 repeatMode =
                                         if (videoBackgroundLoop) Player.REPEAT_MODE_ALL
                                         else Player.REPEAT_MODE_OFF
-                                // 设置静音
                                 volume = if (videoBackgroundMuted) 0f else 1f
                                 playWhenReady = true
 
-                                // 加载视频
                                 try {
                                     val mediaItem = MediaItem.Builder()
                                         .setUri(Uri.parse(backgroundImageUri))
@@ -348,7 +319,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 }
             }
 
-    // 释放ExoPlayer资源
     DisposableEffect(key1 = Unit) {
         onDispose {
             try {
@@ -356,12 +326,11 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 exoPlayer?.clearMediaItems()
                 exoPlayer?.release()
             } catch (e: Exception) {
-                AppLogger.e("OperitTheme", "ExoPlayer释放错误", e)
+                AppLogger.e("OperitTheme", "ExoPlayerreleaseerror", e)
             }
         }
     }
 
-    // 监听应用生命周期，控制视频播放
     if (exoPlayer != null) {
         val lifecycleOwner = LocalLifecycleOwner.current
         DisposableEffect(lifecycleOwner) {
@@ -382,7 +351,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
         }
     }
 
-    // 应用主题和自定义背景
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // First, create a solid barrier background to prevent system theme colors from showing
         // through
@@ -394,15 +362,12 @@ fun OperitTheme(content: @Composable () -> Unit) {
                                 ) // Solid barrier background
         )
 
-        // 如果使用背景图片且URI不为空，则显示背景图片
         if (useBackgroundImage && backgroundImageUri != null) {
             Box(modifier = Modifier.fillMaxSize()) {
                 val uri = Uri.parse(backgroundImageUri)
                 val coroutineScope = rememberCoroutineScope()
 
-                // 根据媒体类型显示不同的背景
                 if (backgroundMediaType == UserPreferencesManager.MEDIA_TYPE_IMAGE) {
-                    // 显示背景图片
                     val painter =
                             rememberAsyncImagePainter(
                                     model = uri,
@@ -414,7 +379,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
                                                     )
                             )
 
-                    // 监听图片加载失败时的逻辑
                     LaunchedEffect(painter) {
                         if (painter.state is AsyncImagePainter.State.Error) {
                             AppLogger.e(
@@ -444,13 +408,12 @@ fun OperitTheme(content: @Composable () -> Unit) {
                         }
                     }
 
-                    // 显示背景图片
                     Image(
                             painter = painter,
                             contentDescription = "Background Image",
                             modifier =
                                     Modifier.fillMaxSize()
-                                            .alpha(backgroundImageOpacity) // 使用设置的不透明度
+                                            .alpha(backgroundImageOpacity) // usingsettingsnotlight
                                             .then(
                                                     if (useBackgroundBlur)
                                                             Modifier.blur(radius = backgroundBlurRadius.dp)
@@ -459,7 +422,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
                             contentScale = ContentScale.Crop
                     )
                 } else {
-                    // 显示背景视频
                     exoPlayer?.let { player ->
                         AndroidView(
                                 factory = { ctx ->
@@ -512,7 +474,6 @@ fun OperitTheme(content: @Composable () -> Unit) {
                     }
                 }
 
-                // 内容层 - Make sure it's not transparent
                 MaterialTheme(
                         colorScheme =
                                 colorScheme.copy(
@@ -539,13 +500,11 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 )
             }
         } else {
-            // 不使用背景图片时，直接应用主题
             MaterialTheme(colorScheme = colorScheme, typography = customTypography, content = content)
         }
     }
 }
 
-/** 为亮色主题生成基于主色的完整颜色方案 */
 private fun generateLightColorScheme(
         primaryColor: Color,
     secondaryColor: Color,
@@ -584,7 +543,6 @@ private fun generateLightColorScheme(
     )
 }
 
-/** 为暗色主题生成基于主色的完整颜色方案 */
 private fun generateDarkColorScheme(
         primaryColor: Color,
     secondaryColor: Color,
@@ -648,7 +606,6 @@ private fun getContrastingTextColor(
     return if (luminance > 0.5) Color.Black else Color.White
 }
 
-/** 使颜色变亮 */
 private fun lightenColor(color: Color, factor: Float): Color {
     val r = color.red + (1f - color.red) * factor
     val g = color.green + (1f - color.green) * factor
@@ -656,7 +613,6 @@ private fun lightenColor(color: Color, factor: Float): Color {
     return Color(r, g, b, color.alpha)
 }
 
-/** 使颜色变暗 */
 private fun darkenColor(color: Color, factor: Float): Color {
     val r = color.red * (1f - factor)
     val g = color.green * (1f - factor)
@@ -664,7 +620,6 @@ private fun darkenColor(color: Color, factor: Float): Color {
     return Color(r, g, b, color.alpha)
 }
 
-/** 混合两种颜色 */
 private fun blendColors(color1: Color, color2: Color, ratio: Float): Color {
     val r = color1.red * (1 - ratio) + color2.red * ratio
     val g = color1.green * (1 - ratio) + color2.green * ratio
@@ -672,14 +627,11 @@ private fun blendColors(color1: Color, color2: Color, ratio: Float): Color {
     return Color(r, g, b)
 }
 
-/** 判断颜色是否较浅 */
 private fun isColorLight(color: Color): Boolean {
-    // 计算颜色亮度 (0.0-1.0)
     val luminance = 0.299 * color.red + 0.587 * color.green + 0.114 * color.blue
     return luminance > 0.5
 }
 
-/** 判断颜色是否较深 */
 private fun isColorDark(color: Color): Boolean {
     return !isColorLight(color)
 }

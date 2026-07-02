@@ -33,22 +33,19 @@ fun SummaryMessageComposable(
     backgroundColor: Color,
     textColor: Color,
     onDelete: () -> Unit,
-    enableDialog: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
+    enableDialog: Boolean = true,  // newparameters：yesnoenablefeature，defaultenable
     onEdit: ((ChatMessage) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    // 记住展开状态
     var showSummaryDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
-    // 创建一个不占空间的分隔符
     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(
             modifier =
                 Modifier.fillMaxWidth()
                     .clickable(enabled = enableDialog) {
-                        // 仅在启用弹窗时才允许点击
                         if (enableDialog) showSummaryDialog = true
                     }
                     .padding(vertical = 2.dp),
@@ -99,7 +96,6 @@ fun SummaryMessageComposable(
         }
     }
 
-    // 显示详细内容的对话框 - 仅在启用弹窗时显示
     if (showSummaryDialog && enableDialog) {
         Dialog(onDismissRequest = { showSummaryDialog = false }) {
             Surface(
@@ -128,7 +124,6 @@ fun SummaryMessageComposable(
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
 
-                    // 添加滚动功能到摘要内容
                     val scrollState = rememberScrollState()
                     Box(
                         modifier =
@@ -174,7 +169,6 @@ fun SummaryMessageComposable(
         }
     }
 
-    // 删除确认对话框 - 仅在启用弹窗时显示
     if (showDeleteConfirmDialog && enableDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmDialog = false },

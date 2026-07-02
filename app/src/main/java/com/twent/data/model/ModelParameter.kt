@@ -2,23 +2,21 @@ package com.twent.data.model
 
 import kotlinx.serialization.Serializable
 
-/** 模型参数类，支持泛型以表示不同类型的参数 */
 data class ModelParameter<T>(
-        val id: String, // 参数唯一ID
-        val name: String, // 参数显示名称
-        val apiName: String, // API调用中的参数名
-        val description: String = "", // 参数描述
-        val defaultValue: T, // 参数默认值
-        val currentValue: T, // 参数当前值
-        val isEnabled: Boolean, // 参数是否启用
-        val valueType: ParameterValueType, // 参数值类型
-        val minValue: Any? = null, // 最小值(适用于数值类型)
-        val maxValue: Any? = null, // 最大值(适用于数值类型)
-        val category: ParameterCategory = ParameterCategory.OTHER, // 参数分类
-        val isCustom: Boolean = false // 是否为自定义参数
+        val id: String, // parametersID
+        val name: String, // parametersshowname
+        val apiName: String, // APImediumparameters
+        val description: String = "", // parametersdescription
+        val defaultValue: T, // parametersdefaultvalue
+        val currentValue: T, // parameterscurrentvalue
+        val isEnabled: Boolean, // parametersyesnoenable
+        val valueType: ParameterValueType, // parametersvaluetype
+        val minValue: Any? = null, // mostsmallvalue(used forvaluetype)
+        val maxValue: Any? = null, // mostlargevalue(used forvaluetype)
+        val category: ParameterCategory = ParameterCategory.OTHER, // parametersclass
+        val isCustom: Boolean = false // yesnoforcustomparameters
 )
 
-/** 参数值类型枚举 */
 enum class ParameterValueType {
     INT,
     FLOAT,
@@ -27,15 +25,13 @@ enum class ParameterValueType {
     OBJECT
 }
 
-/** 参数分类枚举 */
 enum class ParameterCategory {
-    GENERATION, // 生成参数
-    CREATIVITY, // 创造性参数
-    REPETITION, // 重复控制参数
-    OTHER // 其他参数
+    GENERATION, // doneparameters
+    CREATIVITY, // parameters
+    REPETITION, // repeatparameters
+    OTHER // otherparameters
 }
 
-/** 自定义参数数据，用于JSON序列化 */
 @Serializable
 data class CustomParameterData(
         val id: String,

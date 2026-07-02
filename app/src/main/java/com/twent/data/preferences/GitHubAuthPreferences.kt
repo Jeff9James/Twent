@@ -34,19 +34,17 @@ data class GitHubUser(
 )
 
 /**
- * GitHub认证偏好设置管理器
- * 负责管理GitHub OAuth认证状态、用户信息和访问令牌
  */
 class GitHubAuthPreferences(private val context: Context) {
 
     companion object {
-        // GitHub OAuth相关配置
+        // GitHub OAuthrelatedconfiguration
         val GITHUB_CLIENT_ID = BuildConfig.GITHUB_CLIENT_ID
         val GITHUB_CLIENT_SECRET = BuildConfig.GITHUB_CLIENT_SECRET
         const val GITHUB_SCOPE = "public_repo,user:email,read:user"
         const val GITHUB_REDIRECT_URI = "operit://github-oauth-callback"
         
-        // 认证相关键
+        // authenticaterelatedkey
         private val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
         private val ACCESS_TOKEN = stringPreferencesKey("access_token")
         private val TOKEN_TYPE = stringPreferencesKey("token_type")
@@ -70,17 +68,16 @@ class GitHubAuthPreferences(private val context: Context) {
         isLenient = true
     }
 
-    // 登录状态Flow
+    // loginstateFlow
     val isLoggedInFlow: Flow<Boolean> = context.githubAuthDataStore.data.map { preferences ->
         preferences[IS_LOGGED_IN] ?: false
     }
 
-    // 访问令牌Flow
     val accessTokenFlow: Flow<String?> = context.githubAuthDataStore.data.map { preferences ->
         preferences[ACCESS_TOKEN]
     }
 
-    // 用户信息Flow
+    // userinformationFlow
     val userInfoFlow: Flow<GitHubUser?> = context.githubAuthDataStore.data.map { preferences ->
         val userInfoJson = preferences[USER_INFO]
         if (userInfoJson != null) {
@@ -94,13 +91,12 @@ class GitHubAuthPreferences(private val context: Context) {
         }
     }
 
-    // 最后登录时间Flow
     val lastLoginTimeFlow: Flow<Long> = context.githubAuthDataStore.data.map { preferences ->
         preferences[LAST_LOGIN_TIME] ?: 0L
     }
 
     /**
-     * 保存认证信息
+     * saveauthenticateinformation
      */
     suspend fun saveAuthInfo(
         accessToken: String,
@@ -127,7 +123,7 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 更新用户信息
+     * updateuserinformation
      */
     suspend fun updateUserInfo(userInfo: GitHubUser) {
         context.githubAuthDataStore.edit { preferences ->
@@ -136,7 +132,6 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 更新访问令牌
      */
     suspend fun updateAccessToken(
         accessToken: String,
@@ -154,7 +149,7 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 检查令牌是否已过期
+     * checktokenyesnoexpired
      */
     suspend fun isTokenExpired(): Boolean {
         val preferences = context.githubAuthDataStore.data.first()
@@ -163,7 +158,6 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 获取当前访问令牌
      */
     suspend fun getCurrentAccessToken(): String? {
         val preferences = context.githubAuthDataStore.data.first()
@@ -171,7 +165,7 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 获取当前用户信息
+     * getcurrentuserinformation
      */
     suspend fun getCurrentUserInfo(): GitHubUser? {
         val preferences = context.githubAuthDataStore.data.first()
@@ -188,7 +182,7 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 检查是否已登录
+     * checkyesnoalreadylogin
      */
     suspend fun isLoggedIn(): Boolean {
         val preferences = context.githubAuthDataStore.data.first()
@@ -196,7 +190,7 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 登出
+     * logout
      */
     suspend fun logout() {
         context.githubAuthDataStore.edit { preferences ->
@@ -205,7 +199,6 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 生成GitHub OAuth授权URL
      */
     fun getAuthorizationUrl(): String {
         val state = generateRandomState()
@@ -217,7 +210,6 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 生成随机状态字符串
      */
     private fun generateRandomState(): String {
         val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
@@ -227,7 +219,6 @@ class GitHubAuthPreferences(private val context: Context) {
     }
 
     /**
-     * 获取访问令牌的授权头
      */
     suspend fun getAuthorizationHeader(): String? {
         val token = getCurrentAccessToken()

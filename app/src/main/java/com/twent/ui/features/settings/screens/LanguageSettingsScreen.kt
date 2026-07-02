@@ -52,7 +52,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 语言设置界面
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +82,6 @@ fun LanguageSettingsScreen(
             )
 
             if (isChangingLanguage) {
-                // 显示语言切换中的进度指示器
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -104,24 +102,20 @@ fun LanguageSettingsScreen(
                             isSelected = language.code == currentLanguage,
                             onClick = {
                                 if (language.code != currentLanguage) {
-                                    // 设置状态为正在切换语言
                                     isChangingLanguage = true
 
-                                    // 应用新的语言设置（使用已初始化的全局实例）
                                     LocaleUtils.setAppLanguage(context, language.code)
 
-                                    // 显示切换语言的提示
                                     Toast.makeText(
                                         context,
                                         context.getString(R.string.language_changed),
                                         Toast.LENGTH_SHORT
                                     ).show()
 
-                                    // 延迟重启应用以确保语言设置完全生效
                                     scope.launch {
-                                        delay(600) // 短暂延迟确保设置已保存
+                                        delay(600) // shortcorrectsettingsalreadysave
 
-                                        // 重启应用
+                                        // restartapp
                                         val intent = Intent(context, MainActivity::class.java).apply {
                                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK

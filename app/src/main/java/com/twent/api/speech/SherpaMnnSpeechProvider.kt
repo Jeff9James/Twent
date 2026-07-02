@@ -28,8 +28,6 @@ import kotlin.math.abs
 import kotlin.math.log10
 
 /**
- * 基于sherpa-mnn的本地语音识别实现，集成VAD能力
- * sherpa-mnn是基于MNN的语音识别引擎，支持流式识别和VAD
  */
 @SuppressLint("MissingPermission")
 class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
@@ -117,7 +115,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
     override val isRecognizing: Boolean
         get() = currentState == SpeechService.RecognitionState.RECOGNIZING
 
-    // 音量计算相关常量
     private val VOLUME_SMOOTHING_FACTOR = 0.1f
     private var currentVolume = 0f
 
@@ -127,7 +124,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
         return try {
             withContext(Dispatchers.IO) {
                 createRecognizer()
-                // VAD 是可选的，失败不影响整体初始化
                 try {
                     createSileroVad()
                 } catch (e: Exception) {
@@ -215,12 +211,9 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
     }
 
     private fun createVad() {
-        // 暂时禁用 VAD 功能，因为模型加载会导致崩溃
-        // TODO: 需要检查 VAD 模型格式或使用兼容的模型版本
         AppLogger.w(TAG, "VAD is temporarily disabled due to compatibility issues")
         vad = null
         
-        // 原始代码（已注释，等待修复）:
         /*
         try {
             val assetVadPath = "models/silero_vad.onnx"
@@ -230,15 +223,13 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
                 File(context.filesDir, assetVadPath.substringAfterLast('/'))
             )
             
-            // 验证文件是否存在且可读
             if (!vadModelFile.exists() || !vadModelFile.canRead()) {
                 AppLogger.e(TAG, "VAD model file does not exist or is not readable: ${vadModelFile.absolutePath}")
                 return
             }
             
-            // 验证文件大小（silero_vad.onnx 通常约 1-2MB）
             val fileSize = vadModelFile.length()
-            if (fileSize < 1024) { // 小于 1KB 可能是损坏的文件
+            if (fileSize < 1024) { // smallat 1KB cancanyesfile
                 AppLogger.e(TAG, "VAD model file seems too small (${fileSize} bytes): ${vadModelFile.absolutePath}")
                 return
             }
@@ -310,7 +301,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
     }
 
     /**
-     * 计算音频缓冲区的音量级别
      */
     private fun calculateVolumeLevel(buffer: ShortArray, size: Int): Float {
         if (size <= 0) return 0f
@@ -344,10 +334,8 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
         _recognitionState.value = SpeechService.RecognitionState.PREPARING
         _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
         
-        // 重置 VAD 和创建新的 stream
         vad?.reset()
         sileroVad?.reset()
-        // 安全释放旧的 stream
         try {
             stream?.release()
         } catch (e: Exception) {
@@ -443,20 +431,17 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
             while (isActive &&
                     _recognitionState.value == SpeechService.RecognitionState.RECOGNIZING) {
                 val ret = audioRecord?.read(audioBuffer, 0, audioBuffer.size) ?: 0
-                // 如果读取失败或录音已停止，退出循环
                 if (ret <= 0) {
                     AppLogger.d(TAG, "AudioRecord read returned $ret, stopping loop")
                     break
                 }
                 if (ret > 0) {
                     SpeechPrerollStore.appendPcm(audioBuffer, ret)
-                    // 计算并更新音量级别
                     val volumeLevel = calculateVolumeLevel(audioBuffer, ret)
                     _volumeLevelFlow.value = volumeLevel
                     
                     val samples = FloatArray(ret) { i -> audioBuffer[i] / 32768.0f }
                     
-                    // VAD 检测
                     val silero = sileroVad
                     if (silero != null) {
                         val (isSpeech, newPending) =
@@ -465,11 +450,9 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
 
                         if (isSpeech) {
                             hasSpeechDetected = true
-                            // 有语音时送入识别器
                             stream?.let { streamInstance: OnlineStream ->
                                 streamInstance.acceptWaveform(samples, sampleRateInHz)
                                 
-                                // 检查是否可以解码
                                 recognizer?.let { recognizerInstance: OnlineRecognizer ->
                                     while (recognizerInstance.isReady(streamInstance)) {
                                         recognizerInstance.decode(streamInstance)
@@ -496,7 +479,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
                                 }
                             }
                         } else if (hasSpeechDetected) {
-                            // 之前有语音，现在静默，可能需要处理端点
                             stream?.let { streamInstance: OnlineStream ->
                                 recognizer?.let { recognizerInstance: OnlineRecognizer ->
                                     if (recognizerInstance.isEndpoint(streamInstance)) {
@@ -510,7 +492,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
                             }
                         }
                     } else {
-                        // 如果没有 VAD，直接送入识别器（降级模式）
                         stream?.let { streamInstance: OnlineStream ->
                             streamInstance.acceptWaveform(samples, sampleRateInHz)
                             recognizer?.let { recognizerInstance: OnlineRecognizer ->
@@ -542,9 +523,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
                 }
             }
 
-            // 注意：不要在这里释放 stream，让 stopRecognition 来处理
-            // 这样可以避免在 stopRecognition 使用 stream 时它已被释放
-            // stream 会在 stopRecognition 或下次 startRecognition 时释放
 
             withContext(Dispatchers.Main) {
                 _recognitionState.value = SpeechService.RecognitionState.IDLE
@@ -561,7 +539,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
         ) {
             AppLogger.d(TAG, "Stopping recognition...")
             
-            // 先停止录音，这样 recordingJob 的循环会自然退出
             try {
                 audioRecord?.stop()
             } catch (e: Exception) {
@@ -569,28 +546,24 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
             }
             _recognitionState.value = SpeechService.RecognitionState.PROCESSING
             
-            // 等待 recordingJob 完成，确保它不再使用 stream
             try {
                 recordingJob?.join()
             } catch (e: Exception) {
                 AppLogger.w(TAG, "Error waiting for recording job", e)
             }
             
-            // 现在在 IO 线程上安全地完成识别
             withContext(Dispatchers.IO) {
                 try {
                     val streamInstance = stream
                     if (streamInstance != null && recognizer != null) {
-                        // 标记输入完成
                         streamInstance.inputFinished()
                         
-                        // 完成所有解码
                         val recognizerInstance = recognizer!!
                         while (recognizerInstance.isReady(streamInstance)) {
                             recognizerInstance.decode(streamInstance)
                         }
                         
-                        // 获取最终结果
+                        // getfinalresult
                         val result = recognizerInstance.getResult(streamInstance)
                         withContext(Dispatchers.Main) {
                             _recognitionResult.value = SpeechService.RecognitionResult(
@@ -606,7 +579,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
                 }
             }
 
-            // 释放资源（包括 stream）
             try {
                 stream?.release()
                 stream = null
@@ -631,14 +603,12 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
     override suspend fun cancelRecognition() {
         AppLogger.d(TAG, "Cancelling recognition...")
         
-        // 先停止录音，让 recordingJob 自然退出
         try {
             audioRecord?.stop()
         } catch (e: Exception) {
             AppLogger.w(TAG, "Error stopping AudioRecord", e)
         }
         
-        // 取消 recordingJob 并等待完成
         if (recordingJob?.isActive == true) {
             recordingJob?.cancel()
             try {
@@ -648,7 +618,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
             }
         }
         
-        // 现在安全地释放资源
         try {
             audioRecord?.release()
         } catch (e: Exception) {
@@ -657,8 +626,6 @@ class SherpaMnnSpeechProvider(private val context: Context) : SpeechService {
         audioRecord = null
         releaseAudioEffects()
         
-        // 注意：不要在这里释放 stream，因为它可能被 recordingJob 使用
-        // stream 会在下次 startRecognition 时重新创建
         // stream?.release()
         // stream = null
         

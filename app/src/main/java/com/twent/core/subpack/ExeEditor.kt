@@ -8,7 +8,6 @@ import com.twent.util.AssetCopyUtils
 import java.io.File
 import java.io.InputStream
 
-/** EXE编辑器 - 提供链式调用API 支持EXE图标更换功能 */
 class ExeEditor
 private constructor(
         private val context: Context,
@@ -19,10 +18,7 @@ private constructor(
         private const val TAG = "ExeEditor"
 
         /**
-         * 从资产文件创建EXE编辑器
-         * @param context 上下文
-         * @param assetPath 资产路径
-         * @return EXE编辑器实例
+         * @param context context
          */
         @JvmStatic
         fun fromAsset(context: Context, assetPath: String): ExeEditor {
@@ -34,10 +30,8 @@ private constructor(
         }
 
         /**
-         * 从文件创建EXE编辑器
-         * @param context 上下文
-         * @param exeFile EXE文件
-         * @return EXE编辑器实例
+         * @param context context
+         * @param exeFile EXEfile
          */
         @JvmStatic
         fun fromFile(context: Context, exeFile: File): ExeEditor {
@@ -46,10 +40,8 @@ private constructor(
         }
 
         /**
-         * 从文件路径创建EXE编辑器
-         * @param context 上下文
-         * @param exeFilePath EXE文件路径
-         * @return EXE编辑器实例
+         * @param context context
+         * @param exeFilePath EXEfile path
          */
         @JvmStatic
         fun fromPath(context: Context, exeFilePath: String): ExeEditor {
@@ -58,10 +50,8 @@ private constructor(
         }
 
         /**
-         * 复制资产文件到缓存目录
-         * @param context 上下文
-         * @param assetPath 资产路径
-         * @return 缓存文件
+         * @param context context
+         * @return cachefile
          */
     }
 
@@ -69,9 +59,6 @@ private constructor(
     private var outputFile: File? = null
 
     /**
-     * 更改图标（从位图）
-     * @param iconBitmap 图标位图
-     * @return 当前EXE编辑器实例
      */
     fun changeIcon(iconBitmap: Bitmap): ExeEditor {
         this.newIconBitmap = iconBitmap
@@ -79,9 +66,6 @@ private constructor(
     }
 
     /**
-     * 更改图标（从输入流）
-     * @param iconInputStream 图标输入流
-     * @return 当前EXE编辑器实例
      */
     fun changeIcon(iconInputStream: InputStream): ExeEditor {
         val bitmap = BitmapFactory.decodeStream(iconInputStream)
@@ -89,9 +73,6 @@ private constructor(
     }
 
     /**
-     * 更改图标（从资产文件）
-     * @param iconAssetPath 图标资产路径
-     * @return 当前EXE编辑器实例
      */
     fun changeIconFromAsset(iconAssetPath: String): ExeEditor {
         context.assets.open(iconAssetPath).use { input ->
@@ -100,9 +81,8 @@ private constructor(
     }
 
     /**
-     * 设置输出文件
-     * @param outputFile 输出文件
-     * @return 当前EXE编辑器实例
+     * settingsoutputfile
+     * @param outputFile outputfile
      */
     fun setOutput(outputFile: File): ExeEditor {
         this.outputFile = outputFile
@@ -110,24 +90,21 @@ private constructor(
     }
 
     /**
-     * 设置输出文件路径
-     * @param outputPath 输出文件路径
-     * @return 当前EXE编辑器实例
+     * settingsoutputfile path
+     * @param outputPath outputfile path
      */
     fun setOutput(outputPath: String): ExeEditor {
         return setOutput(File(outputPath))
     }
 
     /**
-     * 处理并保存修改后的EXE文件
-     * @return 修改后的EXE文件
      */
     fun process(): File {
         if (newIconBitmap == null) {
             throw IllegalStateException(context.getString(R.string.exe_editor_change_icon_first))
         }
 
-        // 确定输出文件
+        // confirmoutputfile
         val outputExeFile =
                 if (outputFile != null) {
                     outputFile!!
@@ -135,7 +112,6 @@ private constructor(
                     File(context.cacheDir, "modified_${exeFile.name}")
                 }
 
-        // 更换图标
         if (!exeIconChanger.changeIcon(exeFile, newIconBitmap!!, outputExeFile)) {
             throw RuntimeException(context.getString(R.string.exe_editor_change_icon_failed))
         }
@@ -143,7 +119,7 @@ private constructor(
         return outputExeFile
     }
 
-    /** 清理临时文件 */
+    /** cleanuptemporaryfile */
     fun cleanup() {
         exeIconChanger.cleanup()
         newIconBitmap?.recycle()

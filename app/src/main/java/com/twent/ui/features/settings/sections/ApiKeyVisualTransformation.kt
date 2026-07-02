@@ -10,7 +10,6 @@ class ApiKeyVisualTransformation : VisualTransformation {
         val originalText = text.text
         val length = originalText.length
 
-        // 保持长度不变：只在中间用 '*' 替换字符
         val maskedText = if (length > 8) {
             val middleCount = length - 8
             buildString(length) {
@@ -19,7 +18,6 @@ class ApiKeyVisualTransformation : VisualTransformation {
                 append(originalText.substring(length - 4))
             }
         } else {
-            // 长度较短时直接显示原文，避免过度遮挡
             originalText
         }
 

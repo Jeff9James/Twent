@@ -38,7 +38,7 @@ class FloatingWindowState(context: Context) {
     var lastBallPositionX: Int = 0
     var lastBallPositionY: Int = 0
     var isTransitioning = false
-    val transitionDebounceTime = 500L // 防抖时间
+    val transitionDebounceTime = 500L // whenbetween
     
     // Ball explosion animation state
     val ballExploding = mutableStateOf(false)

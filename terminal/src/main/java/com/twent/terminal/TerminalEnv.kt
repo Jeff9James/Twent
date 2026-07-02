@@ -37,9 +37,7 @@ class TerminalEnv(
     }
 
     fun onSendInput(inputText: String, isCommand: Boolean) {
-        // 允许空输入（用于交互式场景发送回车）
         if (isCommand) {
-            // 命令模式：也允许空命令（用于 SSH 等交互场景）
             terminalManager.coroutineScope.launch {
                 terminalManager.sendCommand(inputText)
             }
@@ -47,7 +45,6 @@ class TerminalEnv(
                 command = ""
             }
         } else {
-            // 输入模式：允许空输入（例如 ssh-keygen 直接回车使用默认路径）
             terminalManager.sendInput(inputText)
         }
     }
@@ -61,7 +58,6 @@ class TerminalEnv(
 
     fun onInterrupt() = terminalManager.sendInterruptSignal()
     fun onNewSession() {
-        // 在terminalManager的协程作用域中异步创建会话
         terminalManager.coroutineScope.launch {
             try {
                 terminalManager.createNewSession()

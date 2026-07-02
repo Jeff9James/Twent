@@ -47,8 +47,6 @@ import com.twent.ui.main.components.NavigationSectionHeader
 import com.twent.ui.main.components.NavigationDivider
 import com.twent.ui.main.components.NavigationDrawerFooter
 
-// 为TopAppBar的actions提供CompositionLocal
-// 它允许子组件（如AIChatScreen）向上提供它们的action Composable
 val LocalTopBarActions = compositionLocalOf<(@Composable (RowScope.() -> Unit)) -> Unit> { {} }
 
 data class NavGroup(@StringRes val titleResId: Int, val items: List<NavItem>)
@@ -86,14 +84,10 @@ fun OperitApp(
         }
     }
 
-    // 跟踪是否是返回操作
     var isNavigatingBack by remember { mutableStateOf(false) }
 
-    // 用于存储由子屏幕提供的TopAppBar Actions
     var topBarActions by remember { mutableStateOf<@Composable RowScope.() -> Unit>({}) }
 
-    // 当currentScreen改变时，检查是否需要清空TopBarActions
-    // 这是为了解决从有action的屏幕导航到无action的屏幕时，action残留的问题
     LaunchedEffect(currentScreen) {
         if (currentScreen !is Screen.AiChat && currentScreen !is Screen.TokenConfig) {
             topBarActions = {}
@@ -104,30 +98,23 @@ fun OperitApp(
     fun navigateTo(newScreen: Screen, fromDrawer: Boolean = false) {
         if (newScreen == currentScreen) return
 
-        // 设置为前进导航
         isNavigatingBack = false
 
         if (fromDrawer) {
-            // 从抽屉导航时，清除整个返回栈
             backStack.clear()
         } else {
-            // 检查新屏幕是否为一级路由
             if (!newScreen.isSecondaryScreen) {
-                // 如果是一级路由，清除栈中除了AI对话以外的所有内容
                 if (backStack.isNotEmpty()) {
-                    // 保留栈底的AI对话（如果存在）
                     val aiChatScreen = backStack.find { it is Screen.AiChat }
                     backStack.clear()
                     if (aiChatScreen != null && currentScreen !is Screen.AiChat) {
                         backStack.add(aiChatScreen)
                     }
                 }
-                // 如果当前是AI对话，并且要导航到其他一级路由，将AI对话加入栈底
                 if (currentScreen is Screen.AiChat) {
                     backStack.add(currentScreen)
                 }
             } else {
-                // 二级路由导航，正常将当前屏幕加入栈
                 backStack.add(currentScreen)
             }
         }
@@ -138,7 +125,6 @@ fun OperitApp(
 
     fun goBack() {
         if (backStack.isNotEmpty()) {
-            // 设置为返回导航
             isNavigatingBack = true
 
             val previousScreen = backStack.removeLast()
@@ -154,18 +140,16 @@ fun OperitApp(
     }
 
     // Register system back handler to use our custom back stack.
-    // 只在返回栈不为空且当前屏幕不是AI对话时启用返回处理
     BackHandler(enabled = backStack.isNotEmpty() && currentScreen !is Screen.AiChat, onBack = { goBack() })
 
-    // 修改canGoBack的判断逻辑，只有当前屏幕是二级屏幕时才显示返回键
     val canGoBack = currentScreen.isSecondaryScreen
 
     var isLoading by remember { mutableStateOf(false) }
 
     // Tablet mode sidebar state
     var isTabletSidebarExpanded by remember { mutableStateOf(true) }
-    var tabletSidebarWidth by remember { mutableStateOf(280.dp) } // 侧边栏默认宽度
-    val collapsedTabletSidebarWidth = 64.dp // 收起时的宽度
+    var tabletSidebarWidth by remember { mutableStateOf(280.dp) } // edgedefaultwide
+    val collapsedTabletSidebarWidth = 64.dp // collapsewhenwide
 
     // Device screen size calculation
     val configuration = LocalConfiguration.current

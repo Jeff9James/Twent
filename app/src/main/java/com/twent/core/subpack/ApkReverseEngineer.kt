@@ -19,7 +19,6 @@ import pxb.android.axml.AxmlReader
 import pxb.android.axml.AxmlVisitor
 import pxb.android.axml.AxmlWriter
 
-/** APK逆向工程工具类 使用Android标准库和专业库实现APK的修改和重新打包 */
 class ApkReverseEngineer(private val context: Context) {
     companion object {
         private const val TAG = "ApkReverseEngineer"
@@ -27,67 +26,49 @@ class ApkReverseEngineer(private val context: Context) {
     }
 
     /**
-     * 替换AXML中所有引用旧包名的属性
-     * @param axml AXML数据结构
-     * @param oldPackageName 旧包名
-     * @param newPackageName 新包名
      */
     private fun replacePackageReferences(
             axml: Axml,
             oldPackageName: String,
             newPackageName: String
     ) {
-        // 递归处理所有节点
         fun processNode(node: Axml.Node) {
-            // 处理当前节点的属性
             for (attr in node.attrs) {
                 if (attr.value is String) {
                     val strValue = attr.value as String
 
-                    // 特殊情况：保留对MainActivity的引用不变
                     if (strValue == "$oldPackageName.MainActivity" ||
                                     strValue.endsWith(".$oldPackageName.MainActivity")
                     ) {
-                        AppLogger.d(TAG, "保留MainActivity引用不变: $strValue")
+                        AppLogger.d(TAG, "MainActivityreferencenot: $strValue")
                         continue
                     }
 
-                    // 替换所有其他引用旧包名的情况
                     if (strValue.contains(oldPackageName)) {
                         val newValue = strValue.replace(oldPackageName, newPackageName)
-                        AppLogger.d(TAG, "替换包名引用: $strValue -> $newValue")
+                        AppLogger.d(TAG, "reference: $strValue -> $newValue")
                         attr.value = newValue
                     }
                 }
             }
 
-            // 递归处理子节点
             for (childNode in node.children) {
                 processNode(childNode)
             }
         }
 
-        // 处理所有顶级节点
         for (node in axml.firsts) {
             processNode(node)
         }
     }
 
-    /** 按指定尺寸缩放位图 */
     private fun scaleBitmap(source: Bitmap, size: Int): Bitmap {
         return Bitmap.createScaledBitmap(source, size, size, true)
     }
 
     /**
-     * 仅替换Web内容与清单信息的快速打包（不落地解压）
-     * @param inputApk 原始APK
-     * @param outputApk 输出APK
-     * @param webContentDir 新的网页内容目录
-     * @param newPackageName 新包名（可选）
-     * @param newAppName 新应用名（可选）
-     * @param newVersionName 新版本名（可选）
-     * @param newVersionCode 新版本号（可选）
-     * @return 是否打包成功
+     * @param inputApk originalAPK
+     * @param outputApk outputAPK
      */
     fun repackageApkWithWebContent(
             inputApk: File,
@@ -114,12 +95,11 @@ class ApkReverseEngineer(private val context: Context) {
                         val entry = entries.nextElement()
                         val entryName = entry.name
 
-                        // 跳过旧签名
+                        // skipoldsignature
                         if (entryName.startsWith("META-INF/")) {
                             continue
                         }
 
-                        // 跳过旧的web内容
                         if (entryName.startsWith("assets/flutter_assets/assets/web_content/")) {
                             continue
                         }
@@ -151,30 +131,25 @@ class ApkReverseEngineer(private val context: Context) {
                 addWebContentToZip(zipOut, webContentDir)
             }
 
-            AppLogger.d(TAG, "APK快速打包完成，准备进行zipalign对齐: ${tempUnalignedApk.absolutePath}")
+            AppLogger.d(TAG, "APKfastdone，intozipalignpair: ${tempUnalignedApk.absolutePath}")
 
             val aligned = zipalign(tempUnalignedApk, outputApk, 4)
             tempUnalignedApk.delete()
 
             if (!aligned) {
-                AppLogger.e(TAG, "APK对齐失败")
+                AppLogger.e(TAG, "APKpairfailed")
                 return false
             }
 
-            AppLogger.d(TAG, "APK快速打包成功并完成4字节对齐: ${outputApk.absolutePath}")
+            AppLogger.d(TAG, "APKfastsuccessdone4sectionpair: ${outputApk.absolutePath}")
             return true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "APK快速打包失败", e)
+            AppLogger.e(TAG, "APKfastfailed", e)
             return false
         }
     }
 
     /**
-     * 对APK文件进行zipalign处理
-     * @param inputApk 输入的APK文件
-     * @param outputApk 输出的APK文件
-     * @param alignment 对齐字节数（通常为4）
-     * @return 是否对齐成功
      */
     fun zipalign(inputApk: File, outputApk: File, alignment: Int): Boolean {
         try {
@@ -182,48 +157,41 @@ class ApkReverseEngineer(private val context: Context) {
 
             AppLogger.d(
                     TAG,
-                    "使用zipalign-java库进行${alignment}字节对齐: ${inputApk.absolutePath} -> ${outputApk.absolutePath}"
+                    "usingzipalign-javainto${alignment}sectionpair: ${inputApk.absolutePath} -> ${outputApk.absolutePath}"
             )
 
-            // 使用zipalign-java库进行对齐
             val rafIn = RandomAccessFile(inputApk, "r")
             val fos = FileOutputStream(outputApk)
 
-            // 对.so文件使用16KB边界对齐，其他文件使用4字节对齐
             com.iyxan23.zipalignjava.ZipAlign.alignZip(rafIn, fos, alignment, 4 * 1024)
 
             rafIn.close()
             fos.close()
 
-            AppLogger.d(TAG, "APK对齐完成")
+            AppLogger.d(TAG, "APKpairdone")
             return true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "zipalign处理失败", e)
+            AppLogger.e(TAG, "zipalignprocessfailed", e)
             return false
         }
     }
 
     /**
-     * 判断文件是否应该不压缩存储
-     * @param filePath 文件路径
-     * @return 如果应该不压缩存储返回true，否则返回false
+     * @param filePath file path
      */
     private fun shouldStoreWithoutCompression(filePath: String): Boolean {
-        // 检查文件名或扩展名
         return when {
-            // 关键的APK文件
             filePath.endsWith("/AndroidManifest.xml") || filePath == "AndroidManifest.xml" -> true
             filePath.endsWith("/resources.arsc") || filePath == "resources.arsc" -> true
             filePath.endsWith(".dex") -> true
 
-            // META-INF目录中的签名文件
             filePath.startsWith("META-INF/") &&
                     (filePath.endsWith(".SF") ||
                             filePath.endsWith(".RSA") ||
                             filePath.endsWith(".DSA") ||
                             filePath == "META-INF/MANIFEST.MF") -> true
 
-            // 默认压缩
+            // defaultcompress
             else -> false
         }
     }
@@ -363,7 +331,7 @@ class ApkReverseEngineer(private val context: Context) {
 
     private fun addWebContentToZip(zipOut: ZipArchiveOutputStream, webContentDir: File) {
         if (!webContentDir.exists() || !webContentDir.isDirectory) {
-            AppLogger.w(TAG, "web内容目录不存在或不是目录: ${webContentDir.absolutePath}")
+            AppLogger.w(TAG, "webcontentdirectorynotinornotyesdirectory: ${webContentDir.absolutePath}")
             return
         }
 
@@ -496,20 +464,13 @@ class ApkReverseEngineer(private val context: Context) {
             axml.accept(writer)
             return writer.toByteArray()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "修改AndroidManifest字节失败: ${e.message}", e)
+            AppLogger.e(TAG, "AndroidManifestsectionfailed: ${e.message}", e)
             return manifestBytes
         }
     }
 
     /**
-     * 重新签名APK
-     * @param unsignedApk 未签名的APK文件
-     * @param keyStoreFile 密钥库文件
-     * @param keyStorePassword 密钥库密码
-     * @param keyAlias 密钥别名
-     * @param keyPassword 密钥密码
-     * @param outputApk 签名后的APK文件
-     * @return 包含签名结果和错误消息的Pair，成功时第二个值为null
+     * @param keyPassword keypassword
      */
     fun signApk(
             unsignedApk: File,
@@ -532,13 +493,12 @@ class ApkReverseEngineer(private val context: Context) {
                 return Pair(false, message)
             }
 
-            AppLogger.d(TAG, "开始签名APK，使用密钥: ${keyStoreFile.absolutePath}, 别名: $keyAlias")
-            AppLogger.d(TAG, "密钥文件大小: ${keyStoreFile.length()}字节")
+            AppLogger.d(TAG, "startsignatureAPK，usingkey: ${keyStoreFile.absolutePath}, : $keyAlias")
+            AppLogger.d(TAG, "keyfilelargesmall: ${keyStoreFile.length()}section")
 
             if (outputApk.exists()) outputApk.delete()
             outputApk.parentFile?.mkdirs()
 
-            // 首先尝试使用PKCS12格式加载密钥库
             val pkcs12Result =
                     trySignWithKeyStoreType(
                             unsignedApk,
@@ -553,7 +513,6 @@ class ApkReverseEngineer(private val context: Context) {
                 return Pair(true, null)
             }
 
-            // 如果PKCS12失败，尝试使用JKS格式
             val jksResult =
                     trySignWithKeyStoreType(
                             unsignedApk,
@@ -579,7 +538,6 @@ class ApkReverseEngineer(private val context: Context) {
         }
     }
 
-    /** 尝试使用指定格式的密钥库进行签名 */
     private fun trySignWithKeyStoreType(
             unsignedApk: File,
             keyStoreFile: File,
@@ -590,9 +548,8 @@ class ApkReverseEngineer(private val context: Context) {
             keyStoreType: String
     ): Pair<Boolean, String?> {
         try {
-            AppLogger.d(TAG, "尝试以$keyStoreType 格式加载密钥库")
+            AppLogger.d(TAG, "with$keyStoreType formatkey")
 
-            // 使用KeyStoreHelper获取密钥库实例
             val keyStore = KeyStoreHelper.getKeyStoreInstance(keyStoreType)
             if (keyStore == null) {
                 val errorMessage = context.getString(R.string.apk_get_keystore_instance_failed, keyStoreType)
@@ -603,14 +560,13 @@ class ApkReverseEngineer(private val context: Context) {
             FileInputStream(keyStoreFile).use { input ->
                 try {
                     keyStore.load(input, keyStorePassword.toCharArray())
-                    AppLogger.d(TAG, "成功以$keyStoreType 格式加载密钥库")
+                    AppLogger.d(TAG, "successwith$keyStoreType formatkey")
                 } catch (e: Exception) {
                     val errorMessage = context.getString(R.string.apk_load_keystore_failed, keyStoreType, e.message ?: "")
                     AppLogger.e(TAG, errorMessage)
                     return Pair(false, errorMessage)
                 }
 
-                // 获取可用的别名
                 val aliases = keyStore.aliases()
                 val aliasList = mutableListOf<String>()
                 while (aliases.hasMoreElements()) {
@@ -622,11 +578,10 @@ class ApkReverseEngineer(private val context: Context) {
                     AppLogger.e(TAG, errorMessage)
                     return Pair(false, errorMessage)
                 } else {
-                    AppLogger.d(TAG, "$keyStoreType 密钥库中的别名: ${aliasList.joinToString()}")
+                    AppLogger.d(TAG, "$keyStoreType keymedium: ${aliasList.joinToString()}")
 
-                    // 如果指定的别名不存在，但有其他别名，使用第一个别名
                     if (!aliasList.contains(keyAlias) && aliasList.isNotEmpty()) {
-                        AppLogger.w(TAG, "指定的别名'$keyAlias'不存在，将使用可用的别名: ${aliasList[0]}")
+                        AppLogger.w(TAG, "'$keyAlias'notin，willusingavailable: ${aliasList[0]}")
                         val actualKeyAlias = aliasList[0]
                         return signWithKeyStore(
                                 keyStore,
@@ -647,7 +602,6 @@ class ApkReverseEngineer(private val context: Context) {
         }
     }
 
-    /** 使用已加载的KeyStore进行签名 */
     private fun signWithKeyStore(
             keyStore: KeyStore,
             unsignedApk: File,
@@ -656,7 +610,6 @@ class ApkReverseEngineer(private val context: Context) {
             outputApk: File
     ): Pair<Boolean, String?> {
         try {
-            // 获取私钥
             val key = keyStore.getKey(keyAlias, keyPassword.toCharArray())
             if (key == null) {
                 val errorMessage = context.getString(R.string.apk_key_not_found_in_keystore, keyAlias)
@@ -671,7 +624,6 @@ class ApkReverseEngineer(private val context: Context) {
             }
             val privateKey = key
 
-            // 获取证书链
             val certificateChain = keyStore.getCertificateChain(keyAlias)
             if (certificateChain == null || certificateChain.isEmpty()) {
                 val errorMessage = context.getString(R.string.apk_cannot_get_cert_chain, keyAlias)
@@ -689,7 +641,6 @@ class ApkReverseEngineer(private val context: Context) {
                         cert as X509Certificate
                     }
 
-            // 使用ApkSigner进行签名
             val signer =
                     ApkSigner.SignerConfig.Builder(keyAlias, privateKey, x509CertificateChain)
                             .build()
@@ -699,7 +650,7 @@ class ApkReverseEngineer(private val context: Context) {
                     ApkSigner.Builder(signerConfigs)
                             .setInputApk(unsignedApk)
                             .setOutputApk(outputApk)
-                            .setMinSdkVersion(26) // 根据项目实际最低SDK版本调整
+                            .setMinSdkVersion(26) // according toitemactuallymostlowSDKversion
                             .build()
 
             try {
@@ -710,7 +661,7 @@ class ApkReverseEngineer(private val context: Context) {
                 return Pair(false, errorMessage)
             }
 
-            AppLogger.d(TAG, "APK签名完成: ${outputApk.absolutePath}")
+            AppLogger.d(TAG, "APKsignaturedone: ${outputApk.absolutePath}")
             return Pair(true, null)
         } catch (e: Exception) {
             val errorMessage = context.getString(R.string.apk_sign_with_keystore_failed, e.message ?: "")

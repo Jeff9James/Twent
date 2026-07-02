@@ -89,12 +89,11 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
             )
         }
         
-        // 如果查询是 "*" 且用户没有显式指定 limit，则返回所有结果
         val isWildcardQuery = query.trim() == "*"
         val defaultLimit = if (isWildcardQuery && limit == null) {
-            Int.MAX_VALUE // 使用最大值表示返回所有结果
+            Int.MAX_VALUE // usingmostlargevaluebackresult
         } else {
-            5 // 普通查询默认返回 5 条
+            5 // normaldefaultback 5 item
         }
         val finalLimit = limit ?: defaultLimit
 
@@ -102,9 +101,7 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
             return ToolResult(toolName = tool.name, success = false, result = StringResultData(""), error = "Query parameter cannot be empty.")
         }
 
-        // 验证参数范围
         val validThreshold = threshold.coerceIn(0.0f, 1.0f)
-        // limit 无上限，但至少为 1
         val validLimit = if (finalLimit < 1) 1 else finalLimit
 
         AppLogger.d(
@@ -141,7 +138,6 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
             )
         }
 
-        // 提取可选的分块相关参数
         val chunkIndexParam = tool.parameters.find { it.name == "chunk_index" }?.value
         val chunkRangeParam = tool.parameters.find { it.name == "chunk_range" }?.value
         val queryParam = tool.parameters.find { it.name == "query" }?.value
@@ -159,12 +155,10 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                 )
             }
 
-            // 如果是文档节点且提供了分块参数，则进行特殊处理
             if (memory.isDocumentNode && (chunkIndexParam != null || chunkRangeParam != null || queryParam != null)) {
                 return handleDocumentChunkRetrieval(tool.name, memory, chunkIndexParam, chunkRangeParam, queryParam)
             }
 
-            // 默认行为：返回完整记忆
             val formattedResult = buildResultData(listOf(memory), title, 1)
             AppLogger.d(TAG, "Found memory by title '$title':\n$formattedResult")
             ToolResult(
@@ -193,14 +187,11 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
         val totalChunks = memoryRepository.getTotalChunkCount(memory.id)
         
         try {
-            // 优先级：query > chunk_range > chunk_index
             val chunks = when {
-                // 模糊搜索分块
                 !queryParam.isNullOrBlank() -> {
                     AppLogger.d(TAG, "Searching chunks in document '${memory.title}' with query: '$queryParam'")
                     memoryRepository.searchChunksInDocument(memory.id, queryParam)
                 }
-                // 范围查询
                 !chunkRangeParam.isNullOrBlank() -> {
                     val rangeParts = chunkRangeParam.split("-")
                     if (rangeParts.size != 2) {
@@ -211,7 +202,6 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                             error = "Invalid chunk_range format. Expected 'start-end' (e.g., '3-7')"
                         )
                     }
-                    // 解析为1-based索引，转换为0-based
                     val startIndex = (rangeParts[0].toIntOrNull() ?: 1) - 1
                     val endIndex = (rangeParts[1].toIntOrNull() ?: totalChunks) - 1
                     
@@ -226,9 +216,7 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                     AppLogger.d(TAG, "Retrieving chunk range ${startIndex + 1}-${endIndex + 1} from document '${memory.title}'")
                     memoryRepository.getChunksByRange(memory.id, startIndex, endIndex)
                 }
-                // 单个分块
                 !chunkIndexParam.isNullOrBlank() -> {
-                    // 解析为1-based索引，转换为0-based
                     val chunkIndex = (chunkIndexParam.toIntOrNull() ?: 1) - 1
                     if (chunkIndex < 0 || chunkIndex >= totalChunks) {
                         return@withContext ToolResult(
@@ -254,7 +242,7 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                 )
             }
 
-            // 格式化返回结果
+            // formatbackresult
             val content = "Document: ${memory.title}\n" +
                 chunks.joinToString("\n---\n") { chunk ->
                     "Chunk ${chunk.chunkIndex + 1}/$totalChunks:\n${chunk.content}"
@@ -372,7 +360,6 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                 )
             }
 
-            // 获取要更新的字段，如果没有提供则使用原值
             val newTitle = tool.parameters.find { it.name == "new_title" }?.value ?: memory.title
             val newContent = tool.parameters.find { it.name == "content" }?.value ?: memory.content
             val newContentType = tool.parameters.find { it.name == "content_type" }?.value ?: memory.contentType
@@ -480,7 +467,6 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
         AppLogger.d(TAG, "Executing update user preferences")
 
         return try {
-            // 从参数中提取各项偏好设置
             val birthDate = tool.parameters.find { it.name == "birth_date" }?.value?.toLongOrNull()
             val gender = tool.parameters.find { it.name == "gender" }?.value
             val personality = tool.parameters.find { it.name == "personality" }?.value
@@ -488,7 +474,6 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
             val occupation = tool.parameters.find { it.name == "occupation" }?.value
             val aiStyle = tool.parameters.find { it.name == "ai_style" }?.value
 
-            // 检查是否至少有一个参数
             if (birthDate == null && gender == null && personality == null && 
                 identity == null && occupation == null && aiStyle == null) {
                 return ToolResult(
@@ -499,7 +484,6 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                 )
             }
 
-            // 更新用户偏好
             withContext(Dispatchers.IO) {
                 preferencesManager.updateProfileCategory(
                     birthDate = birthDate,
@@ -554,15 +538,12 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
         AppLogger.d(TAG, "Linking memories: '$sourceTitle' -> '$targetTitle'")
 
         return try {
-            // 提取可选参数
             val linkType = tool.parameters.find { it.name == "link_type" }?.value ?: "related"
             val weight = tool.parameters.find { it.name == "weight" }?.value?.toFloatOrNull() ?: 0.7f
             val description = tool.parameters.find { it.name == "description" }?.value ?: ""
             
-            // 限制 weight 在有效范围内
             val validWeight = weight.coerceIn(0.0f, 1.0f)
             
-            // 查找源记忆和目标记忆
             val sourceMemory = memoryRepository.findMemoryByTitle(sourceTitle)
             if (sourceMemory == null) {
                 return ToolResult(
@@ -583,7 +564,7 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                 )
             }
             
-            // 创建链接
+            // createlink
             memoryRepository.linkMemories(
                 source = sourceMemory,
                 target = targetMemory,
@@ -620,9 +601,8 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
 
     private suspend fun buildResultData(memories: List<Memory>, query: String, limit: Int): MemoryQueryResultData = withContext(Dispatchers.IO) {
         val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        // 当 limit > 20 时，只返回标题和截断内容
         val isTruncatedMode = limit > 20
-        val maxContentLength = 40 // 截断后的最大内容长度（更严格）
+        val maxContentLength = 40 // backmostlargecontentlong（more）
         
         val memoryInfos = memories.map { memory ->
             val content: String
@@ -630,16 +610,13 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
             val chunkIndices: List<Int>?
             
             if (memory.isDocumentNode) {
-                // 对于文档节点，执行"二次探查"，获取匹配的区块内容
                 AppLogger.d(TAG, "Memory result is a document ('${memory.title}'). Fetching specific matching chunks for query: '$query'")
                 val matchingChunks = memoryRepository.searchChunksInDocument(memory.id, query)
                 val totalChunks = memoryRepository.getTotalChunkCount(memory.id)
 
                 if (matchingChunks.isNotEmpty()) {
-                    // 收集分块索引（使用1-based显示）
                     chunkIndices = matchingChunks.map { it.chunkIndex }
                     
-                    // 生成分块信息摘要
                     chunkInfo = if (matchingChunks.size == 1) {
                         "Chunk ${matchingChunks[0].chunkIndex + 1}/$totalChunks"
                     } else {
@@ -647,18 +624,15 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                     }
                     
                     if (isTruncatedMode) {
-                        // 截断模式：只显示文档标题和分块信息
                         content = "Document: ${memory.title} ($totalChunks chunks)"
                     } else {
-                        // 将匹配的区块内容拼接起来，每个区块显示编号
                         content = "Document: ${memory.title}\n" +
-                            matchingChunks.take(5) // 最多取5个最相关的区块
+                            matchingChunks.take(5) // mostmany5mostrelatedblock
                                 .joinToString("\n---\n") { chunk -> 
                                     "Chunk ${chunk.chunkIndex + 1}/$totalChunks:\n${chunk.content}"
                                 }
                     }
                 } else {
-                    // 如果二次探查未找到（理论上很少见，因为全局搜索已经认为它相关），提供一个回退信息
                     chunkInfo = null
                     chunkIndices = null
                     if (isTruncatedMode) {
@@ -668,18 +642,16 @@ class MemoryQueryToolExecutor(private val context: Context) : ToolExecutor {
                     }
                 }
             } else {
-                // 对于普通记忆
                 chunkInfo = null
                 chunkIndices = null
                 if (isTruncatedMode) {
-                    // 截断模式：只返回标题和部分内容
                     content = if (memory.content.length > maxContentLength) {
                         memory.content.take(maxContentLength) + "..."
                     } else {
                         memory.content
                     }
                 } else {
-                    // 完整模式：返回完整内容
+                    // completemode：backcompletecontent
                     content = memory.content
                 }
             }

@@ -37,7 +37,6 @@ fun OperitTerminalWizardCard(
     showWizard: Boolean,
     onToggleWizard: (Boolean) -> Unit,
     onOpenTerminalScreen: () -> Unit,
-    // 保留旧参数以保持兼容性
     isInstalled: Boolean = false,
     installedVersion: String? = null,
     latestVersion: String? = null,
@@ -57,7 +56,6 @@ fun OperitTerminalWizardCard(
         shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // 标题栏
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -99,7 +97,7 @@ fun OperitTerminalWizardCard(
 
             Spacer(modifier = Modifier.height(12.dp))
             
-            // 环境状态信息
+            // environmentstateinformation
             val statusText = when {
                 isEnvironmentReady -> stringResource(R.string.nodejs_pip_environment_ready)
                 isPnpmInstalled && !isPipInstalled -> stringResource(R.string.pnpm_installed_need_pip)
@@ -128,7 +126,7 @@ fun OperitTerminalWizardCard(
                 )
             }
             
-            // 详细环境状态显示
+            // detailedenvironmentstateshow
             if (!isEnvironmentReady) {
                 Spacer(modifier = Modifier.height(8.dp))
                 
@@ -136,7 +134,7 @@ fun OperitTerminalWizardCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // pnpm状态
+                    // pnpmstate
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
@@ -155,7 +153,7 @@ fun OperitTerminalWizardCard(
                         )
                     }
                     
-                    // pip状态
+                    // pipstate
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
@@ -176,7 +174,6 @@ fun OperitTerminalWizardCard(
                 }
             }
 
-            // 详细设置内容，仅在展开时显示
             AnimatedVisibility(visible = showWizard) {
                 Column {
                     Spacer(modifier = Modifier.height(16.dp))

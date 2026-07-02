@@ -40,7 +40,6 @@ class ApiPreferences private constructor(private val context: Context) {
                 instance
             }
         }
-        // 动态生成供应商:模型的Token键
         fun getTokenInputKey(providerModel: String) =
                 intPreferencesKey("token_input_${providerModel.replace(":", "_")}")
 
@@ -50,7 +49,6 @@ class ApiPreferences private constructor(private val context: Context) {
         fun getTokenOutputKey(providerModel: String) =
                 intPreferencesKey("token_output_${providerModel.replace(":", "_")}")
 
-        // 模型定价键
         fun getModelInputPriceKey(providerModel: String) =
                 floatPreferencesKey("model_input_price_${providerModel.replace(":", "_")}")
 
@@ -60,15 +58,12 @@ class ApiPreferences private constructor(private val context: Context) {
         fun getModelOutputPriceKey(providerModel: String) =
                 floatPreferencesKey("model_output_price_${providerModel.replace(":", "_")}")
 
-        // 请求次数统计键
         fun getRequestCountKey(providerModel: String) =
                 intPreferencesKey("request_count_${providerModel.replace(":", "_")}")
 
-        // 计费方式键
         fun getBillingModeKey(providerModel: String) =
                 stringPreferencesKey("billing_mode_${providerModel.replace(":", "_")}")
 
-        // 按次计费价格键
         fun getPricePerRequestKey(providerModel: String) =
                 floatPreferencesKey("price_per_request_${providerModel.replace(":", "_")}")
 
@@ -100,7 +95,6 @@ class ApiPreferences private constructor(private val context: Context) {
         // Custom System Prompt Template (Advanced Configuration)
         val CUSTOM_SYSTEM_PROMPT_TEMPLATE = stringPreferencesKey("custom_system_prompt_template")
 
-        // Keys for Truncation Settings (文件和结果截断配置)
         val MAX_FILE_SIZE_BYTES = intPreferencesKey("max_file_size_bytes")
         val PART_SIZE = intPreferencesKey("part_size")
         val MAX_TEXT_RESULT_LENGTH = intPreferencesKey("max_text_result_length")
@@ -127,26 +121,23 @@ class ApiPreferences private constructor(private val context: Context) {
         // Default system prompt template (empty means use built-in template)
         const val DEFAULT_SYSTEM_PROMPT_TEMPLATE = ""
 
-        // Default values for Truncation Settings (文件和结果截断的默认值)
-        const val DEFAULT_MAX_FILE_SIZE_BYTES = 32000  // 文件读取操作的最大字节数限制
-        const val DEFAULT_PART_SIZE = 200  // 分段读取文件时，每个部分的行数
-        const val DEFAULT_MAX_TEXT_RESULT_LENGTH = 5000  // 通用文本结果的最大字符数限制
+        const val DEFAULT_MAX_FILE_SIZE_BYTES = 32000  // filemostlargesection
+        const val DEFAULT_PART_SIZE = 200  // segmentfilewhen，eachpartial
+        const val DEFAULT_MAX_TEXT_RESULT_LENGTH = 5000  // universaltextresultmostlarge
         const val DEFAULT_MAX_IMAGE_HISTORY_USER_TURNS = 2
         const val DEFAULT_MAX_MEDIA_HISTORY_USER_TURNS = 1
 
-        // 自定义参数存储键
+        // customparametersstoragekey
         val CUSTOM_PARAMETERS = stringPreferencesKey("custom_parameters")
 
-        // 自定义请求头存储键
         val CUSTOM_HEADERS = stringPreferencesKey("custom_headers")
 
         private val SAF_BOOKMARKS_JSON = stringPreferencesKey("saf_bookmarks_json")
 
-        // 默认空的自定义参数列表
         const val DEFAULT_CUSTOM_PARAMETERS = "[]"
         const val DEFAULT_CUSTOM_HEADERS = "{}"
 
-        // API 配置默认值
+        // API configurationdefaultvalue
         const val DEFAULT_API_ENDPOINT = "https://api.deepseek.com/v1/chat/completions"
         const val DEFAULT_MODEL_NAME = "deepseek-chat"
         private const val ENCODED_API_KEY = "c2stNmI4NTYyMjUzNmFjNDhjMDgwYzUwNDhhYjVmNWQxYmQ="
@@ -272,7 +263,6 @@ class ApiPreferences private constructor(private val context: Context) {
             preferences[CUSTOM_HEADERS] ?: DEFAULT_CUSTOM_HEADERS
         }
 
-    // Flows for Truncation Settings (文件和结果截断配置的Flow)
     val maxFileSizeBytesFlow: Flow<Int> =
         context.apiDataStore.data.map { preferences ->
             preferences[MAX_FILE_SIZE_BYTES] ?: DEFAULT_MAX_FILE_SIZE_BYTES
@@ -372,25 +362,18 @@ class ApiPreferences private constructor(private val context: Context) {
         context.apiDataStore.edit { preferences -> preferences[DISABLE_STREAM_OUTPUT] = isDisabled }
     }
 
-    // 保存自定义请求头
     suspend fun saveCustomHeaders(headersJson: String) {
         context.apiDataStore.edit { preferences ->
             preferences[CUSTOM_HEADERS] = headersJson
         }
     }
 
-    // 读取自定义请求头
     suspend fun getCustomHeaders(): String {
         val preferences = context.apiDataStore.data.first()
         return preferences[CUSTOM_HEADERS] ?: DEFAULT_CUSTOM_HEADERS
     }
 
     /**
-     * 更新指定供应商:模型的token计数
-     * @param providerModel 供应商:模型标识符，格式如"DEEPSEEK:deepseek-chat"
-     * @param inputTokens 新增的输入token
-     * @param outputTokens 新增的输出token
-     * @param cachedInputTokens 新增的缓存命中token
      */
     suspend fun updateTokensForProviderModel(
             providerModel: String,
@@ -414,7 +397,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定供应商:模型的输入token数量
      */
     suspend fun getInputTokensForProviderModel(providerModel: String): Int {
         val preferences = context.apiDataStore.data.first()
@@ -422,7 +404,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定供应商:模型的缓存输入token数量
      */
     suspend fun getCachedInputTokensForProviderModel(providerModel: String): Int {
         val preferences = context.apiDataStore.data.first()
@@ -430,7 +411,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定供应商:模型的输出token数量
      */
     suspend fun getOutputTokensForProviderModel(providerModel: String): Int {
         val preferences = context.apiDataStore.data.first()
@@ -438,14 +418,11 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取所有供应商:模型的token统计
-     * @return Map<供应商:模型, Triple<输入tokens, 输出tokens, 缓存tokens>>
      */
     suspend fun getAllProviderModelTokens(): Map<String, Triple<Int, Int, Int>> {
         val preferences = context.apiDataStore.data.first()
         val result = mutableMapOf<String, Triple<Int, Int, Int>>()
         
-        // 遍历所有preferences，查找token相关的key
         preferences.asMap().forEach { (key, value) ->
             val keyName = key.name
             if (keyName.startsWith("token_input_")) {
@@ -463,14 +440,11 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取所有供应商:模型的token统计的Flow
-     * @return Flow<Map<供应商:模型, Triple<输入tokens, 输出tokens, 缓存tokens>>>
      */
     val allProviderModelTokensFlow: Flow<Map<String, Triple<Int, Int, Int>>> =
         context.apiDataStore.data.map { preferences ->
             val result = mutableMapOf<String, Triple<Int, Int, Int>>()
             
-            // 遍历所有preferences，查找token相关的key
             preferences.asMap().forEach { (key, value) ->
                 val keyName = key.name
                 if (keyName.startsWith("token_input_")) {
@@ -501,7 +475,6 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // 重置所有供应商:模型的token计数
     suspend fun resetAllProviderModelTokenCounts() {
         context.apiDataStore.edit { preferences ->
             val keysToRemove = mutableListOf<Preferences.Key<*>>()
@@ -517,7 +490,6 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // 重置指定供应商:模型的token计数
     suspend fun resetProviderModelTokenCounts(providerModel: String) {
         context.apiDataStore.edit { preferences ->
             preferences[getTokenInputKey(providerModel)] = 0
@@ -527,50 +499,41 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // 获取模型输入价格（每百万tokens的美元价格）
     suspend fun getModelInputPrice(providerModel: String): Double {
         val preferences = context.apiDataStore.data.first()
         return preferences[getModelInputPriceKey(providerModel)]?.toDouble() ?: 0.0
     }
 
-    // 获取模型缓存输入价格（每百万tokens的美元价格）
     suspend fun getModelCachedInputPrice(providerModel: String): Double {
         val preferences = context.apiDataStore.data.first()
         return preferences[getModelCachedInputPriceKey(providerModel)]?.toDouble() ?: 0.0
     }
 
-    // 获取模型输出价格（每百万tokens的美元价格）
     suspend fun getModelOutputPrice(providerModel: String): Double {
         val preferences = context.apiDataStore.data.first()
         return preferences[getModelOutputPriceKey(providerModel)]?.toDouble() ?: 0.0
     }
 
-    // 设置模型输入价格（每百万tokens的美元价格）
     suspend fun setModelInputPrice(providerModel: String, price: Double) {
         context.apiDataStore.edit { preferences ->
             preferences[getModelInputPriceKey(providerModel)] = price.toFloat()
         }
     }
 
-    // 设置模型缓存输入价格（每百万tokens的美元价格）
     suspend fun setModelCachedInputPrice(providerModel: String, price: Double) {
         context.apiDataStore.edit { preferences ->
             preferences[getModelCachedInputPriceKey(providerModel)] = price.toFloat()
         }
     }
 
-    // 设置模型输出价格（每百万tokens的美元价格）
     suspend fun setModelOutputPrice(providerModel: String, price: Double) {
         context.apiDataStore.edit { preferences ->
             preferences[getModelOutputPriceKey(providerModel)] = price.toFloat()
         }
     }
 
-    // ===== Request Count Statistics 请求次数统计相关方法 =====
 
     /**
-     * 增加指定供应商:模型的请求次数
-     * @param providerModel 供应商:模型标识符，格式如"DEEPSEEK:deepseek-chat"
      */
     suspend fun incrementRequestCountForProviderModel(providerModel: String) {
         context.apiDataStore.edit { preferences ->
@@ -581,9 +544,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定供应商:模型的请求次数
-     * @param providerModel 供应商:模型标识符
-     * @return 请求次数
      */
     suspend fun getRequestCountForProviderModel(providerModel: String): Int {
         val preferences = context.apiDataStore.data.first()
@@ -591,14 +551,11 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取所有供应商:模型的请求次数统计
-     * @return Map<供应商:模型, 请求次数>
      */
     suspend fun getAllProviderModelRequestCounts(): Map<String, Int> {
         val preferences = context.apiDataStore.data.first()
         val result = mutableMapOf<String, Int>()
         
-        // 遍历所有preferences，查找请求次数相关的key
         preferences.asMap().forEach { (key, value) ->
             val keyName = key.name
             if (keyName.startsWith("request_count_")) {
@@ -614,8 +571,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 重置指定供应商:模型的请求次数
-     * @param providerModel 供应商:模型标识符
      */
     suspend fun resetProviderModelRequestCount(providerModel: String) {
         context.apiDataStore.edit { preferences ->
@@ -623,12 +578,8 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // ===== Billing Mode 计费方式相关方法 =====
 
     /**
-     * 获取指定供应商:模型的计费方式
-     * @param providerModel 供应商:模型标识符
-     * @return 计费方式，默认为TOKEN
      */
     suspend fun getBillingModeForProviderModel(providerModel: String): com.twent.data.model.BillingMode {
         val preferences = context.apiDataStore.data.first()
@@ -637,9 +588,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 设置指定供应商:模型的计费方式
-     * @param providerModel 供应商:模型标识符
-     * @param mode 计费方式
      */
     suspend fun setBillingModeForProviderModel(providerModel: String, mode: com.twent.data.model.BillingMode) {
         context.apiDataStore.edit { preferences ->
@@ -647,12 +595,8 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // ===== Price Per Request 按次计费价格相关方法 =====
 
     /**
-     * 获取指定供应商:模型的按次计费价格（人民币）
-     * @param providerModel 供应商:模型标识符
-     * @return 每次请求的价格，默认为0.01元
      */
     suspend fun getPricePerRequestForProviderModel(providerModel: String): Double {
         val preferences = context.apiDataStore.data.first()
@@ -660,9 +604,6 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 设置指定供应商:模型的按次计费价格（人民币）
-     * @param providerModel 供应商:模型标识符
-     * @param price 每次请求的价格
      */
     suspend fun setPricePerRequestForProviderModel(providerModel: String, price: Double) {
         context.apiDataStore.edit { preferences ->
@@ -670,23 +611,19 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // ===== Truncation Settings 截断设置相关方法 =====
 
-    // 保存文件读取最大字节数
     suspend fun saveMaxFileSizeBytes(sizeBytes: Int) {
         context.apiDataStore.edit { preferences ->
             preferences[MAX_FILE_SIZE_BYTES] = sizeBytes
         }
     }
 
-    // 保存分段读取的行数
     suspend fun savePartSize(size: Int) {
         context.apiDataStore.edit { preferences ->
             preferences[PART_SIZE] = size
         }
     }
 
-    // 保存文本结果最大长度
     suspend fun saveMaxTextResultLength(length: Int) {
         context.apiDataStore.edit { preferences ->
             preferences[MAX_TEXT_RESULT_LENGTH] = length
@@ -705,19 +642,16 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // 获取文件读取最大字节数
     suspend fun getMaxFileSizeBytes(): Int {
         val preferences = context.apiDataStore.data.first()
         return preferences[MAX_FILE_SIZE_BYTES] ?: DEFAULT_MAX_FILE_SIZE_BYTES
     }
 
-    // 获取分段读取的行数
     suspend fun getPartSize(): Int {
         val preferences = context.apiDataStore.data.first()
         return preferences[PART_SIZE] ?: DEFAULT_PART_SIZE
     }
 
-    // 获取文本结果最大长度
     suspend fun getMaxTextResultLength(): Int {
         val preferences = context.apiDataStore.data.first()
         return preferences[MAX_TEXT_RESULT_LENGTH] ?: DEFAULT_MAX_TEXT_RESULT_LENGTH
@@ -733,7 +667,6 @@ class ApiPreferences private constructor(private val context: Context) {
         return preferences[MAX_MEDIA_HISTORY_USER_TURNS] ?: DEFAULT_MAX_MEDIA_HISTORY_USER_TURNS
     }
 
-    // 重置截断设置为默认值
     suspend fun resetTruncationSettings() {
         context.apiDataStore.edit { preferences ->
             preferences[MAX_FILE_SIZE_BYTES] = DEFAULT_MAX_FILE_SIZE_BYTES
@@ -744,7 +677,6 @@ class ApiPreferences private constructor(private val context: Context) {
         }
     }
 
-    // 批量保存所有截断设置
     suspend fun saveTruncationSettings(
         maxFileSizeBytes: Int,
         partSize: Int,

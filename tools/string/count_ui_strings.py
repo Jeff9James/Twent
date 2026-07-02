@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-统计Android项目中需要国际化的中文字符串
-排除：注释、AppLogger、日志、大段提示词
+AndroiditemmediumneedwantChinesestring
+：、AppLogger、log、largesegment
 """
 
 import re
@@ -10,13 +10,12 @@ from pathlib import Path
 from collections import defaultdict
 from typing import List, Tuple, Dict
 
-# 排除模式
 PATTERNS_TO_EXCLUDE = [
-    (r'//.*', '单行注释'),
-    (r'/\*.*?\*/', '多行注释'),
-    (r'AppLogger\.\w+.*?"', 'AppLogger调用'),
-    (r'\b\.log[dewv]?\(', '日志调用'),
-    (r'Log\.[\w\s]+', '日志类'),
+    (r'//.*', 'simple'),
+    (r'/\*.*?\*/', 'many'),
+    (r'AppLogger\.\w+.*?"', 'AppLogger'),
+    (r'\b\.log[dewv]?\(', 'log'),
+    (r'Log\.[\w\s]+', 'logclass'),
 ]
 
 LOG_CALL_PATTERNS = [
@@ -200,30 +199,26 @@ def _iter_kotlin_string_literals(content: str) -> List[Dict]:
     return results
 
 def should_exclude_string(content: str, line: str, string_pos: Tuple[int, int]) -> bool:
-    """判断字符串是否应该被排除"""
-    # 提取字符串内容
+    """stringyesnothisby"""
     try:
         quote_start, quote_end = string_pos
         string_content = line[quote_start+1:quote_end-1]
     except Exception as e:
         return False
 
-    # 排除超长字符串（大段提示词）- 超过100个字符
     if len(string_content) > 100:
         return True
 
-    # 排除纯数字、符号等
     if not re.search(r'[\u4e00-\u9fff]', string_content):
         return True
 
-    # 排除占位符模板
     if string_content in ['%s', '%d', '%1$s', '%1$d', '%2$s', '%2$d', '']:
         return True
 
     return False
 
 def count_chinese_strings_in_file(file_path: Path) -> Dict:
-    """统计单个文件中的中文字符串"""
+    """simplefilemediumChinesestring"""
     result = {
         'file': str(file_path.relative_to('D:\\Code\\prog\\assistance')),
         'total': 0,
@@ -279,7 +274,7 @@ def count_chinese_strings_in_file(file_path: Path) -> Dict:
     return result
 
 def analyze_directory(root_dir: Path) -> Dict:
-    """分析整个目录"""
+    """directory"""
     print(f"[SCAN] Scanning directory: {root_dir}")
     print("="*80)
 
@@ -296,7 +291,6 @@ def analyze_directory(root_dir: Path) -> Dict:
         'files_with_strings': 0
     }
 
-    # 按模块统计
     module_stats = defaultdict(lambda: {
         'total': 0,
         'remaining': 0,
@@ -316,7 +310,6 @@ def analyze_directory(root_dir: Path) -> Dict:
             total_stats['remaining'] += result['remaining']
             total_stats['files_with_strings'] += 1
 
-            # 按模块统计
             try:
                 rel_path = str(result['file'])
                 if 'ui/features' in rel_path:
@@ -334,7 +327,7 @@ def analyze_directory(root_dir: Path) -> Dict:
     }
 
 def print_report(analysis: Dict):
-    """打印统计报告"""
+    """"""
     print("\n" + "="*80)
     print("[REPORT] Chinese Strings Statistics Report")
     print("="*80)

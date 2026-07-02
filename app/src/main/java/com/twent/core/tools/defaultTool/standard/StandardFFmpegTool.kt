@@ -13,7 +13,6 @@ import com.arthenica.ffmpegkit.FFprobeKit
 import com.arthenica.ffmpegkit.ReturnCode
 import java.io.File
 
-/** FFmpeg工具执行器 提供媒体文件处理能力，包括转换、裁剪、合并等功能 */
 class StandardFFmpegToolExecutor(private val context: Context) : ToolExecutor {
     companion object {
         private const val TAG = "FFmpegToolExecutor"
@@ -34,7 +33,6 @@ class StandardFFmpegToolExecutor(private val context: Context) : ToolExecutor {
         return try {
             val startTime = System.currentTimeMillis()
 
-            // 执行FFmpeg命令
             val session = FFmpegKit.execute(command)
             val returnCode = session.returnCode
             val output = session.output ?: ""
@@ -88,7 +86,6 @@ class StandardFFmpegToolExecutor(private val context: Context) : ToolExecutor {
     }
 }
 
-/** FFmpeg信息工具执行器 获取有关系统FFmpeg配置的信息 */
 class StandardFFmpegInfoToolExecutor : ToolExecutor {
     companion object {
         private const val TAG = "FFmpegInfoToolExecutor"
@@ -99,11 +96,10 @@ class StandardFFmpegInfoToolExecutor : ToolExecutor {
             val info = StringBuilder()
             val startTime = System.currentTimeMillis()
 
-            // 获取FFmpeg版本信息
+            // getFFmpegversioninformation
             info.appendLine("FFmpeg version: ${FFmpegKitConfig.getVersion()}")
             info.appendLine("Build configuration: ${FFmpegKitConfig.getBuildDate()}")
 
-            // 列出支持的编解码器
             val codecsSession = FFmpegKit.execute("-codecs")
             val codecsOutput = codecsSession.output ?: ""
             val duration = System.currentTimeMillis() - startTime
@@ -133,12 +129,10 @@ class StandardFFmpegInfoToolExecutor : ToolExecutor {
     }
 
     override fun validateParameters(tool: AITool): ToolValidationResult {
-        // 不需要参数
         return ToolValidationResult(valid = true)
     }
 }
 
-/** FFmpeg转换视频工具执行器 提供一个简化的接口用于常见的视频转换操作 */
 class StandardFFmpegConvertToolExecutor(private val context: Context) : ToolExecutor {
     companion object {
         private const val TAG = "FFmpegConvertToolExecutor"
@@ -172,10 +166,10 @@ class StandardFFmpegConvertToolExecutor(private val context: Context) : ToolExec
             )
         }
 
-        // 构建FFmpeg命令
+        // buildFFmpegcommand
         val commandBuilder = StringBuilder("-i \"$inputPath\"")
 
-        // 添加可选参数
+        // addoptionalparameters
         if (!videoCodec.isNullOrEmpty()) {
             commandBuilder.append(" -c:v $videoCodec")
         }
@@ -192,7 +186,7 @@ class StandardFFmpegConvertToolExecutor(private val context: Context) : ToolExec
             commandBuilder.append(" -b:v $bitrate")
         }
 
-        // 添加输出文件
+        // addoutputfile
         commandBuilder.append(" \"$outputPath\"")
 
         val command = commandBuilder.toString()
@@ -200,14 +194,12 @@ class StandardFFmpegConvertToolExecutor(private val context: Context) : ToolExec
         return try {
             val startTime = System.currentTimeMillis()
 
-            // 执行FFmpeg命令
             val session = FFmpegKit.execute(command)
             val returnCode = session.returnCode
             val output = session.output ?: ""
             val duration = System.currentTimeMillis() - startTime
 
             if (ReturnCode.isSuccess(returnCode)) {
-                // 获取输出文件的媒体信息
                 val mediaSession = FFprobeKit.getMediaInformation(outputPath)
                 val mediaInfo = mediaSession?.mediaInformation
 

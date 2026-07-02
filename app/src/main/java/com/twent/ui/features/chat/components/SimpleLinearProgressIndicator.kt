@@ -33,7 +33,6 @@ fun SimpleLinearProgressIndicator(
             )
     ) {
         if (progress in 0.0f..1.0f) {
-            // 确定性进度条 - 有特定进度值
             Box(
                 modifier = Modifier
                     .fillMaxWidth(progress)
@@ -44,8 +43,6 @@ fun SimpleLinearProgressIndicator(
                     )
             )
         } else {
-            // 不确定性进度条 - 静态填充30%作为替代
-            // 注意：这里不再有动画效果，如果需要动画可以使用其他方式实现
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.3f)

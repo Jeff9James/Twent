@@ -41,14 +41,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /**
- * 对话管理工具
- * 通过绑定 FloatingChatService 来管理对话，实现创建、切换、列出对话和发送消息等功能
  */
 class StandardChatManagerTool(private val context: Context) {
 
     companion object {
         private const val TAG = "StandardChatManagerTool"
-        private const val SERVICE_CONNECTION_TIMEOUT = 15000L // 15秒超时
+        private const val SERVICE_CONNECTION_TIMEOUT = 15000L // 15timeout
         private const val RESPONSE_STREAM_ACQUIRE_TIMEOUT = 15000L
         private const val AI_RESPONSE_TIMEOUT = 300000L
     }
@@ -194,7 +192,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 查询对话输入状态
      */
     suspend fun agentStatus(tool: AITool): ToolResult {
         return try {
@@ -317,7 +314,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 查找对话
      */
     suspend fun findChat(tool: AITool): ToolResult {
         return try {
@@ -404,13 +400,11 @@ class StandardChatManagerTool(private val context: Context) {
 
     private val appContext = context.applicationContext
 
-    // Service 连接状态
     private var chatCore: ChatServiceCore? = null
     private var floatingService: FloatingChatService? = null
     private var isBound = false
     private var connectionDeferred = CompletableDeferred<Boolean>().apply { complete(false) }
 
-    // Service 连接回调
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             AppLogger.d(TAG, "Service connected")
@@ -447,11 +441,8 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 确保服务已连接
-     * @return 是否成功连接
      */
     private suspend fun ensureServiceConnected(startIntent: Intent? = null): Boolean {
-        // 如果已经连接，直接返回
         if (isBound && chatCore != null) {
             if (startIntent != null) {
                 withContext(Dispatchers.Main) {
@@ -482,7 +473,6 @@ class StandardChatManagerTool(private val context: Context) {
             return false
         }
 
-        // 如果正在连接中，等待连接完成
         if (!connectionDeferred.isCompleted) {
             return try {
                 withTimeout(SERVICE_CONNECTION_TIMEOUT) {
@@ -497,9 +487,7 @@ class StandardChatManagerTool(private val context: Context) {
             }
         }
 
-        // 重新启动和绑定服务
         return try {
-            // 重置 deferred
             connectionDeferred = CompletableDeferred()
             
             val intent = startIntent ?: Intent(appContext, FloatingChatService::class.java)
@@ -507,7 +495,7 @@ class StandardChatManagerTool(private val context: Context) {
             val bound =
                 withContext(Dispatchers.Main) {
                     if (startIntent != null) {
-                        // 启动服务
+                        // startservice
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                             appContext.startForegroundService(intent)
                         } else {
@@ -515,7 +503,6 @@ class StandardChatManagerTool(private val context: Context) {
                         }
                     }
 
-                    // 绑定服务
                     appContext.bindService(
                         intent,
                         serviceConnection,
@@ -529,7 +516,6 @@ class StandardChatManagerTool(private val context: Context) {
                 return false
             }
 
-            // 等待连接完成
             withTimeout(SERVICE_CONNECTION_TIMEOUT) {
                 connectionDeferred.await()
             }
@@ -541,7 +527,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 解绑服务
      */
     fun unbindService() {
         if (isBound) {
@@ -560,7 +545,7 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 启动对话服务
+     * startchatservice
      */
     suspend fun startChatService(tool: AITool): ToolResult {
         return try {
@@ -702,7 +687,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 创建新的对话
      */
     suspend fun createNewChat(tool: AITool): ToolResult {
         return try {
@@ -722,7 +706,6 @@ class StandardChatManagerTool(private val context: Context) {
                 error = "ChatServiceCore not initialized"
             )
 
-            // 获取创建前的 chat list
             val previousChatIds = core.chatHistories.value.map { it.id }.toSet()
 
             val group = tool.parameters.find { it.name == "group" }?.value?.trim()
@@ -760,7 +743,6 @@ class StandardChatManagerTool(private val context: Context) {
                 }
             }
             
-            // 创建新对话（不切换当前对话）
             core.createNewChat(
                 group = effectiveGroup,
                 setAsCurrentChat = setAsCurrentChat,
@@ -809,7 +791,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 列出所有对话
      */
     suspend fun listChats(tool: AITool): ToolResult {
         return try {
@@ -915,7 +896,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 切换对话
      */
     suspend fun switchChat(tool: AITool): ToolResult {
         return try {
@@ -945,7 +925,6 @@ class StandardChatManagerTool(private val context: Context) {
                 )
             }
 
-            // 检查对话是否存在并获取标题
             val targetChat = core.chatHistories.value.find { it.id == chatId }
             if (targetChat == null) {
                 return ToolResult(
@@ -956,10 +935,8 @@ class StandardChatManagerTool(private val context: Context) {
                 )
             }
 
-            // 切换对话
             core.switchChat(chatId)
             
-            // 等待切换完成（最多等待1秒）
             var attempts = 0
             while (attempts < 10 && core.currentChatId.value != chatId) {
                 delay(100)
@@ -995,7 +972,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 向AI发送消息
      */
     suspend fun sendMessageToAI(tool: AITool): ToolResult {
         return try {
@@ -1043,7 +1019,6 @@ class StandardChatManagerTool(private val context: Context) {
             val proxySenderName = senderNameParam?.takeIf { it.isNotBlank() }
 
             try {
-                // 可选的 chat_id 参数
                 val targetChatId = tool.parameters.find { it.name == "chat_id" }?.value?.trim()
                 val hasTargetChat = !targetChatId.isNullOrBlank()
 
@@ -1079,7 +1054,6 @@ class StandardChatManagerTool(private val context: Context) {
                 }
 
                 if (hasTargetChat) {
-                    // 后台发送到指定对话，不切换 UI
                     core.sendUserMessage(
                         promptFunctionType = PromptFunctionType.CHAT,
                         roleCardIdOverride = roleCardId,
@@ -1088,7 +1062,6 @@ class StandardChatManagerTool(private val context: Context) {
                         proxySenderNameOverride = proxySenderName
                     )
                 } else {
-                    // 发送消息（包含总结逻辑），由 Coordination 处理 chatId 默认
                     core.sendUserMessage(
                         promptFunctionType = PromptFunctionType.CHAT,
                         roleCardIdOverride = roleCardId,
@@ -1201,7 +1174,6 @@ class StandardChatManagerTool(private val context: Context) {
     }
 
     /**
-     * 列出所有角色卡
      */
     suspend fun listCharacterCards(tool: AITool): ToolResult {
         return try {

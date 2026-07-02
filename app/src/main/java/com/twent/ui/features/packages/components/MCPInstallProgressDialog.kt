@@ -27,13 +27,7 @@ import com.twent.data.mcp.InstallProgress
 import com.twent.data.mcp.InstallResult
 
 /**
- * MCP 安装/卸载进度对话框
  *
- * @param installProgress 当前安装/卸载进度状态
- * @param onDismissRequest 对话框关闭回调
- * @param result 操作结果，可为 null
- * @param serverName 正在操作的服务器名称
- * @param operationType 操作类型，默认为"安装"，可以是"卸载"
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +42,6 @@ fun MCPInstallProgressDialog(
 
     AlertDialog(
             onDismissRequest = {
-                // 操作完成或失败时才允许关闭
                 if (installProgress is InstallProgress.Finished || result != null) {
                     onDismissRequest()
                 }
@@ -67,7 +60,7 @@ fun MCPInstallProgressDialog(
                         horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     when {
-                        // 显示结果
+                        // showresult
                         result != null -> {
                             when (result) {
                                 is InstallResult.Success -> {
@@ -111,7 +104,6 @@ fun MCPInstallProgressDialog(
                             }
                         }
 
-                        // 显示进度
                         else -> {
                             when (val progress = installProgress) {
                                 InstallProgress.Preparing -> {

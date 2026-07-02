@@ -1,6 +1,5 @@
 package com.twent.ui.features.token.network
 
-/** Deepseek平台API的相关常量 */
 object DeepseekApiConstants {
     const val DEEPSEEK_SIGNIN_URL = "https://platform.deepseek.com/sign_in"
     const val DEEPSEEK_USAGE_URL = "https://platform.deepseek.com/usage"

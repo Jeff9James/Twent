@@ -4,7 +4,6 @@ import android.util.Log
 
 /**
  * MNN Net Instance
- * MNN 网络实例，封装了 MNN 推理引擎的核心功能
  */
 class MNNNetInstance private constructor(private var netInstance: Long) {
 
@@ -12,9 +11,7 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
         private const val TAG = "MNNNetInstance"
 
         /**
-         * 从文件创建 MNN 网络实例
-         * @param fileName 模型文件路径
-         * @return MNN 网络实例，失败返回 null
+         * @param fileName modelfile path
          */
         @JvmStatic
         fun createFromFile(fileName: String): MNNNetInstance? {
@@ -27,9 +24,7 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
         }
 
         /**
-         * 从字节数组创建 MNN 网络实例
-         * @param buffer 模型数据
-         * @return MNN 网络实例，失败返回 null
+         * @param buffer modeldata
          */
         @JvmStatic
         fun createFromBuffer(buffer: ByteArray): MNNNetInstance? {
@@ -43,7 +38,7 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
     }
 
     /**
-     * Session 配置
+     * Session configuration
      */
     data class Config(
         var forwardType: Int = MNNForwardType.FORWARD_CPU.type,
@@ -81,12 +76,11 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
     }
 
     /**
-     * Session 会话
+     * Session session
      */
     inner class Session internal constructor(private var sessionInstance: Long) {
 
         /**
-         * Tensor 张量
          */
         inner class Tensor internal constructor(private val tensorInstance: Long) {
             private var data: FloatArray? = null
@@ -96,7 +90,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             internal fun instance(): Long = tensorInstance
 
             /**
-             * 重塑张量形状
              */
             fun reshape(dims: IntArray) {
                 MNNNetNative.nativeReshapeTensor(netInstance, tensorInstance, dims)
@@ -104,7 +97,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             }
 
             /**
-             * 设置整型输入数据
              */
             fun setInputIntData(data: IntArray) {
                 MNNNetNative.nativeSetInputIntData(netInstance, tensorInstance, data)
@@ -112,7 +104,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             }
 
             /**
-             * 设置浮点输入数据
              */
             fun setInputFloatData(data: FloatArray) {
                 MNNNetNative.nativeSetInputFloatData(netInstance, tensorInstance, data)
@@ -120,14 +111,12 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             }
 
             /**
-             * 获取张量维度
              */
             fun getDimensions(): IntArray {
                 return MNNNetNative.nativeTensorGetDimensions(tensorInstance)
             }
 
             /**
-             * 获取浮点数据
              */
             fun getFloatData(): FloatArray {
                 getData()
@@ -135,7 +124,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             }
 
             /**
-             * 获取整型数据
              */
             fun getIntData(): IntArray {
                 if (intData == null) {
@@ -147,7 +135,7 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             }
 
             /**
-             * 获取数据
+             * getdata
              */
             fun getData() {
                 if (data == null) {
@@ -158,7 +146,7 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
             }
 
             /**
-             * 获取 UINT8 数据
+             * get UINT8 data
              */
             fun getUINT8Data(): ByteArray {
                 if (uint8Data == null) {
@@ -171,21 +159,18 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
         }
 
         /**
-         * 在所有输入张量 reshape 后调用此方法
          */
         fun reshape() {
             MNNNetNative.nativeReshapeSession(netInstance, sessionInstance)
         }
 
         /**
-         * 运行推理
          */
         fun run() {
             MNNNetNative.nativeRunSession(netInstance, sessionInstance)
         }
 
         /**
-         * 使用回调运行推理
          */
         fun runWithCallback(names: Array<String>): Array<Tensor> {
             val tensorPtr = LongArray(names.size)
@@ -194,7 +179,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
         }
 
         /**
-         * 获取输入张量
          */
         fun getInput(name: String?): Tensor? {
             val tensorPtr = MNNNetNative.nativeGetSessionInput(netInstance, sessionInstance, name)
@@ -206,7 +190,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
         }
 
         /**
-         * 获取输出张量
          */
         fun getOutput(name: String?): Tensor? {
             val tensorPtr = MNNNetNative.nativeGetSessionOutput(netInstance, sessionInstance, name)
@@ -218,7 +201,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
         }
 
         /**
-         * 从网络实例中释放会话，如果调用了 net.release() 则不需要调用此方法
          */
         fun release() {
             checkValid()
@@ -228,7 +210,7 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
     }
 
     /**
-     * 创建会话
+     * createsession
      */
     fun createSession(config: Config? = null): Session? {
         checkValid()
@@ -256,7 +238,6 @@ class MNNNetInstance private constructor(private var netInstance: Long) {
     }
 
     /**
-     * 释放网络实例
      */
     fun release() {
         checkValid()

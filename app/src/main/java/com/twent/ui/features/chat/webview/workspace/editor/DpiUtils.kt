@@ -3,11 +3,9 @@ package com.twent.ui.features.chat.webview.workspace.editor
 import android.content.Context
 
 /**
- * 尺寸转换工具类
  */
 object DpiUtils {
     /**
-     * 将dp转换为像素
      */
     fun dip2px(context: Context, dpValue: Float): Int {
         val scale = context.resources.displayMetrics.density
@@ -15,7 +13,6 @@ object DpiUtils {
     }
 
     /**
-     * 将像素转换为dp
      */
     fun px2dip(context: Context, pxValue: Float): Int {
         val scale = context.resources.displayMetrics.density

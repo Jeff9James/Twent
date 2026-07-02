@@ -35,7 +35,6 @@ class PromptPreferencesManager(private val context: Context) {
         private fun profileTonePromptKey(id: String) = stringPreferencesKey("prompt_profile_${id}_tone_prompt")
         private fun profileIsDefaultKey(id: String) = booleanPreferencesKey("prompt_profile_${id}_is_default")
         
-        // 固定ID，用于特定功能的默认提示词配置
         const val DEFAULT_CHAT_PROFILE_ID = "default_chat"
         const val DEFAULT_VOICE_PROFILE_ID = "default_voice"
         const val DEFAULT_DESKTOP_PET_PROFILE_ID = "default_desktop_pet"

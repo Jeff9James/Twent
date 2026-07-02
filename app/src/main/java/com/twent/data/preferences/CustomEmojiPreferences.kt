@@ -20,10 +20,7 @@ private val Context.customEmojiDataStore: DataStore<Preferences> by
         preferencesDataStore(name = "custom_emoji_settings")
 
 /**
- * 自定义表情 DataStore Preferences 管理类
  * 
- * 使用 DataStore 存储自定义表情的元数据（JSON格式）
- * 文件本身存储在 filesDir/custom_emoji/ 目录下
  */
 class CustomEmojiPreferences private constructor(private val context: Context) {
 
@@ -46,7 +43,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
         private val ALL_CATEGORIES = stringSetPreferencesKey("all_categories")
         private val BUILTIN_EMOJIS_INITIALIZED = booleanPreferencesKey("builtin_emojis_initialized")
         
-        // 内置情绪类别
         val BUILTIN_EMOTIONS = listOf(
             "happy", "sad", "angry", "surprised", "confused",
             "crying", "like_you", "miss_you", "speechless"
@@ -59,7 +55,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取所有自定义表情的 Flow
      */
     fun getCustomEmojisFlow(): Flow<List<CustomEmoji>> {
         return context.customEmojiDataStore.data.map { preferences ->
@@ -74,7 +69,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 添加自定义表情
      */
     suspend fun addCustomEmoji(emoji: CustomEmoji) {
         context.customEmojiDataStore.edit { preferences ->
@@ -93,7 +87,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 删除指定的自定义表情
      */
     suspend fun deleteCustomEmoji(emojiId: String) {
         context.customEmojiDataStore.edit { preferences ->
@@ -112,7 +105,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定类别的表情 Flow
      */
     fun getEmojisForCategory(category: String): Flow<List<CustomEmoji>> {
         return getCustomEmojisFlow().map { emojis ->
@@ -121,7 +113,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 删除指定类别下的所有表情
      */
     suspend fun deleteCategory(category: String) {
         context.customEmojiDataStore.edit { preferences ->
@@ -146,13 +137,11 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取所有类别（内置 + 自定义）的 Flow
      */
     fun getAllCategories(): Flow<List<String>> {
         return context.customEmojiDataStore.data.map { preferences ->
             val storedCategories = preferences[ALL_CATEGORIES] ?: BUILTIN_EMOTIONS.toSet()
 
-            // 内置类别优先，然后是自定义类别
             val builtin = BUILTIN_EMOTIONS.filter { it in storedCategories }
             val custom = storedCategories.filter { it !in BUILTIN_EMOTIONS }.sorted()
 
@@ -161,7 +150,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 添加一个新类别（即使是空的）
      */
     suspend fun addCategory(categoryName: String) {
         context.customEmojiDataStore.edit { preferences ->
@@ -174,7 +162,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 批量添加类别
      */
     suspend fun addCategories(categoryNames: List<String>) {
         context.customEmojiDataStore.edit { preferences ->
@@ -188,7 +175,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 获取所有自定义类别（不包括内置类别）
      */
     fun getCustomCategories(): Flow<List<String>> {
         return getCustomEmojisFlow().map { emojis ->
@@ -201,7 +187,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 清空所有自定义表情
      */
     suspend fun clearAllEmojis() {
         context.customEmojiDataStore.edit { preferences ->
@@ -212,7 +197,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 检查内置表情是否已初始化
      */
     fun isBuiltinEmojisInitialized(): Flow<Boolean> {
         return context.customEmojiDataStore.data.map { preferences ->
@@ -221,7 +205,6 @@ class CustomEmojiPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 标记内置表情已初始化
      */
     suspend fun setBuiltinEmojisInitialized(initialized: Boolean) {
         context.customEmojiDataStore.edit { preferences ->

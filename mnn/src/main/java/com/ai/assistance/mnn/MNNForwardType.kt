@@ -2,7 +2,6 @@ package com.ai.assistance.mnn
 
 /**
  * MNN Forward Type
- * 推理执行的硬件类型
  */
 enum class MNNForwardType(val type: Int) {
     /**

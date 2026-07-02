@@ -25,8 +25,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 
 /**
- * 消息协调委托类
- * 负责消息发送、自动总结、附件清理等核心协调逻辑
  */
 class MessageCoordinationDelegate(
     private val context: Context,
@@ -47,24 +45,20 @@ class MessageCoordinationDelegate(
         private const val TAG = "MessageCoordinationDelegate"
     }
 
-    // 总结状态（使用 summarizeHistory 时）
     private val _isSummarizing = MutableStateFlow(false)
     val isSummarizing: StateFlow<Boolean> = _isSummarizing.asStateFlow()
 
     private val _summarizingChatId = MutableStateFlow<String?>(null)
     val summarizingChatId: StateFlow<String?> = _summarizingChatId.asStateFlow()
 
-    // 发送消息触发的异步总结状态（使用 launchAsyncSummaryForSend 时）
     private val _isSendTriggeredSummarizing = MutableStateFlow(false)
     val isSendTriggeredSummarizing: StateFlow<Boolean> = _isSendTriggeredSummarizing.asStateFlow()
 
     private val _sendTriggeredSummarizingChatId = MutableStateFlow<String?>(null)
     val sendTriggeredSummarizingChatId: StateFlow<String?> = _sendTriggeredSummarizingChatId.asStateFlow()
 
-    // 保存总结任务的 Job 引用，用于取消
     private var summaryJob: Job? = null
 
-    // 保存当前的 promptFunctionType，用于自动继续时保持提示词一致性
     private var currentPromptFunctionType: PromptFunctionType = PromptFunctionType.CHAT
 
     private var nonFatalErrorCollectorJob: Job? = null
@@ -84,8 +78,7 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 发送用户消息
-     * 检查是否有当前对话，如果没有则自动创建新对话
+     * sendusermessage
      */
     fun sendUserMessage(
         promptFunctionType: PromptFunctionType = PromptFunctionType.CHAT,
@@ -95,34 +88,32 @@ class MessageCoordinationDelegate(
         proxySenderNameOverride: String? = null,
         isTwentAgent: Boolean = false // enables Twent AI Agent Brain for this call
     ) {
-        // 仅在没有指定 chatId 的情况下，才需要确保有当前对话
         if (chatIdOverride.isNullOrBlank() && chatHistoryDelegate.currentChatId.value == null) {
-            AppLogger.d(TAG, "当前没有活跃对话，自动创建新对话")
+            AppLogger.d(TAG, "currentchat，autocreatenewchat")
 
-            // 使用 coroutineScope 启动协程
+            // using coroutineScope startcoroutine
             coroutineScope.launch {
-                // 使用现有的createNewChat方法创建新对话
                 chatHistoryDelegate.createNewChat()
 
-                // 等待对话ID更新
+                // waitchatIDupdate
                 var waitCount = 0
                 while (chatHistoryDelegate.currentChatId.value == null && waitCount < 10) {
-                    delay(100) // 短暂延迟等待对话创建完成
+                    delay(100) // shortwaitchatcreatedone
                     waitCount++
                 }
 
                 if (chatHistoryDelegate.currentChatId.value == null) {
-                    AppLogger.e(TAG, "创建新对话超时，无法发送消息")
+                    AppLogger.e(TAG, "createnewchattimeout，nonesendmessage")
                     uiStateDelegate.showErrorMessage(context.getString(R.string.chat_cannot_create_new))
                     return@launch
                 }
 
                 AppLogger.d(
                     TAG,
-                    "新对话创建完成，ID: ${chatHistoryDelegate.currentChatId.value}，现在发送消息"
+                    "newchatcreatedone，ID: ${chatHistoryDelegate.currentChatId.value}，nowinsendmessage"
                 )
 
-                // 对话创建完成后，发送消息
+                // chatcreatedoneback，sendmessage
                 sendMessageInternal(
                     promptFunctionType,
                     roleCardIdOverride = roleCardIdOverride,
@@ -133,7 +124,6 @@ class MessageCoordinationDelegate(
                 )
             }
         } else {
-            // 已有对话，直接发送消息
             sendMessageInternal(
                 promptFunctionType,
                 roleCardIdOverride = roleCardIdOverride,
@@ -146,7 +136,6 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 内部发送消息的逻辑
      */
     private fun sendMessageInternal(
         promptFunctionType: PromptFunctionType,
@@ -159,12 +148,10 @@ class MessageCoordinationDelegate(
         proxySenderNameOverride: String? = null,
         isTwentAgent: Boolean = false
     ) {
-        // 如果不是自动续写，更新当前的 promptFunctionType
         if (!isAutoContinuation) {
             currentPromptFunctionType = promptFunctionType
         }
         val isBackgroundSend = !chatIdOverride.isNullOrBlank()
-        // 获取当前聊天ID和工作区路径
         val chatId = chatIdOverride ?: chatHistoryDelegate.currentChatId.value
         if (chatId == null) {
             uiStateDelegate.showErrorMessage(context.getString(R.string.chat_no_active_conversation))
@@ -175,17 +162,13 @@ class MessageCoordinationDelegate(
         val workspaceEnv = currentChat?.workspaceEnv
 
         if (!isBackgroundSend) {
-            // 更新本地Web服务器的聊天ID
             updateWebServerForCurrentChat(chatId)
         }
 
-        // 获取当前附件列表
         val currentAttachments = if (isBackgroundSend) emptyList() else attachmentDelegate.attachments.value
 
-        // 当前请求使用的Token使用率阈值，默认使用配置值
         var tokenUsageThresholdForSend = apiConfigDelegate.summaryTokenThreshold.value.toDouble()
 
-        // 如果不是续写，检查是否需要总结
         if (!isBackgroundSend && !isContinuation && !skipSummaryCheck) {
             val currentMessages = chatHistoryDelegate.chatHistory.value
             val currentTokens = tokenStatsDelegate.currentWindowSizeFlow.value
@@ -205,22 +188,18 @@ class MessageCoordinationDelegate(
                 val snapshotMessages = currentMessages.toList()
                 val insertPosition = chatHistoryDelegate.findProperSummaryPosition(snapshotMessages)
 
-                // 异步生成总结，不阻塞当前消息发送
                 launchAsyncSummaryForSend(snapshotMessages, insertPosition, chatId)
 
-                // 本次请求的Token阈值在原基础上增加 0.5
                 tokenUsageThresholdForSend += 0.5
             }
         }
 
         val proxySenderName = proxySenderNameOverride?.takeIf { it.isNotBlank() }
 
-        // 检测是否附着了记忆文件夹
         val hasMemoryFolder = currentAttachments.any {
             it.fileName == "memory_context.xml" && it.mimeType == "application/xml"
         }
 
-        // 如果是proxy sender，视为关闭记忆附着
         val shouldEnableMemoryQuery = if (proxySenderName.isNullOrBlank()) {
             apiConfigDelegate.enableMemoryQuery.value || hasMemoryFolder
         } else {
@@ -230,7 +209,6 @@ class MessageCoordinationDelegate(
         val roleCardId = roleCardIdOverride?.takeIf { it.isNotBlank() }
             ?: runBlocking { characterCardManager.activeCharacterCardIdFlow.first() }
 
-        // 调用messageProcessingDelegate发送消息，并传递附件信息和工作区路径
         messageProcessingDelegate.sendUserMessage(
             attachments = currentAttachments,
             chatId = chatId,
@@ -254,7 +232,6 @@ class MessageCoordinationDelegate(
             isTwentAgent = isTwentAgent
         )
 
-        // 只有在非续写（即用户主动发送）时才清空附件和UI状态
         if (!isBackgroundSend && !isContinuation) {
             if (currentAttachments.isNotEmpty()) {
                 attachmentDelegate.clearAttachments()
@@ -265,7 +242,6 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 手动更新记忆
      */
     fun manuallyUpdateMemory() {
         coroutineScope.launch {
@@ -292,7 +268,7 @@ class MessageCoordinationDelegate(
                 )
                 uiStateDelegate.showToast(context.getString(R.string.chat_memory_manually_updated))
             } catch (e: Exception) {
-                AppLogger.e(TAG, "手动更新记忆失败", e)
+                AppLogger.e(TAG, "manualupdatefailed", e)
                 uiStateDelegate.showErrorMessage(
                     context.getString(
                         R.string.chat_manual_update_memory_failed,
@@ -304,7 +280,6 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 手动触发对话总结
      */
     fun manuallySummarizeConversation() {
         if (_isSummarizing.value) {
@@ -320,10 +295,9 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 处理Token超限的情况，触发一次历史总结并继续。
      */
     fun handleTokenLimitExceeded(chatId: String?) {
-        AppLogger.d(TAG, "接收到Token超限信号，开始执行总结并继续...")
+        AppLogger.d(TAG, "toToken，startendcontinue...")
         summaryJob = coroutineScope.launch {
             summarizeHistory(autoContinue = true, chatIdOverride = chatId)
             summaryJob = null
@@ -331,17 +305,15 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 取消正在进行的总结操作
      */
     fun cancelSummary() {
         if (_isSummarizing.value) {
-            AppLogger.d(TAG, "取消正在进行的总结操作")
+            AppLogger.d(TAG, "cancelcurrentlyintoend")
             val targetChatId = _summarizingChatId.value
             summaryJob?.cancel()
             summaryJob = null
             _isSummarizing.value = false
             _summarizingChatId.value = null
-            // 重置状态
             messageProcessingDelegate.resetLoadingState()
             if (targetChatId != null) {
                 messageProcessingDelegate.setSuppressIdleCompletedStateForChat(targetChatId, false)
@@ -362,7 +334,6 @@ class MessageCoordinationDelegate(
             return
         }
 
-        // 标记：有一次发送触发的异步总结正在进行
         _isSendTriggeredSummarizing.value = true
         _sendTriggeredSummarizingChatId.value = originalChatId
         messageProcessingDelegate.setPendingAsyncSummaryUiForChat(originalChatId, true)
@@ -439,8 +410,6 @@ class MessageCoordinationDelegate(
                 messageProcessingDelegate.setPendingAsyncSummaryUiForChat(originalChatId, false)
                 messageProcessingDelegate.setSuppressIdleCompletedStateForChat(originalChatId, false)
 
-                // 如果当前处于 Summarizing 状态（例如主界面在回复完成后锁定了总结状态），
-                // 当异步总结结束时，主动恢复到 Idle
                 val currentState =
                     messageProcessingDelegate.inputProcessingStateByChatId.value[originalChatId]
                 if (currentState is InputProcessingState.Summarizing) {
@@ -454,7 +423,6 @@ class MessageCoordinationDelegate(
     }
 
     /**
-     * 执行历史总结并自动继续对话的核心逻辑
      */
     private suspend fun summarizeHistory(
         autoContinue: Boolean = true,
@@ -462,7 +430,7 @@ class MessageCoordinationDelegate(
         chatIdOverride: String? = null
     ): Boolean {
         if (_isSummarizing.value) {
-            AppLogger.d(TAG, "已在总结中，忽略本次请求")
+            AppLogger.d(TAG, "alreadyinendmedium，ignorenextrequest")
             return false
         }
         _isSummarizing.value = true
@@ -486,7 +454,7 @@ class MessageCoordinationDelegate(
 
             val currentMessages = chatHistoryDelegate.chatHistory.value
             if (currentMessages.isEmpty()) {
-                AppLogger.d(TAG, "历史记录为空，无需总结")
+                AppLogger.d(TAG, "historyfornull，noneneedend")
                 return false
             }
 
@@ -497,7 +465,6 @@ class MessageCoordinationDelegate(
             if (summaryMessage != null) {
                 chatHistoryDelegate.addSummaryMessage(summaryMessage, insertPosition)
 
-                // 更新窗口大小
                 val newHistoryForTokens =
                     AIMessageManager.getMemoryFromMessages(chatHistoryDelegate.chatHistory.value)
                 val chatService = service.getAIServiceForFunction(FunctionType.CHAT)
@@ -520,18 +487,17 @@ class MessageCoordinationDelegate(
                         newWindowSize
                     )
                 }
-                AppLogger.d(TAG, "总结完成，更新窗口大小为: $newWindowSize")
+                AppLogger.d(TAG, "enddone，updatelargesmallfor: $newWindowSize")
                 summarySuccess = true
             } else {
-                AppLogger.w(TAG, "总结失败或无需总结")
+                AppLogger.w(TAG, "endfailedornoneneedend")
                 uiStateDelegate.showErrorMessage(context.getString(R.string.chat_summarize_failed_no_valid_summary))
             }
         } catch (e: CancellationException) {
-            // 总结被取消，这是正常流程
-            AppLogger.d(TAG, "总结操作被取消")
-            throw e // 重新抛出取消异常，让协程正确取消
+            AppLogger.d(TAG, "endbycancel")
+            throw e // newoutcancelexception，letcoroutinecorrectcancel
         } catch (e: Exception) {
-            AppLogger.e(TAG, "生成总结时出错: ${e.message}", e)
+            AppLogger.e(TAG, "doneendwhenoutwrong: ${e.message}", e)
             uiStateDelegate.showErrorMessage(
                 context.getString(
                     R.string.chat_summarize_generation_failed,
@@ -547,7 +513,6 @@ class MessageCoordinationDelegate(
                 currentChatId != null &&
                     messageProcessingDelegate.inputProcessingStateByChatId.value[currentChatId] is InputProcessingState.Summarizing
 
-            // 确保加载状态被重置，避免阻塞自动续写
             messageProcessingDelegate.resetLoadingState()
 
             if (currentChatId != null) {
@@ -556,8 +521,7 @@ class MessageCoordinationDelegate(
 
             if (summarySuccess) {
                 if (autoContinue) {
-                    AppLogger.d(TAG, "总结成功，自动继续对话...")
-                    // 使用传入的 promptFunctionType 或当前保存的 promptFunctionType，保持提示词一致性
+                    AppLogger.d(TAG, "endsuccess，autocontinuechat...")
                     val continuationPromptType = promptFunctionType ?: currentPromptFunctionType
                     sendMessageInternal(
                         promptFunctionType = continuationPromptType,
@@ -565,13 +529,11 @@ class MessageCoordinationDelegate(
                         isAutoContinuation = true
                     )
                 } else if (wasSummarizing) {
-                    // 总结成功且不自动续写时，主动恢复到Idle
                     if (currentChatId != null) {
                         messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
                     }
                 }
             } else if (wasSummarizing) {
-                // 总结未成功时也恢复到Idle，避免卡在Summarizing状态
                 if (currentChatId != null) {
                     messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
                 }

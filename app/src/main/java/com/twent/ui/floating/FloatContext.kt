@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** 简化后的FloatContext类，移除了路由耦合逻辑 */
 @Composable
 fun rememberFloatContext(
         messages: List<ChatMessage>,
@@ -52,13 +51,11 @@ fun rememberFloatContext(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
 
-    // 创建稳定的 FloatContext 实例，只依赖真正不会改变的架构性参数
-    // 这样可以避免不必要的实例重建，提高性能
     val floatContext = remember(
-            chatService,      // 服务实例通常是稳定的
-            windowState,      // 窗口状态实例是稳定的
-            density,          // Density 在配置改变前是稳定的
-            scope             // CoroutineScope 是稳定的
+            chatService,      // serviceinstancethroughyes
+            windowState,      // stateinstanceyes
+            density,          // Density inconfigurationfrontyes
+            scope             // CoroutineScope yes
     ) {
         FloatContext(
                 initialMessages = messages,
@@ -82,7 +79,6 @@ fun rememberFloatContext(
         )
     }
 
-    // 使用 rememberUpdatedState 来持有最新的回调函数，避免作为 remember 的 key
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnResize by rememberUpdatedState(onResize)
     val currentOnScaleChange by rememberUpdatedState(onScaleChange)
@@ -96,9 +92,8 @@ fun rememberFloatContext(
     val currentOnRemoveAttachment by rememberUpdatedState(onRemoveAttachment)
     val currentOnInputFocusRequest by rememberUpdatedState(onInputFocusRequest)
 
-    // 使用 SideEffect 更新回调函数和频繁变化的状态
     SideEffect {
-        // 更新回调函数
+        // updatecallbackfunction
         floatContext.onClose = currentOnClose
         floatContext.onResize = currentOnResize
         floatContext.onScaleChange = currentOnScaleChange
@@ -112,7 +107,6 @@ fun rememberFloatContext(
         floatContext.onRemoveAttachment = currentOnRemoveAttachment
         floatContext.onInputFocusRequest = currentOnInputFocusRequest
         
-        // 更新频繁变化的数据
         floatContext.messages = messages
         floatContext.windowWidthState = width
         floatContext.windowHeightState = height
@@ -128,7 +122,6 @@ fun rememberFloatContext(
     return floatContext
 }
 
-/** 简化的悬浮窗状态与回调上下文 */
 class FloatContext(
         initialMessages: List<ChatMessage>,
         initialWidth: Dp,
@@ -149,7 +142,6 @@ class FloatContext(
         val windowState: FloatingWindowState? = null,
         val inputProcessingState: State<InputProcessingState>
 ) {
-    // 回调函数使用 var 以便通过 SideEffect 更新
     var onClose: () -> Unit = {}
     var onResize: (Dp, Dp) -> Unit = { _, _ -> }
     var onScaleChange: (Float) -> Unit = {}
@@ -163,7 +155,6 @@ class FloatContext(
     var onRemoveAttachment: ((String) -> Unit)? = null
     var onInputFocusRequest: ((Boolean) -> Unit)? = null
 
-    // 使用 mutableStateOf 让 Compose 能感知变化
     var messages by mutableStateOf(initialMessages)
     var windowWidthState by mutableStateOf(initialWidth)
     var windowHeightState by mutableStateOf(initialHeight)
@@ -176,27 +167,23 @@ class FloatContext(
     var attachments by mutableStateOf(initialAttachments)
     // inputProcessingState is a State object, accessed directly
 
-    // 动画与转换相关状态
     val animatedAlpha = Animatable(1f)
     val transitionFeedback = Animatable(0f)
 
-    // 大小调整相关状态
     var isEdgeResizing: Boolean = false
     var activeEdge: ResizeEdge = ResizeEdge.NONE
     var initialWindowWidth: Float = 0f
     var initialWindowHeight: Float = 0f
 
-    // 对话框与内容显示状态
     var showInputDialog: Boolean by mutableStateOf(false)
     var userMessage: String by mutableStateOf("")
     var contentVisible: Boolean by mutableStateOf(true)
     var showAttachmentPanel: Boolean by mutableStateOf(false)
     
-     // 标识是否刚完成了屏幕圈选，用于返回全屏模式时自动勾选"屏幕内容"
     var pendingScreenSelection: Boolean by mutableStateOf(false)
 
     /**
-     * 获取 ChatServiceCore 实例
+     * get ChatServiceCore instance
      */
     fun getChatCore(): com.twent.services.ChatServiceCore? {
         return chatService?.getChatCore()

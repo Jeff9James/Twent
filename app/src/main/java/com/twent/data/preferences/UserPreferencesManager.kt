@@ -25,7 +25,6 @@ import com.twent.util.LocaleUtils.AUTO_LANGUAGE_CODE
 private val Context.userPreferencesDataStore: DataStore<Preferences> by
         preferencesDataStore(name = "user_preferences")
 
-// 向后兼容的全局实例访问方式
 val preferencesManager: UserPreferencesManager
     get() = UserPreferencesManager.instance ?: throw IllegalStateException(
         "UserPreferencesManager not initialized. Call UserPreferencesManager.getInstance(context) first."
@@ -34,7 +33,6 @@ val preferencesManager: UserPreferencesManager
 fun initUserPreferencesManager(context: Context, defaultProfileName: String = "Default") {
     val manager = UserPreferencesManager.getInstance(context)
 
-    // 在后台初始化默认配置
     GlobalScope.launch {
         val profiles = manager.profileListFlow.first()
         if (profiles.isEmpty() || !profiles.contains("default")) {
@@ -59,14 +57,11 @@ class UserPreferencesManager private constructor(private val context: Context) {
             }
         }
 
-        // 基本偏好相关键
         private val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
         private val PROFILE_LIST = stringPreferencesKey("profile_list")
 
-        // 应用语言设置
         private val APP_LANGUAGE = stringPreferencesKey("app_language")
 
-        // 分类锁定状态
         private val BIRTH_DATE_LOCKED = booleanPreferencesKey("birth_date_locked")
         private val GENDER_LOCKED = booleanPreferencesKey("gender_locked")
         private val PERSONALITY_LOCKED = booleanPreferencesKey("personality_locked")
@@ -74,7 +69,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val OCCUPATION_LOCKED = booleanPreferencesKey("occupation_locked")
         private val AI_STYLE_LOCKED = booleanPreferencesKey("ai_style_locked")
 
-        // 主题设置相关键
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val USE_SYSTEM_THEME = booleanPreferencesKey("use_system_theme")
         private val CUSTOM_PRIMARY_COLOR = intPreferencesKey("custom_primary_color")
@@ -84,19 +78,15 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val BACKGROUND_IMAGE_URI = stringPreferencesKey("background_image_uri")
         private val BACKGROUND_IMAGE_OPACITY = floatPreferencesKey("background_image_opacity")
 
-        // 背景媒体类型和视频设置
         private val BACKGROUND_MEDIA_TYPE = stringPreferencesKey("background_media_type")
         private val VIDEO_BACKGROUND_MUTED = booleanPreferencesKey("video_background_muted")
         private val VIDEO_BACKGROUND_LOOP = booleanPreferencesKey("video_background_loop")
 
-        // 工具栏透明度设置
         private val TOOLBAR_TRANSPARENT = booleanPreferencesKey("toolbar_transparent")
 
-        // AppBar 自定义颜色设置
         private val USE_CUSTOM_APP_BAR_COLOR = booleanPreferencesKey("use_custom_app_bar_color")
         private val CUSTOM_APP_BAR_COLOR = intPreferencesKey("custom_app_bar_color")
 
-        // 状态栏颜色设置
         private val USE_CUSTOM_STATUS_BAR_COLOR = booleanPreferencesKey("use_custom_status_bar_color")
         private val CUSTOM_STATUS_BAR_COLOR = intPreferencesKey("custom_status_bar_color")
         private val STATUS_BAR_TRANSPARENT = booleanPreferencesKey("status_bar_transparent")
@@ -104,20 +94,16 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val CHAT_HEADER_TRANSPARENT = booleanPreferencesKey("chat_header_transparent")
         private val CHAT_INPUT_TRANSPARENT = booleanPreferencesKey("chat_input_transparent")
 
-        // AppBar 内容颜色设置
         private val FORCE_APP_BAR_CONTENT_COLOR_ENABLED = booleanPreferencesKey("force_app_bar_content_color_enabled")
         private val APP_BAR_CONTENT_COLOR_MODE = stringPreferencesKey("app_bar_content_color_mode")
 
-        // ChatHeader 图标颜色设置
         private val CHAT_HEADER_HISTORY_ICON_COLOR = intPreferencesKey("chat_header_history_icon_color")
         private val CHAT_HEADER_PIP_ICON_COLOR = intPreferencesKey("chat_header_pip_icon_color")
         private val CHAT_HEADER_OVERLAY_MODE = booleanPreferencesKey("chat_header_overlay_mode")
 
-        // 背景模糊设置
         private val USE_BACKGROUND_BLUR = booleanPreferencesKey("use_background_blur")
         private val BACKGROUND_BLUR_RADIUS = floatPreferencesKey("background_blur_radius")
 
-        // 字体设置
         private val USE_CUSTOM_FONT = booleanPreferencesKey("use_custom_font")
         private val FONT_TYPE = stringPreferencesKey("font_type")  // "system" or "file"
         private val SYSTEM_FONT_NAME = stringPreferencesKey("system_font_name")
@@ -129,23 +115,19 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
         private val BUBBLE_SHOW_AVATAR = booleanPreferencesKey("bubble_show_avatar")
 
-        // 默认配置文件ID
+        // defaultconfig fileID
         private const val DEFAULT_PROFILE_ID = "default"
 
-        // 主题模式常量
         const val THEME_MODE_LIGHT = "light"
         const val THEME_MODE_DARK = "dark"
         const val THEME_MODE_AMOLED = "amoled"
 
-        // AppBar 内容颜色模式常量
         const val APP_BAR_CONTENT_COLOR_MODE_LIGHT = "light"
         const val APP_BAR_CONTENT_COLOR_MODE_DARK = "dark"
 
-        // 背景媒体类型常量
         const val MEDIA_TYPE_IMAGE = "image"
         const val MEDIA_TYPE_VIDEO = "video"
 
-        // 默认语言
         const val DEFAULT_LANGUAGE = AUTO_LANGUAGE_CODE
 
         const val CHAT_STYLE_CURSOR = "cursor"
@@ -168,12 +150,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
         private val KEY_LAST_AUTO_PATCH_PREPARED_VERSION = stringPreferencesKey("last_auto_patch_prepared_version")
 
-        // 布局调整设置
-        // 注意：全局用户头像和名称设置已移至 DisplayPreferencesManager
         private val CHAT_SETTINGS_BUTTON_END_PADDING = floatPreferencesKey("chat_settings_button_end_padding")
         private val CHAT_AREA_HORIZONTAL_PADDING = floatPreferencesKey("chat_area_horizontal_padding")
 
-        // 最近使用颜色
         private val RECENT_COLORS = stringPreferencesKey("recent_colors")
 
         // PetDex settings
@@ -190,23 +169,21 @@ class UserPreferencesManager private constructor(private val context: Context) {
         const val ON_COLOR_MODE_LIGHT = "light"
         const val ON_COLOR_MODE_DARK = "dark"
 
-        // 字体类型常量
         const val FONT_TYPE_SYSTEM = "system"
         const val FONT_TYPE_FILE = "file"
 
-        // 系统字体名称常量
         const val SYSTEM_FONT_DEFAULT = "default"
         const val SYSTEM_FONT_SERIF = "serif"
         const val SYSTEM_FONT_SANS_SERIF = "sans-serif"
         const val SYSTEM_FONT_MONOSPACE = "monospace"
         const val SYSTEM_FONT_CURSIVE = "cursive"
-        // Assistant Theme 常量
+        // Assistant Theme constants
         const val ASSISTANT_THEME_MODE_FOLLOW_SYSTEM = "follow_system"
         const val ASSISTANT_THEME_MODE_LIGHT = "light"
         const val ASSISTANT_THEME_MODE_DARK = "dark"
         const val ASSISTANT_THEME_MODE_AMOLED = "amoled"
 
-        // Assistant Theme ID 常量
+        // Assistant Theme ID constants
         const val ASSISTANT_THEME_DEFAULT = "default"
         const val ASSISTANT_THEME_PASTEL_PINK = "pastel_pink"
         const val ASSISTANT_THEME_OCEAN_BLUE = "ocean_blue"
@@ -219,7 +196,7 @@ class UserPreferencesManager private constructor(private val context: Context) {
         const val ASSISTANT_THEME_NEON_NIGHTS = "neon_nights"
         const val ASSISTANT_THEME_MINIMAL_WHITE = "minimal_white"
 
-        // Assistant Icon Style 常量
+        // Assistant Icon Style constants
         const val ASSISTANT_ICON_DEFAULT = "default"
         const val ASSISTANT_ICON_ROBOT = "robot"
         const val ASSISTANT_ICON_GHOST = "ghost"
@@ -230,7 +207,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         const val ASSISTANT_ICON_ALIEN = "alien"
     }
 
-    // Assistant Theme 偏好设置键
     private val ASSISTANT_THEME_MODE = stringPreferencesKey("assistant_theme_mode")
     private val ASSISTANT_CUSTOM_THEME_ID = stringPreferencesKey("assistant_custom_theme_id")
     private val CHAT_PAGE_WALLPAPER_URI = stringPreferencesKey("chat_page_wallpaper_uri")
@@ -244,20 +220,17 @@ class UserPreferencesManager private constructor(private val context: Context) {
     private val ASSISTANT_CUSTOM_PRIMARY_COLOR = intPreferencesKey("assistant_custom_primary_color")
     private val ASSISTANT_CUSTOM_SECONDARY_COLOR = intPreferencesKey("assistant_custom_secondary_color")
 
-    // 获取应用语言设置
     val appLanguage: Flow<String> =
             context.userPreferencesDataStore.data.map { preferences ->
                 preferences[APP_LANGUAGE] ?: DEFAULT_LANGUAGE
             }
 
-    // 保存应用语言设置
     suspend fun saveAppLanguage(languageCode: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[APP_LANGUAGE] = languageCode
         }
     }
 
-    // 同步获取当前语言设置
     fun getCurrentLanguage(): String {
         return runBlocking {
             appLanguage.first()
@@ -314,31 +287,27 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 获取当前激活的用户偏好配置文件ID
     val activeProfileIdFlow: Flow<String> =
             context.userPreferencesDataStore.data.map { preferences ->
                 preferences[ACTIVE_PROFILE_ID] ?: DEFAULT_PROFILE_ID
             }
 
-    // 获取配置文件列表
+    // getconfig filelist
     val profileListFlow: Flow<List<String>> =
             context.userPreferencesDataStore.data.map { preferences ->
                 val profileListJson = preferences[PROFILE_LIST] ?: "[]"
                 try {
                     val profileList =
                             Json.decodeFromString<List<String>>(profileListJson).toMutableList()
-                    // 确保默认配置总是在列表中，即使在存储中不存在
                     if (!profileList.contains(DEFAULT_PROFILE_ID)) {
                         profileList.add(0, DEFAULT_PROFILE_ID)
                     }
                     profileList
                 } catch (e: Exception) {
-                    // 如果解析失败，至少返回包含默认配置的列表
                     listOf(DEFAULT_PROFILE_ID)
                 }
             }
 
-    // 主题相关Flow - Gen Z: Dark mode by default (non-negotiable)
     val themeMode: Flow<String> =
             context.userPreferencesDataStore.data.map { preferences ->
                 preferences[THEME_MODE] ?: THEME_MODE_DARK
@@ -364,7 +333,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
                 preferences[USE_CUSTOM_COLORS] ?: false
             }
 
-    // 背景图片相关Flow
     val useBackgroundImage: Flow<Boolean> =
             context.userPreferencesDataStore.data.map { preferences ->
                 preferences[USE_BACKGROUND_IMAGE] ?: false
@@ -380,7 +348,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
                 preferences[BACKGROUND_IMAGE_OPACITY] ?: 0.3f
             }
 
-    // 背景媒体类型相关Flow
     val backgroundMediaType: Flow<String> =
             context.userPreferencesDataStore.data.map { preferences ->
                 preferences[BACKGROUND_MEDIA_TYPE] ?: MEDIA_TYPE_IMAGE
@@ -528,8 +495,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
                 preferences[KEY_CUSTOM_AI_AVATAR_URI]
             }
 
-    // 注意：全局用户头像和名称设置已移至 DisplayPreferencesManager
-    // 如需获取有效的用户头像（角色卡优先，然后回退到全局），请在UI层组合 customUserAvatarUri 和 DisplayPreferencesManager.globalUserAvatarUri
 
     val avatarShape: Flow<String> =
             context.userPreferencesDataStore.data.map { preferences ->
@@ -571,7 +536,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             preferences[KEY_POWER_USER_MODE] ?: true
         }
 
-    // 字体设置相关Flow
     val useCustomFont: Flow<Boolean> =
         context.userPreferencesDataStore.data.map { preferences ->
             preferences[USE_CUSTOM_FONT] ?: false
@@ -598,7 +562,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
 
 
-    // Assistant Theme 主题模式 Flow
     val assistantThemeMode: Flow<String> =
         context.userPreferencesDataStore.data.map { preferences ->
             preferences[ASSISTANT_THEME_MODE] ?: ASSISTANT_THEME_MODE_FOLLOW_SYSTEM
@@ -610,7 +573,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             preferences[ASSISTANT_CUSTOM_THEME_ID] ?: ASSISTANT_THEME_DEFAULT
         }
 
-    // Chat Page Wallpaper 相关的 Flow
     val useChatPageWallpaper: Flow<Boolean> =
         context.userPreferencesDataStore.data.map { preferences ->
             preferences[USE_CHAT_PAGE_WALLPAPER] ?: false
@@ -749,18 +711,16 @@ class UserPreferencesManager private constructor(private val context: Context) {
             }
         }
 
-    // 布局调整设置
     val chatSettingsButtonEndPadding: Flow<Float> =
         context.userPreferencesDataStore.data.map { preferences ->
-            preferences[CHAT_SETTINGS_BUTTON_END_PADDING] ?: 2f // 默认2dp
+            preferences[CHAT_SETTINGS_BUTTON_END_PADDING] ?: 2f // default2dp
         }
 
     val chatAreaHorizontalPadding: Flow<Float> =
         context.userPreferencesDataStore.data.map { preferences ->
-            preferences[CHAT_AREA_HORIZONTAL_PADDING] ?: 16f // 默认16dp
+            preferences[CHAT_AREA_HORIZONTAL_PADDING] ?: 16f // default16dp
         }
 
-    // 获取最近使用颜色
     val recentColorsFlow: Flow<List<Int>> =
         context.userPreferencesDataStore.data.map { preferences ->
             val colorsString = preferences[RECENT_COLORS] ?: ""
@@ -771,7 +731,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             }
         }
 
-    // 添加最近使用颜色
     suspend fun addRecentColor(color: Int) {
         context.userPreferencesDataStore.edit { preferences ->
             val currentColorsString = preferences[RECENT_COLORS] ?: ""
@@ -782,33 +741,27 @@ class UserPreferencesManager private constructor(private val context: Context) {
                     currentColorsString.split(",").mapNotNull { it.toIntOrNull() }.toMutableList()
                 }
 
-            // 移除已存在的相同颜色，以确保新添加的在最前面
             currentColors.remove(color)
-            // 添加新颜色到列表开头
             currentColors.add(0, color)
 
-            // 限制历史记录数量，例如最多14个
             val trimmedColors = currentColors.take(14)
 
             preferences[RECENT_COLORS] = trimmedColors.joinToString(",")
         }
     }
 
-    // 保存聊天设置按钮右边距
     suspend fun saveChatSettingsButtonEndPadding(padding: Float) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[CHAT_SETTINGS_BUTTON_END_PADDING] = padding
         }
     }
 
-    // 保存聊天区域水平内边距
     suspend fun saveChatAreaHorizontalPadding(padding: Float) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[CHAT_AREA_HORIZONTAL_PADDING] = padding
         }
     }
 
-    // 重置布局设置
     suspend fun resetLayoutSettings() {
         context.userPreferencesDataStore.edit { preferences ->
             preferences.remove(CHAT_SETTINGS_BUTTON_END_PADDING)
@@ -856,7 +809,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 保存主题设置
     suspend fun saveThemeSettings(
             themeMode: String? = null,
             useSystemTheme: Boolean? = null,
@@ -945,8 +897,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             onColorMode?.let { preferences[KEY_ON_COLOR_MODE] = it }
             customChatTitle?.let { preferences[KEY_CUSTOM_CHAT_TITLE] = it }
             showInputProcessingStatus?.let { preferences[KEY_SHOW_INPUT_PROCESSING_STATUS] = it }
-            // 注意：全局用户头像和名称已移至 DisplayPreferencesManager
-            // 字体设置
             useCustomFont?.let { preferences[USE_CUSTOM_FONT] = it }
             fontType?.let { preferences[FONT_TYPE] = it }
             systemFontName?.let { preferences[SYSTEM_FONT_NAME] = it }
@@ -955,7 +905,7 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 保存 Assistant Theme 设置
+    // save Assistant Theme settings
     suspend fun saveAssistantThemeSettings(
         assistantThemeMode: String? = null,
         assistantCustomThemeId: String? = null,
@@ -986,7 +936,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 重置主题设置到默认值
     suspend fun resetThemeSettings() {
         context.userPreferencesDataStore.edit { preferences ->
             preferences.remove(THEME_MODE)
@@ -1025,8 +974,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             preferences.remove(KEY_ON_COLOR_MODE)
             preferences.remove(KEY_CUSTOM_CHAT_TITLE)
             preferences.remove(KEY_SHOW_INPUT_PROCESSING_STATUS)
-            // 全局用户头像和名称已迁移到 DisplayPreferencesManager
-            // 重置字体设置
             preferences.remove(USE_CUSTOM_FONT)
             preferences.remove(FONT_TYPE)
             preferences.remove(SYSTEM_FONT_NAME)
@@ -1035,7 +982,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 获取指定配置文件的用户偏好
     fun getUserPreferencesFlow(profileId: String = ""): Flow<PreferenceProfile> {
         return context.userPreferencesDataStore.data.map { preferences ->
             val targetProfileId =
@@ -1060,7 +1006,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 创建默认的配置文件
     private fun createDefaultProfile(profileId: String): PreferenceProfile {
         return PreferenceProfile(
                 id = profileId,
@@ -1075,7 +1020,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         )
     }
 
-    // 获取分类锁定状态
     val categoryLockStatusFlow: Flow<Map<String, Boolean>> =
             context.userPreferencesDataStore.data.map { preferences ->
                 mapOf(
@@ -1088,7 +1032,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
                 )
             }
 
-    // 检查指定分类是否被锁定
     fun isCategoryLocked(category: String): Boolean {
         return runBlocking {
             val lockStatusMap = categoryLockStatusFlow.first()
@@ -1111,7 +1054,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 设置分类锁定状态
     suspend fun setCategoryLocked(category: String, locked: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             when (category) {
@@ -1125,7 +1067,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 同步检查偏好是否已初始化
     fun isPreferencesInitialized(): Boolean {
         return runBlocking {
             val activeProfile = getUserPreferencesFlow().first()
@@ -1133,7 +1074,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 创建新的配置文件
     suspend fun createProfile(name: String, isDefault: Boolean = false): String {
         val profileId =
                 if (isDefault) DEFAULT_PROFILE_ID
@@ -1152,7 +1092,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
                 )
 
         context.userPreferencesDataStore.edit { preferences ->
-            // 添加到配置文件列表
             val currentList =
                     try {
                         val listJson = preferences[PROFILE_LIST] ?: "[]"
@@ -1167,25 +1106,22 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
             preferences[PROFILE_LIST] = Json.encodeToString(currentList)
 
-            // 保存配置文件内容
+            // saveconfig filecontent
             val profileKey = stringPreferencesKey("profile_$profileId")
             preferences[profileKey] = Json.encodeToString(newProfile)
 
-            // 默认锁定出生日期
             preferences[BIRTH_DATE_LOCKED] = true
         }
 
         return profileId
     }
 
-    // 设置激活的配置文件
     suspend fun setActiveProfile(profileId: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[ACTIVE_PROFILE_ID] = profileId
         }
     }
 
-    // 更新指定配置文件
     suspend fun updateProfile(profile: PreferenceProfile) {
         context.userPreferencesDataStore.edit { preferences ->
             val profileKey = stringPreferencesKey("profile_${profile.id}")
@@ -1193,7 +1129,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    // 更新配置文件中的特定分类
     suspend fun updateProfileCategory(
             profileId: String = "",
             birthDate: Long? = null,
@@ -1213,7 +1148,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
         val currentProfile = getUserPreferencesFlow(targetProfileId).first()
 
-        // 检查每个分类的锁定状态，如果锁定则不更新
         val updatedProfile =
                 currentProfile.copy(
                         birthDate =
@@ -1242,15 +1176,14 @@ class UserPreferencesManager private constructor(private val context: Context) {
         updateProfile(updatedProfile)
     }
 
-    // 删除配置文件
+    // deleteconfig file
     suspend fun deleteProfile(profileId: String) {
         if (profileId == DEFAULT_PROFILE_ID) {
-            // 不允许删除默认配置
             return
         }
 
         context.userPreferencesDataStore.edit { preferences ->
-            // 从列表中删除
+            // fromlistmediumdelete
             val currentList =
                     try {
                         val listJson = preferences[PROFILE_LIST] ?: "[]"
@@ -1262,28 +1195,23 @@ class UserPreferencesManager private constructor(private val context: Context) {
             currentList.remove(profileId)
             preferences[PROFILE_LIST] = Json.encodeToString(currentList)
 
-            // 删除配置文件内容
+            // deleteconfig filecontent
             val profileKey = stringPreferencesKey("profile_$profileId")
             preferences.remove(profileKey)
 
-            // 如果当前活动的是被删除的配置文件，则切换到默认配置
             if (preferences[ACTIVE_PROFILE_ID] == profileId) {
                 preferences[ACTIVE_PROFILE_ID] = DEFAULT_PROFILE_ID
             }
         }
-        // 删除对应的记忆库数据库
         ObjectBoxManager.delete(context, profileId)
     }
 
-    // 重置用户偏好
     suspend fun resetPreferences() {
         context.userPreferencesDataStore.edit { preferences -> preferences.clear() }
     }
 
-    // ========== 角色卡主题绑定功能 ==========
 
     /**
-     * 获取角色卡对应的主题配置键前缀
      */
     private fun getCharacterCardThemePrefix(characterCardId: String): String {
         return "character_card_theme_${characterCardId}_"
@@ -1294,7 +1222,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             THEME_MODE, BACKGROUND_IMAGE_URI, BACKGROUND_MEDIA_TYPE, APP_BAR_CONTENT_COLOR_MODE,
             CHAT_STYLE, KEY_CUSTOM_USER_AVATAR_URI, KEY_CUSTOM_AI_AVATAR_URI, KEY_AVATAR_SHAPE,
             KEY_ON_COLOR_MODE, KEY_CUSTOM_CHAT_TITLE, FONT_TYPE, SYSTEM_FONT_NAME, CUSTOM_FONT_PATH
-            // 注意：全局用户头像和名称已移至 DisplayPreferencesManager，不跟随角色卡主题切换
         )
     }
 
@@ -1305,7 +1232,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
             STATUS_BAR_TRANSPARENT, STATUS_BAR_HIDDEN, CHAT_HEADER_TRANSPARENT, CHAT_INPUT_TRANSPARENT,
             FORCE_APP_BAR_CONTENT_COLOR_ENABLED, CHAT_HEADER_OVERLAY_MODE, USE_BACKGROUND_BLUR,
             BUBBLE_SHOW_AVATAR, KEY_SHOW_THINKING_PROCESS, KEY_SHOW_STATUS_TAGS, KEY_SHOW_INPUT_PROCESSING_STATUS, USE_CUSTOM_FONT
-            // 注意：消息显示设置已移至 DisplayPreferencesManager，不跟随角色卡主题切换
         )
     }
 
@@ -1323,7 +1249,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
     }
 
     /**
-     * 将当前主题配置复制到指定角色卡
      */
     suspend fun copyCurrentThemeToCharacterCard(characterCardId: String) {
         context.userPreferencesDataStore.edit { preferences ->
@@ -1393,7 +1318,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
     }
 
     /**
-     * 切换到指定角色卡的主题配置
      */
     suspend fun switchToCharacterCardTheme(characterCardId: String) {
         context.userPreferencesDataStore.edit { preferences ->
@@ -1435,14 +1359,12 @@ class UserPreferencesManager private constructor(private val context: Context) {
     }
 
     /**
-     * 保存当前主题配置到指定角色卡
      */
     suspend fun saveCurrentThemeToCharacterCard(characterCardId: String) {
         copyCurrentThemeToCharacterCard(characterCardId)
     }
 
     /**
-     * 删除指定角色卡的主题配置
      */
     suspend fun deleteCharacterCardTheme(characterCardId: String) {
         context.userPreferencesDataStore.edit { preferences ->
@@ -1464,7 +1386,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
     }
 
     /**
-     * 检查指定角色卡是否有主题配置
      */
     suspend fun hasCharacterCardTheme(characterCardId: String): Boolean {
         val preferences = context.userPreferencesDataStore.data.first()

@@ -51,7 +51,6 @@ fun CommandResultDialog(
                             .heightIn(min = 150.dp, max = 350.dp)
                             .fillMaxWidth()
                     ) {
-                        // 使用lazyColumn替代简单的垂直滚动更流畅
                         androidx.compose.foundation.lazy.LazyColumn(
                             modifier = Modifier.fillMaxSize()
                         ) {

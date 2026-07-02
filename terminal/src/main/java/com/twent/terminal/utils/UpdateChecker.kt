@@ -47,7 +47,6 @@ class UpdateChecker(private val context: Context) {
                 UpdateResult.UpToDate(currentVersion)
             }
             
-            // 如果需要显示 Toast，切换到主线程显示
             if (showToast) {
                 withContext(Dispatchers.Main) {
                     when (result) {
@@ -94,7 +93,6 @@ class UpdateChecker(private val context: Context) {
     }
 
     private fun isNewer(newVersion: String, oldVersion: String): Boolean {
-        // 当自己是三位版本号的时候，就直接认为自己是最新版本
         if (oldVersion.replace("v", "").split('.').size >= 3) {
             return false
         }

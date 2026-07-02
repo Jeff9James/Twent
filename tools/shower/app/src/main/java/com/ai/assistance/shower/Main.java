@@ -82,7 +82,6 @@ public class Main {
     private static PrintWriter fileLog;
     private static final SimpleDateFormat LOG_TIME_FORMAT =
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US);
-    // 当通过 main(String...) 以 CLI 方式启动时为 true，用于在服务停止后退出整个进程
     private static volatile boolean sExitOnStop = false;
 
     static synchronized void logToFile(String msg, Throwable t) {

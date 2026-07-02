@@ -147,8 +147,7 @@ data class GitHubReleaseAsset(
 )
 
 /**
- * GitHub API服务类
- * 提供GitHub OAuth认证、用户信息、仓库操作等功能
+ * GitHub APIserviceclass
  */
 class GitHubApiService(private val context: Context) {
     
@@ -181,11 +180,9 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 通过授权码获取访问令牌
      */
     suspend fun getAccessToken(code: String): Result<GitHubAccessTokenResponse> = withContext(Dispatchers.IO) {
         try {
-            // GitHub OAuth API 要求使用 application/x-www-form-urlencoded 格式
             val formBody = FormBody.Builder()
                 .add("client_id", GitHubAuthPreferences.GITHUB_CLIENT_ID)
                 .add("client_secret", GitHubAuthPreferences.GITHUB_CLIENT_SECRET)
@@ -222,7 +219,7 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 获取当前用户信息
+     * getcurrentuserinformation
      */
     suspend fun getCurrentUser(): Result<GitHubUser> = withContext(Dispatchers.IO) {
         try {
@@ -253,14 +250,13 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 根据用户名获取GitHub用户信息
+     * according tousernamegetGitHubuserinformation
      */
     suspend fun getUser(username: String): Result<GitHubUser> = withContext(Dispatchers.IO) {
         try {
             val requestBuilder = Request.Builder()
                 .url("$GITHUB_API_BASE/users/$username")
             
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }
@@ -284,7 +280,6 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 搜索仓库
      */
     suspend fun searchRepositories(
         query: String,
@@ -309,7 +304,6 @@ class GitHubApiService(private val context: Context) {
             val requestBuilder = Request.Builder()
                 .url(url)
             
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }
@@ -337,7 +331,6 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 获取仓库的Issues
      */
     suspend fun getRepositoryIssues(
         owner: String,
@@ -372,7 +365,6 @@ class GitHubApiService(private val context: Context) {
                     "application/vnd.github+json, application/vnd.github.squirrel-girl-preview+json"
                 )
 
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }
@@ -396,7 +388,7 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 创建Issue
+     * createIssue
      */
     suspend fun createIssue(
         owner: String,
@@ -439,7 +431,7 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 更新Issue
+     * updateIssue
      */
     suspend fun updateIssue(
         owner: String,
@@ -480,7 +472,6 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 更新Issue（便利方法 - 更新标题和内容）
      */
     suspend fun updateIssue(
         owner: String,
@@ -494,7 +485,6 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 更新Issue状态（便利方法）
      */
     suspend fun updateIssue(
         owner: String,
@@ -507,7 +497,6 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 获取用户的仓库列表
      */
     suspend fun getUserRepositories(
         username: String? = null,
@@ -544,7 +533,6 @@ class GitHubApiService(private val context: Context) {
             
             val requestBuilder = Request.Builder().url(httpUrl)
             
-            // 如果是获取当前用户的仓库，需要认证
             if (username == null) {
                 val authHeader = authPreferences.getAuthorizationHeader()
                     ?: return@withContext Result.failure(Exception("No access token available"))
@@ -570,7 +558,6 @@ class GitHubApiService(private val context: Context) {
     }
 
     /**
-     * 获取Issue的评论
      */
     suspend fun getIssueComments(
         owner: String,
@@ -597,7 +584,6 @@ class GitHubApiService(private val context: Context) {
                 .url(url)
                 .addHeader("Accept", "application/vnd.github+json")
             
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }
@@ -621,7 +607,6 @@ class GitHubApiService(private val context: Context) {
     }
 
     /**
-     * 为Issue创建评论
      */
     suspend fun createIssueComment(
         owner: String,
@@ -663,7 +648,6 @@ class GitHubApiService(private val context: Context) {
     }
 
     /**
-     * 获取Issue的reactions
      */
     suspend fun getIssueReactions(
         owner: String,
@@ -675,7 +659,6 @@ class GitHubApiService(private val context: Context) {
                 .url("$GITHUB_API_BASE/repos/$owner/$repo/issues/$issueNumber/reactions")
                 .addHeader("Accept", "application/vnd.github+json")
             
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }
@@ -699,7 +682,6 @@ class GitHubApiService(private val context: Context) {
     }
 
     /**
-     * 为Issue添加reaction
      */
     suspend fun createIssueReaction(
         owner: String,
@@ -741,7 +723,6 @@ class GitHubApiService(private val context: Context) {
     }
 
     /**
-     * 删除Issue的reaction
      */
     suspend fun deleteIssueReaction(
         owner: String,
@@ -774,7 +755,6 @@ class GitHubApiService(private val context: Context) {
     }
 
     /**
-     * 获取仓库信息（包含星数）
      */
     suspend fun getRepository(
         owner: String,
@@ -784,7 +764,6 @@ class GitHubApiService(private val context: Context) {
             val requestBuilder = Request.Builder()
                 .url("$GITHUB_API_BASE/repos/$owner/$repo")
             
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }
@@ -808,7 +787,6 @@ class GitHubApiService(private val context: Context) {
     }
     
     /**
-     * 获取仓库的Releases
      */
     suspend fun getRepositoryReleases(
         owner: String,
@@ -831,7 +809,6 @@ class GitHubApiService(private val context: Context) {
             val requestBuilder = Request.Builder()
                 .url(url)
             
-            // 如果用户已登录，添加认证头以提高API配额
             authPreferences.getAuthorizationHeader()?.let { authHeader ->
                 requestBuilder.addHeader("Authorization", authHeader)
             }

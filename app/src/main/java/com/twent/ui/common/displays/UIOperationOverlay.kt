@@ -57,9 +57,6 @@ import java.util.UUID
 import kotlinx.coroutines.delay
 
 /**
- * 显示UI操作视觉反馈的悬浮窗
- * 可以显示点击、滑动、文本输入等操作的位置指示器
- * 使用单例模式避免多实例创建导致窗口叠加
  */
 class UIOperationOverlay private constructor(private val context: Context) {
     private val TAG = "UIOperationOverlay"
@@ -79,26 +76,21 @@ class UIOperationOverlay private constructor(private val context: Context) {
     private var overlayView: ComposeView? = null
     private var lifecycleOwner: ServiceLifecycleOwner? = null
     
-    // 为每个操作定义一个带唯一ID的数据类
     data class TapEvent(val x: Int, val y: Int, val id: UUID = UUID.randomUUID())
     data class SwipeEvent(val startX: Int, val startY: Int, val endX: Int, val endY: Int, val id: UUID = UUID.randomUUID())
     data class TextInputEvent(val x: Int, val y: Int, val text: String, val id: UUID = UUID.randomUUID())
     
-    // UI状态：使用列表来管理可能同时发生的多个视觉效果
     private val tapEvents = mutableStateListOf<TapEvent>()
     private val swipeEvents = mutableStateListOf<SwipeEvent>()
     private val textInputEvents = mutableStateListOf<TextInputEvent>()
     
-    // 自动隐藏计时器
+    // autohidetimer
     private val handler = Handler(Looper.getMainLooper())
     
-    // 自动清理延迟（毫秒）
     private val AUTO_CLEANUP_DELAY_MS = 500L
 
-    // 隐藏悬浮窗前的额外展示时间（毫秒），用于让动画有机会完整显示
     private val HIDE_DELAY_MS = 600L
     
-    // 操作类型
     sealed class OperationType {
         object None : OperationType()
         object Tap : OperationType()
@@ -116,14 +108,13 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 检查是否有悬浮窗权限
      */
     private fun hasOverlayPermission(): Boolean {
         return Settings.canDrawOverlays(context)
     }
     
     /**
-     * 请求悬浮窗权限
+     * requestfloating windowpermission
      */
     fun requestOverlayPermission() {
         if (!hasOverlayPermission()) {
@@ -141,7 +132,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 确保在主线程上执行操作
      */
     private fun runOnMainThread(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -158,7 +148,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 初始化和显示悬浮窗
      */
     private fun initOverlay() {
         if (overlayView != null) return
@@ -169,7 +158,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
             return
         }
         
-        // 确保在主线程上初始化UI组件
         if (Looper.myLooper() != Looper.getMainLooper()) {
             runOnMainThread { initOverlay() }
             return
@@ -187,7 +175,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
                     @Suppress("DEPRECATION")
                     WindowManager.LayoutParams.TYPE_PHONE
                 }
-                // 关键flags：彻底不可聚焦，不阻挡触摸事件传递到下层应用
                 flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -195,7 +182,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
                         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                 format = PixelFormat.TRANSLUCENT
                 gravity = Gravity.TOP or Gravity.START
-                // 设置足够高的层级确保可见性
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     windowAnimations = android.R.style.Animation_Toast
                 }
@@ -210,7 +196,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
             overlayView = ComposeView(context).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 
-                // 设置生命周期所有者
                 setViewTreeLifecycleOwner(lifecycleOwner)
                 setViewTreeViewModelStoreOwner(lifecycleOwner)
                 setViewTreeSavedStateRegistryOwner(lifecycleOwner)
@@ -230,7 +215,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
             AppLogger.d(TAG, "Overlay view added successfully")
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error adding overlay view", e)
-            // 清理资源
             lifecycleOwner = null
             overlayView = null
             windowManager = null
@@ -238,7 +222,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 显示点击操作反馈
      */
     fun showTap(x: Int, y: Int, autoHideDelayMs: Long = 1500) {
         AppLogger.d(TAG, "Showing tap at ($x, $y)")
@@ -248,7 +231,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
         runOnMainThread {
             initOverlay()
             tapEvents.add(newTapEvent)
-            // 为这个特定的事件安排移除
             handler.postDelayed({ 
                 tapEvents.remove(newTapEvent)
                 scheduleAutoCleanup()
@@ -257,7 +239,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 显示滑动操作反馈
      */
     fun showSwipe(startX: Int, startY: Int, endX: Int, endY: Int, autoHideDelayMs: Long = 1500) {
         AppLogger.d(TAG, "Showing swipe from ($startX, $startY) to ($endX, $endY)")
@@ -275,7 +256,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 显示文本输入操作反馈
      */
     fun showTextInput(x: Int, y: Int, text: String, autoHideDelayMs: Long = 2000) {
         AppLogger.d(TAG, "Showing text input at ($x, $y): $text")
@@ -293,7 +273,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 安排自动清理：如果所有事件列表都为空，则延迟移除窗口
      */
     private fun scheduleAutoCleanup() {
         handler.postDelayed({
@@ -305,20 +284,16 @@ class UIOperationOverlay private constructor(private val context: Context) {
     }
     
     /**
-     * 隐藏所有反馈悬浮窗（延迟一点时间，让动画有机会显示）
      */
     fun hide() {
         runOnMainThread {
             handler.postDelayed({
                 try {
-                    // 清除所有待处理的移除任务
                     handler.removeCallbacksAndMessages(null)
-                    // 清空所有事件列表
                     tapEvents.clear()
                     swipeEvents.clear()
                     textInputEvents.clear()
 
-                    // 彻底移除视图
                     if (overlayView != null) {
                         lifecycleOwner?.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
                         lifecycleOwner?.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
@@ -344,7 +319,6 @@ class UIOperationOverlay private constructor(private val context: Context) {
 }
 
 /**
- * 操作反馈UI内容
  */
 @Composable
 private fun OperationFeedbackContent(
@@ -352,10 +326,8 @@ private fun OperationFeedbackContent(
     swipeEvents: List<UIOperationOverlay.SwipeEvent>,
     textInputEvents: List<UIOperationOverlay.TextInputEvent>
 ) {
-    // 获取屏幕密度用于坐标转换
     val density = androidx.compose.ui.platform.LocalDensity.current
     
-    // 添加一个半透明背景以确保内容可见
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = Color.Transparent
@@ -383,7 +355,6 @@ private fun OperationFeedbackContent(
 }
 
 /**
- * 点击指示器UI
  */
 @Composable
 private fun TapIndicator(
@@ -403,7 +374,6 @@ private fun TapIndicator(
     }
 
     val p = progress.value
-    // 波纹扩散并消失
     val radius = lerp(10.dp, 50.dp, p)
     val alpha = (1f - p).coerceIn(0f, 1f)
     val strokeWidth = lerp(6.dp, 0.dp, p)
@@ -412,9 +382,8 @@ private fun TapIndicator(
         val centerX = x.toFloat()
         val centerY = y.toFloat()
 
-        // 扩散的涟漪效果
         drawCircle(
-            color = Color(0xFF00BCD4), // 鲜艳的青色
+            color = Color(0xFF00BCD4), // 
             radius = with(density) { radius.toPx() },
             center = Offset(centerX, centerY),
             style = Stroke(width = with(density) { strokeWidth.toPx() }),
@@ -424,7 +393,6 @@ private fun TapIndicator(
 }
 
 /**
- * 滑动指示器UI
  */
 @Composable
 private fun SwipeIndicator(
@@ -436,8 +404,6 @@ private fun SwipeIndicator(
 ) {
     val progress = remember { Animatable(0f) }
 
-    // 使用LaunchedEffect来驱动一个基于Animatable的、可控的动画
-    // `key(Unit)` 确保动画只在 Composable 首次进入组合时运行一次
     LaunchedEffect(Unit) {
         progress.animateTo(
             targetValue = 1f,
@@ -446,25 +412,20 @@ private fun SwipeIndicator(
     }
 
     val p = progress.value
-    // 将整个动画分为两个阶段：
-    // 1. 滑动动画（p: 0.0 -> 0.8），彗星沿轨迹移动
     val swipeProgress = (p / 0.8f).coerceIn(0f, 1f)
-    // 2. 淡出动画（p: 0.6 -> 1.0），整体效果逐渐消失
     val alpha = ((1f - p) / 0.4f).coerceIn(0f, 1f)
     
     Canvas(modifier = Modifier.fillMaxSize()) {
         with(density) {
             val startOffset = Offset(startX.toFloat(), startY.toFloat())
 
-            // 计算彗星头的当前位置
             val currentOffset = Offset(
                 x = startX + (endX - startX) * swipeProgress,
                 y = startY + (endY - startY) * swipeProgress
             )
             
-            // 1. 绘制彗星的尾巴（轨迹）
             drawLine(
-                color = Color(0xFFFFA726), // 鲜艳的橙色
+                color = Color(0xFFFFA726), // orange
                 start = startOffset,
                 end = currentOffset,
                 strokeWidth = 10.dp.toPx(),
@@ -472,27 +433,24 @@ private fun SwipeIndicator(
                 alpha = alpha
             )
             
-            // 2. 绘制彗星的头部
             drawCircle(
-                color = Color(0xFFFFE0B2), // 更亮的头部颜色
+                color = Color(0xFFFFE0B2), // morebright
                 radius = 15.dp.toPx(),
                 center = currentOffset,
                 alpha = alpha
             )
             
-            // 3. 绘制一个在滑动开始时可见，然后迅速消失的起点光环
             drawCircle(
                 color = Color(0xFFEF6C00),
                 radius = 12.dp.toPx(),
                 center = startOffset,
-                alpha = alpha * (1 - swipeProgress) // 随着滑动进程快速淡出
+                alpha = alpha * (1 - swipeProgress) // intofastout
             )
         }
     }
 }
 
 /**
- * 文本输入指示器UI
  */
 @Composable
 private fun TextInputIndicator(
@@ -501,14 +459,12 @@ private fun TextInputIndicator(
     text: String,
     density: androidx.compose.ui.unit.Density
 ) {
-    // 使用状态动画
     val fadeIn by animateFloatAsState(
         targetValue = 1f,
         animationSpec = tween(durationMillis = 300, easing = LinearEasing),
         label = "fadeIn"
     )
     
-    // 使用无限循环动画实现呼吸效果
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
         initialValue = 0.8f,
@@ -520,16 +476,14 @@ private fun TextInputIndicator(
         label = "pulse"
     )
     
-    // 绘制气泡背景和指向箭头，使用像素坐标
     Canvas(modifier = Modifier.fillMaxSize()) {
         with(density) {
             val centerX = x.toFloat()
-            val centerY = y.toFloat() - 60.dp.toPx() // 稍微上移一点
+            val centerY = y.toFloat() - 60.dp.toPx() // up
             val bubbleWidth = 220.dp.toPx()
             val bubbleHeight = 50.dp.toPx()
             val cornerRadius = 12.dp.toPx()
             
-            // 1. 绘制背景阴影提升可见性
             drawRoundRect(
                 color = Color.Black.copy(alpha = 0.25f),
                 topLeft = Offset(centerX - bubbleWidth/2 + 4.dp.toPx(), 
@@ -539,16 +493,14 @@ private fun TextInputIndicator(
                 alpha = fadeIn * pulseAlpha
             )
             
-            // 2. 绘制气泡背景
             drawRoundRect(
-                color = Color(0xEE000000), // 更不透明的黑色
+                color = Color(0xEE000000), // morenotlightblack
                 topLeft = Offset(centerX - bubbleWidth/2, centerY - bubbleHeight/2),
                 size = androidx.compose.ui.geometry.Size(bubbleWidth, bubbleHeight),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(cornerRadius),
                 alpha = fadeIn * pulseAlpha
             )
             
-            // 3. 绘制底部箭头指向输入位置
             val arrowPath = androidx.compose.ui.graphics.Path().apply {
                 moveTo(centerX, centerY + bubbleHeight/2 + 10.dp.toPx())
                 lineTo(centerX - 10.dp.toPx(), centerY + bubbleHeight/2)
@@ -562,7 +514,6 @@ private fun TextInputIndicator(
                 alpha = fadeIn * pulseAlpha
             )
             
-            // 4. 绘制亮边框增加可见性
             drawRoundRect(
                 color = Color(0x77FFFFFF),
                 topLeft = Offset(centerX - bubbleWidth/2, centerY - bubbleHeight/2),
@@ -574,7 +525,6 @@ private fun TextInputIndicator(
         }
     }
     
-    // 单独绘制文本内容，位置精确调整
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -582,7 +532,6 @@ private fun TextInputIndicator(
             val bubbleWidth = 220.dp.toPx()
             val targetY = y.toFloat() - 85.dp.toPx()
             
-            // 使用精确的像素计算，然后转换为dp
             Text(
                 text = "\"$text\"",
                 color = Color.White,

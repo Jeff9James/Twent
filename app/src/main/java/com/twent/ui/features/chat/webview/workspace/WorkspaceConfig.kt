@@ -9,14 +9,13 @@ import java.io.File
 
 /**
  * Workspace configuration data classes
- * 定义工作区配置的数据结构，用于解析 .operit/config.json
  */
 
 @Serializable
 data class WorkspaceConfig(
     val projectType: String = "web",
-    val title: String? = null, // 自定义标题，null 时使用默认的 projectType
-    val description: String? = null, // 自定义描述
+    val title: String? = null, // customtitle，null whenusingdefault projectType
+    val description: String? = null, // customdescription
     val server: ServerConfig = ServerConfig(),
     val preview: PreviewConfig = PreviewConfig(),
     val commands: List<CommandConfig> = emptyList(),
@@ -34,8 +33,8 @@ data class ServerConfig(
 data class PreviewConfig(
     val type: String = "browser", // "browser" | "terminal" | "none"
     val url: String = "",
-    val showPreviewButton: Boolean = false, // 是否显示"切换到浏览器预览"按钮
-    val previewButtonLabel: String = "", // 预览按钮的文字，空字符串时使用默认值
+    val showPreviewButton: Boolean = false, // yesnoshow"to"per
+    val previewButtonLabel: String = "", // per，nullstringwhenusingdefaultvalue
 ) {
     fun getLocalizedLabel(context: Context): String {
         return if (previewButtonLabel.isBlank()) {
@@ -53,13 +52,13 @@ data class CommandConfig(
     val command: String,
     val workingDir: String = ".",
     val shell: Boolean = true,
-    val usesDedicatedSession: Boolean = false, // 是否使用独立会话（适用于长时间运行的命令如 tsc watch）
-    val sessionTitle: String? = null // 独立会话的标题，null 时使用 label
+    val usesDedicatedSession: Boolean = false, // yesnousingindependentsession（used forlongwhenbetweencommande.g. tsc watch）
+    val sessionTitle: String? = null // independentsessiontitle，null whenusing label
 )
 
 @Serializable
 data class ExportConfig(
-    val enabled: Boolean = true // 是否显示导出按钮
+    val enabled: Boolean = true // yesnoshowexportper
 )
 
 object WorkspaceConfigReader {
@@ -70,9 +69,6 @@ object WorkspaceConfigReader {
     }
 
     /**
-     * 读取工作区配置文件
-     * @param workspacePath 工作区根目录路径
-     * @return 解析后的配置对象，如果不存在或解析失败则返回默认配置
      */
     fun readConfig(workspacePath: String): WorkspaceConfig {
         val configFile = File(workspacePath, ".operit/config.json")
@@ -92,7 +88,6 @@ object WorkspaceConfigReader {
     }
 
     /**
-     * 检查工作区是否有配置文件
      */
     fun hasConfig(workspacePath: String): Boolean {
         val configFile = File(workspacePath, ".operit/config.json")
@@ -100,7 +95,6 @@ object WorkspaceConfigReader {
     }
 
     /**
-     * 默认 Web 配置（向后兼容旧工作区）
      */
     private fun getDefaultWebConfig(): WorkspaceConfig {
         return WorkspaceConfig(

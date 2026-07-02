@@ -7,7 +7,6 @@ import com.twent.R
 
 object NetworkUtils {
     /**
-     * 检查设备是否连接到网络
      */
     fun isNetworkAvailable(context: Context): Boolean {
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -21,7 +20,6 @@ object NetworkUtils {
     }
     
     /**
-     * 获取网络连接类型
      */
     fun getNetworkType(context: Context): String {
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

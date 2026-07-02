@@ -1,13 +1,9 @@
 package com.twent.ui.features.chat.webview.workspace.editor
 
 /**
- * 根据文件名检测编程语言
  */
 object LanguageDetector {
     /**
-     * 根据文件名获取编程语言
-     * @param fileName 文件名
-     * @return 编程语言标识符
      */
     fun detectLanguage(fileName: String): String {
         val extension = fileName.substringAfterLast('.', "").lowercase()
@@ -76,7 +72,7 @@ object LanguageDetector {
             // YAML
             "yml", "yaml" -> "yaml"
             
-            // 其他
+            // other
             else -> "text"
         }
     }

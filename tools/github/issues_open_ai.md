@@ -1,72 +1,69 @@
 # Issue Triage Report
 
 ## Overall summary (counts by category, quick highlights)
-**总计议题数：** 45 个 (状态：open)
+**：** 45 (state：open)
 
-**按类别统计：**
-*   **Bug (缺陷):** 7 个 (含 3 个 P0)
-*   **无障碍/权限:** 6 个 (含 2 个 P1)
-*   **用户界面 (UI):** 11 个 (含 2 个 P1)
-*   **工具/功能管理:** 9 个 (均为 P1/P2)
-*   **工具/自动化:** 6 个 (含 2 个 P1)
-*   **模型/API 集成:** 3 个 (含 1 个 P1)
-*   **国际化 (i18n):** 1 个 (P1)
-*   **配置/同步:** 1 个 (P1)
-*   **模型 / AI 核心:** 2 个 (含 1 个 P1)
-*   **数据导入/导出:** 1 个 (P2)
-*   **应用分发:** 1 个 (P2)
-*   **终端:** 1 个 (P1，与 UI 类别 #237 重叠)
+**perclass：**
+* **Bug (missing):** 7 ( 3 P0)
+* **none/permission:** 6 ( 2 P1)
+* **user (UI):** 11 ( 2 P1)
+* **tool/feature:** 9 (for P1/P2)
+* **tool/auto:** 6 ( 2 P1)
+* **model/API done:** 3 ( 1 P1)
+* ** (i18n):** 1 (P1)
+*   **configuration/synchronous:** 1  (P1)
+* **model / AI :** 2 ( 1 P1)
+*   **dataimport/export:** 1  (P2)
+* **app:** 1 (P2)
+* **:** 1 (P1，and UI class #237 )
 
-**快速亮点：**
-*   **高优先级缺陷 (P0):** 存在 3 个关键 Bug，均导致核心的 UI 信息获取/自动化功能在特定系统上完全失效 (#125, #101, #67)。
-*   **权限与兼容性问题突出：** 多个 P1 议题涉及 Android 系统（特别是 ColorOS、MIUI、鸿蒙）的权限授予失败、服务连接异常或文件访问问题 (#306, #283, #317)。
-*   **功能建议集中：** 大量 P1/P2 议题围绕 **UI/UX 优化**、**自动化功能增强**、**AI 执行效率提升**（如安静模式、变量存储）和**配置管理**（如对话绑定模型、配置同步）提出建议。
-*   **模型集成问题：** 存在通过 oneAPI 调用智谱模型失败 (#277) 和本地 llama.cpp 连接问题 (#258)，影响模型可用性。
+**fastbright：**
+* **highlevelmissing (P0):** in 3 offkey Bug， UI informationget/autofeatureinsystemupfinishall (#125, #101, #67)。
+* **permissionandissueout：** many P1 and Android system（yes ColorOS、MIUI、）permissionfailed、serviceexceptionorfileissue (#306, #283, #317)。
+* **featuresuggestedmedium：** large P1/P2 **UI/UX **、**autofeature**、**AI **（e.g.mode、variablesstorage）and**configuration**（e.g.chatmodel、configurationsynchronous）outsuggested。
+* **modeldoneissue：** invia oneAPI modelfailed (#277) andlocal llama.cpp issue (#258)，modelavailable。
 
 ## Top priorities (P0 then P1)
 
-**P0 (关键缺陷，需立即调查):**
-1.  **#125**: UI信息始终是Operit AI应用的 - AI 操作其他应用时获取自身 UI 信息，导致核心自动化功能失效。
-2.  **#101**: [bug] UI调试工具无法获取当前屏幕内容 - 在 ColorOS 上触发系统返回，无法获取屏幕内容。
-3.  **#67**: Miui 14.0.4 在debugger和root模式下均无法获取页面元素 - 在 MIUI 上 UI 数据获取完全失败。
+**P0 (offkeymissing，needi.e.):**
+1. **#125**: UIinformationstartyesOperit AIapp - AI otherappwhenget UI information，autofeature。
+2. **#101**: [bug] UIdebugtoolnonegetcurrentcontent - in ColorOS uptriggersystemback，nonegetcontent。
+3. **#67**: Miui 14.0.4 indebuggerandrootmodedownnoneget - in MIUI up UI datagetfinishallfailed。
 
-**P1 (高优先级功能/缺陷):**
-1.  **#306**: [BUG]由于无障碍辅助app未申请任何权限，导致ColorOS无法解除权限限制 - 权限流程阻塞，影响核心功能启用。
-2.  **#312**: English selected but large parts of UI still in Chinese - 国际化不完整，影响非中文用户体验。
-3.  **#266**: 角色切换后主界面历史对话不显示，仅在悬浮窗显示 - 数据展示不一致，影响使用连贯性。
-4.  **#283**: Bug: 无障碍服务已开启但AI助手接口服务显示未连接 - 服务状态指示错误，误导用户。
-5.  **#317**: [bug]在Android8中，应用无法读取，修改Android设备本机中的文件 - 基础文件功能在特定系统失效。
-6.  **#277**: 使用oneapi集成智谱code模型调用失败 - 第三方模型集成失败，影响功能可用性。
-7.  **#321**: 添加配置同步功能 - 重要的用户体验增强功能，设计复杂度高。
-8.  **#237**: 建议 (综合性UI/功能建议，含终端SSH想法)
-9.  **#10**: 十条建议 (基础功能与UI改进建议集合)
-10. **#248**: 小功能拓展建议 (自动截图、连续对话、定时提醒等)
-11. **#35**: 请增加识图找图功能... (补充UI自动化能力)
-12. **#216**: Local llm implementation cpu/gpu/npu (支持本地LLM)
-13. **#165**: code_runner中的代码显示bug (显示格式错误)
+**P1 (highlevelfeature/missing):**
+1. **#306**: [BUG]byatnoneappnotpermission，ColorOSnoneunderstandpermission - permissionstreamblocking，featureenable。
+2. **#312**: English selected but large parts of UI still in Chinese - incomplete，Chineseuserverify。
+3. **#266**: rolebackmain interfacehistorychatnotshow，onlyinfloating windowshow - datanot，using。
+4. **#283**: Bug: noneservicealreadyonAIassistantinterfaceserviceshownot - servicestateerror，erroruser。
+5. **#317**: [bug]inAndroid8medium，appnone，Androiddevicemediumfile - filefeatureinsystem。
+6. **#277**: usingoneapidonecodemodelfailed - modeldonefailed，featureavailable。
+7. **#321**: addconfigurationsynchronousfeature - importantuserverifyfeature，complexcomplexhigh。
+8. **#237**: suggested (UI/featuresuggested，SSH)
+9. **#10**: itemsuggested (featureandUIintosuggestedset)
+10. **#248**: smallfeaturesuggested (autograph、chat、scheduledreminderetc.)
+11. **#35**: identifygraphgraphfeature... (UIautocapability)
+12. **#216**: Local llm implementation cpu/gpu/npu (supportlocalLLM)
+13. **#165**: code_runnermediumcodeshowbug (showformaterror)
 
 ## By category (each category heading, list issues)
 
-### Bug (缺陷)
-*   **#125 (P0)**: ui信息始终是Operit AI应用的 - AI操作其他应用时，获取的UI信息错误（始终是本应用），导致功能失效。 **行动：调查**
-*   **#101 (P0)**: [bug] UI调试工具无法获取当前屏幕内容 - 在特定系统（Android 10 ColorOS）上，调用UI调试工具会触发系统返回，无法获取内容。 **行动：调查**
-*   **#67 (P0)**: Miui 14.0.4 在debugger和root模式下均无法获取页面元素 - 在MIUI系统上，UI数据获取完全失败。 **行动：调查**
-*   **#165 (P1)**: code_runner中的代码显示bug - code_runner显示代码时包含了前后标签，而非纯净代码。 **行动：修复**
-*   **#27 (P2)**: 屏幕识别在某个软件里识别不出来东西 - 屏幕识别功能在特定软件中失效。 **行动：调查**
-*   **#291 (P2)**: 导入聊天记录报错 - 导入聊天记录时失败，报错“未找到有效聊天记录”或“格式转换失败”。 **行动：调查**
-*   **#263 (P2)**: 搜索引擎使用结果提取的问题 - 使用百度搜索后，提取搜索结果详情页内容时经常遇到 404 错误。 **行动：调查**
+* **#125 (P0)**: uiinformationstartyesOperit AIapp - AIotherappwhen，getUIinformationerror（startyesapp），feature。 **：**
+* **#101 (P0)**: [bug] UIdebugtoolnonegetcurrentcontent - insystem（Android 10 ColorOS）up，UIdebugtoolwilltriggersystemback，nonegetcontent。 **：**
+* **#67 (P0)**: Miui 14.0.4 indebuggerandrootmodedownnoneget - inMIUIsystemup，UIdatagetfinishallfailed。 **：**
+* **#165 (P1)**: code_runnermediumcodeshowbug - code_runnershowcodewhenincludingfrontbacktag，code。 **：fix**
+* **#27 (P2)**: identifyiniteminsideidentifynotout - identifyfeatureinitemmedium。 **：**
+* **#291 (P2)**: importchatwrong - importchatwhenfailed，wrong“nottovalidchat”or“formatconvertfailed”。 **：**
+* **#263 (P2)**: usingresultissue - usingback，resultcontentwhenviato 404 error。 **：**
 
-### 无障碍/权限
-*   **#306 (P1)**: [BUG]由于无障碍辅助app未申请任何权限，导致ColorOS无法解除权限限制 - 在 ColorOS 上，由于应用未申请常规权限，导致无法在设置中解除权限限制，进而无法授予无障碍权限。 **行动：修复**
-*   **#283 (P1)**: Bug: 无障碍服务已开启但AI助手接口服务显示未连接 - 无障碍服务已开启，但应用内显示 AI 助手接口服务未连接。 **行动：调查**
-*   **#317 (P1)**: [bug]在Android8中，应用无法读取，修改Android设备本机中的文件 - 在 Android 8 (鸿蒙2) 设备上，应用无法读写设备本地文件（尽管 `code_runner` 和 `shell` 可用）。 **行动：调查**
-*   **#316 (P2)**: 关于APP被关联启动 - 应用在关闭状态下被关联启动并弹出无法滑掉的通知，影响用户体验，寻求关闭方法。 **行动：调查**
-*   **#307 (P2)**: 语音助手功能可用性低 - 语音助手存在多个问题：手势启动后不能直接语音输入、识别失败率高、建议调用系统接口、界面图标辨识度低。 **行动：调查**
-*   **#250 (部分内容) (P2)**: 自动化任务遇到双开软件提示或系统权限弹窗时无法识别并选择。 **行动：设计**
+* **#306 (P1)**: [BUG]byatnoneappnotpermission，ColorOSnoneunderstandpermission - in ColorOS up，byatappnotpermission，noneinsettingsmediumunderstandpermission，intononenonepermission。 **：fix**
+* **#283 (P1)**: Bug: noneservicealreadyonAIassistantinterfaceserviceshownot - noneservicealreadyon，appinnershow AI assistantinterfaceservicenot。 **：**
+* **#317 (P1)**: [bug]inAndroid8medium，appnone，Androiddevicemediumfile - in Android 8 (2) deviceup，appnonedevicelocalfile（ `code_runner` and `shell` available）。 **：**
+* **#316 (P2)**: aboutAPPbyoffstart - appinoffstatedownbyoffstartoutnonenotify，userverify，offmethod。 **：**
+* **#307 (P2)**: assistantfeatureavailablelow - assistantinmanyissue：startbacknotcaninput、identifyfailedhigh、suggestedsysteminterface、graphidentifylow。 **：**
+* **#250 (partialcontent) (P2)**: autotasktoonitemorsystempermissionwhennoneidentifyselect。 **：**
 
-### 用户界面 (UI)
-*   **#266 (P1)**: 角色切换后主界面历史对话不显示，仅在悬浮窗显示 - 切换角色卡后，主界面无法加载对应历史对话，仅悬浮窗部分显示，数据不同步。 **行动：修复**
-*   **#320 (P1)**: 1、你一个对话问问题... - 包含多个 UI 交互问题：多对话卡顿、waifu模式表格显示异常、窗口模式切换冲突、颜色选择器可视化不足。 **行动：调查**
-*   **#237 (P1)**: 建议 - 包含多项UI改进建议，如对话框背景、权限管理等。**设计**
-*   **#10 (P1)**: 十条建议 - 包含多项基础功能与UI改进建议，如输入交互、导航、主题等。**设计**
-*   **#268 (P2)**: 全屏
+* **#266 (P1)**: rolebackmain interfacehistorychatnotshow，onlyinfloating windowshow - roleback，main interfacenonepairhistorychat，onlyfloating windowpartialshow，datadifferentstep。 **：fix**
+* **#320 (P1)**: 1、youchatissue... - includingmany UI issue：manychat、waifumodetableshowexception、modeconflict、selectcannot。 **：**
+* **#237 (P1)**: suggested - includingmanyitemUIintosuggested，e.g.chat、permissionetc.。****
+* **#10 (P1)**: itemsuggested - includingmanyitemfeatureandUIintosuggested，e.g.input、、etc.。****
+*   **#268 (P2)**: fullscreen

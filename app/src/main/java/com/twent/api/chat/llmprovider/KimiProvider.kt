@@ -93,7 +93,7 @@ class KimiProvider(
                                 else -> null
                             }
                         } catch (e: Exception) {
-                            AppLogger.w("KimiProvider", "OBJECT参数解析失败: ${param.apiName}", e)
+                            AppLogger.w("KimiProvider", "OBJECTparametersparsefailed: ${param.apiName}", e)
                             null
                         }
                         if (parsed != null) {
@@ -232,7 +232,7 @@ class KimiProvider(
 
                             hasHandledToolCalls = true
                             if (resultCount > callCount) {
-                                AppLogger.w("KimiProvider", "发现多余的tool_result: $resultCount results vs $callCount tool_calls")
+                                AppLogger.w("KimiProvider", "nowmanytool_result: $resultCount results vs $callCount tool_calls")
                             }
                             lastToolCallIds.clear()
                         }

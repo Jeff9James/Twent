@@ -55,7 +55,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-// 仅保留这个DataStore用于存储当前聊天ID
 private val Context.currentChatIdDataStore by preferencesDataStore(name = "current_chat_id")
 
 class ChatHistoryManager private constructor(private val context: Context) {
@@ -75,27 +74,23 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 使用Room数据库
+    // usingRoomdatabase
     private val database = AppDatabase.getDatabase(context)
     private val chatDao = database.chatDao()
     private val messageDao = database.messageDao()
 
     init {
-        // 确保数据库被初始化
-        AppLogger.d(TAG, "ChatHistoryManager初始化，预加载数据库")
-        // 使用独立的协程作用域触发数据库初始化
+        AppLogger.d(TAG, "ChatHistoryManagerinitialize，database")
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                // 预先尝试执行一个简单查询
                 val chats = chatDao.getAllChats().first()
-                AppLogger.d(TAG, "数据库预加载完成，现有聊天数：${chats.size}")
+                AppLogger.d(TAG, "databasedone，nowchat：${chats.size}")
             } catch (e: Exception) {
-                AppLogger.e(TAG, "数据库预加载失败", e)
+                AppLogger.e(TAG, "databasefailed", e)
             }
         }
     }
 
-    // 互斥锁用于同步操作
     private val globalMutex = Mutex()
     private val chatMutexes = ConcurrentHashMap<String, Mutex>()
 
@@ -111,12 +106,11 @@ class ChatHistoryManager private constructor(private val context: Context) {
         return chatMutexes.getOrPut(chatId) { Mutex() }
     }
 
-    // DataStore键
+    // DataStorekey
     private object PreferencesKeys {
         val CURRENT_CHAT_ID = stringPreferencesKey("current_chat_id")
     }
 
-    // 辅助函数：将ChatEntity转换为ChatHistory
     private fun ChatEntity.toChatHistory(): ChatHistory {
         val createdAt = Instant.ofEpochMilli(this.createdAt)
             .atZone(ZoneId.systemDefault())
@@ -129,36 +123,31 @@ class ChatHistoryManager private constructor(private val context: Context) {
         return ChatHistory(
             id = this.id,
             title = this.title,
-            messages = emptyList(), // 关键改动：不加载完整消息，以提高侧边栏性能
+            messages = emptyList(), // offkey：notcompletemessage，withhighedgecan
             createdAt = createdAt,
             updatedAt = updatedAt,
             inputTokens = this.inputTokens,
             outputTokens = this.outputTokens,
             currentWindowSize = this.currentWindowSize,
-            group = this.group, // 映射group字段
+            group = this.group, // mapgroupfield
             displayOrder = this.displayOrder,
-            workspace = this.workspace, // 映射workspace字段
-            workspaceEnv = this.workspaceEnv, // 映射workspaceEnv字段
-            parentChatId = this.parentChatId, // 映射parentChatId字段
-            characterCardName = this.characterCardName, // 映射characterCardName字段
+            workspace = this.workspace, // mapworkspacefield
+            workspaceEnv = this.workspaceEnv, // mapworkspaceEnvfield
+            parentChatId = this.parentChatId, // mapparentChatIdfield
+            characterCardName = this.characterCardName, // mapcharacterCardNamefield
             locked = this.locked,
             source = this.source
         )
     }
 
-    // 获取所有聊天历史（转换为UI层需要的ChatHistory对象）
     private val _chatHistoriesFlow: Flow<List<ChatHistory>> =
-        // 使用原始的Flow方式，这样可以确保数据库变化时会自动刷新
         chatDao.getAllChats().map { chatEntities ->
-            // AppLogger.d(TAG, "加载聊天列表，共 ${chatEntities.size} 个聊天")
 
-            // 使用withContext将处理移至IO线程
             kotlinx.coroutines.withContext(Dispatchers.IO) {
                 chatEntities.map { it.toChatHistory() }
             }
         }
 
-    // 转换为StateFlow以便共享
     val chatHistoriesFlow =
         _chatHistoriesFlow.stateIn(
             CoroutineScope(Dispatchers.IO + SupervisorJob()),
@@ -185,25 +174,18 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 角色卡聊天统计
     val characterCardStatsFlow: Flow<List<CharacterCardChatStats>> =
         chatDao.getCharacterCardChatStats()
 
     /**
-     * 根据角色卡过滤聊天历史
-     * @param characterCardName 角色卡名称
-     * @param isDefault 是否为默认角色卡
-     * @return 过滤后的聊天历史Flow
      */
     fun getChatHistoriesByCharacterCard(
         characterCardName: String,
         isDefault: Boolean
     ): Flow<List<ChatHistory>> {
         val sourceFlow = if (isDefault) {
-            // 默认角色卡：显示该角色卡名称的对话 + 所有characterCardName为null的对话
             chatDao.getChatsByCharacterCardOrNull(characterCardName)
         } else {
-            // 非默认角色卡：只显示该角色卡名称的对话
             chatDao.getChatsByCharacterCard(characterCardName)
         }
 
@@ -214,7 +196,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 获取当前聊天ID
+    // getcurrentchatID
     private val _currentChatIdFlow: Flow<String?> =
         context.currentChatIdDataStore.data
             .catch { exception ->
@@ -226,7 +208,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
             }
             .map { preferences -> preferences[PreferencesKeys.CURRENT_CHAT_ID] }
 
-    // 转换为StateFlow以便共享
     val currentChatIdFlow =
         _currentChatIdFlow.stateIn(
             CoroutineScope(Dispatchers.IO + SupervisorJob()),
@@ -234,20 +215,16 @@ class ChatHistoryManager private constructor(private val context: Context) {
             null
         )
 
-    // 保存聊天历史
+    // savechathistory
     suspend fun saveChatHistory(history: ChatHistory) {
         chatMutex(history.id).withLock {
             try {
-                // 创建聊天实体
                 val chatEntity = ChatEntity.fromChatHistory(history)
 
-                // 保存聊天实体
                 chatDao.insertChat(chatEntity)
 
-                // 先删除该聊天的所有现有消息
                 messageDao.deleteAllMessagesForChat(chatEntity.id)
 
-                // 批量插入所有消息
                 val messageEntities =
                     history.messages.mapIndexed { index, message ->
                         MessageEntity.fromChatMessage(chatEntity.id, message, index)
@@ -261,7 +238,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    /** 更新聊天锁定状态 */
+    /** updatechatlockstate */
     suspend fun updateChatLocked(chatId: String, locked: Boolean) {
         chatMutex(chatId).withLock {
             try {
@@ -273,7 +250,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 添加单条消息
     suspend fun addMessage(chatId: String, message: ChatMessage, position: Int? = null) {
         chatMutex(chatId).withLock {
             try {
@@ -335,8 +311,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 批量更新聊天记录的顺序和分组
-     * @param updatedHistories 包含更新信息的ChatHistory列表
      */
     suspend fun updateChatOrderAndGroup(updatedHistories: List<ChatHistory>) {
         globalMutex.withLock {
@@ -360,19 +334,13 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 重命名分组
-     * @param oldName 旧的分组名称
-     * @param newName 新的分组名称
-     * @param characterCardName 角色卡名称，如果为null则更新所有同名分组
      */
     suspend fun updateGroupName(oldName: String, newName: String, characterCardName: String?) {
         globalMutex.withLock {
             try {
                 if (characterCardName != null) {
-                    // 只更新指定角色卡下的分组（使用 SQL 批量操作）
                     chatDao.updateGroupNameForCharacter(oldName, newName, characterCardName)
                 } else {
-                    // 更新所有同名分组
                     chatDao.updateGroupName(oldName, newName)
                 }
             } catch (e: Exception) {
@@ -387,28 +355,20 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 删除分组
-     * @param groupName 要删除的分组名称
-     * @param deleteChats 是否同时删除分组下的聊天记录
-     * @param characterCardName 角色卡名称，如果为null则删除所有同名分组
      */
     suspend fun deleteGroup(groupName: String, deleteChats: Boolean, characterCardName: String?) {
         globalMutex.withLock {
             try {
                 if (characterCardName != null) {
-                    // 只删除指定角色卡下的分组（使用 SQL 批量操作）
                     if (deleteChats) {
                         chatDao.deleteChatsInGroupForCharacter(groupName, characterCardName)
-                        // 保留被锁定的聊天：仅清除锁定聊天的分组
                         chatDao.removeGroupFromLockedChatsForCharacter(groupName, characterCardName)
                     } else {
                         chatDao.removeGroupFromChatsForCharacter(groupName, characterCardName)
                     }
                 } else {
-                    // 删除所有同名分组
                     if (deleteChats) {
                         chatDao.deleteChatsInGroup(groupName)
-                        // 保留被锁定的聊天：仅清除锁定聊天的分组
                         chatDao.removeGroupFromLockedChats(groupName)
                     } else {
                         chatDao.removeGroupFromChats(groupName)
@@ -426,16 +386,14 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 删除单条消息.
-     * @param chatId 聊天ID
-     * @param timestamp 消息时间戳
+     * @param chatId chatID
      */
     suspend fun deleteMessage(chatId: String, timestamp: Long) {
         chatMutex(chatId).withLock {
             try {
-                AppLogger.d(TAG, "正在从数据库删除消息. ChatId: $chatId, Timestamp: $timestamp")
+                AppLogger.d(TAG, "currentlyfromdatabasedeletemessage. ChatId: $chatId, Timestamp: $timestamp")
                 messageDao.deleteMessageByTimestamp(chatId, timestamp)
-                AppLogger.d(TAG, "消息从数据库删除成功.")
+                AppLogger.d(TAG, "messagefromdatabasedeletesuccess.")
 
                 // Update chat metadata
                 chatDao.getChatById(chatId)?.let { chat ->
@@ -455,22 +413,18 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 更新现有消息
     suspend fun updateMessage(chatId: String, message: ChatMessage) {
         chatMutex(chatId).withLock {
             try {
-                // 找到相应的消息实体
                 val existingMessage = messageDao.getMessageByTimestamp(chatId, message.timestamp)
 
                 if (existingMessage != null) {
                     val shouldUpdateChatMetadata =
                         message.contentStream == null ||
                             (existingMessage.content.isEmpty() && message.content.isNotEmpty())
-                    // 更新现有消息
                     messageDao.updateMessageContent(existingMessage.messageId, message.content)
 
                     if (shouldUpdateChatMetadata) {
-                        // 更新聊天元数据时间戳
                         val chat = chatDao.getChatById(chatId)
                         if (chat != null) {
                             chatDao.updateChatMetadata(
@@ -484,7 +438,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
                         }
                     }
                 } else {
-                    // 如果找不到现有消息，则插入新消息（避免在同一互斥锁下递归调用 addMessage）
                     val messageEntity = MessageEntity.fromChatMessage(
                         chatId = chatId,
                         message = message,
@@ -492,7 +445,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     )
                     messageDao.insertMessage(messageEntity)
 
-                    // 更新聊天元数据
                     val chat = chatDao.getChatById(chatId)
                     if (chat != null) {
                         chatDao.updateChatMetadata(
@@ -512,9 +464,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 从数据库中删除指定时间戳之后的所有消息。 这需要您在MessageDao中添加相应的@Query。
      *
-     * 示例:
      * ```
      * @Query("DELETE FROM messages WHERE chatId = :chatId AND timestamp >= :timestamp")
      * suspend fun deleteMessagesFrom(chatId: String, timestamp: Long)
@@ -523,10 +473,9 @@ class ChatHistoryManager private constructor(private val context: Context) {
     suspend fun deleteMessagesFrom(chatId: String, timestamp: Long) {
         chatMutex(chatId).withLock {
             try {
-                AppLogger.d(TAG, "正在从数据库删除消息. ChatId: $chatId, Timestamp >=: $timestamp")
+                AppLogger.d(TAG, "currentlyfromdatabasedeletemessage. ChatId: $chatId, Timestamp >=: $timestamp")
                 messageDao.deleteMessagesFrom(chatId, timestamp)
-                AppLogger.d(TAG, "后续消息从数据库删除成功.")
-                // 更新聊天元数据时间戳
+                AppLogger.d(TAG, "backmessagefromdatabasedeletesuccess.")
                 chatDao.getChatById(chatId)?.let { chat ->
                     chatDao.updateChatMetadata(
                         chatId = chatId,
@@ -538,16 +487,14 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     )
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "从 $timestamp 开始为聊天 $chatId 删除消息失败", e)
+                AppLogger.e(TAG, "from $timestamp startforchat $chatId deletemessagefailed", e)
                 throw e
             }
         }
     }
 
     /**
-     * 清除一个聊天中的所有消息，但保留聊天本身。
      *
-     * 这需要您在MessageDao中添加相应的@Query。
      * ```
      * @Query("DELETE FROM messages WHERE chatId = :chatId")
      * suspend fun deleteAllMessagesForChat(chatId: String)
@@ -557,7 +504,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         chatMutex(chatId).withLock {
             try {
                 messageDao.deleteAllMessagesForChat(chatId)
-                // 更新聊天元数据
                 chatDao.getChatById(chatId)?.let { chat ->
                     chatDao.updateChatMetadata(
                         chatId = chatId,
@@ -569,13 +515,13 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     )
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "为聊天 $chatId 清除消息失败", e)
+                AppLogger.e(TAG, "forchat $chatId clearmessagefailed", e)
                 throw e
             }
         }
     }
 
-    // 更新聊天标题
+    // updatechattitle
     suspend fun updateChatTitle(chatId: String, title: String) {
         chatMutex(chatId).withLock {
             try {
@@ -587,7 +533,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 更新聊天绑定的角色卡
     suspend fun updateChatCharacterCardName(chatId: String, characterCardName: String?) {
         chatMutex(chatId).withLock {
             try {
@@ -599,7 +544,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 更新聊天的token计数
     suspend fun updateChatTokenCounts(
         chatId: String,
         inputTokens: Int,
@@ -625,14 +569,14 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 设置当前聊天ID
+    // settingscurrentchatID
     suspend fun setCurrentChatId(chatId: String) {
         context.currentChatIdDataStore.edit { preferences ->
             preferences[PreferencesKeys.CURRENT_CHAT_ID] = chatId
         }
     }
 
-    // 删除聊天历史
+    // deletechathistory
     suspend fun deleteChatHistory(chatId: String): Boolean {
         chatMutex(chatId).withLock {
             try {
@@ -644,10 +588,8 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 if (chat == null) {
                     return false
                 }
-                // 删除聊天实体（级联删除所有消息）
                 chatDao.deleteChat(chatId)
 
-                // 如果删除的是当前聊天，清除当前聊天ID
                 val currentChatId = currentChatIdFlow.first()
                 if (currentChatId == chatId) {
                     context.currentChatIdDataStore.edit { preferences ->
@@ -661,7 +603,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 创建新对话
+    // createnewchat
     suspend fun createNewChat(
         group: String? = null,
         inheritGroupFromChatId: String? = null,
@@ -676,15 +618,11 @@ class ChatHistoryManager private constructor(private val context: Context) {
 
         val localizedContext = LocaleUtils.getLocalizedContext(context)
 
-        // 确定新对话的分组
         val finalGroup = when {
-            // 如果显式指定了分组，使用指定的分组
             group != null -> group
-            // 如果要继承分组，尝试从指定的对话获取分组
             inheritGroupFromChatId != null -> {
                 chatDao.getChatById(inheritGroupFromChatId)?.group
             }
-            // 默认为空分组（不分组）
             else -> null
         }
 
@@ -695,14 +633,13 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 inputTokens = 0,
                 outputTokens = 0,
                 group = finalGroup,
-                characterCardName = characterCardName // 使用传入的角色卡名称，如果为null则不绑定
+                characterCardName = characterCardName // usingrolename，iffornullnot
             )
 
-        // 保存新聊天
+        // savenewchat
         val chatEntity = ChatEntity.fromChatHistory(newHistory)
         chatDao.insertChat(chatEntity)
 
-        // 设置为当前聊天
         if (setAsCurrentChat) {
             setCurrentChatId(newHistory.id)
         }
@@ -710,7 +647,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         return newHistory
     }
 
-    /** 更新聊天工作区 */
     suspend fun updateChatWorkspace(chatId: String, workspace: String?, workspaceEnv: String?) {
         chatMutex(chatId).withLock {
             try {
@@ -722,7 +658,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 更新聊天分组
     suspend fun updateChatGroup(chatId: String, group: String?) {
         chatMutex(chatId).withLock {
             try {
@@ -745,16 +680,13 @@ class ChatHistoryManager private constructor(private val context: Context) {
         }
     }
 
-    // 直接加载聊天消息
     suspend fun loadChatMessages(chatId: String): List<ChatMessage> {
         return kotlinx.coroutines.withContext(Dispatchers.IO) {
             try {
-                // AppLogger.d(TAG, "直接从数据库加载聊天 $chatId 的消息")
                 val messages = messageDao.getMessagesForChat(chatId)
-                // AppLogger.d(TAG, "聊天 $chatId 共加载 ${messages.size} 条消息")
                 messages.map { it.toChatMessage() }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "加载聊天消息失败", e)
+                AppLogger.e(TAG, "chatmessagefailed", e)
                 emptyList()
             }
         }
@@ -790,13 +722,12 @@ class ChatHistoryManager private constructor(private val context: Context) {
 
                 messages.map { it.toChatMessage() }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "加载聊天消息失败", e)
+                AppLogger.e(TAG, "chatmessagefailed", e)
                 emptyList()
             }
         }
     }
 
-    /** 搜索包含特定关键词的聊天ID列表 */
     suspend fun searchChatIdsByContent(query: String): Set<String> {
         return kotlinx.coroutines.withContext(Dispatchers.IO) {
             try {
@@ -813,17 +744,14 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 val chatIds = messageDao.searchChatIdsByContent(escapedQuery)
                 chatIds.toSet()
             } catch (e: Exception) {
-                AppLogger.e(TAG, "搜索聊天内容失败: $query", e)
+                AppLogger.e(TAG, "chatcontentfailed: $query", e)
                 emptySet()
             }
         }
     }
 
     /**
-     * 创建对话分支
-     * @param parentChatId 父对话ID
-     * @param upToMessageTimestamp 复制消息到指定时间戳（包含该时间戳的消息）
-     * @return 新创建的分支对话
+     * createchatbranch
      */
     suspend fun createBranch(
         parentChatId: String,
@@ -831,65 +759,58 @@ class ChatHistoryManager private constructor(private val context: Context) {
     ): ChatHistory {
         return globalMutex.withLock {
             try {
-                // 获取父对话
                 val parentChat = chatDao.getChatById(parentChatId)
                     ?: throw IllegalArgumentException(context.getString(R.string.chat_history_parent_not_exist, parentChatId))
 
-                // 获取父对话的消息
                 val parentMessages = messageDao.getMessagesForChat(parentChatId)
                     .map { it.toChatMessage() }
                     .sortedBy { it.timestamp }
 
-                // 如果指定了时间戳，只复制到该时间戳的消息
                 val messagesToCopy = if (upToMessageTimestamp != null) {
                     parentMessages.filter { it.timestamp <= upToMessageTimestamp }
                 } else {
                     parentMessages
                 }
 
-                // 创建新对话
-                // 分支标题保持与父对话相同，通过 parentChatId 字段和 UI 图标来区分
+                // createnewchat
                 val branchHistory = ChatHistory(
                     title = parentChat.title,
                     messages = messagesToCopy,
-                    inputTokens = parentChat.inputTokens, // 继承父对话的token统计
-                    outputTokens = parentChat.outputTokens, // 继承父对话的token统计
-                    currentWindowSize = parentChat.currentWindowSize, // 继承父对话的窗口大小
+                    inputTokens = parentChat.inputTokens, // chattoken
+                    outputTokens = parentChat.outputTokens, // chattoken
+                    currentWindowSize = parentChat.currentWindowSize, // chatlargesmall
                     group = parentChat.group,
                     workspace = parentChat.workspace,
                     parentChatId = parentChatId,
-                    characterCardName = parentChat.characterCardName // 分支继承父对话的角色卡绑定
+                    characterCardName = parentChat.characterCardName // branchchatrole
                 )
 
-                // 保存分支对话
+                // savebranchchat
                 val branchEntity = ChatEntity.fromChatHistory(branchHistory)
                 chatDao.insertChat(branchEntity)
 
-                // 复制消息
+                // copymessage
                 val messageEntities = messagesToCopy.mapIndexed { index, message ->
                     MessageEntity.fromChatMessage(branchEntity.id, message, index)
                 }
                 messageDao.insertMessages(messageEntities)
 
-                // 设置为当前聊天
                 setCurrentChatId(branchHistory.id)
 
                 AppLogger.d(
                     TAG,
-                    "创建分支对话: ${branchHistory.id}, 父对话: $parentChatId, 消息数: ${messagesToCopy.size}"
+                    "createbranchchat: ${branchHistory.id}, chat: $parentChatId, message: ${messagesToCopy.size}"
                 )
                 branchHistory
             } catch (e: Exception) {
-                AppLogger.e(TAG, "创建分支对话失败", e)
+                AppLogger.e(TAG, "createbranchchatfailed", e)
                 throw e
             }
         }
     }
 
     /**
-     * 获取指定对话的所有分支
-     * @param parentChatId 父对话ID
-     * @return 分支对话列表
+     * @return branchchatlist
      */
     suspend fun getBranches(parentChatId: String): List<ChatHistory> {
         return kotlinx.coroutines.withContext(Dispatchers.IO) {
@@ -906,7 +827,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     ChatHistory(
                         id = entity.id,
                         title = entity.title,
-                        messages = emptyList(), // 不加载消息以提高性能
+                        messages = emptyList(), // notmessagewithhighcan
                         createdAt = createdAt,
                         updatedAt = updatedAt,
                         inputTokens = entity.inputTokens,
@@ -921,16 +842,14 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     )
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "获取分支对话失败: $parentChatId", e)
+                AppLogger.e(TAG, "getbranchchatfailed: $parentChatId", e)
                 emptyList()
             }
         }
     }
 
     /**
-     * 获取指定对话的所有分支（Flow版本）
-     * @param parentChatId 父对话ID
-     * @return 分支对话Flow
+     * @return branchchatFlow
      */
     fun getBranchesFlow(parentChatId: String): Flow<List<ChatHistory>> {
         return chatDao.getBranchesByParentIdFlow(parentChatId).map { branchEntities ->
@@ -945,7 +864,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 ChatHistory(
                     id = entity.id,
                     title = entity.title,
-                    messages = emptyList(), // 不加载消息以提高性能
+                    messages = emptyList(), // notmessagewithhighcan
                     createdAt = createdAt,
                     updatedAt = updatedAt,
                     inputTokens = entity.inputTokens,
@@ -963,16 +882,12 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 导出所有聊天记录到「下载/Operit」目录（默认 JSON 格式）
-     * @return 生成的文件绝对路径，失败时返回null
      */
     suspend fun exportChatHistoriesToDownloads(): String? =
         exportChatHistoriesToDownloads(ExportFormat.JSON)
 
     /**
-     * 导出所有聊天记录到「下载/Operit」目录（支持多种格式）
-     * @param format 导出格式
-     * @return 生成的文件绝对路径，失败时返回null
+     * @param format exportformat
      */
     suspend fun exportChatHistoriesToDownloads(format: ExportFormat): String? =
         withContext(Dispatchers.IO) {
@@ -998,15 +913,12 @@ class ChatHistoryManager private constructor(private val context: Context) {
                         ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
                             for (history in completeHistories) {
                                 val content = MarkdownExporter.exportSingle(context, history)
-                                // 处理文件名中的非法字符
                                 var safeTitle = history.title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
-                                // 避免文件名过长
                                 if (safeTitle.length > 50) {
                                     safeTitle = safeTitle.substring(0, 50)
                                 }
                                 safeTitle = safeTitle.trim()
                                 
-                                // 确保文件名唯一
                                 var baseName = "$safeTitle.md"
                                 var counter = 1
                                 while (usedNames.contains(baseName)) {
@@ -1058,15 +970,12 @@ class ChatHistoryManager private constructor(private val context: Context) {
 
                 exportFile.absolutePath
             } catch (e: Exception) {
-                AppLogger.e(TAG, "导出聊天记录失败", e)
+                AppLogger.e(TAG, "exportchatfailed", e)
                 null
             }
         }
     /**
-     * 从指定URI导入聊天记录（指定格式）
-     * @param uri 备份文件URI
-     * @param format 指定的格式
-     * @return 导入结果统计
+     * @param uri backupfileURI
      */
     suspend fun importChatHistoriesFromUri(uri: Uri, format: ChatFormat): ChatImportResult =
         withContext(Dispatchers.IO) {
@@ -1074,16 +983,12 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 val chatHistories = mutableListOf<ChatHistory>()
                 var isZipProcessed = false
 
-                // 如果是 Markdown 格式，尝试作为 Zip 处理
                 if (format == ChatFormat.MARKDOWN) {
                     try {
                         context.contentResolver.openInputStream(uri)?.use { fis ->
-                            // 尝试作为 Zip 读取
-                            // 注意：ZipInputStream 可能会消耗流，如果不是 Zip，后续重读需要重新 openInputStream
                             ZipInputStream(fis).use { zipStream ->
                                 var entry = zipStream.nextEntry
                                 if (entry != null) {
-                                    // 确实是 Zip 文件
                                     do {
                                         if (!entry.isDirectory && entry.name.lowercase().endsWith(".md")) {
                                             val buffer = ByteArrayOutputStream()
@@ -1105,7 +1010,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
                             }
                         }
                     } catch (e: Exception) {
-                        AppLogger.w(TAG, "尝试解析 Zip 失败，将尝试作为普通文件读取: ${e.message}")
+                        AppLogger.w(TAG, "parse Zip failed，willfornormalfile: ${e.message}")
                     }
                 }
 
@@ -1118,9 +1023,8 @@ class ChatHistoryManager private constructor(private val context: Context) {
                         throw Exception(context.getString(R.string.chat_history_imported_file_empty))
                     }
 
-                    AppLogger.d(TAG, "使用指定格式导入: $format")
+                    AppLogger.d(TAG, "usingformatimport: $format")
                     
-                    // 转换为 ChatHistory 列表
                     chatHistories.addAll(convertToOperitFormat(content, format))
                 }
 
@@ -1128,7 +1032,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     return@withContext ChatImportResult(0, 0, 0)
                 }
 
-                // 保存导入的对话
                 val existingIds = chatHistoriesFlow.first().map { it.id }.toSet()
 
                 var newCount = 0
@@ -1150,22 +1053,20 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     saveChatHistory(chatHistory)
                 }
 
-                AppLogger.d(TAG, "导入完成: 新增=$newCount, 更新=$updatedCount, 跳过=$skippedCount")
+                AppLogger.d(TAG, "importdone: new=$newCount, update=$updatedCount, skip=$skippedCount")
                 ChatImportResult(newCount, updatedCount, skippedCount)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "导入聊天记录失败", e)
+                AppLogger.e(TAG, "importchatfailed", e)
                 throw e
             }
         }
     
     /**
-     * 将内容转换为 Operit 格式
      */
     private fun convertToOperitFormat(content: String, format: ChatFormat): List<ChatHistory> {
         return try {
             when (format) {
                 ChatFormat.OPERIT -> {
-                    // 尝试直接解析为 Operit 格式
                     val json = Json {
                         ignoreUnknownKeys = true
                         isLenient = true
@@ -1174,7 +1075,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     try {
                         json.decodeFromString<List<ChatHistory>>(content)
                     } catch (e: Exception) {
-                        // 回退到 Gson
                         val gson = GsonBuilder()
                             .setDateFormat("yyyy-MM-dd'T'HH:mm:ss")
                             .create()
@@ -1184,28 +1084,27 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 }
                 
                 ChatFormat.CHATGPT -> {
-                    AppLogger.d(TAG, "使用 ChatGPT 转换器")
+                    AppLogger.d(TAG, "using ChatGPT convert")
                     ChatGPTConverter().convert(content)
                 }
                 
                 ChatFormat.CHATBOX -> {
-                    AppLogger.d(TAG, "使用 ChatBox 转换器")
+                    AppLogger.d(TAG, "using ChatBox convert")
                     ChatBoxConverter(context).convert(content)
                 }
                 
                 ChatFormat.MARKDOWN -> {
-                    AppLogger.d(TAG, "使用 Markdown 转换器")
+                    AppLogger.d(TAG, "using Markdown convert")
                     MarkdownConverter(context).convert(content)
                 }
                 
                 ChatFormat.GENERIC_JSON -> {
-                    AppLogger.d(TAG, "使用通用 JSON 转换器")
+                    AppLogger.d(TAG, "usinguniversal JSON convert")
                     GenericJsonConverter().convert(content)
                 }
                 
                 ChatFormat.CLAUDE -> {
-                    // Claude 格式暂不支持，回退到通用 JSON
-                    AppLogger.d(TAG, "Claude 格式回退到通用 JSON 转换器")
+                    AppLogger.d(TAG, "Claude formattimetouniversal JSON convert")
                     GenericJsonConverter().convert(content)
                 }
                 
@@ -1221,23 +1120,19 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 清理绑定已删除角色卡的对话（将characterCardName设为null）
-     * @param characterCardName 已删除的角色卡名称
      */
     suspend fun clearCharacterCardBinding(characterCardName: String) {
         try {
             withContext(Dispatchers.IO) {
                 chatDao.clearCharacterCardBinding(characterCardName)
-                AppLogger.d(TAG, "已清理绑定角色卡 '$characterCardName' 的对话")
+                AppLogger.d(TAG, "alreadycleanuprole '$characterCardName' chat")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "清理角色卡绑定失败: $characterCardName", e)
+            AppLogger.e(TAG, "cleanuprolefailed: $characterCardName", e)
         }
     }
 
     /**
-     * 将指定角色卡或未绑定的对话转移到新的角色卡
-     * @return 受影响的对话数量
      */
     suspend fun reassignChatsToCharacterCard(
             sourceCharacterCardName: String?,
@@ -1252,13 +1147,13 @@ class ChatHistoryManager private constructor(private val context: Context) {
                 }
                 AppLogger.d(
                         TAG,
-                        "角色卡聊天重分配: ${sourceCharacterCardName ?: "未绑定"} -> $targetCharacterCardName, 更新 $updated 条记录"
+                        "rolechatassign: ${sourceCharacterCardName ?: "not"} -> $targetCharacterCardName, update $updated item"
                 )
                 updated
             } catch (e: Exception) {
                 AppLogger.e(
                         TAG,
-                        "重命名角色卡绑定失败: ${sourceCharacterCardName ?: "未绑定"} -> $targetCharacterCardName",
+                        "rolefailed: ${sourceCharacterCardName ?: "not"} -> $targetCharacterCardName",
                         e
                 )
                 throw e
@@ -1267,8 +1162,6 @@ class ChatHistoryManager private constructor(private val context: Context) {
     }
 
     /**
-     * 批量为特定聊天更新角色卡绑定
-     * @return 受影响的对话数量
      */
     suspend fun assignCharacterCardToChats(
         chatIds: List<String>,
@@ -1281,15 +1174,13 @@ class ChatHistoryManager private constructor(private val context: Context) {
             try {
                 chatDao.updateCharacterCardForChats(chatIds, targetCharacterCardName)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "批量更新聊天角色卡失败: $targetCharacterCardName, chatIds=$chatIds", e)
+                AppLogger.e(TAG, "updatechatrolefailed: $targetCharacterCardName, chatIds=$chatIds", e)
                 throw e
             }
         }
     }
 
     /**
-     * 批量为特定聊天更新分组
-     * @return 受影响的对话数量
      */
     suspend fun assignGroupToChats(
         chatIds: List<String>,
@@ -1302,37 +1193,33 @@ class ChatHistoryManager private constructor(private val context: Context) {
             try {
                 chatDao.updateGroupForChats(chatIds, groupName)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "批量更新聊天分组失败: $groupName, chatIds=$chatIds", e)
+                AppLogger.e(TAG, "updatechatfailed: $groupName, chatIds=$chatIds", e)
                 throw e
             }
         }
     }
 
     /**
-     * 批量重命名对话中绑定的角色卡名称
-     * @return 受影响的对话数量
      */
     suspend fun renameCharacterCardInChats(oldName: String, newName: String): Int {
         return withContext(Dispatchers.IO) {
             try {
                 chatDao.renameCharacterCardBinding(oldName, newName)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "批量重命名对话绑定角色卡失败: $oldName -> $newName", e)
+                AppLogger.e(TAG, "chatrolefailed: $oldName -> $newName", e)
                 throw e
             }
         }
     }
 
     /**
-     * 批量重命名消息中的角色名称
-     * @return 受影响的消息数量
      */
     suspend fun renameRoleNameInMessages(oldName: String, newName: String): Int {
         return withContext(Dispatchers.IO) {
             try {
                 messageDao.renameRoleName(oldName, newName)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "批量重命名消息中的角色名失败: $oldName -> $newName", e)
+                AppLogger.e(TAG, "messagemediumrolefailed: $oldName -> $newName", e)
                 throw e
             }
         }

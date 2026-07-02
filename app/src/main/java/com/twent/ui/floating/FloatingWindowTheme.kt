@@ -20,9 +20,6 @@ import com.twent.data.model.AssistantThemes
 import com.twent.data.preferences.UserPreferencesManager
 
 /**
- * 为悬浮窗提供的独立主题
- * 使用静态颜色，避免对Activity上下文的依赖
- * 支持从用户偏好读取自定义助手主题
  */
 @Composable
 fun FloatingWindowTheme(
@@ -32,12 +29,10 @@ fun FloatingWindowTheme(
     content: @Composable () -> Unit
 ) {
 
-    // 如果提供了context，尝试从用户偏好读取主题设置
     val preferencesManager = remember(context) {
         context?.let { UserPreferencesManager.getInstance(it) }
     }
 
-    // 如果没有preferencesManager，使用默认主题
     if (preferencesManager == null) {
         MaterialTheme(
             colorScheme = colorScheme ?: getDefaultLightColorScheme(),
@@ -63,7 +58,6 @@ fun FloatingWindowTheme(
         initial = null
     )
 
-    // 确定是否使用暗色主题
     val systemDarkTheme = isSystemInDarkTheme()
     val isExtraDark = assistantThemeMode == UserPreferencesManager.ASSISTANT_THEME_MODE_AMOLED
     val isDarkMode = when (assistantThemeMode) {
@@ -73,12 +67,9 @@ fun FloatingWindowTheme(
         else -> systemDarkTheme // follow system
     }
 
-    // 获取选中的主题
     val selectedTheme = AssistantThemes.getThemeById(assistantCustomThemeId)
 
-    // 计算最终的ColorScheme
     val finalColorScheme = colorScheme ?: run {
-        // 如果有选中主题且不是默认主题，使用主题颜色
         if (selectedTheme.id != UserPreferencesManager.ASSISTANT_THEME_DEFAULT) {
             if (isDarkMode) {
                 darkColorScheme(
@@ -102,7 +93,6 @@ fun FloatingWindowTheme(
                 )
             }
         } else if (useAssistantCustomColors && assistantCustomPrimaryColor != null) {
-            // 使用自定义颜色
             val primary = Color(assistantCustomPrimaryColor!!)
             val secondaryColor = assistantCustomSecondaryColor
             val secondary = if (secondaryColor != null) Color(secondaryColor) else Color(0xFF625b71)
@@ -129,7 +119,6 @@ fun FloatingWindowTheme(
                 )
             }
         } else {
-            // 使用默认颜色
             if (isDarkMode) {
                 getDefaultDarkColorScheme()
             } else {
@@ -138,7 +127,6 @@ fun FloatingWindowTheme(
         }
     }
 
-    // 创建调整大小后的默认Typography
     val defaultTypography = typography ?: getDefaultTypography()
 
     MaterialTheme(

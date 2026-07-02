@@ -159,7 +159,6 @@ val Typography = Typography(
 )
 
 /**
- * 根据系统字体名称获取 FontFamily
  */
 fun getSystemFontFamily(systemFontName: String): FontFamily {
     return when (systemFontName) {
@@ -172,11 +171,9 @@ fun getSystemFontFamily(systemFontName: String): FontFamily {
 }
 
 /**
- * 从文件路径加载自定义字体
  */
 fun loadCustomFontFamily(context: Context, fontPath: String): FontFamily? {
     return try {
-        // - 修复了 file:// URI 路径无法被 File 正确解析的问题
         val file = if (fontPath.startsWith("file://")) {
             Uri.parse(fontPath).toFile()
         } else {
@@ -198,7 +195,7 @@ fun loadCustomFontFamily(context: Context, fontPath: String): FontFamily? {
 }
 
 /**
- * 根据用户设置创建自定义 Typography
+ * according tousersettingscreatecustom Typography
  */
 fun createCustomTypography(
     context: Context,
@@ -208,12 +205,10 @@ fun createCustomTypography(
     customFontPath: String?,
     fontScale: Float
 ): Typography {
-    // 如果不使用自定义字体且字体大小为默认值，则直接返回默认Typography
     if (!useCustomFont && fontScale == 1.0f) {
         return Typography
     }
 
-    // 确定要使用的 FontFamily
     val fontFamily: FontFamily = if (useCustomFont) {
         when (fontType) {
             UserPreferencesManager.FONT_TYPE_SYSTEM -> {
@@ -239,7 +234,6 @@ fun createCustomTypography(
         this
     }
 
-    // 创建带有自定义字体的 Typography
     return Typography(
         displayLarge = Typography.displayLarge.copy(fontFamily = fontFamily).withScale(),
         displayMedium = Typography.displayMedium.copy(fontFamily = fontFamily).withScale(),

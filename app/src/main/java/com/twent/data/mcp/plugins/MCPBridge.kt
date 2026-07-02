@@ -31,22 +31,14 @@ import org.json.JSONArray
 import com.twent.data.mcp.MCPLocalServer
 
 /**
- * MCPBridge - 用于与TCP桥接器通信的插件类 支持以下命令:
- * - spawn: 启动新的MCP服务
- * - shutdown: 关闭当前MCP服务
- * - listtools: 列出所有可用工具
- * - toolcall: 调用特定工具
- * - list: 列出已注册的MCP服务或查询单个服务状态
- * - register: 注册新的MCP服务
- * - unregister: 取消注册MCP服务
- * - reset: 重置桥接器
+ * - unregister: cancelregisterMCPservice
  */
 class MCPBridge private constructor(private val context: Context) {
     companion object {
         private const val TAG = "MCPBridge"
         private const val DEFAULT_HOST = "127.0.0.1"
-        private const val BRIDGE_PORT = 8752  // 远程bridge监听的端口
-        private const val CLIENT_PORT = 8751  // Android客户端连接的端口（SSH转发）
+        private const val BRIDGE_PORT = 8752  // remotebridgelistenport
+        private const val CLIENT_PORT = 8751  // Androidport（SSH）
         private const val TERMUX_BRIDGE_PATH = "~/bridge"
         private const val START_COMMAND_THROTTLE_MS = 4000L
         private const val COMMAND_CONNECTION_KEEP_MS = 3500L
@@ -106,8 +98,6 @@ class MCPBridge private constructor(private val context: Context) {
         }
         
         /**
-         * 智能检测可用端口
-         * 优先尝试 8752（本地直连），失败后尝试 8751（SSH转发）
          */
         private suspend fun detectPort(): Int = withContext(Dispatchers.IO) {
             val nowMs = System.currentTimeMillis()
@@ -125,10 +115,10 @@ class MCPBridge private constructor(private val context: Context) {
 
                 val detectedPort =
                     if (isPortAvailable(DEFAULT_HOST, BRIDGE_PORT)) {
-                        AppLogger.d(TAG, "检测到本地环境，使用端口 $BRIDGE_PORT")
+                        AppLogger.d(TAG, "tolocalenvironment，usingport $BRIDGE_PORT")
                         BRIDGE_PORT
                     } else {
-                        AppLogger.d(TAG, "本地连接失败，尝试SSH转发端口 $CLIENT_PORT")
+                        AppLogger.d(TAG, "localfailed，SSHport $CLIENT_PORT")
                         CLIENT_PORT
                     }
 
@@ -139,22 +129,20 @@ class MCPBridge private constructor(private val context: Context) {
         }
         
         /**
-         * 检查端口是否可用（快速检测，无日志污染）
          */
         private fun isPortAvailable(host: String, port: Int): Boolean {
             var socket: Socket? = null
             return try {
                 socket = Socket()
                 socket.reuseAddress = true
-                socket.connect(java.net.InetSocketAddress(host, port), 500) // 500ms快速检测
+                socket.connect(java.net.InetSocketAddress(host, port), 500) // 500msfast
                 socket.isConnected
             } catch (e: Exception) {
-                false // 静默失败，不记录日志
+                false // silentfailed，notlog
             } finally {
                 try {
                     socket?.close()
                 } catch (e: Exception) {
-                    // 静默关闭
                 }
             }
         }
@@ -202,66 +190,54 @@ class MCPBridge private constructor(private val context: Context) {
             }
         }
 
-        // 部署桥接器到终端
         suspend fun deployBridge(context: Context, sessionId: String? = null): Boolean {
             appContext = context.applicationContext
             return withContext(Dispatchers.IO) {
                 try {
-                    // 1. 首先将桥接器从assets复制到sdcard/Download/Operit/bridge目录
                     val publicBridgeDir = OperitPaths.bridgeDir()
 
-                    // 复制打包后的 index.js 到公共目录（已包含所有依赖）
                     val inputStream = context.assets.open("bridge/index.js")
                     val indexJsContent = inputStream.bufferedReader().use { it.readText() }
                     val outputFile = File(publicBridgeDir, "index.js")
                     outputFile.writeText(indexJsContent)
                     inputStream.close()
 
-                    // 复制打包后的 spawn-helper.js 到公共目录（已包含所有依赖）
                     val spawnHelperInputStream = context.assets.open("bridge/spawn-helper.js")
                     val spawnHelperJsContent = spawnHelperInputStream.bufferedReader().use { it.readText() }
                     val spawnHelperOutputFile = File(publicBridgeDir, "spawn-helper.js")
                     spawnHelperOutputFile.writeText(spawnHelperJsContent)
                     spawnHelperInputStream.close()
 
-                    AppLogger.d(TAG, "桥接器文件已复制到公共目录: ${publicBridgeDir.absolutePath}")
+                    AppLogger.d(TAG, "filealreadycopytodirectory: ${publicBridgeDir.absolutePath}")
 
-                    // 2. 确保终端目录存在并复制文件
-                    // 获取终端管理器
                     val terminal = Terminal.getInstance(context)
                     
-                    // 确保已连接到终端服务
                     if (!terminal.isConnected()) {
                         val connected = terminal.initialize()
                         if (!connected) {
-                            AppLogger.e(TAG, "无法连接到终端服务")
+                            AppLogger.e(TAG, "nonetoservice")
                             return@withContext false
                         }
                     }
 
-                    // 使用传入的sessionId或创建新的会话
                     val actualSessionId = sessionId ?: run {
                         val newSessionId = terminal.createSession("mcp-bridge-deploy")
                         if (newSessionId == null) {
-                            AppLogger.e(TAG, "无法创建终端会话或会话初始化超时")
+                            AppLogger.e(TAG, "nonecreatesessionorsessioninitializetimeout")
                             return@withContext false
                         }
                         newSessionId
                     }
 
-                    // 使用sdcard路径而不是Android storage路径
                     val sdcardBridgePath = OperitPaths.bridgePathSdcard()
                     
-                    // 获取 AIToolHandler 实例
+                    // get AIToolHandler instance
                     val toolHandler = AIToolHandler.getInstance(context)
                     
-                    // 先创建目标目录
                     val mkdirCommand = "mkdir -p $TERMUX_BRIDGE_PATH"
                     terminal.executeCommand(actualSessionId, mkdirCommand)
-                    delay(100) // 等待目录创建
+                    delay(100) // waitdirectorycreate
                     
-                    // 使用 AIToolHandler 复制打包后的文件（跨环境复制：Android -> Linux）
-                    // 打包后的文件已包含所有依赖，不需要 package.json 和 node_modules
                     val filesToCopy = listOf("index.js", "spawn-helper.js")
                     
                     for (fileName in filesToCopy) {
@@ -278,24 +254,22 @@ class MCPBridge private constructor(private val context: Context) {
                         
                         val result = toolHandler.executeTool(copyTool)
                         if (!result.success) {
-                            AppLogger.e(TAG, "复制文件 $fileName 失败: ${result.error}")
+                            AppLogger.e(TAG, "copyfile $fileName failed: ${result.error}")
                             return@withContext false
                         }
-                        AppLogger.d(TAG, "成功复制文件: $fileName")
+                        AppLogger.d(TAG, "successcopyfile: $fileName")
                     }
                     
-                    // 打包后的文件已包含所有依赖，无需安装 node_modules
 
-                    AppLogger.d(TAG, "桥接器成功部署到终端")
+                    AppLogger.d(TAG, "successdeployto")
                     return@withContext true
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "部署桥接器异常", e)
+                    AppLogger.e(TAG, "deployexception", e)
                     return@withContext false
                 }
             }
         }
 
-        // 在终端中启动桥接器
         suspend fun startBridge(
                 context: Context? = null,
                 port: Int = BRIDGE_PORT,
@@ -304,10 +278,9 @@ class MCPBridge private constructor(private val context: Context) {
                 sessionId: String? = null
         ): Boolean =
                 withContext(Dispatchers.IO) {
-                    // 使用传入的context或保存的appContext
                     val ctx = context ?: appContext
                     if (ctx == null) {
-                        AppLogger.e(TAG, "没有可用的上下文，无法执行命令")
+                        AppLogger.e(TAG, "availablecontext，nonecommand")
                         return@withContext false
                     }
 
@@ -329,39 +302,34 @@ class MCPBridge private constructor(private val context: Context) {
                     }
 
                     try {
-                        // 首先检查桥接器是否已经在运行
                         val listResult = getInstance(ctx).listMcpServices()
                         if (listResult != null && listResult.optBoolean("success", false)) {
-                            AppLogger.d(TAG, "桥接器已经在运行，无需重新启动")
+                            AppLogger.d(TAG, "alreadyviain，noneneednewstart")
                             deferred.complete(true)
                             return@withContext true
                         }
 
-                        // 获取终端管理器
                         val terminal = Terminal.getInstance(ctx)
                         
-                        // 确保已连接到终端服务
                         if (!terminal.isConnected()) {
                             val connected = terminal.initialize()
                             if (!connected) {
-                                AppLogger.e(TAG, "无法连接到终端服务")
+                                AppLogger.e(TAG, "nonetoservice")
                                 deferred.complete(false)
                                 return@withContext false
                             }
                         }
 
-                        // 使用传入的sessionId或创建新的会话
                         val actualSessionId = sessionId ?: run {
                             val newSessionId = terminal.createSession("mcp-bridge-daemon")
                             if (newSessionId == null) {
-                                AppLogger.e(TAG, "无法创建终端会话或会话初始化超时")
+                                AppLogger.e(TAG, "nonecreatesessionorsessioninitializetimeout")
                                 deferred.complete(false)
                                 return@withContext false
                             }
                             newSessionId
                         }
 
-                        // 构建启动命令 - 使用后台方式运行
                         val command = StringBuilder("cd $TERMUX_BRIDGE_PATH && node index.js $port")
                         if (mcpCommand != null) {
                             command.append(" $mcpCommand")
@@ -383,39 +351,36 @@ class MCPBridge private constructor(private val context: Context) {
                         }
 
                         if (shouldSendStartCommand) {
-                            AppLogger.d(TAG, "发送启动命令: $command")
-                            AppLogger.d(TAG, "进行桥接器启动...")
+                            AppLogger.d(TAG, "sendstartcommand: $command")
+                            AppLogger.d(TAG, "intostart...")
                             terminal.executeCommand(actualSessionId, command.toString())
                         } else {
-                            AppLogger.w(TAG, "桥接器启动命令发送过于频繁，跳过本次发送")
+                            AppLogger.w(TAG, "startcommandsendthroughat，skipnextsend")
                         }
 
-                        // 等待一段时间让桥接器启动
-                        AppLogger.d(TAG, "等待桥接器启动...")
+                        AppLogger.d(TAG, "waitstart...")
                         delay(2000)
 
-                        // 验证桥接器是否成功启动 - 尝试三次
                         var isRunning = false
                         for (i in 1..3) {
                             val checkResult = getInstance(ctx).listMcpServices()
                             if (checkResult != null && checkResult.optBoolean("success", false)) {
-                                AppLogger.d(TAG, "桥接器成功启动，list响应: $checkResult")
+                                AppLogger.d(TAG, "successstart，listresponse: $checkResult")
                                 isRunning = true
                                 break
                             }
-                            AppLogger.d(TAG, "第${i}次尝试连接桥接器失败，等待1秒后重试")
+                            AppLogger.d(TAG, "${i}nextfailed，wait1backretry")
                             delay(1000)
                         }
 
-                        // 如果三次尝试后仍然无法ping通，检查日志
                         if (!isRunning) {
-                            AppLogger.e(TAG, "桥接器可能未成功启动。请检查终端会话 'mcp-bridge-daemon' 的输出。")
+                            AppLogger.e(TAG, "cancannotsuccessstart。checksession 'mcp-bridge-daemon' output。")
                         }
 
                         deferred.complete(isRunning)
                         return@withContext isRunning
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "启动桥接器异常", e)
+                        AppLogger.e(TAG, "startexception", e)
                         deferred.complete(false)
                         return@withContext false
                     } finally {
@@ -427,11 +392,10 @@ class MCPBridge private constructor(private val context: Context) {
                     }
                 }
 
-        // 重置桥接器（静态方法）
         suspend fun reset(context: Context? = null): JSONObject? =
                 withContext(Dispatchers.IO) {
                     try {
-                        AppLogger.d(TAG, "重置桥接器 - 关闭所有服务并清空注册表...")
+                        AppLogger.d(TAG, " - offserviceclearnullregister...")
                         val ctx = context ?: appContext
                         if (ctx == null) {
                             AppLogger.e(TAG, "Cannot reset bridge: context is null")
@@ -439,13 +403,13 @@ class MCPBridge private constructor(private val context: Context) {
                         }
                         val response = sendCommand(ctx, MCPBridgeClient.buildResetCommand())
                         if (response?.optBoolean("success", false) == true) {
-                            AppLogger.i(TAG, "桥接器重置成功")
+                            AppLogger.i(TAG, "success")
                         } else {
-                            AppLogger.w(TAG, "桥接器重置失败")
+                            AppLogger.w(TAG, "failed")
                         }
                         return@withContext response
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "重置桥接器异常", e)
+                        AppLogger.e(TAG, "exception", e)
                         return@withContext null
                     }
                 }
@@ -463,7 +427,6 @@ class MCPBridge private constructor(private val context: Context) {
             return sendCommand(ctx, command, host, port)
         }
 
-        // 发送命令到桥接器
         suspend fun sendCommand(
                 context: Context,
                 command: JSONObject,
@@ -472,7 +435,6 @@ class MCPBridge private constructor(private val context: Context) {
         ): JSONObject? =
                 withContext(Dispatchers.IO) {
                     try {
-                        // 自动检测端口（如果未指定）
                         val actualPort = port ?: detectPort()
                         val nowMs = System.currentTimeMillis()
                         
@@ -487,7 +449,7 @@ class MCPBridge private constructor(private val context: Context) {
                                 if (serviceName != null && serviceName.isNotEmpty()) {
                                     "${context.getString(R.string.mcp_send_command)}[$cmdId]: $cmdType ${context.getString(R.string.mcp_service_label)}: $serviceName ${context.getString(R.string.mcp_other_params)}: ${params.toString()}"
                                 } else {
-                                    "${context.getString(R.string.mcp_send_command)}[$cmdId]: $cmdType ${if (params != null) "参数: $params" else ""}"
+                                    "${context.getString(R.string.mcp_send_command)}[$cmdId]: $cmdType ${if (params != null) "parameters: $params" else ""}"
                                 }
 
                         AppLogger.d(TAG, logMessage)
@@ -534,7 +496,7 @@ class MCPBridge private constructor(private val context: Context) {
                                         val result = jsonResponse.optJSONObject("result")
                                         val error = jsonResponse.optJSONObject("error")
 
-                                        AppLogger.d(TAG, "命令[$cmdId: $cmdType]原始JSON响应: $response")
+                                        AppLogger.d(TAG, "command[$cmdId: $cmdType]originalJSONresponse: $response")
 
                                         val responseLog = StringBuilder()
                                         responseLog.append("${context.getString(R.string.mcp_send_command)}[$cmdId: $cmdType")
@@ -574,32 +536,30 @@ class MCPBridge private constructor(private val context: Context) {
 
                                         return@withLock jsonResponse
                                     } catch (e: Exception) {
-                                        AppLogger.e(TAG, "解析响应失败: $response", e)
+                                        AppLogger.e(TAG, "parseresponsefailed: $response", e)
                                         closeCommandConnectionLocked()
                                         return@withLock null
                                     }
                                 } else {
-                                    AppLogger.e(TAG, "命令[$cmdId: $cmdType]没有收到响应")
+                                    AppLogger.e(TAG, "command[$cmdId: $cmdType]toresponse")
                                     closeCommandConnectionLocked()
                                     return@withLock null
                                 }
                             } catch (e: Exception) {
                                 val errorCmdType = command.optString("command", "unknown")
-                                AppLogger.e(TAG, "发送命令失败[$errorCmdType]: ${e.message}")
+                                AppLogger.e(TAG, "sendcommandfailed[$errorCmdType]: ${e.message}")
                                 closeCommandConnectionLocked()
                                 return@withLock null
                             }
                         }
                     } catch (e: Exception) {
-                        // 简化错误日志 - 只记录关键信息
                         val cmdType = command.optString("command", "unknown")
-                        AppLogger.e(TAG, "发送命令失败[$cmdType]: ${e.message}")
+                        AppLogger.e(TAG, "sendcommandfailed[$cmdType]: ${e.message}")
                         return@withContext null
                     }
                 }
     }
 
-    // 注册新的MCP服务
     suspend fun registerMcpService(
         name: String,
         command: String,
@@ -647,7 +607,7 @@ class MCPBridge private constructor(private val context: Context) {
         )
     }
 
-    // 取消注册MCP服务
+    // cancelregisterMCPservice
     suspend fun unregisterMcpService(name: String): JSONObject? {
         val result = sendCommand(MCPBridgeClient.buildUnregisterCommand(name))
         // Send webhook notification for MCP server stop
@@ -660,12 +620,11 @@ class MCPBridge private constructor(private val context: Context) {
         return result
     }
 
-    // 列出所有注册的MCP服务或查询单个服务
     suspend fun listMcpServices(serviceName: String? = null): JSONObject? {
         return sendCommand(MCPBridgeClient.buildListServicesCommand(serviceName))
     }
 
-    // 启动MCP服务
+    // startMCPservice
     suspend fun spawnMcpService(
         name: String? = null,
         command: String? = null,
@@ -686,29 +645,25 @@ class MCPBridge private constructor(private val context: Context) {
         )
     }
 
-    // 停止MCP服务（不注销）
     suspend fun unspawnMcpService(name: String): JSONObject? {
         return sendCommand(MCPBridgeClient.buildUnspawnCommand(name))
     }
 
-    // 获取工具列表
+    // gettoollist
     suspend fun listTools(serviceName: String? = null): JSONObject? {
-        AppLogger.d(TAG, "获取工具列表${if (serviceName != null) " 服务: $serviceName" else " (默认服务)"}")
+        AppLogger.d(TAG, "gettoollist${if (serviceName != null) " service: $serviceName" else " (defaultservice)"}")
         return sendCommand(MCPBridgeClient.buildListToolsCommand(serviceName))
     }
 
-    // 缓存工具列表到bridge（用于已有缓存的插件）
     suspend fun cacheTools(serviceName: String, tools: List<JSONObject>): JSONObject? {
-        AppLogger.d(TAG, "缓存工具列表到bridge 服务: $serviceName 工具数: ${tools.size}")
+        AppLogger.d(TAG, "cachetoollisttobridge service: $serviceName tool: ${tools.size}")
         return sendCommand(MCPBridgeClient.buildCacheToolsCommand(serviceName, tools))
     }
 
-    // 调用工具
     suspend fun callTool(method: String, params: JSONObject): JSONObject? {
         return sendCommand(MCPBridgeClient.buildToolCallCommand(name = null, method = method, params = params))
     }
 
-    // 简化调用工具的方法
     suspend fun toolcall(method: String, params: Map<String, Any>): JSONObject? {
         val paramsJson = JSONObject()
         params.forEach { (key, value) -> paramsJson.put(key, value) }
@@ -716,18 +671,15 @@ class MCPBridge private constructor(private val context: Context) {
     }
 
     /**
-     * 查询特定MCP服务的状态
      *
-     * @param serviceName 要查询的服务名称
-     * @return 服务信息响应，如果失败则返回null
      */
     suspend fun getServiceStatus(serviceName: String): JSONObject? =
         withContext(Dispatchers.IO) {
             try {
-                AppLogger.d(TAG, "查询服务 $serviceName 的状态")
+                AppLogger.d(TAG, "service $serviceName state")
                 return@withContext listMcpServices(serviceName)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "查询服务状态时出错: ${e.message}")
+                AppLogger.e(TAG, "servicestatewhenoutwrong: ${e.message}")
                 return@withContext null
             }
         }
@@ -737,25 +689,23 @@ class MCPBridge private constructor(private val context: Context) {
     }
 
     /**
-     * 重置桥接器 - 关闭所有服务、清空注册表和池子
      *
-     * @return 重置是否成功
      */
     suspend fun resetBridge(): JSONObject? =
         withContext(Dispatchers.IO) {
             try {
-                AppLogger.d(TAG, "开始重置桥接器，关闭所有服务并清空注册表...")
+                AppLogger.d(TAG, "start，offserviceclearnullregister...")
                 val response = sendCommand(MCPBridgeClient.buildResetCommand())
 
                 if (response?.optBoolean("success", false) == true) {
-                    AppLogger.i(TAG, "桥接器重置成功")
+                    AppLogger.i(TAG, "success")
                     return@withContext response
                 } else {
-                    AppLogger.w(TAG, "桥接器重置失败")
+                    AppLogger.w(TAG, "failed")
                     return@withContext null
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "重置桥接器时出错: ${e.message}")
+                AppLogger.e(TAG, "whenoutwrong: ${e.message}")
                 return@withContext null
             }
         }

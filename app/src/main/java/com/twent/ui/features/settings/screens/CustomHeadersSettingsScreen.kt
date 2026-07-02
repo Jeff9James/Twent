@@ -19,10 +19,9 @@ import com.twent.data.preferences.ApiPreferences
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-// --- 预设数据结构 ---
 private data class HeaderPreset(@StringRes val nameResId: Int, val headers: Map<String, String>)
 
-// --- 预设列表 ---
+// --- presetlist ---
 private val headerPresets = listOf(
     HeaderPreset(
         nameResId = R.string.headers_preset_android_browser,
@@ -109,7 +108,6 @@ fun CustomHeadersSettingsScreen(onBackPressed: () -> Unit) {
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).padding(16.dp)) {
-            // --- 预设按钮 ---
             Box(modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.align(Alignment.CenterEnd)) {
                     OutlinedButton(onClick = { showPresetsMenu = true }) {
@@ -127,7 +125,6 @@ fun CustomHeadersSettingsScreen(onBackPressed: () -> Unit) {
                                     Text(text = stringResource(preset.nameResId))
                                 },
                                 onClick = {
-                                    // 合并预设，预设中的值会覆盖现有值
                                     val existingHeaders = headers.toMap().toMutableMap()
                                     existingHeaders.putAll(preset.headers)
                                     headers = existingHeaders.toList()

@@ -1,11 +1,8 @@
 package com.twent.core.tools.javascript
 
-/** JavaScript Tools 对象定义 提供了一组便捷的工具调用方法，用于在JavaScript脚本中调用Android工具 */
 fun getJsToolsDefinition(): String {
     return """
-        // 工具调用的便捷方法
         var Tools = {
-            // 文件系统操作
             Files: {
                 list: (path, environment) => {
                     const params = { path };
@@ -97,7 +94,6 @@ fun getJsToolsDefinition(): String {
                     if (environment) params.environment = environment;
                     return toolCall("file_info", params);
                 },
-                // 智能应用文件绑定
                 apply: (path, type, oldContent, newContent, environment) => {
                     const params = { path, type };
                     if (oldContent !== undefined && oldContent !== null) params.old = String(oldContent);
@@ -151,7 +147,6 @@ fun getJsToolsDefinition(): String {
                     return toolCall("download_file", params);
                 },
             },
-            // 网络操作
             Net: {
                 httpGet: (url) => toolCall("http_request", { url, method: "GET" }),
                 httpPost: (url, body) => {
@@ -171,7 +166,7 @@ fun getJsToolsDefinition(): String {
                     }
                     return toolCall("http_request", params);
                 },
-                // 新增文件上传
+                // newfileupload
                 uploadFile: (options) => {
                     const params = {
                         ...options,
@@ -183,14 +178,12 @@ fun getJsToolsDefinition(): String {
                     }
                     return toolCall("multipart_request", params);
                 },
-                // 新增Cookie管理
                 cookies: {
                     get: (domain) => toolCall("manage_cookies", { action: "get", domain }),
                     set: (domain, cookies) => toolCall("manage_cookies", { action: "set", domain, cookies }),
                     clear: (domain) => toolCall("manage_cookies", { action: "clear", domain })
                 }
             },
-            // 系统操作
             System: {
                 sleep: (milliseconds) => toolCall("sleep", { duration_ms: parseInt(milliseconds) }),
                 getSetting: (setting, namespace) => toolCall("get_system_setting", { setting, namespace }),
@@ -204,9 +197,9 @@ fun getJsToolsDefinition(): String {
                     }
                     return toolCall("send_notification", params);
                 },
-                // 安装应用
+                // installapp
                 installApp: (path) => toolCall("install_app", { path }),
-                // 卸载应用
+                // uninstallapp
                 uninstallApp: (packageName) => toolCall("uninstall_app", { package_name: packageName }),
                 startApp: (packageName, activity) => {
                     const params = { package_name: packageName };
@@ -215,14 +208,12 @@ fun getJsToolsDefinition(): String {
                 },
                 stopApp: (packageName) => toolCall("stop_app", { package_name: packageName }),
                 listApps: (includeSystem) => toolCall("list_installed_apps", { include_system: !!includeSystem }),
-                // 获取设备通知
+                // getdevicenotify
                 getNotifications: (limit = 10, includeOngoing = false) => 
                     toolCall("get_notifications", { limit: parseInt(limit), include_ongoing: !!includeOngoing }),
-                // 获取设备位置
                 getLocation: (highAccuracy = false, timeout = 10) => 
                     toolCall("get_device_location", { high_accuracy: !!highAccuracy, timeout: parseInt(timeout) }),
                 shell: (command) => toolCall("execute_shell", { command }),
-                // 执行终端命令 - 一次性收集输出
                 terminal: {
                     create: (sessionName) => toolCall("create_terminal_session", { session_name: sessionName }),
                     exec: (sessionId, command) => {
@@ -231,11 +222,9 @@ fun getJsToolsDefinition(): String {
                     },
                     close: (sessionId) => toolCall("close_terminal_session", { session_id: sessionId })
                 },
-                // 执行Intent
                 intent: (options = {}) => {
                     return toolCall("execute_intent", options);
                 },
-                // 发送广播（避免手动拼接 extras JSON 的场景）
                 sendBroadcast: (options = {}) => {
                     return toolCall("send_broadcast", options);
                 }
@@ -246,26 +235,19 @@ fun getJsToolsDefinition(): String {
                     return toolCall("trigger_tasker_event", params || {});
                 }
             },
-            // UI操作
             UI: {
                 getPageInfo: () => toolCall("get_page_info"),
                 tap: (x, y) => toolCall("tap", { x, y }),
                 longPress: (x, y) => toolCall("long_press", { x, y }),
-                // 增强的clickElement方法，支持多种参数类型
                 clickElement: function(param1, param2, param3) {
-                    // 根据参数类型和数量判断调用方式
                     if (typeof param1 === 'object') {
-                        // 如果第一个参数是对象，直接传递参数对象
                         return toolCall("click_element", param1);
                     } else if (arguments.length === 1) {
-                        // 单参数，假定为resourceId
                         if (param1.startsWith('[') && param1.includes('][')) {
-                            // 参数看起来像bounds格式 [x,y][x,y]
                             return toolCall("click_element", { bounds: param1 });
                         }
                         return toolCall("click_element", { resourceId: param1 });
                     } else if (arguments.length === 2) {
-                        // 两个参数，假定为(resourceId, index)或(className, index)
                         if (param1 === 'resourceId') {
                             return toolCall("click_element", { resourceId: param2 });
                         } else if (param1 === 'className') {
@@ -276,7 +258,6 @@ fun getJsToolsDefinition(): String {
                             return toolCall("click_element", { resourceId: param1, index: param2 });
                         }
                     } else if (arguments.length === 3) {
-                        // 三个参数，假定为(type, value, index)
                         if (param1 === 'resourceId') {
                             return toolCall("click_element", { resourceId: param2, index: param3 });
                         } else if (param1 === 'className') {
@@ -285,7 +266,6 @@ fun getJsToolsDefinition(): String {
                             return toolCall("click_element", { resourceId: param1, className: param2, index: param3 });
                         }
                     }
-                    // 默认情况
                     return toolCall("click_element", { resourceId: param1 });
                 },
 
@@ -320,26 +300,21 @@ fun getJsToolsDefinition(): String {
                     return toolCall("run_ui_subagent", params);
                 },
             },
-            // 记忆管理
             Memory: {
-                // 查询记忆 (via brain tools)
                 query: (query, folderPath, threshold, limit, startTime, endTime) => {
                     const params = { query };
                     if (limit !== undefined) params.limit = limit;
                     return toolCall("tw_recall", params);
                 },
-                // 通过标题获取记忆
                 getByTitle: (title, chunkIndex, chunkRange, query) => {
                     return toolCall("tw_recall", { query: title });
                 },
-                // 创建记忆 (via brain tools)
                 create: (title, content, contentType, source, folderPath) => {
                     const params = { title, content };
                     if (contentType) params.category = contentType;
                     if (source) params.tags = source;
                     return toolCall("tw_remember", params);
                 },
-                // 更新记忆 — brain handles via conflict resolution
                 update: (oldTitle, updates = {}) => {
                     return toolCall("tw_remember", {
                         title: updates.newTitle || oldTitle,
@@ -347,9 +322,7 @@ fun getJsToolsDefinition(): String {
                         ...(updates.tags ? { tags: updates.tags } : {})
                     });
                 },
-                // 删除记忆 (via brain tools)
                 deleteMemory: (title) => toolCall("tw_forget", { title }),
-                // 链接记忆 — brain handles via entity graph
                 link: (sourceTitle, targetTitle, linkType, weight, description) => {
                     return toolCall("tw_remember", {
                         title: "link: " + sourceTitle + " -> " + targetTitle,
@@ -358,18 +331,16 @@ fun getJsToolsDefinition(): String {
                     });
                 }
             },
-            // 计算功能
             calc: (expression) => toolCall("calculate", { expression }),
             
-            // FFmpeg工具
+            // FFmpegtool
             FFmpeg: {
-                // 执行自定义FFmpeg命令
                 execute: (command) => toolCall("ffmpeg_execute", { command }),
                 
-                // 获取FFmpeg系统信息
+                // getFFmpegsysteminformation
                 info: () => toolCall("ffmpeg_info"),
                 
-                // 转换视频文件
+                // convertvideofile
                 convert: (inputPath, outputPath, options = {}) => {
                     const params = {
                         input_path: inputPath,
@@ -380,11 +351,10 @@ fun getJsToolsDefinition(): String {
                 }
             },
             
-            // 对话管理工具
             Chat: {
-                // 启动对话服务
+                // startchatservice
                 startService: () => toolCall("start_chat_service", {}),
-                // 创建新对话
+                // createnewchat
                 createNew: (group, setAsCurrentChat, characterCardId) => {
                     const params = {};
                     if (group !== undefined && group !== null && String(group).trim() !== "") {
@@ -398,12 +368,10 @@ fun getJsToolsDefinition(): String {
                     }
                     return toolCall("create_new_chat", params);
                 },
-                // 列出所有对话
                 listAll: () => toolCall("list_chats", {}),
                 listChats: (params = {}) => toolCall("list_chats", params),
                 findChat: (params = {}) => toolCall("find_chat", params),
                 agentStatus: (chatId) => toolCall("agent_status", { chat_id: chatId }),
-                // 切换对话
                 switchTo: (chatId) => toolCall("switch_chat", { chat_id: chatId }),
                 getMessages: (chatId, order, limit) => {
                     const params = { chat_id: chatId };
@@ -411,7 +379,6 @@ fun getJsToolsDefinition(): String {
                     if (limit !== undefined && limit !== null && !isNaN(Number(limit))) params.limit = String(limit);
                     return toolCall("get_chat_messages", params);
                 },
-                // 发送消息给AI
                 sendMessage: (message, chatId, roleCardId, senderName) => {
                     const params = { message };
                     if (chatId) params.chat_id = chatId;
@@ -419,7 +386,6 @@ fun getJsToolsDefinition(): String {
                     if (senderName) params.sender_name = senderName;
                     return toolCall("send_message_to_ai", params);
                 },
-                // 列出所有角色卡
                 listCharacterCards: () => toolCall("list_character_cards", {})
             }
         };

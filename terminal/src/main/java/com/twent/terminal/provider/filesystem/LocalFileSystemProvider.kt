@@ -10,10 +10,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 本地文件系统提供者
- * 使用Java File API实现文件系统操作
+ * localfilesystemprovider
  * 
- * @param context Android上下文，用于路径映射（可选）
+ * @param context Androidcontext，used forpathmap（optional）
  */
 class LocalFileSystemProvider(
     private val context: Context? = null
@@ -24,8 +23,6 @@ class LocalFileSystemProvider(
     }
     
     /**
-     * Ubuntu根目录，用于Linux路径映射
-     * 位于 {filesDir}/usr/var/lib/proot-distro/installed-rootfs/ubuntu
      */
     private val ubuntuRoot: File? by lazy {
         context?.let { ctx ->
@@ -34,15 +31,12 @@ class LocalFileSystemProvider(
     }
 
     /**
-     * App files 目录（通常为 /data/user/0/<package>/files）
      */
     private val appFilesDir: String? by lazy {
         context?.filesDir?.absolutePath
     }
 
     /**
-     * 将Linux路径映射到Android文件系统中的实际路径
-     * 如果没有提供context，则直接返回原路径
      */
     private fun mapPath(linuxPath: String): String {
         val root = ubuntuRoot ?: return linuxPath
@@ -57,7 +51,6 @@ class LocalFileSystemProvider(
     }
 
     /**
-     * 处理 ~ 展开（~/ 展开为 /root/）
      */
     private fun expandHomePath(path: String): String {
         return when {
@@ -67,7 +60,6 @@ class LocalFileSystemProvider(
         }
     }
     
-    // ==================== 文件读取操作 ====================
     
     override suspend fun readFile(path: String): String? = withContext(Dispatchers.IO) {
         try {
@@ -170,28 +162,24 @@ class LocalFileSystemProvider(
         }
     }
     
-    // ==================== 文件写入操作 ====================
     
     override suspend fun writeFile(path: String, content: String, append: Boolean): FileSystemProvider.OperationResult = withContext(Dispatchers.IO) {
         try {
             val mappedPath = mapPath(path)
             val file = File(mappedPath)
             
-            // 创建父目录
             file.parentFile?.let { parent ->
                 if (!parent.exists()) {
                     parent.mkdirs()
                 }
             }
             
-            // 写入内容
             if (append && file.exists()) {
                 file.appendText(content)
             } else {
                 file.writeText(content)
             }
             
-            // 验证写入
             if (!file.exists()) {
                 return@withContext FileSystemProvider.OperationResult(
                     success = false,
@@ -224,7 +212,6 @@ class LocalFileSystemProvider(
             val mappedPath = mapPath(path)
             val file = File(mappedPath)
             
-            // 创建父目录
             file.parentFile?.let { parent ->
                 if (!parent.exists()) {
                     parent.mkdirs()
@@ -233,7 +220,6 @@ class LocalFileSystemProvider(
             
             file.writeBytes(bytes)
             
-            // 验证写入
             if (!file.exists()) {
                 return@withContext FileSystemProvider.OperationResult(
                     success = false,
@@ -254,7 +240,6 @@ class LocalFileSystemProvider(
         }
     }
     
-    // ==================== 文件/目录管理操作 ====================
     
     override suspend fun listDirectory(path: String): List<FileSystemProvider.FileInfo>? = withContext(Dispatchers.IO) {
         try {
@@ -438,14 +423,12 @@ class LocalFileSystemProvider(
                 )
             }
             
-            // 创建目标父目录
             destFile.parentFile?.let { parent ->
                 if (!parent.exists()) {
                     parent.mkdirs()
                 }
             }
             
-            // 尝试重命名
             if (sourceFile.renameTo(destFile)) {
                 return@withContext FileSystemProvider.OperationResult(
                     success = true,
@@ -453,7 +436,6 @@ class LocalFileSystemProvider(
                 )
             }
             
-            // 如果重命名失败，尝试复制+删除
             if (sourceFile.isDirectory) {
                 if (copyDirectoryRecursively(sourceFile, destFile) && sourceFile.deleteRecursively()) {
                     return@withContext FileSystemProvider.OperationResult(
@@ -503,7 +485,6 @@ class LocalFileSystemProvider(
                 )
             }
             
-            // 创建目标父目录
             destFile.parentFile?.let { parent ->
                 if (!parent.exists()) {
                     parent.mkdirs()
@@ -552,7 +533,6 @@ class LocalFileSystemProvider(
         }
     }
     
-    // ==================== 文件搜索操作 ====================
     
     override suspend fun findFiles(
         basePath: String,
@@ -593,7 +573,6 @@ class LocalFileSystemProvider(
         }
     }
     
-    // ==================== 文件信息操作 ====================
     
     override suspend fun getFileInfo(path: String): FileSystemProvider.FileInfo? = withContext(Dispatchers.IO) {
         try {
@@ -629,22 +608,19 @@ class LocalFileSystemProvider(
         }
     }
     
-    // ==================== 私有辅助方法 ====================
     
     /**
-     * 获取文件权限字符串
+     * getfilepermissionstring
      */
     private fun getFilePermissionsString(file: File): String {
         val canRead = if (file.canRead()) 'r' else '-'
         val canWrite = if (file.canWrite()) 'w' else '-'
         val canExecute = if (file.canExecute()) 'x' else '-'
         
-        // 简化版本：所有用户使用相同权限
         return "$canRead$canWrite$canExecute$canRead-$canExecute$canRead-$canExecute"
     }
     
     /**
-     * 递归复制目录
      */
     private fun copyDirectoryRecursively(sourceDir: File, destDir: File): Boolean {
         try {
@@ -673,7 +649,6 @@ class LocalFileSystemProvider(
     }
     
     /**
-     * 将glob模式转换为正则表达式
      */
     private fun globToRegex(glob: String, caseInsensitive: Boolean): Regex {
         val regex = StringBuilder("^")
@@ -705,7 +680,6 @@ class LocalFileSystemProvider(
     }
     
     /**
-     * 递归查找匹配的文件
      */
     private fun findMatchingFiles(
         dir: File,

@@ -68,21 +68,18 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
         lateinit var json: Json
             private set
 
-        // 全局应用实例
+        // globalappinstance
         lateinit var instance: OperitApplication
             private set
 
-        // 全局ImageLoader实例，用于高效缓存图片
         lateinit var globalImageLoader: ImageLoader
             private set
 
         private const val TAG = "OperitApplication"
     }
 
-    // 应用级协程作用域
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // 懒加载数据库实例
     private val database by lazy { AppDatabase.getDatabase(this) }
 
     private fun configureOpenMpEnvironment() {
@@ -102,39 +99,37 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
 
         configureOpenMpEnvironment()
 
-        // 每次应用冷启动时重置上一轮日志，避免日志无限增长
         AppLogger.resetLogFile()
 
         ensureWorkManagerInitialized()
 
-        AppLogger.d(TAG, "【启动计时】应用启动开始")
-        AppLogger.d(TAG, "【启动计时】实例初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】appstartstart")
+        AppLogger.d(TAG, "【startwhen】instanceinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
         // Initialize ActivityLifecycleManager to track the current activity
         ActivityLifecycleManager.initialize(this)
-        AppLogger.d(TAG, "【启动计时】ActivityLifecycleManager初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】ActivityLifecycleManagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
         // Initialize AIMessageManager
         AIMessageManager.initialize(this)
-        AppLogger.d(TAG, "【启动计时】AIMessageManager初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】AIMessageManagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
         startGlobalAIForegroundService()
-        AppLogger.d(TAG, "【启动计时】AIForegroundService 启动完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】AIForegroundService startdone - ${System.currentTimeMillis() - startTime}ms")
 
         // Initialize Embedding Service asynchronously in background
         // Using ONNX-based multilingual model for better Chinese support
         applicationScope.launch {
             val embeddingStartTime = System.currentTimeMillis()
             OnnxEmbeddingService.initialize(this@OperitApplication)
-            AppLogger.d(TAG, "【启动计时】OnnxEmbeddingService初始化完成（异步） - ${System.currentTimeMillis() - embeddingStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】OnnxEmbeddingServiceinitializedone（asynchronous） - ${System.currentTimeMillis() - embeddingStartTime}ms")
         }
 
         // Initialize ANR monitor
         // AnrMonitor.start()
 
-        // 在所有其他初始化之前设置全局异常处理器
         Thread.setDefaultUncaughtExceptionHandler(GlobalExceptionHandler(this))
-        AppLogger.d(TAG, "【启动计时】全局异常处理器设置完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】globalexceptionhandlersettingsdone - ${System.currentTimeMillis() - startTime}ms")
 
         // Initialize the JSON serializer with our custom module
         json = Json {
@@ -144,82 +139,70 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             prettyPrint = false
             encodeDefaults = true
         }
-        AppLogger.d(TAG, "【启动计时】JSON序列化器初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】JSONinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 在最早时机初始化并应用语言设置（必须在获取字符串资源之前）
         initializeAppLanguage()
-        AppLogger.d(TAG, "【启动计时】语言设置初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】settingsinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化用户偏好管理器
         val defaultProfileName = applicationContext.getString(R.string.default_profile)
         initUserPreferencesManager(applicationContext, defaultProfileName)
-        AppLogger.d(TAG, "【启动计时】用户偏好管理器初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】usermanagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化Android权限偏好管理器
         initAndroidPermissionPreferences(applicationContext)
-        AppLogger.d(TAG, "【启动计时】Android权限偏好管理器初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】Androidpermissionmanagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化功能提示词管理器
         applicationScope.launch {
             val characterStartTime = System.currentTimeMillis()
             CharacterCardManager.getInstance(applicationContext).initializeIfNeeded()
-            AppLogger.d(TAG, "【启动计时】功能提示词管理器初始化完成（异步） - ${System.currentTimeMillis() - characterStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】featuremanagerinitializedone（asynchronous） - ${System.currentTimeMillis() - characterStartTime}ms")
         }
 
-        // 初始化自定义表情
         applicationScope.launch {
             val emojiStartTime = System.currentTimeMillis()
             CustomEmojiRepository.getInstance(applicationContext).initializeBuiltinEmojis()
-            AppLogger.d(TAG, "【启动计时】自定义表情初始化完成（异步） - ${System.currentTimeMillis() - emojiStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】custominitializedone（asynchronous） - ${System.currentTimeMillis() - emojiStartTime}ms")
         }
 
-        // 初始化AndroidShellExecutor上下文
+        // initializeAndroidShellExecutorcontext
         AndroidShellExecutor.setContext(applicationContext)
-        AppLogger.d(TAG, "【启动计时】AndroidShellExecutor初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】AndroidShellExecutorinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化 Shower 虚拟屏客户端的 ShellRunner 环境
         ShowerEnvironment.shellRunner = OperitShowerShellRunner
-        AppLogger.d(TAG, "【启动计时】ShowerEnvironment.shellRunner 已配置 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】ShowerEnvironment.shellRunner alreadyconfiguration - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化PDFBox资源加载器
         PDFBoxResourceLoader.init(getApplicationContext());
-        AppLogger.d(TAG, "【启动计时】PDFBox资源加载器初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】PDFBoxinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化语言支持
         LanguageFactory.init()
-        AppLogger.d(TAG, "【启动计时】语言工厂初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】factoryinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化TextSegmenter
+        // initializeTextSegmenter
         applicationScope.launch {
             val segmenterStartTime = System.currentTimeMillis()
             TextSegmenter.initialize(applicationContext)
-            AppLogger.d(TAG, "【启动计时】TextSegmenter初始化完成（异步） - ${System.currentTimeMillis() - segmenterStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】TextSegmenterinitializedone（asynchronous） - ${System.currentTimeMillis() - segmenterStartTime}ms")
         }
         
         // Initialize WaifuMessageProcessor
         WaifuMessageProcessor.initialize(applicationContext)
-        AppLogger.d(TAG, "【启动计时】WaifuMessageProcessor初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】WaifuMessageProcessorinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 预加载数据库
         applicationScope.launch {
             val dbStartTime = System.currentTimeMillis()
-            // 简单访问数据库以触发初始化
             database.problemDao().getProblemCount()
-            AppLogger.d(TAG, "【启动计时】数据库预加载完成（异步） - ${System.currentTimeMillis() - dbStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】databasedone（asynchronous） - ${System.currentTimeMillis() - dbStartTime}ms")
         }
 
-        // 初始化全局图片加载器，设置强大的缓存策略
-        // 创建自定义 OkHttp 客户端，增加超时时间以支持慢速图片服务器
         val imageOkHttpClient = OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS) // 连接超时：30秒（默认10秒）
-                .readTimeout(60, TimeUnit.SECONDS)    // 读取超时：60秒（默认10秒）
-                .writeTimeout(30, TimeUnit.SECONDS)   // 写入超时：30秒（默认10秒）
-                .retryOnConnectionFailure(true)       // 连接失败时自动重试
+                .connectTimeout(30, TimeUnit.SECONDS) // timeout：30（default10）
+                .readTimeout(60, TimeUnit.SECONDS)    // timeout：60（default10）
+                .writeTimeout(30, TimeUnit.SECONDS)   // timeout：30（default10）
+                .retryOnConnectionFailure(true)       // failedwhenautoretry
                 .build()
         
         globalImageLoader =
                 ImageLoader.Builder(this)
-                        .okHttpClient(imageOkHttpClient) // 使用自定义 OkHttp 客户端
+                        .okHttpClient(imageOkHttpClient) // usingcustom OkHttp 
                         .crossfade(true)
                         .respectCacheHeaders(true)
                         .memoryCachePolicy(CachePolicy.ENABLED)
@@ -227,43 +210,38 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
                         .diskCache {
                             DiskCache.Builder()
                                     .directory(filesDir.resolve("image_cache"))
-                                    .maxSizeBytes(50 * 1024 * 1024) // 50MB磁盘缓存上限，比百分比更精确
+                                    .maxSizeBytes(50 * 1024 * 1024) // 50MBcacheup，morecorrect
                                     .build()
                         }
                         .memoryCache {
-                            // 设置内存缓存最大大小为应用可用内存的15%
                             coil.memory.MemoryCache.Builder(this).maxSizePercent(0.15).build()
                         }
                         .build()
-        AppLogger.d(TAG, "【启动计时】全局图片加载器初始化完成（超时配置：连接30s/读取60s） - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】globalimageinitializedone（timeoutconfiguration：30s/60s） - ${System.currentTimeMillis() - startTime}ms")
         
-        // 初始化图片池管理器，支持本地持久化缓存
         ImagePoolManager.initialize(filesDir, preloadNow = false)
-        AppLogger.d(TAG, "【启动计时】图片池管理器初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】imagemanagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // 初始化媒体池管理器（音频/视频），支持本地持久化缓存
         MediaPoolManager.initialize(filesDir, preloadNow = false)
-        AppLogger.d(TAG, "【启动计时】媒体池管理器初始化完成 - ${System.currentTimeMillis() - startTime}ms")
+        AppLogger.d(TAG, "【startwhen】managerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
         SkillRepoZipPoolManager.initialize(filesDir)
 
-        // 启动后重任务统一后台串行执行，避免多个大任务同时跑导致首屏掉帧
         applicationScope.launch(Dispatchers.Default) {
-            // 给 UI 一个缓冲时间先完成首屏渲染
             kotlinx.coroutines.delay(800)
 
             val imagePreloadStartTime = System.currentTimeMillis()
             withContext(Dispatchers.IO) { ImagePoolManager.preloadFromDisk() }
-            AppLogger.d(TAG, "【启动计时】图片池磁盘预加载完成（异步/串行） - ${System.currentTimeMillis() - imagePreloadStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】imagedone（asynchronous/） - ${System.currentTimeMillis() - imagePreloadStartTime}ms")
 
             val mediaPreloadStartTime = System.currentTimeMillis()
             withContext(Dispatchers.IO) { MediaPoolManager.preloadFromDisk() }
-            AppLogger.d(TAG, "【启动计时】媒体池磁盘预加载完成（异步/串行） - ${System.currentTimeMillis() - mediaPreloadStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】done（asynchronous/） - ${System.currentTimeMillis() - mediaPreloadStartTime}ms")
 
             val toolStartTime = System.currentTimeMillis()
             val toolHandler = AIToolHandler.getInstance(this@OperitApplication)
             toolHandler.registerDefaultTools()
-            AppLogger.d(TAG, "【启动计时】AIToolHandler初始化并注册工具完成（异步/串行） - ${System.currentTimeMillis() - toolStartTime}ms")
+            AppLogger.d(TAG, "【startwhen】AIToolHandlerinitializeregistertooldone（asynchronous/） - ${System.currentTimeMillis() - toolStartTime}ms")
         }
 
         applicationScope.launch {
@@ -325,20 +303,16 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
         com.twent.core.bots.ComposioEventDispatcher.start()
 
         val totalTime = System.currentTimeMillis() - startTime
-        AppLogger.d(TAG, "【启动计时】应用启动全部完成 - 总耗时: ${totalTime}ms")
+        AppLogger.d(TAG, "【startwhen】appstartalldone - when: ${totalTime}ms")
     }
 
     /**
-     * 实现 ImageLoaderFactory 接口
-     * 让 Coil 使用我们配置的全局 ImageLoader（带有自定义超时设置）
      */
     override fun newImageLoader(): ImageLoader {
         return globalImageLoader
     }
 
     /**
-     * 实现 WorkConfiguration.Provider 接口
-     * 提供 WorkManager 的配置，确保 WorkManager 被正确初始化
      */
     override val workManagerConfiguration: WorkConfiguration
         get() = WorkConfiguration.Builder()
@@ -370,17 +344,14 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "启动 AIForegroundService 失败: ${e.message}", e)
+            AppLogger.e(TAG, "start AIForegroundService failed: ${e.message}", e)
         }
     }
 
-    /** 初始化应用语言设置 */
     private fun initializeAppLanguage() {
         try {
-            // 同步获取已保存的语言设置
             val languageCode = runBlocking {
                 try {
-                    // 使用更安全的方式检查preferencesManager
                     val manager = runCatching { preferencesManager }.getOrNull()
                     if (manager != null) {
                         manager.appLanguage.first()
@@ -388,25 +359,22 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
                         UserPreferencesManager.DEFAULT_LANGUAGE
                     }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "获取语言设置失败", e)
+                    AppLogger.e(TAG, "getsettingsfailed", e)
                     UserPreferencesManager.DEFAULT_LANGUAGE
                 }
             }
 
-            AppLogger.d(TAG, "获取语言设置: $languageCode")
+            AppLogger.d(TAG, "getsettings: $languageCode")
 
-            // 立即应用语言设置
             val locale = Locale(languageCode)
-            // 设置默认语言
             Locale.setDefault(locale)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // Android 13+ 使用AppCompatDelegate API
+                // Android 13+ usingAppCompatDelegate API
                 val localeList = LocaleListCompat.create(locale)
                 AppCompatDelegate.setApplicationLocales(localeList)
-                AppLogger.d(TAG, "使用AppCompatDelegate设置语言: $languageCode")
+                AppLogger.d(TAG, "usingAppCompatDelegatesettings: $languageCode")
             } else {
-                // 较旧版本Android - 此处使用的部分更新将在attachBaseContext中完成更完整更新
                 val config = Configuration()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     val localeList = LocaleList(locale)
@@ -417,22 +385,20 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
                 }
 
                 resources.updateConfiguration(config, resources.displayMetrics)
-                AppLogger.d(TAG, "使用Configuration设置语言: $languageCode")
+                AppLogger.d(TAG, "usingConfigurationsettings: $languageCode")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "初始化语言设置失败", e)
+            AppLogger.e(TAG, "initializesettingsfailed", e)
         }
     }
 
     override fun attachBaseContext(base: Context) {
         configureOpenMpEnvironment()
-        // 在基础上下文附加前应用语言设置
         try {
             val code = LocaleUtils.getCurrentLanguage(base)
             val locale = Locale(code)
             val config = Configuration(base.resources.configuration)
 
-            // 设置语言配置
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 val localeList = LocaleList(locale)
                 LocaleList.setDefault(localeList)
@@ -442,12 +408,11 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
                 Locale.setDefault(locale)
             }
 
-            // 使用createConfigurationContext创建新的上下文
             val context = base.createConfigurationContext(config)
             super.attachBaseContext(context)
-            AppLogger.d(TAG, "成功应用基础上下文语言: $code")
+            AppLogger.d(TAG, "successappcontext: $code")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "应用基础上下文语言失败", e)
+            AppLogger.e(TAG, "appcontextfailed", e)
             super.attachBaseContext(base)
         }
     }
@@ -459,41 +424,39 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             if (AIForegroundService.isRunning.get()) {
                 val intent = Intent(applicationContext, AIForegroundService::class.java)
                 stopService(intent)
-                AppLogger.d(TAG, "应用终止，已停止 AIForegroundService")
+                AppLogger.d(TAG, "app，alreadystop AIForegroundService")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "终止时停止 AIForegroundService 失败: ${e.message}", e)
+            AppLogger.e(TAG, "whenstop AIForegroundService failed: ${e.message}", e)
         }
 
-        // 清理终端管理器和SSH连接
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Terminal.getInstance(applicationContext).destroy()
-                AppLogger.d(TAG, "应用终止，已清理所有终端会话和SSH连接")
+                AppLogger.d(TAG, "app，alreadycleanupsessionandSSH")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "清理终端管理器失败: ${e.message}", e)
+            AppLogger.e(TAG, "cleanupmanagerfailed: ${e.message}", e)
         }
         
-        // 在应用终止时关闭LocalWebServer服务器
         try {
             val webServer = LocalWebServer.getInstance(applicationContext, LocalWebServer.ServerType.WORKSPACE)
             if (webServer.isRunning()) {
                 webServer.stop()
-                AppLogger.d(TAG, "应用终止，已关闭本地Web服务器")
+                AppLogger.d(TAG, "app，alreadyofflocalWebservice")
             }
             val computerServer = LocalWebServer.getInstance(applicationContext, LocalWebServer.ServerType.COMPUTER)
             if (computerServer.isRunning()) {
                 computerServer.stop()
-                AppLogger.d(TAG, "应用终止，已关闭AI电脑服务器")
+                AppLogger.d(TAG, "app，alreadyoffAIservice")
             }
             val miniAppServer = LocalWebServer.getInstance(applicationContext, LocalWebServer.ServerType.MINI_APP)
             if (miniAppServer.isRunning()) {
                 miniAppServer.stop()
-                AppLogger.d(TAG, "应用终止，已关闭Mini-App服务器")
+                AppLogger.d(TAG, "app，alreadyoffMini-Appservice")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "关闭本地Web服务器失败: ${e.message}", e)
+            AppLogger.e(TAG, "offlocalWebservicefailed: ${e.message}", e)
         }
     }
 }

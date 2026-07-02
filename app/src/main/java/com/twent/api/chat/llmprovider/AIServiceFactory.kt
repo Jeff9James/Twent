@@ -33,11 +33,9 @@ private object SharedHttpClient {
     }
 }
 
-/** AI服务工厂，根据提供商类型创建相应的AIService实例 */
 object AIServiceFactory {
 
     /**
-     * 解析自定义请求头的JSON字符串为Map
      */
     private fun parseCustomHeaders(customHeadersJson: String): Map<String, String> {
         return try {
@@ -50,19 +48,15 @@ object AIServiceFactory {
             }
             headers
         } catch (e: Exception) {
-            AppLogger.e("AIServiceFactory", "解析自定义请求头失败", e)
+            AppLogger.e("AIServiceFactory", "parsecustomrequestfailed", e)
             emptyMap()
         }
     }
 
     /**
-     * 创建AI服务实例
+     * createAIserviceinstance
      *
-     * @param config 模型配置数据
-     * @param customHeadersJson 自定义请求头的JSON字符串
-     * @param modelConfigManager 模型配置管理器，用于多API Key模式
-     * @param context Android上下文，用于MNN等需要访问本地资源的提供商
-     * @return 对应的AIService实现
+     * @param config modelconfigurationdata
      */
     fun createService(
         config: ModelConfigData,
@@ -73,23 +67,18 @@ object AIServiceFactory {
         val httpClient = SharedHttpClient.instance
         val customHeaders = parseCustomHeaders(customHeadersJson)
 
-        // 根据配置决定使用单个API Key还是多API Key轮询
         val apiKeyProvider = if (config.useMultipleApiKeys) {
             MultiApiKeyProvider(config.id, modelConfigManager)
         } else {
             SingleApiKeyProvider(config.apiKey)
         }
 
-        // 图片处理支持标志
         val supportsVision = config.enableDirectImageProcessing
-        // 音频/视频输入支持标志（OpenAI兼容的多模态content数组）
         val supportsAudio = config.enableDirectAudioProcessing
         val supportsVideo = config.enableDirectVideoProcessing
-        // Tool Call支持标志
         val enableToolCall = config.enableToolCall
         
         return when (config.apiProviderType) {
-            // OpenAI格式，支持原生和兼容OpenAI API的服务
             ApiProviderType.OPENAI,
             ApiProviderType.OPENAI_GENERIC ->
                 OpenAIProvider(
@@ -119,15 +108,12 @@ object AIServiceFactory {
                     enableToolCall = enableToolCall
                 )
 
-            // Claude格式，支持Anthropic Claude系列
             ApiProviderType.ANTHROPIC,
             ApiProviderType.ANTHROPIC_GENERIC -> ClaudeProvider(config.apiEndpoint, apiKeyProvider, config.modelName, httpClient, customHeaders, config.apiProviderType, enableToolCall)
 
-            // Gemini格式，支持Google Gemini系列及通用Gemini端点
             ApiProviderType.GOOGLE,
             ApiProviderType.GEMINI_GENERIC -> GeminiProvider(config.apiEndpoint, apiKeyProvider, config.modelName, httpClient, customHeaders, config.apiProviderType, config.enableGoogleSearch, enableToolCall)
 
-            // LM Studio使用OpenAI兼容格式
             ApiProviderType.LMSTUDIO ->
                 OpenAIProvider(
                     apiEndpoint = config.apiEndpoint,
@@ -142,10 +128,9 @@ object AIServiceFactory {
                     enableToolCall = enableToolCall
                 )
 
-            // MNN本地推理引擎
             ApiProviderType.MNN -> MNNProvider(
                 context = context,
-                modelName = config.modelName,  // 使用modelName而不是mnnModelPath
+                modelName = config.modelName,  // usingmodelNamenotyesmnnModelPath
                 forwardType = config.mnnForwardType,
                 threadCount = config.mnnThreadCount,
                 providerType = config.apiProviderType,
@@ -155,7 +140,6 @@ object AIServiceFactory {
                 supportsVideo = supportsVideo
             )
 
-            // llama.cpp 本地推理引擎
             ApiProviderType.LLAMA_CPP -> LlamaProvider(
                 context = context,
                 modelName = config.modelName,
@@ -164,7 +148,6 @@ object AIServiceFactory {
                 providerType = config.apiProviderType
             )
 
-            // 阿里云（通义千问）使用专用的QwenProvider
             ApiProviderType.ALIYUN ->
                 QwenAIProvider(
                     apiEndpoint = config.apiEndpoint,
@@ -179,8 +162,6 @@ object AIServiceFactory {
                     enableToolCall = enableToolCall
                 )
 
-            // 其他中文服务商，当前使用OpenAI Provider (大多数兼容OpenAI格式)
-            // 后续可根据需要实现专用Provider
             ApiProviderType.BAIDU ->
                 OpenAIProvider(
                     apiEndpoint = config.apiEndpoint,
@@ -247,7 +228,6 @@ object AIServiceFactory {
                     enableToolCall = enableToolCall
                 )
 
-            // DeepSeek使用专用Provider（支持推理模式）
             ApiProviderType.DEEPSEEK ->
                 DeepseekProvider(
                     apiEndpoint = config.apiEndpoint,

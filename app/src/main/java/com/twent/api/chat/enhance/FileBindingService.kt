@@ -417,18 +417,17 @@ class FileBindingService(context: Context) {
         if (numOldLines == 0) return -1 to -1
         if (originalLines.isEmpty()) return -1 to -1
 
-        AppLogger.d(TAG, "开始查找最佳匹配范围，原始文件行数: ${originalLines.size}, 目标块行数: $numOldLines")
+        AppLogger.d(TAG, "startmost，originalfile: ${originalLines.size}, block: $numOldLines")
         val startTime = System.currentTimeMillis()
         var totalWindows = 0
         var lcsCalculations = 0
 
-        // --- 优化1：预计算与规范化 ---
-        AppLogger.d(TAG, "开始预计算与规范化...")
+        AppLogger.d(TAG, "startand...")
         val normalizedOldContent = oldContent.replace(Regex("\\s+"), "")
         val normalizedOldLength = normalizedOldContent.length
         val baseNgrams = buildNgrams(normalizedOldContent)
         if (baseNgrams.isEmpty()) {
-            AppLogger.w(TAG, "OLD 块在去空白后过短，无法构建 n-gram，放弃匹配。")
+            AppLogger.w(TAG, "OLD blockinnullwhitebackthroughshort，nonebuild n-gram，。")
             return -1 to -1
         }
 
@@ -436,17 +435,16 @@ class FileBindingService(context: Context) {
         val normalizedOriginalContent = buildString {
             originalLines.forEachIndexed { index, line ->
                 if (index % 1000 == 0 && index > 0) {
-                    AppLogger.d(TAG, "正在预处理行: $index/${originalLines.size}")
+                    AppLogger.d(TAG, "currentlyprocess: $index/${originalLines.size}")
                 }
                 lineStartIndices.add(length)
                 append(line.replace(Regex("\\s+"), ""))
             }
-            lineStartIndices.add(length) // 添加一个末尾索引，方便计算最后一行
+            lineStartIndices.add(length) // add，finally
         }
-        AppLogger.d(TAG, "预计算完成，规范化后字符数: ${normalizedOriginalContent.length}")
+        AppLogger.d(TAG, "done，back: ${normalizedOriginalContent.length}")
 
-        // --- 阶段一：计算目标窗口尺寸范围 ---
-        val delta = (numOldLines * 0.2).toInt() + 2 // 扩大到20%的容错范围，并确保至少有2行的浮动
+        val delta = (numOldLines * 0.2).toInt() + 2 // largeto20%wrong，correctmissing2
         val targetSizes = (maxOf(1, numOldLines - delta))..(numOldLines + delta)
 
         var bestMatchScore = 0.0
@@ -454,9 +452,8 @@ class FileBindingService(context: Context) {
         var bestMatchSizeDiff = Int.MAX_VALUE
         var bestMatchLengthDiff = Int.MAX_VALUE
 
-        // --- 阶段二：并行滑动窗口搜索 ---
         val totalIterations = originalLines.size.toLong() * targetSizes.count().toLong()
-        AppLogger.d(TAG, "开始滑动窗口匹配（并行），总迭代次数: $totalIterations")
+        AppLogger.d(TAG, "start（），next: $totalIterations")
 
         val processedWindows = java.util.concurrent.atomic.AtomicLong(0L)
         val lastProgressEmitMs = java.util.concurrent.atomic.AtomicLong(0L)
@@ -548,12 +545,12 @@ class FileBindingService(context: Context) {
                                 val matchPercentage = (localBestScore * 100).toInt()
                                 AppLogger.d(
                                     TAG,
-                                    "并行块[$threadIndex] 发现更佳匹配: 行 ${i + 1}-$endLine, 相似度: $matchPercentage%"
+                                    "block[$threadIndex] nowmore:  ${i + 1}-$endLine, : $matchPercentage%"
                                 )
 
                                 if (localBestScore == 1.0 && localBestSizeDiff == 0 && localBestLengthDiff == 0) {
                                     foundPerfectMatch.set(true)
-                                    AppLogger.d(TAG, "并行块[$threadIndex] 已找到100%匹配，提前结束该块搜索。")
+                                    AppLogger.d(TAG, "block[$threadIndex] alreadyto100%，frontendendthisblock。")
                                     return@Callable MatchSearchResult(
                                         localBestScore,
                                         localBestStart,
@@ -616,20 +613,19 @@ class FileBindingService(context: Context) {
             executor.shutdown()
         }
 
-        // 记录最终结果
         val totalTime = (System.currentTimeMillis() - startTime) / 1000.0
         val result = if (bestMatchScore > 0.9) {
 
             val (start, end) = bestMatchRange
             AppLogger.d(
                 TAG,
-                "匹配完成! 最佳匹配: 行 ${start + 1}-${end + 1}, 相似度: ${(bestMatchScore * 100).toInt()}%, " +
-                        "总耗时: ${String.format("%.2f", totalTime)}s, " +
-                        "总窗口数: $totalWindows, 总LCS计算: $lcsCalculations"
+                "done! most:  ${start + 1}-${end + 1}, : ${(bestMatchScore * 100).toInt()}%, " +
+                        "when: ${String.format("%.2f", totalTime)}s, " +
+                        ": $totalWindows, LCS: $lcsCalculations"
             )
             bestMatchRange
         } else {
-            AppLogger.w(TAG, "未找到足够好的匹配 (最高相似度: ${(bestMatchScore * 100).toInt()}% < 90%)")
+            AppLogger.w(TAG, "notto (mosthigh: ${(bestMatchScore * 100).toInt()}% < 90%)")
             -1 to -1
         }
 

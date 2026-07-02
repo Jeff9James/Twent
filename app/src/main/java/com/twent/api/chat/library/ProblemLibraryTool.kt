@@ -10,7 +10,6 @@ import java.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// 顶级常量，用于顶级函数中的日志
 private const val PROBLEM_LIBRARY_TOOL_TAG = "ProblemLibraryTool_Reg"
 
 /**
@@ -35,13 +34,12 @@ class ProblemLibraryTool private constructor(private val context: Context) {
                         INSTANCE
                                 ?: ProblemLibraryTool(context.applicationContext).also {
                                     INSTANCE = it
-                                    AppLogger.d(TAG, "ProblemLibraryTool (Legacy) 单例实例已创建")
+                                    AppLogger.d(TAG, "ProblemLibraryTool (Legacy) simpleinstancealreadycreate")
                                 }
                     }
         }
     }
 
-    // 问题记录数据类 - 用于与外部API交互
     @Deprecated("ProblemRecord is a legacy data structure. Use Memory objects directly.")
     data class ProblemRecord(
             val uuid: String,
@@ -52,10 +50,8 @@ class ProblemLibraryTool private constructor(private val context: Context) {
             val timestamp: Long = System.currentTimeMillis()
     )
 
-    // 使用MemoryRepository代替直接数据库访问
     private val memoryRepository = MemoryRepository(context, "default")
 
-    // 将ProblemRecord转换为Memory
     private fun convertToMemory(record: ProblemRecord): Memory {
         return Memory(
                 uuid = record.uuid,
@@ -69,9 +65,7 @@ class ProblemLibraryTool private constructor(private val context: Context) {
         )
     }
 
-    // 将Memory转换为ProblemRecord
     private fun convertToProblemRecord(memory: Memory): ProblemRecord {
-        // 尝试从内容中提取问题和解决方案
         val contentParts = memory.content.split("\n\n")
         val questionLabel = context.getString(R.string.problem_library_question_label)
         val solutionLabel = context.getString(R.string.problem_library_solution_label)
@@ -90,7 +84,6 @@ class ProblemLibraryTool private constructor(private val context: Context) {
                     memory.content
                 }
 
-        // 提取工具信息 - 从标签中获取
         val tools =
                 memory.tags.filter { it.name.startsWith("tool:") }.map {
                     it.name.substringAfter("tool:")
@@ -106,66 +99,57 @@ class ProblemLibraryTool private constructor(private val context: Context) {
         )
     }
 
-    // 保存问题记录
     @Deprecated("This method saves to a legacy data structure.")
     fun saveProblemRecord(record: ProblemRecord) {
-        AppLogger.d(TAG, "[Legacy] 开始保存问题记录, UUID: ${record.uuid}")
+        AppLogger.d(TAG, "[Legacy] startsaveissue, UUID: ${record.uuid}")
         kotlinx.coroutines.runBlocking {
             try {
-                // 转换为Memory对象
                 val memory = convertToMemory(record)
-                AppLogger.d(TAG, "[Legacy] 已将ProblemRecord转换为Memory对象")
+                AppLogger.d(TAG, "[Legacy] alreadywillProblemRecordconvertforMemoryobject")
 
-                // 保存Memory
+                // saveMemory
                 memoryRepository.saveMemory(memory)
 
-                // 添加相关标签
+                // addrelatedtag
                 memoryRepository.addTagToMemory(memory, "ProblemLibrary_Legacy")
-                AppLogger.d(TAG, "[Legacy] 已添加 'ProblemLibrary_Legacy' 标签")
+                AppLogger.d(TAG, "[Legacy] alreadyadd 'ProblemLibrary_Legacy' tag")
 
-                // 为每个工具添加标签
                 record.tools.forEach { tool ->
                     memoryRepository.addTagToMemory(memory, "tool:$tool")
                 }
-                AppLogger.d(TAG, "[Legacy] 已为工具添加标签: ${record.tools.joinToString()}")
+                AppLogger.d(TAG, "[Legacy] alreadyfortooladdtag: ${record.tools.joinToString()}")
 
-                AppLogger.d(TAG, "[Legacy] 问题记录已成功保存到Memory系统: ${record.uuid}")
+                AppLogger.d(TAG, "[Legacy] issuealreadysuccesssavetoMemorysystem: ${record.uuid}")
             } catch (e: Exception) {
-                AppLogger.e(TAG, "[Legacy] 保存问题记录失败: ${e.message}", e)
+                AppLogger.e(TAG, "[Legacy] saveissuefailed: ${e.message}", e)
             }
         }
     }
 
-    // 获取所有问题记录
     @Deprecated("This method retrieves legacy data.")
     fun getAllProblemRecords(): List<ProblemRecord> {
         return kotlinx.coroutines.runBlocking {
             try {
-                // 查询带有ProblemLibrary标签的所有Memory
                 val memories = memoryRepository.searchMemories("ProblemLibrary_Legacy")
                 memories.map { convertToProblemRecord(it) }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "获取所有 Legacy 问题记录失败: ${e.message}", e)
+                AppLogger.e(TAG, "get Legacy issuefailed: ${e.message}", e)
                 emptyList()
             }
         }
     }
 
-    // 搜索问题库
     @Deprecated("This search method uses a legacy data structure.")
     suspend fun searchProblemLibrary(query: String): List<ProblemRecord> =
             withContext(Dispatchers.IO) {
                 try {
                     if (query.isBlank()) {
-                        // 如果查询为空，返回所有带ProblemLibrary标签的Memory
                         val memories = memoryRepository.searchMemories("ProblemLibrary_Legacy")
                         return@withContext memories.map { convertToProblemRecord(it) }
                     }
 
-                    // 使用MemoryRepository的语义搜索
                     val memories = memoryRepository.searchMemories(query)
 
-                    // 只返回带有ProblemLibrary标签的结果
                     val filteredMemories =
                             memories.filter { memory ->
                                 memory.tags.any { it.name == "ProblemLibrary_Legacy" }
@@ -173,41 +157,37 @@ class ProblemLibraryTool private constructor(private val context: Context) {
 
                     return@withContext filteredMemories.map { convertToProblemRecord(it) }
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "搜索 Legacy 问题库失败: ${e.message}", e)
+                    AppLogger.e(TAG, " Legacy issuefailed: ${e.message}", e)
                     emptyList()
                 }
             }
 
-    // 删除问题记录
     @Deprecated("This method deletes legacy data.")
     fun deleteProblemRecord(uuid: String): Boolean {
         return kotlinx.coroutines.runBlocking {
             try {
-                // 查找对应UUID的Memory
                 val memory = memoryRepository.findMemoryByUuid(uuid)
                 if (memory != null && memory.tags.any { it.name == "ProblemLibrary_Legacy" }) {
-                    // 删除Memory
+                    // deleteMemory
                     memoryRepository.deleteMemory(memory.id)
-                    AppLogger.d(TAG, "Legacy 问题记录已删除: $uuid")
+                    AppLogger.d(TAG, "Legacy issuealreadydelete: $uuid")
                     true
                 } else {
-                    AppLogger.w(TAG, "未找到要删除的 Legacy 问题记录: $uuid")
+                    AppLogger.w(TAG, "nottowantdelete Legacy issue: $uuid")
                     false
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "删除 Legacy 问题记录失败: ${e.message}", e)
+                AppLogger.e(TAG, "delete Legacy issuefailed: ${e.message}", e)
                 false
             }
         }
     }
 
-    // 查询问题库并格式化结果，用于AI工具返回
     @Deprecated("This query method is for a legacy tool.")
     suspend fun queryProblemLibrary(query: String): String =
             withContext(Dispatchers.IO) {
                 try {
-                    // 搜索问题库
-                    val searchResults = searchProblemLibrary(query).take(5) // 最多返回5条记录
+                    val searchResults = searchProblemLibrary(query).take(5) // mostmanyback5item
 
                     if (searchResults.isEmpty()) {
                         return@withContext context.getString(R.string.problem_library_no_legacy_found)
@@ -215,12 +195,11 @@ class ProblemLibraryTool private constructor(private val context: Context) {
 
                     return@withContext formatProblemLibraryResults(searchResults)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "查询 Legacy 问题库失败: ${e.message}", e)
+                    AppLogger.e(TAG, " Legacy issuefailed: ${e.message}", e)
                     context.getString(R.string.problem_library_query_error, e.message ?: "")
                 }
             }
 
-    // 格式化问题库查询结果
     private fun formatProblemLibraryResults(records: List<ProblemRecord>): String {
         val result = StringBuilder()
         result.appendLine(context.getString(R.string.problem_library_found_records, records.size))
@@ -228,14 +207,12 @@ class ProblemLibraryTool private constructor(private val context: Context) {
         records.forEach { record ->
             result.appendLine("\nUUID: ${record.uuid}")
 
-            // 优先显示摘要，如果没有则显示原始查询
             if (record.summary.isNotEmpty()) {
                 result.appendLine(context.getString(R.string.problem_library_summary, record.summary))
             } else {
                 result.appendLine(context.getString(R.string.problem_library_query, record.query))
             }
 
-            // 显示使用的工具
             result.appendLine(
                 context.getString(
                     R.string.problem_library_using_tool,
@@ -243,7 +220,6 @@ class ProblemLibraryTool private constructor(private val context: Context) {
                 )
             )
 
-            // 显示时间
             result.appendLine(
                 context.getString(
                     R.string.problem_library_time,

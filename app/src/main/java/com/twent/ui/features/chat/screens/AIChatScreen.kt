@@ -105,7 +105,6 @@ fun AIChatScreen(
 // Correctly initialize ViewModel using the viewModel() composable function
 val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(context.applicationContext) }
 
-    // 设置权限系统的颜色方案
     LaunchedEffect(colorScheme) { actualViewModel.setPermissionSystemColorScheme(colorScheme) }
 
     // Monitor shared files from external apps
@@ -131,7 +130,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         }
     }
 
-    // 添加麦克风权限请求启动器
     val requestMicrophonePermissionLauncher =
             rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission()
@@ -141,7 +139,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     // It's kept here because it's tied to the composable lifecycle.
                     // The actual logic is now triggered from within the ViewModel after the check.
                 } else {
-                    // 权限被拒绝
                     android.widget.Toast.makeText(
                                     context,
                                     context.getString(R.string.microphone_permission_denied),
@@ -190,7 +187,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val petdexPetDisplayName by preferencesManager.petdexPetDisplayName.collectAsState(initial = null)
     var showPetdexPicker by remember { mutableStateOf(false) }
 
-    // 添加编辑按钮和编辑状态
     val editingMessageIndex = remember { mutableStateOf<Int?>(null) }
     val editingMessageContent = remember { mutableStateOf("") }
 
@@ -232,16 +228,14 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         }
     }
 
-    // 仅对当前会话显示处理中状态（影响"停止/发送"按钮）
     val isLoading by actualViewModel.currentChatIsLoading.collectAsState()
     val errorMessage by actualViewModel.errorMessage.collectAsState()
-    // 按会话隔离的输入处理状态（用于进度条文案）
     val inputProcessingState by actualViewModel.currentChatInputProcessingState.collectAsState()
 
     val enableAiPlanning by actualViewModel.enableAiPlanning.collectAsState()
-    val enableThinkingMode by actualViewModel.enableThinkingMode.collectAsState() // 收集思考模式状态
+    val enableThinkingMode by actualViewModel.enableThinkingMode.collectAsState() // modestate
     val enableThinkingGuidance by
-            actualViewModel.enableThinkingGuidance.collectAsState() // 收集思考引导状态
+            actualViewModel.enableThinkingGuidance.collectAsState() // state
     val thinkingQualityLevel by actualViewModel.thinkingQualityLevel.collectAsState()
     val enableMemoryQuery by actualViewModel.enableMemoryQuery.collectAsState()
     val enableMaxContextMode by actualViewModel.enableMaxContextMode.collectAsState()
@@ -278,29 +272,22 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     }
     val loadedSkills by (loadedSkillsFlow?.collectAsState(initial = emptyList())
         ?: remember { mutableStateOf(emptyList<com.twent.api.chat.brain.TwLoadedSkill>()) })
-    // 收集附件面板状态
     val attachmentPanelState by actualViewModel.attachmentPanelState.collectAsState()
-    // 收集滚动事件
     val scrollToBottomEvent = actualViewModel.scrollToBottomEvent
-    // 从ViewModel收集新的状态
     val shouldShowConfigDialog by actualViewModel.shouldShowConfigDialog.collectAsState()
     val isWorkspaceOpen by actualViewModel.isWorkspaceOpen.collectAsState()
     val showWorkspaceFileSelector by actualViewModel.showWorkspaceFileSelector.collectAsState()
 
-    // 添加模型建议对话框状态
     var showModelSuggestionDialog by remember { mutableStateOf(false) }
 
-    // 添加记忆文件夹选择对话框状态
     var showMemoryFolderDialog by remember { mutableStateOf(false) }
 
-    // 当模型名称加载后，检查是否为建议更换的模型
     LaunchedEffect(modelName) {
         if (modelName.isNotBlank() && modelName.contains("deepseek-r1-0528-qwen3-8b:free", ignoreCase = true)) {
             showModelSuggestionDialog = true
         }
     }
 
-    // 模型建议对话框
     if (showModelSuggestionDialog) {
         AlertDialog(
             onDismissRequest = { showModelSuggestionDialog = false },
@@ -310,14 +297,12 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                 Row {
                     TextButton(onClick = {
                         showModelSuggestionDialog = false
-                        // 如果用户已输入token，直接保存配置
                         actualViewModel.updateApiKey(ApiPreferences.DEFAULT_API_KEY)
                         actualViewModel.updateApiEndpoint(ApiPreferences.DEFAULT_API_ENDPOINT)
                         actualViewModel.updateModelName(ApiPreferences.DEFAULT_MODEL_NAME)
                         actualViewModel.updateApiProviderType(ApiProviderType.DEEPSEEK)
                         actualViewModel.saveApiSettings()
 
-                        // 新增：重置状态以重新显示配置界面
                         ConfigurationStateHolder.hasConfirmedDefaultInSession = false
                         actualViewModel.showConfigurationScreen()
 
@@ -335,7 +320,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     }
 
 
-    // 添加WebView刷新相关状态
+    // addWebViewrefreshrelatedstate
     val webViewRefreshCounter by actualViewModel.webViewRefreshCounter.collectAsState()
 
     // Collect reply state
@@ -353,18 +338,14 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
 
 
 
-    // 确保每次应用启动时正确处理配置界面的显示逻辑
     LaunchedEffect(apiKey) {
-        // 只有当apiKey有效值时才执行逻辑，防止初始化阶段的不正确判断
         if (apiKey.isNotBlank()) {
-            // 如果使用的是自定义配置，标记为已确认，不显示配置界面
             if (apiKey != ApiPreferences.DEFAULT_API_KEY) {
                 ConfigurationStateHolder.hasConfirmedDefaultInSession = true
             }
         }
     }
 
-    // Modern chat UI colors - Cursor风格
     val backgroundColor =
             if (hasBackgroundImage || hasChatPageWallpaper) Color.Transparent else MaterialTheme.colorScheme.background
     val userMessageColor = MaterialTheme.colorScheme.primaryContainer
@@ -376,43 +357,35 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val thinkingBackgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
     val thinkingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    // 滚动状态
     var autoScrollToBottom by remember { mutableStateOf(true) }
     val onAutoScrollToBottomChange = remember { { it: Boolean -> autoScrollToBottom = it } }
 
-    // 处理来自ViewModel的滚动事件（流式输出时）
     LaunchedEffect(Unit) {
         scrollToBottomEvent.collect {
             if (autoScrollToBottom) {
                 try {
                     scrollState.animateScrollTo(scrollState.maxValue)
                 } catch (e: Exception) {
-                    // AppLogger.e("AIChatScreen", "自动滚动失败", e)
                 }
             }
         }
     }
 
-    // 自动滚动处理 - 仅在消息数量变化时触发
     LaunchedEffect(chatHistory.size, scrollState.maxValue) {
         if (autoScrollToBottom) {
             try {
                 scrollState.animateScrollTo(scrollState.maxValue)
             } catch (e: Exception) {
-                // AppLogger.e("AIChatScreen", "自动滚动失败", e)
             }
         }
     }
 
-    // 移除原有的 snackbar 错误处理
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // 用新的错误弹窗替换原有的错误显示逻辑
     errorMessage?.let { message ->
         ErrorDialog(errorMessage = message, onDismiss = { actualViewModel.dismissErrorDialog() })
     }
 
-    // 处理toast事件 (保留)
     val toastEvent by actualViewModel.toastEvent.collectAsState()
 
     toastEvent?.let { message ->
@@ -429,28 +402,22 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             // This is handled by the ViewModel
         }
     }
-    // 判断是否有默认配置可用
     val hasDefaultConfig = apiKey.isNotBlank()
 
-    // 确定是否显示配置界面的最终逻辑
     val showConfig = shouldShowConfigDialog && !ConfigurationStateHolder.hasConfirmedDefaultInSession
 
-    // 添加手势状态
     var chatScreenGestureConsumed by remember { mutableStateOf(false) }
     val onChatScreenGestureConsumedChange = remember {
         { it: Boolean -> chatScreenGestureConsumed = it }
     }
 
-    // 添加累计滑动距离变量
     var currentDrag by remember { mutableStateOf(0f) }
     val onCurrentDragChange = remember { { it: Float -> currentDrag = it } }
     var verticalDrag by remember { mutableStateOf(0f) }
     val onVerticalDragChange = remember { { it: Float -> verticalDrag = it } }
-    val dragThreshold = 40f // 与PhoneLayout保持一致
+    val dragThreshold = 40f // andPhoneLayout
 
-    // 收集WebView显示状态
     val showWebView by actualViewModel.showWebView.collectAsState()
-    // 收集AI电脑显示状态
     val showAiComputer by actualViewModel.showAiComputer.collectAsState()
     var hasEverShownWebView by remember { mutableStateOf(false) }
     LaunchedEffect(showWebView) {
@@ -466,43 +433,34 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     }
     val view = LocalView.current
 
-    // 当手势状态改变时，通知父组件
     LaunchedEffect(chatScreenGestureConsumed, showWebView) {
         val finalGestureState = chatScreenGestureConsumed
-        // 同时更新全局状态持有者，确保PhoneLayout能够访问到状态
         GestureStateHolder.isChatScreenGestureConsumed = finalGestureState
         onGestureConsumed(finalGestureState)
     }
 
-    // 处理文件选择器请求
     val fileChooserRequest by actualViewModel.uiStateDelegate.fileChooserRequest.collectAsState()
     val fileChooserLauncher =
             rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult()
             ) { result ->
-                // 处理文件选择结果
+                // processfileselectresult
                 actualViewModel.handleFileChooserResult(result.resultCode, result.data)
-                // 清除请求
                 actualViewModel.uiStateDelegate.clearFileChooserRequest()
             }
 
-    // 启动文件选择器
     LaunchedEffect(fileChooserRequest) {
         fileChooserRequest?.let { fileChooserLauncher.launch(it) }
     }
 
-    // 从CompositionLocal获取设置TopBar Actions的函数
     val setTopBarActions = LocalTopBarActions.current
     val appBarContentColor = LocalAppBarContentColor.current
     val isCurrentScreen = LocalIsCurrentScreen.current
 
 
-    // 当showWebView或showAiComputer状态改变时，更新TopAppBar的actions
-    // 使用DisposableEffect确保当AIChatScreen离开组合时，actions被清空
     LaunchedEffect(isCurrentScreen, showWebView, showAiComputer, appBarContentColor) {
         if (isCurrentScreen) {
             setTopBarActions {
-                // Web开发模式切换按钮
                 IconButton(
                         onClick = {
                             actualViewModel.onWorkspaceButtonClick()
@@ -520,7 +478,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         }
     }
 
-    // 导出相关状态
+    // exportrelatedstate
     var showExportPlatformDialog by remember { mutableStateOf(false) }
     var showAndroidExportDialog by remember { mutableStateOf(false) }
     var showWindowsExportDialog by remember { mutableStateOf(false) }
@@ -544,7 +502,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
-                    // 只在不显示配置界面时显示底部输入框
                     if (!showConfig) {
                         // ChatInputSection is back in the bottomBar to reserve space
                         Box(
@@ -581,25 +538,20 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     inputState = inputProcessingState,
                                     allowTextInputWhileProcessing = true,
                                     onAttachmentRequest = { filePath ->
-                                        // 处理附件 - 现在使用文件路径而不是Uri
                                         actualViewModel.handleAttachment(filePath)
                                     },
                                     attachments = attachments,
                                     onRemoveAttachment = { filePath ->
-                                        // 删除附件 - 现在使用文件路径而不是Uri
                                         actualViewModel.removeAttachment(filePath)
                                     },
                                     onInsertAttachment = { attachment: AttachmentInfo ->
-                                        // 在光标位置插入附件引用
                                         actualViewModel.insertAttachmentReference(attachment)
                                     },
                                     onTakePhoto = { uri ->
-                                        // 处理拍摄的照片
                                         actualViewModel.handleTakenPhoto(uri)
                                     },
                                     hasBackgroundImage = hasBackgroundImage,
                                     chatInputTransparent = chatInputTransparent,
-                                    // 传递附件面板状态
                                     externalAttachmentPanelState = attachmentPanelState,
                                     onAttachmentPanelStateChange = { newState ->
                                         actualViewModel.updateAttachmentPanelState(newState)
@@ -646,7 +598,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     }
                 }
         ) { paddingValues ->
-            // 根据前面的逻辑条件决定是否显示配置界面
             if (showConfig) {
                 ConfigurationScreen(
                         apiEndpoint = apiEndpoint,
@@ -658,32 +609,23 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         onApiProviderTypeChange = { actualViewModel.updateApiProviderType(it) },
                         onSaveConfig = {
                             actualViewModel.saveApiSettings()
-                            // 保存配置后导航到聊天界面
                             ConfigurationStateHolder.hasConfirmedDefaultInSession = true
                             actualViewModel.onConfigDialogConfirmed()
                         },
                         onError = { error -> actualViewModel.showErrorMessage(error) },
                         coroutineScope = coroutineScope,
-                        // 新增：使用默认配置的回调
                         onUseDefault = {
                             actualViewModel.useDefaultConfig()
-                            // 确认使用默认配置后导航到聊天界面
                             ConfigurationStateHolder.hasConfirmedDefaultInSession = true
                             actualViewModel.onConfigDialogConfirmed()
                         },
-                        // 标识是否在使用默认配置
-                        isUsingDefault = true, // 当显示此屏幕时，总是因为使用了默认值
-                        // 添加导航到聊天界面的回调
+                        isUsingDefault = true, // whenshowthiswhen，yesbecauseusingdefaultvalue
                         onNavigateToChat = {
-                            // 当用户设置了自己的配置后保存
                             actualViewModel.saveApiSettings()
-                            // 确认后导航到聊天界面
                             ConfigurationStateHolder.hasConfirmedDefaultInSession = true
                             actualViewModel.onConfigDialogConfirmed()
                         },
-                        // 添加导航到Token配置页面的回调
                         onNavigateToTokenConfig = onNavigateToTokenConfig,
-                        // 添加导航到Settings页面的回调
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToModelConfig = onNavigateToModelConfig
                 )
@@ -817,7 +759,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             }
         }
 
-        // 文件选择器，现在位于Scaffold外部，作为独立的浮层
         val bottomPaddingForSelector = with(density) { bottomBarHeightPx.toDp() }
         AnimatedVisibility(
             visible = showWorkspaceFileSelector,
@@ -875,7 +816,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             }
         }
 
-        // Web开发模式作为浮层，现在位于Scaffold外部，可以覆盖整个屏幕
         Layout(
             modifier = Modifier
                 .fillMaxSize()
@@ -893,7 +833,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                             webContentDir = workDir
                             AppLogger.d(
                                 "AIChatScreen",
-                                "正在导出工作区: ${workDir.absolutePath}, 聊天ID: $currentChatId"
+                                "currentlyexport: ${workDir.absolutePath}, chatID: $currentChatId"
                             )
                             showExportPlatformDialog = true
                         }
@@ -910,15 +850,11 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         placeable.placeRelative(0, 0)
                     }
                 } else {
-                    // 当不可见时，我们让布局大小为0，并且完全不测量或放置子项。
-                    // 这可以跳过子项昂贵的测量/布局过程，从而解决性能问题，
-                    // 同时由于它仍在组合中，因此可以保持其状态。
                     layout(0, 0) {}
                 }
             }
         }
 
-        // AI电脑模式作为浮层，现在位于Scaffold外部，可以覆盖整个屏幕
         Layout(
             modifier = Modifier
                 .fillMaxSize()
@@ -940,8 +876,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         placeable.placeRelative(0, 0)
                     }
                 } else {
-                    // 当不可见时，我们强制测量为 0x0 并放置
-                    // 这样可以触发底层 View 的 onSizeChanged，从而通知其暂停渲染
                     val placeable = measurables.first().measure(Constraints.fixed(0, 0))
                     layout(0, 0) {
                         placeable.placeRelative(0, 0)
@@ -950,7 +884,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             }
         }
 
-        // 导出平台选择对话框
         if (showExportPlatformDialog) {
             ExportPlatformDialog(
                     onDismiss = { showExportPlatformDialog = false },
@@ -965,7 +898,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             )
         }
 
-        // Android导出设置对话框
         if (showAndroidExportDialog && webContentDir != null) {
             AndroidExportDialog(
                     workDir = webContentDir!!,
@@ -976,7 +908,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         exportProgress = 0f
                         exportStatus = context.getString(R.string.export_starting)
 
-                        // 启动导出过程
                         coroutineScope.launch {
                             exportAndroidApp(
                                     context = context,
@@ -1003,7 +934,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             )
         }
 
-        // Windows导出设置对话框
         if (showWindowsExportDialog && webContentDir != null) {
             WindowsExportDialog(
                     workDir = webContentDir!!,
@@ -1014,7 +944,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         exportProgress = 0f
                         exportStatus = context.getString(R.string.export_starting)
 
-                        // 启动导出过程
                         coroutineScope.launch {
                             exportWindowsApp(
                                     context = context,
@@ -1038,19 +967,16 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             )
         }
 
-        // 导出进度对话框
         if (showExportProgressDialog) {
             ExportProgressDialog(
                     progress = exportProgress,
                     status = exportStatus,
                     onCancel = {
-                        // TODO: 实现取消导出的逻辑
                         showExportProgressDialog = false
                     }
             )
         }
 
-        // 导出完成对话框
         if (showExportCompleteDialog) {
             ExportCompleteDialog(
                     success = exportSuccess,
@@ -1096,7 +1022,6 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         }
     }
 
-    // 记忆文件夹选择对话框
     MemoryFolderSelectionDialog(
         visible = showMemoryFolderDialog,
         onDismiss = { showMemoryFolderDialog = false },

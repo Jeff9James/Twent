@@ -35,7 +35,6 @@ import java.util.Locale
 @Serializable
 data class FileApiEntry(val name: String, val isDirectory: Boolean)
 
-/** LocalWebServer - 基于NanoHTTPD的本地Web服务器 用于显示工作空间目录中的文件 */
 class LocalWebServer
 private constructor(
     private val context: Context,
@@ -134,19 +133,18 @@ private constructor(
 
     @Throws(IOException::class)
     override fun start() {
-        // 检查服务器是否已经在运行，避免重复启动
         if (isServerRunning.get()) {
-            AppLogger.d(TAG, "服务器已在端口 $port 上运行，跳过启动")
+            AppLogger.d(TAG, "servicealreadyinport $port up，skipstart")
             return
         }
 
         if (type == ServerType.COMPUTER) {
             val computerRoot = getComputerRootPath()
-            AppLogger.d(TAG, "确保AI电脑资源已是最新，路径: ${computerRoot.absolutePath}")
+            AppLogger.d(TAG, "correctAIalreadyyeslatest，path: ${computerRoot.absolutePath}")
             copyAssetsToDirectory(context, "computer_desktop", computerRoot)
         }
         super.start(SOCKET_READ_TIMEOUT, false)
-        AppLogger.d(TAG, "本地Web服务器已在端口 $port 上启动, 根目录: $rootPath")
+        AppLogger.d(TAG, "localWebservicealreadyinport $port upstart, directory: $rootPath")
         isServerRunning.set(true)
     }
 
@@ -842,19 +840,18 @@ private constructor(
     }
 
     /**
-     * 确保工作区目录存在
      */
     private fun ensureWorkspaceDirExists(path: String) {
         if (!workspaceEnv.isNullOrBlank()) return
         val dir = File(path)
         if (!dir.exists()) {
             dir.mkdirs()
-            AppLogger.d(TAG, "创建工作区目录: $path")
+            AppLogger.d(TAG, "createdirectory: $path")
         }
     }
 
     /**
-     * 根据文件路径获取MIME类型
+     * according tofile pathgetMIMEtype
      */
     private fun getCustomMimeType(uri: String): String {
         val extension = uri.substringAfterLast('.', "")

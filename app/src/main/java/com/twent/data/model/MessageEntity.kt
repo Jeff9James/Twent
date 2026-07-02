@@ -5,7 +5,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** 消息实体类，用于Room数据库存储聊天消息 */
 @Entity(
         tableName = "messages",
         foreignKeys =
@@ -24,12 +23,11 @@ data class MessageEntity(
         val sender: String,
         val content: String,
         val timestamp: Long = System.currentTimeMillis(),
-        val orderIndex: Int, // 保持消息顺序
-        val roleName: String = "", // 角色名字段
-        val provider: String = "", // 供应商
-        val modelName: String = "" // 模型名称
+        val orderIndex: Int, // message
+        val roleName: String = "", // rolefield
+        val provider: String = "", // 
+        val modelName: String = "" // modelname
 ) {
-    /** 转换为ChatMessage对象（供UI层使用） */
     fun toChatMessage(): ChatMessage {
         return ChatMessage(
             sender = sender, 
@@ -42,7 +40,7 @@ data class MessageEntity(
     }
 
     companion object {
-        /** 从ChatMessage创建MessageEntity */
+        /** fromChatMessagecreateMessageEntity */
         fun fromChatMessage(chatId: String, message: ChatMessage, orderIndex: Int): MessageEntity {
             return MessageEntity(
                     chatId = chatId,

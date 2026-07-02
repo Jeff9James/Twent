@@ -94,7 +94,7 @@ fun EditMemorySheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 100.dp, max = 200.dp),
-                enabled = memory?.isDocumentNode != true // 文档节点内容不可编辑
+                enabled = memory?.isDocumentNode != true // documentnodecontentnotcanedit
             )
             Spacer(modifier = Modifier.height(16.dp))
 

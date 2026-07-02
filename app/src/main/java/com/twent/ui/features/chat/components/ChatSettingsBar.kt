@@ -121,14 +121,12 @@ fun ChatSettingsBar(
     val iconScale by
             animateFloatAsState(targetValue = if (showMenu) 1.2f else 1f, label = "iconScale")
 
-    // 用于显示详情说明的状态，现在使用一个Pair来保存标题和内容
     var infoPopupContent by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showModelDropdown by remember { mutableStateOf(false) }
     var showPromptDropdown by remember { mutableStateOf(false) }
     var showMemoryDropdown by remember { mutableStateOf(false) }
     var showThinkingDropdown by remember { mutableStateOf(false) }
 
-    // 将模型选择逻辑封装到组件内部
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val functionalConfigManager = remember { FunctionalConfigManager(context) }
@@ -144,8 +142,6 @@ fun ChatSettingsBar(
     val currentConfigMapping =
             configMappingWithIndex[FunctionType.CHAT] ?: FunctionConfigMapping(FunctionalConfigManager.DEFAULT_CONFIG_ID, 0)
     
-    // 获取上下文长度设置，用于显示在 MaxMode 描述中
-    // 新增：用户偏好（记忆）选择逻辑
     val userPreferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val activeProfileId by
             userPreferencesManager.activeProfileIdFlow.collectAsState(initial = "default")
@@ -156,7 +152,6 @@ fun ChatSettingsBar(
                 profileIds.map { id -> userPreferencesManager.getUserPreferencesFlow(id).first() }
     }
     
-    // 获取聊天设置按钮右边距设置
     val chatSettingsBarRightMargin by
             userPreferencesManager.chatSettingsButtonEndPadding.collectAsState(initial = 2f)
 
@@ -170,7 +165,6 @@ fun ChatSettingsBar(
     val onSelectMemory: (String) -> Unit = { selectedId ->
         scope.launch {
             userPreferencesManager.setActiveProfile(selectedId)
-            // 用户偏好和记忆库绑定，可能影响AI行为，所以刷新服务
             EnhancedAIService.refreshServiceForFunction(context, FunctionType.CHAT)
         }
     }
@@ -284,7 +278,7 @@ fun ChatSettingsBar(
                 alignment = Alignment.TopEnd,
                 onDismissRequest = {
                     showMenu = false
-                    showModelDropdown = false // 关闭主菜单时也关闭模型菜单
+                    showModelDropdown = false // offsimplewhenalsooffmodelsimple
                     showPromptDropdown = false
                     showMemoryDropdown = false
                     showThinkingDropdown = false
@@ -298,7 +292,7 @@ fun ChatSettingsBar(
             ) {
                 Box(modifier = Modifier.padding(top = 0.dp, bottom = 76.dp)) {
                     Card(
-                        modifier = Modifier.width(280.dp), // 加宽一级菜单以适应英文显示
+                        modifier = Modifier.width(280.dp), // widelevelsimplewithshow
                         shape = RoundedCornerShape(8.dp),
                             colors =
                                     CardDefaults.cardColors(
@@ -314,8 +308,6 @@ fun ChatSettingsBar(
                                         Modifier.padding(vertical = 4.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
-                            // ========== 基础配置类 ==========
-                            // 模型选择器
                             ModelSelectorItem(
                                 configSummaries = configSummaries,
                                 currentConfigMapping = currentConfigMapping,
@@ -333,7 +325,6 @@ fun ChatSettingsBar(
                                     }
                             )
 
-                            // 记忆选择器
                             MemorySelectorItem(
                                 preferenceProfiles = preferenceProfiles,
                                 currentProfileId = activeProfileId,
@@ -377,7 +368,7 @@ fun ChatSettingsBar(
                                 }
                             )
 
-                            // Max模式
+                            // Maxmode
                             SettingItem(
                                 title = stringResource(R.string.max_mode_title),
                                 icon = if (enableMaxContextMode) Icons.Rounded.Whatshot else Icons.Outlined.Whatshot,
@@ -413,8 +404,6 @@ fun ChatSettingsBar(
                                             )
                             )
 
-                            // ========== 记忆相关 ==========
-                            // 记忆附着
                             SettingItem(
                                 title = stringResource(R.string.memory_attachment),
                                     icon =
@@ -436,7 +425,6 @@ fun ChatSettingsBar(
                                 }
                             )
 
-                            // 手动更新记忆
                             ActionSettingItem(
                                 title = stringResource(R.string.manual_memory_update),
                                 icon = Icons.Outlined.Save,
@@ -452,7 +440,6 @@ fun ChatSettingsBar(
                                 }
                             )
 
-                            // 手动总结对话
                             ActionSettingItem(
                                 title = stringResource(R.string.manual_conversation_summary),
                                 icon = Icons.Outlined.History,
@@ -477,8 +464,7 @@ fun ChatSettingsBar(
                                             )
                             )
 
-                            // ========== 输出相关 ==========
-                            // 自动朗读
+                            // ========== outputrelated ==========
                             SettingItem(
                                 title = stringResource(R.string.auto_read_message),
                                     icon =
@@ -500,7 +486,6 @@ fun ChatSettingsBar(
                                 }
                             )
 
-                            // 禁用流式输出
                             SettingItem(
                                 title = stringResource(R.string.disable_stream_output),
                                     icon =
@@ -508,10 +493,10 @@ fun ChatSettingsBar(
                                             else Icons.Outlined.Speed,
                                     iconTint =
                                             if (disableStreamOutput)
-                                                    MaterialTheme.colorScheme.error // 开启时为红色
+                                                    MaterialTheme.colorScheme.error // onwhenforred
                                             else
                                                     MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                            alpha = 0.7f // 关闭时为灰色
+                                                            alpha = 0.7f // offwhenforgray
                                                     ),
                                 isChecked = disableStreamOutput,
                                 onToggle = onToggleDisableStreamOutput,
@@ -531,8 +516,7 @@ fun ChatSettingsBar(
                                             )
                             )
 
-                            // ========== AI功能类 ==========
-                            // AI计划模式
+                            // ========== AIfeatureclass ==========
                             SettingItem(
                                 title = stringResource(R.string.ai_planning_mode),
                                     icon =
@@ -562,8 +546,7 @@ fun ChatSettingsBar(
                                             )
                             )
 
-                            // ========== 权限与工具 ==========
-                            // 禁用工具
+                            // disabletool
                             SettingItem(
                                 title = stringResource(R.string.disable_tools),
                                     icon =
@@ -584,7 +567,6 @@ fun ChatSettingsBar(
                                 }
                             )
 
-                            // 自动批准
                             SettingItem(
                                 title = stringResource(R.string.auto_approve),
                                     icon =
@@ -612,10 +594,9 @@ fun ChatSettingsBar(
             }
         }
 
-        // 详情说明弹窗
         if (infoPopupContent != null) {
             Popup(
-                alignment = Alignment.TopStart, // 将弹窗对齐到父布局的左上角
+                alignment = Alignment.TopStart, // willpairtoleftup
                 onDismissRequest = { infoPopupContent = null },
                     properties =
                             PopupProperties(
@@ -630,7 +611,7 @@ fun ChatSettingsBar(
                                         top = 0.dp,
                                         bottom = 76.dp,
                                         end = 40.dp
-                                ) // 调整边距，使其显示在左侧
+                                ) // edge，itsshowinleft
                 ) {
                     Card(
                         modifier = Modifier.width(220.dp),
@@ -703,7 +684,6 @@ private fun SettingItem(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 图标
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -712,7 +692,6 @@ private fun SettingItem(
                 .size(16.dp)
                 .clearAndSetSemantics {}
         )
-        // 详情按钮（左侧）
         IconButton(onClick = onInfoClick, modifier = Modifier.size(24.dp)) {
             Icon(
                 imageVector = Icons.Outlined.Info,
@@ -721,7 +700,7 @@ private fun SettingItem(
                 modifier = Modifier.size(16.dp)
             )
         }
-        // 文本
+        // text
         Text(
             text = title,
             fontSize = 13.sp,
@@ -732,10 +711,10 @@ private fun SettingItem(
                 .padding(horizontal = 8.dp)
                 .clearAndSetSemantics {}
         )
-        // 开关
+        // onoff
         Switch(
             checked = isChecked,
-            onCheckedChange = null, // 由Row的toggleable处理
+            onCheckedChange = null, // byRowtoggleableprocess
             modifier = Modifier
                 .scale(0.65f)
                 .clearAndSetSemantics {},
@@ -1119,7 +1098,6 @@ private fun MemorySelectorItem(
                     .size(16.dp)
                     .clearAndSetSemantics {}
             )
-            // 详情按钮（左侧）
             IconButton(onClick = onInfoClick, modifier = Modifier.size(24.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Info,
@@ -1228,7 +1206,7 @@ private fun ModelSelectorItem(
     onInfoClick: () -> Unit
 ) {
     val currentConfig = configSummaries.find { it.id == currentConfigMapping.configId }
-    var expandedConfigId by remember { mutableStateOf<String?>(null) } // 用于记录当前展开的配置的模型列表
+    var expandedConfigId by remember { mutableStateOf<String?>(null) } // used forcurrentexpandconfigurationmodellist
 
     val currentModelName = currentConfig?.let { config ->
         val validIndex = getValidModelIndex(config.modelName, currentConfigMapping.modelIndex)
@@ -1257,7 +1235,6 @@ private fun ModelSelectorItem(
                     .size(16.dp)
                     .clearAndSetSemantics {}
             )
-            // 详情按钮（左侧）
             IconButton(onClick = onInfoClick, modifier = Modifier.size(24.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Info,
@@ -1278,7 +1255,6 @@ private fun ModelSelectorItem(
                     modifier = Modifier.clearAndSetSemantics {}
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                // 只显示选中的模型名称
                 currentConfig?.let { config ->
                     val validIndex = getValidModelIndex(config.modelName, currentConfigMapping.modelIndex)
                     val selectedModel = getModelByIndex(config.modelName, validIndex)
@@ -1340,10 +1316,8 @@ private fun ModelSelectorItem(
                                                 )
                                 .clickable {
                                     if (hasMultipleModels) {
-                                        // 如果有多个模型，切换展开状态
                                         expandedConfigId = if (isExpanded) null else config.id
                                     } else {
-                                        // 如果只有一个模型，直接选择
                                         onSelectModel(config.id, 0)
                                         onExpandedChange(false)
                                     }
@@ -1393,7 +1367,6 @@ private fun ModelSelectorItem(
                             }
                         }
                         
-                        // 如果有多个模型且已展开，显示模型列表
                         if (hasMultipleModels && isExpanded) {
                             Column(
                                 modifier = Modifier
@@ -1401,7 +1374,6 @@ private fun ModelSelectorItem(
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                                     .padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 8.dp)
                             ) {
-                                // 计算有效索引一次，避免重复计算
                                 val validIndex = getValidModelIndex(config.modelName, currentConfigMapping.modelIndex)
                                 modelList.forEachIndexed { index, modelName ->
                                     val isModelSelected = isSelected && validIndex == index
@@ -1494,7 +1466,6 @@ private fun PromptSelectorItem(
                     .size(16.dp)
                     .clearAndSetSemantics {}
             )
-            // 详情按钮（左侧）
             IconButton(onClick = onInfoClick, modifier = Modifier.size(24.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Info,
@@ -1622,7 +1593,6 @@ private fun ActionSettingItem(
                         .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 图标
         Icon(
             imageVector = icon, 
             contentDescription = null, 
@@ -1631,7 +1601,6 @@ private fun ActionSettingItem(
                 .size(16.dp)
                 .clearAndSetSemantics {}
         )
-        // 详情按钮（左侧）
         IconButton(onClick = onInfoClick, modifier = Modifier.size(24.dp)) {
             Icon(
                 imageVector = Icons.Outlined.Info,
@@ -1640,7 +1609,7 @@ private fun ActionSettingItem(
                 modifier = Modifier.size(16.dp)
             )
         }
-        // 文本
+        // text
         Text(
             text = title,
             fontSize = 13.sp,

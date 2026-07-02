@@ -170,7 +170,6 @@ fun ChatHistorySelector(
     var groupToDelete by remember { mutableStateOf<GroupTarget?>(null) }
     var hasLongPressedGroup by rememberLocal("has_long_pressed_group", defaultValue = false)
     
-    // 搜索相关状态
     var showSearchBox by remember { mutableStateOf(false) }
     var matchedChatIdsByContent by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isSearching by remember { mutableStateOf(false) }
@@ -192,7 +191,6 @@ fun ChatHistorySelector(
     val actualLazyListState = lazyListState ?: rememberLazyListState()
     val ungroupedText = stringResource(R.string.ungrouped)
 
-    // 当搜索查询改变时，执行内容搜索（带防抖延迟）
     LaunchedEffect(searchQuery, chatHistories) {
         val trimmedQuery = searchQuery.trim()
         if (trimmedQuery.isBlank()) {
@@ -214,9 +212,7 @@ fun ChatHistorySelector(
             return@LaunchedEffect
         }
 
-        // 延迟400ms，如果用户继续输入则取消本次搜索（LaunchedEffect会自动取消）
         delay(400)
-        // 注意：如果 searchQuery 在延迟期间改变，LaunchedEffect 会重新启动，这里检查的是当前值
         isSearching = true
         try {
             matchedChatIdsByContent = chatHistoryManager.searchChatIdsByContent(trimmedQuery)
@@ -285,7 +281,6 @@ fun ChatHistorySelector(
                                                                     key = gKey,
                                                                     name = displayName,
                                                                     groupValue = groupValue,
-                                                                    // 未绑定角色卡使用 null 而不是字符串
                                                                     characterCardName = if (characterName == unboundCharacterText) null else characterName
                                                             )
                                                     val items =
@@ -308,7 +303,6 @@ fun ChatHistorySelector(
                             .flatMap { (groupValue, histories) ->
                                 val displayName = groupValue ?: ungroupedText
                                 val gKey = groupKey(null, groupValue)
-                                // 在仅显示当前角色卡模式下，使用当前角色卡名称
                                 val effectiveCharacterCardName = if (historyDisplayMode == ChatHistoryDisplayMode.CURRENT_CHARACTER_ONLY) {
                                     activeCharacterCard?.name
                                 } else {
@@ -348,7 +342,6 @@ fun ChatHistorySelector(
                     .mapNotNull {
                         when (it) {
                             is HistoryListItem.CharacterHeader -> {
-                                // 在角色卡分类模式下，更新当前的角色卡名称
                                 newCharacterCardName = if (it.name == unboundCharacterText) null else it.name
                                 newGroup = null
                                 null
@@ -358,7 +351,6 @@ fun ChatHistorySelector(
                                 null
                             }
                             is HistoryListItem.Item -> {
-                                // 根据当前显示模式决定是否更新 characterCardName
                                 val updatedHistory = if (historyDisplayMode == ChatHistoryDisplayMode.BY_CHARACTER_CARD) {
                                     it.history.copy(
                                         group = newGroup,
@@ -377,7 +369,6 @@ fun ChatHistorySelector(
                 newOrderedHistories.find { it.id == movedItem.history.id }
                         ?: return@rememberReorderableLazyListState
 
-        // 如果角色卡绑定发生了变化，需要额外通知
         if (historyDisplayMode == ChatHistoryDisplayMode.BY_CHARACTER_CARD &&
             finalMovedItem.characterCardName != movedItem.history.characterCardName) {
             onUpdateChatBinding(finalMovedItem.id, finalMovedItem.characterCardName)
@@ -430,7 +421,7 @@ fun ChatHistorySelector(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     
-                    // 编辑选项
+                    // editoptions
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -469,7 +460,6 @@ fun ChatHistorySelector(
                         }
                     }
                     
-                    // 上移选项
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -518,7 +508,6 @@ fun ChatHistorySelector(
                         }
                     }
                     
-                    // 下移选项
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -567,7 +556,7 @@ fun ChatHistorySelector(
                         }
                     }
 
-                    // 锁定/解锁选项
+                    // lock/unlockoptions
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -615,7 +604,7 @@ fun ChatHistorySelector(
                         }
                     }
                     
-                    // 删除选项
+                    // deleteoptions
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -701,7 +690,6 @@ fun ChatHistorySelector(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     
-                    // 重命名选项
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -740,7 +728,7 @@ fun ChatHistorySelector(
                         }
                     }
                     
-                    // 删除选项
+                    // deleteoptions
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1232,11 +1220,10 @@ fun ChatHistorySelector(
                     Button(
                             onClick = {
                                 if (newGroupName.isNotBlank()) {
-                                    // 根据当前显示模式确定新分组的角色卡归属
                                     val characterCardName = when (historyDisplayMode) {
-                                        ChatHistoryDisplayMode.BY_CHARACTER_CARD -> activeCharacterCard?.name // 按角色卡分类时绑定到当前角色卡
+                                        ChatHistoryDisplayMode.BY_CHARACTER_CARD -> activeCharacterCard?.name // perroleclasswhentocurrentrole
                                         ChatHistoryDisplayMode.CURRENT_CHARACTER_ONLY -> activeCharacterCard?.name
-                                        else -> null // 按文件夹分类时不绑定
+                                        else -> null // perfileclasswhennot
                                     }
                                     onCreateGroup(newGroupName, characterCardName)
                                     newGroupName = ""
@@ -1314,7 +1301,6 @@ fun ChatHistorySelector(
             }
         }
 
-        // 新建对话按钮
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1324,7 +1310,6 @@ fun ChatHistorySelector(
         ) {
             Button(
                 onClick = { 
-                    // 根据当前显示模式确定新对话的角色卡归属
                     val characterCardName = when (historyDisplayMode) {
                         ChatHistoryDisplayMode.BY_CHARACTER_CARD -> activeCharacterCard?.name
                         ChatHistoryDisplayMode.CURRENT_CHARACTER_ONLY -> activeCharacterCard?.name
@@ -1351,7 +1336,6 @@ fun ChatHistorySelector(
             }
         }
 
-        // 搜索框
         if (showSearchBox) {
             OutlinedTextField(
                 value = searchQuery,
@@ -1775,7 +1759,6 @@ fun ChatHistorySelector(
                                                             overflow = TextOverflow.Ellipsis
                                                         )
 
-                                                        // 如果是分支，在右侧显示分支图标和父对话标题
                                                         if (item.history.parentChatId != null) {
                                                             val parentChat = chatHistories.find { it.id == item.history.parentChatId }
                                                             if (parentChat != null) {

@@ -1,76 +1,69 @@
-# Operit Java 项目
 
-这是一个使用标准 Gradle 构建的 Java 项目模板。
+yesusing Gradle build Java itemtemplate。
 
-## 项目结构
 
 ```
 operit-java-project/
-├── build.gradle.kts          # Gradle 构建配置
-├── settings.gradle.kts       # Gradle 项目配置
+├── build.gradle.kts          # Gradle buildconfiguration
+├── settings.gradle.kts # Gradle itemconfiguration
 ├── src/
 │   ├── main/
 │   │   ├── java/
 │   │   │   └── com/operit/app/
-│   │   │       ├── Main.java           # 主程序入口
-│   │   │       └── Calculator.java     # 示例类
+│ │ │ ├── Main.java # program
+│ │ │ └── Calculator.java # class
 │   │   └── resources/
-│   │       └── application.properties  # 配置文件
+│   │       └── application.properties  # config file
 │   └── test/
 │       └── java/
 │           └── com/operit/app/
-│               └── CalculatorTest.java # 单元测试
-└── .gitignore                # Git 忽略文件
+│ └── CalculatorTest.java # simpletest
+└── .gitignore                # Git ignorefile
 ```
 
-## 快速开始
+## faststart
 
-### 1️⃣ 安装依赖（首次使用）
-前往 **终端 → 环境配置**，安装以下工具：
+front ** → environmentconfiguration**，installwithdowntool：
 - ✅ OpenJDK 17
 - ✅ Gradle
 
-### 2️⃣ 初始化项目
-1. 点击 **"🔧 初始化 Gradle Wrapper"** 按钮
-   - 这会生成 `gradlew` 和 `gradle/` 目录
-   - 首次运行会自动下载 Gradle 8.5
+1. **"🔧 initialize Gradle Wrapper"** per
+- willdone `gradlew` and `gradle/` directory
+- nextwillautodownload Gradle 8.5
 
-### 3️⃣ 构建和运行
-- **构建项目**: 点击 "🔨 构建项目"
-- **运行程序**: 点击 "▶️ 运行程序"
-- **运行测试**: 点击 "🧪 运行测试"
-- **打包 JAR**: 点击 "📦 打包 JAR"
-- **清理构建**: 点击 "🧹 清理构建"
+- **builditem**: "🔨 builditem"
+- **program**: "▶️ program"
+- **test**: "🧪 test"
+- ** JAR**: "📦 JAR"
+- **cleanupbuild**: "🧹 cleanupbuild"
 
-### 手动命令
+### manualcommand
 ```bash
-# 使用 Gradle Wrapper（推荐）
+# using Gradle Wrapper（recommended）
 ./gradlew build
 ./gradlew run
 ./gradlew test
 
-# 或直接使用 gradle
 gradle build
 gradle run
 ```
 
-### 生成可执行 JAR
 ```bash
 ./gradlew jar
 java -jar build/libs/operit-java-project-1.0.0.jar
 ```
 
-## 功能特性
+## featurefeature
 
-✅ **标准 Gradle 项目结构**  
-✅ **Java 17** 支持  
-✅ **JUnit 5** 单元测试框架  
-✅ **包管理** - Maven Central + 阿里云镜像  
-✅ **Fat JAR** - 包含所有依赖的可执行 JAR  
+✅ ** Gradle itemend**
+✅ **Java 17** support  
+✅ **JUnit 5** simpletest
+✅ **** - Maven Central + inside
+✅ **Fat JAR** - includingdependentcan JAR
 
-## 添加依赖
+## adddependent
 
-在 `build.gradle.kts` 中添加依赖：
+in `build.gradle.kts` mediumadddependent：
 
 ```kotlin
 dependencies {
@@ -79,11 +72,11 @@ dependencies {
 }
 ```
 
-## 自定义配置
+## customconfiguration
 
-- 修改 `build.gradle.kts` 更改构建配置
-- 在 `src/main/java` 中添加新的 Java 类
-- 在 `src/test/java` 中添加单元测试
-- 编辑 `.operit/config.json` 自定义 Operit 命令
+- `build.gradle.kts` morebuildconfiguration
+- in `src/main/java` mediumaddnew Java class
+- in `src/test/java` mediumaddsimpletest
+- edit `.operit/config.json` custom Operit command
 
 Happy Coding! ☕

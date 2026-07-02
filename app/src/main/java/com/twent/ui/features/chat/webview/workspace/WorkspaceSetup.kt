@@ -33,8 +33,6 @@ import com.twent.data.preferences.ApiPreferences
 import kotlinx.coroutines.*
 
 /**
- * VSCode风格的工作区设置组件
- * 用于初始绑定工作区
  */
 @Composable
 fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
@@ -180,7 +178,7 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
 
     if (showFileBrowser) {
         FileBrowser(
-            initialPath = context.filesDir.absolutePath, // 默认应用内部目录
+            initialPath = context.filesDir.absolutePath, // defaultappinternaldirectory
             onBindWorkspace = { path, env -> onBindWorkspace(path, env) },
             onCancel = { showFileBrowser = false }
         )
@@ -191,10 +189,10 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                 .background(MaterialTheme.colorScheme.surface)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = null, // 移除点击时的涟漪效果
+                    indication = null, // when
                     enabled = true,
                     onClick = {}
-                ) // 添加点击拦截
+                ) // add
                 .padding(16.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -234,7 +232,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // Office 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Description,
                                 title = context.getString(R.string.workspace_project_type_office_title),
@@ -246,7 +243,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // Web 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Language,
                                 title = context.getString(R.string.workspace_project_type_web_title),
@@ -258,7 +254,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
 
-                            // Android 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.PhoneAndroid,
                                 title = context.getString(R.string.workspace_project_type_android_title),
@@ -270,7 +265,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // Node.js 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Terminal,
                                 title = context.getString(R.string.workspace_project_type_node_title),
@@ -282,7 +276,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // TypeScript 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Code,
                                 title = context.getString(R.string.workspace_project_type_typescript_title),
@@ -294,7 +287,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // Python 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Code,
                                 title = context.getString(R.string.workspace_project_type_python_title),
@@ -306,7 +298,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // Java 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Settings,
                                 title = context.getString(R.string.workspace_project_type_java_title),
@@ -318,7 +309,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                                 }
                             )
                             
-                            // Go 项目卡片
                             ProjectTypeCard(
                                 icon = Icons.Default.Build,
                                 title = context.getString(R.string.workspace_project_type_go_title),
@@ -340,9 +330,8 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
                 )
             }
 
-            // VSCode风格的图标
             Icon(
-                imageVector = Icons.Default.Widgets, // 使用更通用的图标
+                imageVector = Icons.Default.Widgets, // usingmoreuniversalgraph
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -368,7 +357,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
             
             Spacer(modifier = Modifier.height(40.dp))
             
-            // VSCode风格的选项卡
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
@@ -402,7 +390,6 @@ fun WorkspaceSetup(chatId: String, onBindWorkspace: (String, String?) -> Unit) {
 }
 
 /**
- * 项目类型卡片组件（IDE风格）
  */
 @Composable
 fun ProjectTypeCard(
@@ -428,7 +415,6 @@ fun ProjectTypeCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 图标
             Surface(
                 modifier = Modifier.size(48.dp),
                 shape = RoundedCornerShape(8.dp),
@@ -447,7 +433,6 @@ fun ProjectTypeCard(
                 }
             }
             
-            // 文字内容
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -464,7 +449,6 @@ fun ProjectTypeCard(
                 )
             }
             
-            // 箭头指示
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
@@ -476,7 +460,6 @@ fun ProjectTypeCard(
 }
 
 /**
- * 工作区选项卡组件
  */
 @Composable
 fun WorkspaceOption(
@@ -487,15 +470,15 @@ fun WorkspaceOption(
 ) {
     Card(
         modifier = Modifier
-            .width(160.dp) // 调整大小
+            .width(160.dp) // largesmall
             .height(160.dp)
-            .clip(RoundedCornerShape(12.dp)) // 更圆的角
+            .clip(RoundedCornerShape(12.dp)) // more
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp, // 移除阴影
+            defaultElevation = 0.dp, // 
             pressedElevation = 0.dp
         ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))

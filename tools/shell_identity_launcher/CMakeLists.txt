@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.22.1)
 # build script scope).
 project("launcher")
 
-# 使用 native-lib.cpp 构建一个可执行文件，用于以 shell 身份执行命令
+# using native-lib.cpp buildcanfile，used forwith shell command
 add_executable(operit_shell_exec
         native-lib.cpp)
 

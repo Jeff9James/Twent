@@ -3,8 +3,6 @@ package com.ai.assistance.mnn
 import android.util.Log
 
 /**
- * MNN Module 高级封装
- * 用于处理动态形状模型和复杂推理场景
  */
 class MNNModule private constructor(
     private var modulePtr: Long,
@@ -15,10 +13,9 @@ class MNNModule private constructor(
         private const val TAG = "MNNModule"
         
         /**
-         * 从文件加载模型
-         * @param filePath 模型文件路径
-         * @param config 模型配置
-         * @return MNNModule 实例，失败返回 null
+         * @param filePath modelfile path
+         * @param config modelconfiguration
+         * @return MNNModule instance，failedback null
          */
         @JvmStatic
         fun load(filePath: String, config: Config): MNNModule? {
@@ -43,7 +40,7 @@ class MNNModule private constructor(
     }
     
     /**
-     * 模型配置
+     * modelconfiguration
      */
     data class Config(
         val inputNames: List<String>,
@@ -55,7 +52,6 @@ class MNNModule private constructor(
     )
     
     /**
-     * 精度模式
      */
     object PrecisionMode {
         const val NORMAL = 0
@@ -65,7 +61,7 @@ class MNNModule private constructor(
     }
     
     /**
-     * 内存模式
+     * memorymode
      */
     object MemoryMode {
         const val NORMAL = 0
@@ -73,7 +69,7 @@ class MNNModule private constructor(
     }
     
     /**
-     * 数据格式
+     * dataformat
      */
     object DataFormat {
         const val NCHW = 0
@@ -82,7 +78,7 @@ class MNNModule private constructor(
     }
     
     /**
-     * 数据类型编码
+     * datatypeencode
      */
     object DataType {
         // format: (code << 8) | bits
@@ -93,12 +89,10 @@ class MNNModule private constructor(
     }
     
     /**
-     * 变量（张量）包装类
      */
     class Variable internal constructor(private var varPtr: Long) {
         
         /**
-         * 设置浮点数据
          */
         fun setFloatData(data: FloatArray): Boolean {
             checkValid()
@@ -106,7 +100,6 @@ class MNNModule private constructor(
         }
         
         /**
-         * 设置整型数据
          */
         fun setIntData(data: IntArray): Boolean {
             checkValid()
@@ -114,7 +107,6 @@ class MNNModule private constructor(
         }
         
         /**
-         * 获取浮点数据
          */
         fun getFloatData(): FloatArray? {
             checkValid()
@@ -122,7 +114,6 @@ class MNNModule private constructor(
         }
         
         /**
-         * 获取形状
          */
         fun getShape(): IntArray? {
             checkValid()
@@ -130,7 +121,7 @@ class MNNModule private constructor(
         }
         
         /**
-         * 释放变量
+         * releasevariables
          */
         fun release() {
             if (varPtr != 0L) {
@@ -153,11 +144,10 @@ class MNNModule private constructor(
     }
     
     /**
-     * 创建输入变量
-     * @param shape 张量形状
-     * @param dataFormat 数据格式（默认 NCHW）
-     * @param dataType 数据类型（默认 FLOAT32）
-     * @return Variable 实例，失败返回 null
+     * createinputvariables
+     * @param dataFormat dataformat（default NCHW）
+     * @param dataType datatype（default FLOAT32）
+     * @return Variable instance，failedback null
      */
     fun createInputVariable(
         shape: IntArray,
@@ -176,9 +166,8 @@ class MNNModule private constructor(
     }
     
     /**
-     * 执行前向推理
-     * @param inputs 输入变量列表
-     * @return 输出变量列表，失败返回 null
+     * @param inputs inputvariableslist
+     * @return outputvariableslist，failedback null
      */
     fun forward(inputs: List<Variable>): List<Variable>? {
         checkValid()
@@ -188,32 +177,31 @@ class MNNModule private constructor(
             return null
         }
         
-        // 获取输入指针数组
+        // getinputpointerarray
         val inputPtrs = LongArray(inputs.size) { inputs[it].getPtr() }
         
-        // 执行推理
         val outputPtrs = MNNModuleNative.nativeForward(modulePtr, inputPtrs)
         if (outputPtrs == null) {
             Log.e(TAG, "Forward inference failed")
             return null
         }
         
-        // 创建输出变量列表
+        // createoutputvariableslist
         return outputPtrs.map { Variable(it) }
     }
     
     /**
-     * 获取输入名称列表
+     * getinputnamelist
      */
     fun getInputNames(): List<String> = inputNames
     
     /**
-     * 获取输出名称列表
+     * getoutputnamelist
      */
     fun getOutputNames(): List<String> = outputNames
     
     /**
-     * 释放模块
+     * releasemodule
      */
     fun release() {
         if (modulePtr != 0L) {

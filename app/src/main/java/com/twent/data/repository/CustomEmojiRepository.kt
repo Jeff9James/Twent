@@ -17,11 +17,8 @@ import java.io.InputStream
 import java.util.UUID
 
 /**
- * 自定义表情 Repository
  * 
- * 管理自定义表情的文件操作和数据持久化
- * - 文件存储在 filesDir/custom_emoji/{category}/{uuid}.{ext}
- * - 元数据通过 CustomEmojiPreferences 存储在 DataStore
+ * - filestoragein filesDir/custom_emoji/{category}/{uuid}.{ext}
  */
 class CustomEmojiRepository private constructor(private val context: Context) {
 
@@ -40,7 +37,6 @@ class CustomEmojiRepository private constructor(private val context: Context) {
         private const val TAG = "CustomEmojiRepository"
         private const val EMOJI_DIR = "custom_emoji"
         
-        // 支持的图片格式
         private val SUPPORTED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
     }
 
@@ -57,20 +53,16 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 重置为默认表情（重新从 assets 复制）
      */
     suspend fun resetToDefault() = withContext(Dispatchers.IO) {
         try {
-            // 清空所有自定义表情数据
             preferences.clearAllEmojis()
             
-            // 删除所有表情文件
             val emojiDir = File(context.filesDir, EMOJI_DIR)
             if (emojiDir.exists()) {
                 emojiDir.deleteRecursively()
             }
             
-            // 重新复制内置表情
             copyBuiltinEmojisFromAssets()
             preferences.setBuiltinEmojisInitialized(true)
             
@@ -91,7 +83,6 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                 return
             }
 
-            // 显式地将所有内置类别一次性添加到 DataStore
             preferences.addCategories(categories.toList())
 
             categories.forEach { category ->
@@ -119,7 +110,6 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                             fileName = targetFileName,
                             isBuiltInCategory = true
                         )
-                        // 此处不再需要单独添加类别，因为已在前面批量添加
                         preferences.addCustomEmoji(emoji)
                     }
                 }
@@ -131,15 +121,10 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 添加自定义表情
      * 
-     * @param category 类别名称
-     * @param sourceUri 源图片 URI
-     * @return Result<CustomEmoji> 成功返回表情对象，失败返回异常
      */
     suspend fun addCustomEmoji(category: String, sourceUri: Uri): Result<CustomEmoji> = withContext(Dispatchers.IO) {
         try {
-            // 1. 获取文件扩展名
             val extension = getFileExtension(sourceUri) ?: return@withContext Result.failure(
                 IllegalArgumentException(context.getString(R.string.emoji_cannot_determine_extension))
             )
@@ -150,16 +135,13 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                 )
             }
 
-            // 2. 生成唯一文件名
             val fileName = "${UUID.randomUUID()}.$extension"
 
-            // 3. 创建目标目录
             val categoryDir = File(context.filesDir, "$EMOJI_DIR/$category")
             if (!categoryDir.exists()) {
                 categoryDir.mkdirs()
             }
 
-            // 4. 复制文件到私有目录
             val targetFile = File(categoryDir, fileName)
             context.contentResolver.openInputStream(sourceUri)?.use { input ->
                 FileOutputStream(targetFile).use { output ->
@@ -169,7 +151,6 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                 IllegalStateException(context.getString(R.string.emoji_cannot_read_source))
             )
 
-            // 5. 创建表情对象
             val isBuiltInCategory = category in CustomEmojiPreferences.BUILTIN_EMOTIONS
             val emoji = CustomEmoji(
                 emotionCategory = category,
@@ -177,7 +158,6 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                 isBuiltInCategory = isBuiltInCategory
             )
 
-            // 6. 保存元数据
             preferences.addCustomEmoji(emoji)
 
             AppLogger.d(TAG, "Successfully added emoji: $fileName to category: $category")
@@ -189,28 +169,24 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 删除自定义表情
      * 
-     * @param emojiId 表情ID
-     * @return Result<Unit> 成功或失败
+     * @return Result<Unit> successorfailed
      */
     suspend fun deleteCustomEmoji(emojiId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            // 1. 查找表情对象
             val emoji = preferences.getCustomEmojisFlow().first()
                 .find { it.id == emojiId }
                 ?: return@withContext Result.failure(
                     IllegalArgumentException(context.getString(R.string.emoji_not_exist, emojiId))
                 )
 
-            // 2. 删除文件
+            // 2. deletefile
             val file = getEmojiFile(emoji)
             if (file.exists()) {
                 file.delete()
                 AppLogger.d(TAG, "Deleted file: ${file.absolutePath}")
             }
 
-            // 3. 删除元数据
             preferences.deleteCustomEmoji(emojiId)
 
             AppLogger.d(TAG, "Successfully deleted emoji: $emojiId")
@@ -222,17 +198,13 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 删除整个类别
      * 
-     * @param category 类别名称
-     * @return Result<Unit> 成功或失败
+     * @return Result<Unit> successorfailed
      */
     suspend fun deleteCategory(category: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            // 1. 获取该类别下的所有表情
             val emojis = preferences.getEmojisForCategory(category).first()
 
-            // 2. 删除所有文件
             emojis.forEach { emoji ->
                 val file = getEmojiFile(emoji)
                 if (file.exists()) {
@@ -240,13 +212,12 @@ class CustomEmojiRepository private constructor(private val context: Context) {
                 }
             }
 
-            // 3. 删除目录
+            // 3. deletedirectory
             val categoryDir = File(context.filesDir, "$EMOJI_DIR/$category")
             if (categoryDir.exists()) {
                 categoryDir.deleteRecursively()
             }
 
-            // 4. 删除元数据
             preferences.deleteCategory(category)
 
             AppLogger.d(TAG, "Successfully deleted category: $category")
@@ -258,19 +229,15 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 获取表情文件
      * 
-     * @param emoji 表情对象
-     * @return File 文件对象
+     * @return File fileobject
      */
     fun getEmojiFile(emoji: CustomEmoji): File {
         return File(context.filesDir, "$EMOJI_DIR/${emoji.emotionCategory}/${emoji.fileName}")
     }
 
     /**
-     * 获取表情文件的 URI（用于 AsyncImage 加载）
      * 
-     * @param emoji 表情对象
      * @return Uri file:// URI
      */
     fun getEmojiUri(emoji: CustomEmoji): Uri {
@@ -278,35 +245,30 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定类别的表情 Flow
      */
     fun getEmojisForCategory(category: String): Flow<List<CustomEmoji>> {
         return preferences.getEmojisForCategory(category)
     }
 
     /**
-     * 获取所有类别
      */
     fun getAllCategories(): Flow<List<String>> {
         return preferences.getAllCategories()
     }
 
     /**
-     * 获取所有自定义表情
      */
     fun getAllEmojis(): Flow<List<CustomEmoji>> {
         return preferences.getCustomEmojisFlow()
     }
 
     /**
-     * 添加一个新类别
      */
     suspend fun addCategory(categoryName: String) {
         preferences.addCategory(categoryName)
     }
 
     /**
-     * 从 URI 获取文件扩展名
      */
     private fun getFileExtension(uri: Uri): String? {
         return try {
@@ -324,17 +286,14 @@ class CustomEmojiRepository private constructor(private val context: Context) {
     }
 
     /**
-     * 验证类别名称
      * 
-     * @param categoryName 类别名称
-     * @return true 如果有效
+     * @return true ifvalid
      */
     fun isValidCategoryName(categoryName: String): Boolean {
         return categoryName.matches(Regex("^[a-z0-9_]+$"))
     }
 
     /**
-     * 检查类别是否已存在
      */
     suspend fun categoryExists(categoryName: String): Boolean {
         return getAllCategories().first().contains(categoryName)

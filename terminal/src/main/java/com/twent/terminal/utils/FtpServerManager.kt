@@ -49,7 +49,7 @@ class FtpServerManager private constructor(private val context: Context) {
     suspend fun startFtpServer(): Boolean = withContext(Dispatchers.IO) {
         try {
             if (ftpServer?.isStopped == false) {
-                Log.w(TAG, "FTP服务器已在运行")
+                Log.w(TAG, "FTPservicealreadyin")
                 return@withContext true
             }
             
@@ -57,30 +57,29 @@ class FtpServerManager private constructor(private val context: Context) {
             val ubuntuRoot = File(ubuntuRootPath)
             
             if (!ubuntuRoot.exists()) {
-                Log.e(TAG, "Ubuntu环境未初始化，无法启动FTP服务器")
+                Log.e(TAG, "Ubuntuenvironmentnotinitialize，nonestartFTPservice")
                 return@withContext false
             }
             
             val serverFactory = FtpServerFactory()
             val listenerFactory = ListenerFactory()
             
-            // 设置监听端口
+            // settingslistenport
             listenerFactory.port = FTP_PORT
 
-            // 配置被动模式
             val dataConnectionConfigFactory = DataConnectionConfigurationFactory()
             dataConnectionConfigFactory.setPassivePorts("2128-2136")
             dataConnectionConfigFactory.setPassiveExternalAddress(getLocalIpAddress())
             listenerFactory.setDataConnectionConfiguration(dataConnectionConfigFactory.createDataConnectionConfiguration())
 
-            // 配置监听器
+            // configurationlistener
             serverFactory.addListener("default", listenerFactory.createListener())
             
-            // 创建用户管理器
+            // createusermanager
             val userManagerFactory = PropertiesUserManagerFactory()
             val userManager = userManagerFactory.createUserManager()
             
-            // 创建用户
+            // createuser
             val user = BaseUser().apply {
                 name = FTP_USERNAME
                 password = FTP_PASSWORD
@@ -91,19 +90,18 @@ class FtpServerManager private constructor(private val context: Context) {
             userManager.save(user)
             serverFactory.userManager = userManager
             
-            // 创建并启动FTP服务器
             ftpServer = serverFactory.createServer()
             ftpServer?.start()
             
-            Log.i(TAG, "FTP服务器已启动")
-            Log.i(TAG, "服务器地址: ${getLocalIpAddress()}:$FTP_PORT")
-            Log.i(TAG, "用户名: $FTP_USERNAME")
-            Log.i(TAG, "密码: $FTP_PASSWORD")
-            Log.i(TAG, "根目录: $ubuntuRootPath")
+            Log.i(TAG, "FTPservicealreadystart")
+            Log.i(TAG, "serviceaddress: ${getLocalIpAddress()}:$FTP_PORT")
+            Log.i(TAG, "username: $FTP_USERNAME")
+            Log.i(TAG, "password: $FTP_PASSWORD")
+            Log.i(TAG, "directory: $ubuntuRootPath")
             
             true
         } catch (e: Exception) {
-            Log.e(TAG, "启动FTP服务器失败", e)
+            Log.e(TAG, "startFTPservicefailed", e)
             false
         }
     }
@@ -112,10 +110,10 @@ class FtpServerManager private constructor(private val context: Context) {
         try {
             ftpServer?.stop()
             ftpServer = null
-            Log.i(TAG, "FTP服务器已停止")
+            Log.i(TAG, "FTPservicealreadystop")
             true
         } catch (e: Exception) {
-            Log.e(TAG, "停止FTP服务器失败", e)
+            Log.e(TAG, "stopFTPservicefailed", e)
             false
         }
     }

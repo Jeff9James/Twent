@@ -4,8 +4,6 @@ import android.util.Log
 import java.io.File
 
 /**
- * MNN LLM 会话封装
- * 提供高级 API 来管理 LLM 推理会话
  */
 class MNNLlmSession private constructor(
     private var llmPtr: Long,
@@ -15,14 +13,11 @@ class MNNLlmSession private constructor(
         private const val TAG = "MNNLlmSession"
         
         /**
-         * 从模型目录创建 LLM 会话
-         * @param modelDir 模型目录（包含 llm_config.json）
-         * @param backendType 后端类型（"cpu", "opencl", "metal"）
-         * @param threadNum 线程数
-         * @param precision 精度（"low", "normal", "high"）
-         * @param memory 内存模式（"low", "normal", "high"）
-         * @param tmpPath 临时文件目录（用于缓存文件），默认为模型目录
-         * @return MNNLlmSession 实例，失败返回 null
+         * frommodeldirectorycreate LLM session
+         * @param modelDir modeldirectory（including llm_config.json）
+         * @param memory memorymode（"low", "normal", "high"）
+         * @param tmpPath temporaryfiledirectory（used forcachefile），defaults tomodeldirectory
+         * @return MNNLlmSession instance，failedback null
          */
         @JvmStatic
         fun create(
@@ -44,16 +39,12 @@ class MNNLlmSession private constructor(
             Log.d(TAG, "Backend: $backendType, Threads: $threadNum, Precision: $precision, Memory: $memory")
             Log.d(TAG, "Cache path: ${tmpPath ?: modelDir}")
             
-            // 步骤1: 创建LLM实例（不加载）
             val llmPtr = MNNLlmNative.nativeCreateLlm(configFile.absolutePath)
             if (llmPtr == 0L) {
                 Log.e(TAG, "Failed to create LLM native instance")
                 return null
             }
             
-            // 步骤2: 设置配置（必须在load之前！）
-            // 按照官方 llm_bench.cpp 的顺序设置配置
-            // tmp_path 用于存放 mnn_cachefile.bin 等临时文件
             val cachePath = tmpPath ?: modelDir
             val configs = listOf(
                 """{"tmp_path":"$cachePath"}""",
@@ -73,7 +64,6 @@ class MNNLlmSession private constructor(
                 Log.d(TAG, "Config set: $config")
             }
             
-            // 步骤3: 加载模型（配置已设置）
             if (!MNNLlmNative.nativeLoadLlm(llmPtr)) {
                 Log.e(TAG, "Failed to load LLM model")
                 MNNLlmNative.nativeReleaseLlm(llmPtr)
@@ -111,7 +101,7 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 检查会话是否有效
+     * checksessionyesnovalid
      */
     private fun checkValid() {
         if (released || llmPtr == 0L) {
@@ -120,7 +110,6 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 将文本编码为 token IDs
      */
     fun tokenize(text: String): IntArray {
         return withActiveCall { ptr ->
@@ -130,7 +119,6 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 将 token ID 解码为文本
      */
     fun detokenize(token: Int): String {
         return withActiveCall { ptr ->
@@ -152,7 +140,7 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 应用聊天模板
+     * appchattemplate
      */
     fun applyChatTemplate(userContent: String): String {
         return withActiveCall { ptr ->
@@ -162,10 +150,6 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 非流式生成
-     * @param prompt 输入提示
-     * @param maxTokens 最大生成 token 数（-1 表示使用默认值）
-     * @return 生成的文本
      */
     fun generate(prompt: String, maxTokens: Int = -1): String {
         return withActiveCall { ptr ->
@@ -175,11 +159,8 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 流式生成（带历史记录）
-     * @param history 对话历史 (Pair<role, content>)
-     * @param maxTokens 最大生成 token 数（-1 表示使用默认值）
-     * @param onToken 每个 token 的回调，返回 false 可以停止生成
-     * @return 是否成功
+     * @param history chathistory (Pair<role, content>)
+     * @return yesnosuccess
      */
     fun generateStream(
         history: List<Pair<String, String>>,
@@ -203,24 +184,19 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 聊天生成（应用模板后生成）
-     * @param userContent 用户输入
-     * @param maxTokens 最大生成 token 数
-     * @param onToken 流式回调
-     * @return 是否成功
+     * @param userContent userinput
+     * @return yesnosuccess
      */
     fun chat(
         userContent: String,
         maxTokens: Int = -1,
         onToken: (String) -> Boolean
     ): Boolean {
-        // 将单个用户消息转换为历史记录格式
         val history = listOf("user" to userContent)
         return generateStream(history, maxTokens, onToken)
     }
     
     /**
-     * 重置会话（清除历史和 KV-Cache）
      */
     fun reset() {
         withActiveCall { ptr ->
@@ -230,8 +206,6 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 取消当前的生成任务
-     * 这会立即中断正在进行的推理过程
      */
     fun cancel() {
         val ptr = synchronized(lock) {
@@ -245,9 +219,8 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 设置 LLM 配置
-     * @param configJson JSON 格式的配置字符串
-     * @return 是否设置成功
+     * settings LLM configuration
+     * @return yesnosettingssuccess
      */
     fun setConfig(configJson: String): Boolean {
         return withActiveCall { ptr ->
@@ -262,9 +235,8 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 启用或禁用 thinking 模式（仅对支持的模型有效，如 Qwen3）
-     * @param enabled 是否启用 thinking 模式
-     * @return 是否设置成功
+     * @param enabled yesnoenable thinking mode
+     * @return yesnosettingssuccess
      */
     fun setThinkingMode(enabled: Boolean): Boolean {
         val configJson = """
@@ -280,7 +252,7 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 释放会话
+     * releasesession
      */
     fun release() {
         val ptr = synchronized(lock) {
@@ -311,12 +283,12 @@ class MNNLlmSession private constructor(
     }
     
     /**
-     * 获取模型路径
+     * getmodelpath
      */
     fun getModelPath(): String = modelPath
     
     /**
-     * 检查会话是否已释放
+     * checksessionyesnoalreadyrelease
      */
     fun isReleased(): Boolean = released
     

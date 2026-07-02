@@ -137,8 +137,7 @@ Java_com_twent_terminal_Pty_00024Companion_waitFor(JNIEnv *env, jobject thiz, ji
 }
 
 /**
- * 获取 PTY 的终端属性
- * 返回值：
+ * backvalue：
  *  bit 0: ICANON - canonical mode (line-buffered input)
  *  bit 1: ECHO - echo input characters
  *  bit 2: ISIG - generate signals for special characters
@@ -169,8 +168,6 @@ Java_com_twent_terminal_Pty_00024Companion_getTerminalFlags(JNIEnv *env, jobject
 }
 
 /**
- * 检查 PTY 是否有未读数据（用于检测程序是否在等待输入）
- * 返回值：可读字节数，-1 表示错误
  */
 JNIEXPORT jint JNICALL
 Java_com_twent_terminal_Pty_00024Companion_getAvailableBytes(JNIEnv *env, jobject thiz, jint fd) {
@@ -183,12 +180,7 @@ Java_com_twent_terminal_Pty_00024Companion_getAvailableBytes(JNIEnv *env, jobjec
 }
 
 /**
- * 设置 PTY 窗口大小
- * 参数：
- *   fd - PTY master 文件描述符
- *   rows - 行数
- *   cols - 列数
- * 返回值：0 表示成功，-1 表示失败
+ * parameters：
  */
 JNIEXPORT jint JNICALL
 Java_com_twent_terminal_Pty_setPtyWindowSize(JNIEnv *env, jobject thiz, jint fd, jint rows, jint cols) {

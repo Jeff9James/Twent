@@ -31,7 +31,6 @@ fun PackageItem(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
                 ) {
-            // 图标
                                         Icon(
                                                 imageVector = Icons.Default.Extension,
                                                 contentDescription = null,
@@ -41,7 +40,6 @@ fun PackageItem(
             
             Spacer(modifier = Modifier.width(8.dp))
 
-            // 文本内容 - 添加右侧边距防止撞到开关
                         Column(
                 modifier = Modifier
                     .weight(1f)
@@ -61,7 +59,7 @@ fun PackageItem(
                                 )
                         }
 
-            // 开关
+            // onoff
                         Switch(
                                 checked = isImported,
                                 onCheckedChange = onToggleImport,

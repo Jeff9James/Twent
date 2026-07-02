@@ -11,20 +11,17 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * ChatBox 格式转换器
- * 支持 ChatBox 桌面应用的导出格式
  * 
- * ChatBox 导出格式参考：
  * {
  *   "sessions": [
  *     {
  *       "id": "session-id",
- *       "name": "会话名称",
+ *       "name": "sessionname",
  *       "messages": [
  *         {
  *           "id": "msg-id",
  *           "role": "user" | "assistant",
- *           "content": "消息内容",
+ *           "content": "messagecontent",
  *           "createdAt": 1234567890
  *         }
  *       ],
@@ -58,14 +55,13 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
     override fun getSupportedFormat(): ChatFormat = ChatFormat.CHATBOX
     
     /**
-     * 解析对象格式
+     * parseobjectformat
      */
     private fun parseObjectFormat(obj: JsonObject): List<ChatHistory> {
         return when {
             isKvExportFormat(obj) -> {
                 parseKvExportFormat(obj)
             }
-            // 单个 session 对象
             obj.containsKey("messages") || obj.containsKey("name") -> {
                 val session = parseSession(obj)
                 if (session != null) listOf(session) else emptyList()
@@ -75,7 +71,6 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
     }
     
     /**
-     * 解析单个 session
      */
     private fun parseSession(
         sessionObj: JsonObject,
@@ -83,12 +78,10 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
         fallbackTitle: String? = null
     ): ChatHistory? {
         try {
-            // 基准时间戳
             val baseTimestamp = System.currentTimeMillis()
             val sessionModelName = sessionObj["model"]?.jsonPrimitive?.contentOrNull
                 ?: sessionObj["modelName"]?.jsonPrimitive?.contentOrNull
             
-            // 提取消息列表
             val messagesElement = sessionObj["messages"] ?: return null
             if (messagesElement !is JsonArray || messagesElement.isEmpty()) {
                 return null
@@ -106,7 +99,6 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
                 return null
             }
             
-            // 提取会话信息
             val title = sessionObj["name"]?.jsonPrimitive?.contentOrNull
                 ?: sessionObj["title"]?.jsonPrimitive?.contentOrNull
                 ?: fallbackTitle
@@ -116,7 +108,6 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
                 ?: fallbackId
                 ?: UUID.randomUUID().toString()
             
-            // 提取创建时间
             val createdAt = sessionObj["createdAt"]?.jsonPrimitive?.longOrNull?.let {
                 LocalDateTime.ofInstant(
                     Instant.ofEpochMilli(it),
@@ -145,7 +136,6 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
     }
     
     /**
-     * 解析单条消息
      */
     private fun parseMessage(
         msgObj: JsonObject,
@@ -157,16 +147,13 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
             val role = msgObj["role"]?.jsonPrimitive?.contentOrNull ?: return null
             val content = buildMessageContent(msgObj) ?: return null
             
-            // 规范化角色
             val sender = normalizeRole(role)
             
-            // 提取时间戳（如果有的话，否则使用递增时间戳）
             val rawTimestamp = msgObj["createdAt"]?.jsonPrimitive?.longOrNull
                 ?: msgObj["timestamp"]?.jsonPrimitive?.longOrNull
             val timestamp = rawTimestamp?.let { normalizeTimestamp(it) }
                 ?: (baseTimestamp + (index * 100L))
             
-            // 提取模型信息
             val modelName = msgObj["model"]?.jsonPrimitive?.contentOrNull
                 ?: msgObj["modelName"]?.jsonPrimitive?.contentOrNull
                 ?: fallbackModelName
@@ -314,7 +301,6 @@ class ChatBoxConverter(private val context: Context) : ChatFormatConverter {
     }
     
     /**
-     * 规范化角色名称
      */
     private fun normalizeRole(role: String): String {
         return when (role.lowercase()) {

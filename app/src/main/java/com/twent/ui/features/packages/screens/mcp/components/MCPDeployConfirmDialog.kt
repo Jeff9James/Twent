@@ -16,7 +16,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.twent.R
 
-/** MCP插件部署确认对话框 提供直接部署和自定义部署两个选项 */
 @Composable
 fun MCPDeployConfirmDialog(
         pluginName: String,
@@ -35,7 +34,6 @@ fun MCPDeployConfirmDialog(
                 tonalElevation = 6.dp
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                // 标题区域
                 Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -56,7 +54,6 @@ fun MCPDeployConfirmDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 插件名称和提示文本
                 Text(
                         text = stringResource(R.string.mcp_deploying_plugin, pluginName),
                         style = MaterialTheme.typography.bodyLarge,
@@ -73,22 +70,18 @@ fun MCPDeployConfirmDialog(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // 底部按钮
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                 ) {
-                    // 取消按钮
                     TextButton(
                             onClick = onDismissRequest,
                     ) { Text(stringResource(R.string.mcp_cancel)) }
 
-                    // 自定义按钮 - 改为TextButton以节省空间
                     TextButton(
                             onClick = {
-                                // 只调用自定义回调，由主程序负责处理确认对话框的关闭
                                 onCustomize()
                             },
                             colors =
@@ -97,7 +90,6 @@ fun MCPDeployConfirmDialog(
                                     )
                     ) { Text(stringResource(R.string.mcp_custom_command)) }
 
-                    // 部署按钮
                     Button(
                             onClick = {
                                 onConfirm()

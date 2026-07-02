@@ -40,7 +40,6 @@ import com.twent.api.chat.enhance.MultiServiceManager
 import com.twent.data.repository.CustomEmojiRepository
 import com.twent.api.chat.llmprovider.MediaLinkBuilder
 
-/** 处理会话相关功能的服务类，包括会话总结、偏好处理和对话切割准备 */
 class ConversationService(
     private val context: Context,
     private val customEmojiRepository: CustomEmojiRepository
@@ -58,9 +57,6 @@ class ConversationService(
     private val conversationMutex = Mutex()
 
     /**
-     * 生成对话总结
-     * @param messages 要总结的消息列表
-     * @return 生成的总结文本
      */
     suspend fun generateSummary(
             messages: List<Pair<String, String>>,
@@ -70,10 +66,6 @@ class ConversationService(
     }
 
     /**
-     * 生成对话总结，并且包含上一次的总结内容
-     * @param messages 要总结的消息列表
-     * @param previousSummary 上一次的总结内容，可以为null
-     * @return 生成的总结文本
      */
     suspend fun generateSummary(
             messages: List<Pair<String, String>>,
@@ -89,10 +81,8 @@ class ConversationService(
             // Get all model parameters from preferences (with enabled state)
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.SUMMARY)
 
-            // 获取SUMMARY功能类型的AIService实例
             val summaryService = multiServiceManager.getServiceForFunction(FunctionType.SUMMARY)
 
-            // 使用summaryService发送请求，收集完整响应
             val contentBuilder = StringBuilder()
 
             ToolProgressBus.update(
@@ -157,7 +147,6 @@ class ConversationService(
                 }
             }
 
-            // 使用新的Stream API
             val stream =
                     summaryService.sendMessage(
                             context = context,
@@ -166,7 +155,6 @@ class ConversationService(
                             modelParameters = modelParameters
                     )
 
-            // 收集流中的所有内容
             stream.collect { content ->
                 contentBuilder.append(content)
                 updateStageIfNeeded()
@@ -178,51 +166,39 @@ class ConversationService(
                 context.getString(R.string.conversation_summary_completed)
             )
 
-            // 获取完整的总结内容
             val summaryContent = ChatUtils.removeThinkingContent(contentBuilder.toString().trim())
 
-            // 如果内容为空，返回默认消息
             if (summaryContent.isBlank()) {
                 return "Conversation Summary: Unable to generate valid summary."
             }
 
-            // 获取本次总结生成的token统计
             val inputTokens = summaryService.inputTokenCount
             val cachedInputTokens = summaryService.cachedInputTokenCount
             val outputTokens = summaryService.outputTokenCount
 
-            // 将总结token计数添加到用户偏好分析的token统计中
             try {
-                AppLogger.d(TAG, "总结生成使用了输入token: $inputTokens, 缓存token: $cachedInputTokens, 输出token: $outputTokens")
+                AppLogger.d(TAG, "enddoneusinginputtoken: $inputTokens, cachetoken: $cachedInputTokens, outputtoken: $outputTokens")
                 apiPreferences.updateTokensForProviderModel(summaryService.providerModel, inputTokens, outputTokens, cachedInputTokens)
                 
                 // Update request count for summary generation
                 apiPreferences.incrementRequestCountForProviderModel(summaryService.providerModel)
                 
-                AppLogger.d(TAG, "已将总结token统计添加到用户偏好分析token计数中")
+                AppLogger.d(TAG, "alreadywillendtokenaddtousertokenmedium")
             } catch (e: Exception) {
-                AppLogger.e(TAG, "更新token统计失败", e)
+                AppLogger.e(TAG, "updatetokenfailed", e)
             }
 
             return summaryContent
         } catch (e: Exception) {
-            AppLogger.e(TAG, "生成总结时出错", e)
-            // return "对话摘要：生成摘要时出错，但对话仍在继续。"
+            AppLogger.e(TAG, "doneendwhenoutwrong", e)
             throw e
         }
     }
 
     /**
-     * 为聊天准备对话历史记录
-     * @param chatHistory 原始聊天历史
-     * @param processedInput 处理后的用户输入
-     * @param workspacePath 当前绑定的工作区路径，可以为null
-     * @param packageManager 包管理器
-     * @param promptFunctionType 提示函数类型
-     * @param thinkingGuidance 是否需要思考指导
+     * @param chatHistory originalchathistory
      * @param enableMemoryQuery Whether the AI is allowed to query memories.
      * @param hasImageRecognition Whether a backend image recognition service is configured
-     * @return 准备好的对话历史列表
      */
     suspend fun prepareConversationHistory(
             chatHistory: List<Pair<String, String>>,
@@ -269,7 +245,6 @@ class ConversationService(
                     }
                 }
 
-                // 根据功能类型获取对应的提示词
                 val effectiveRoleCardId = roleCardId?.takeIf { it.isNotBlank() }
                 val activeCard = effectiveRoleCardId?.let {
                     characterCardManager.getCharacterCardFlow(it).first()
@@ -305,7 +280,7 @@ class ConversationService(
                     finalBrainPromptInjection = apiPreferences.customSystemPromptTemplateFlow.first()
                 }
 
-                // 获取工具启用状态
+                // gettoolenablestate
                 val enableTools = apiPreferences.enableToolsFlow.first()
 
                 val safBookmarkNames = runCatching {
@@ -314,7 +289,6 @@ class ConversationService(
 
                 val useEnglish = LocaleUtils.getCurrentLanguage(context).lowercase().startsWith("en")
 
-                // 获取系统提示词 now with brainPromptInjection appended AFTER tool guidance
                 val systemPrompt = SystemPromptConfig.getSystemPromptWithCustomPrompts(
                     packageManager = packageManager,
                     workspacePath = workspacePath,
@@ -336,13 +310,10 @@ class ConversationService(
                     brainPromptInjection = finalBrainPromptInjection
                 )
 
-                // 构建waifu特殊规则
                 val waifuRulesText = if(waifuPreferences.enableWaifuModeFlow.first()) buildWaifuRulesText() else ""
-                // 桌宠模式：添加<mood>标签协议（仅桌宠环境生效）
                 val desktopPetRulesText = if (promptFunctionType == PromptFunctionType.DESKTOP_PET) buildDesktopPetMoodRulesText() else ""
                 AppLogger.d("petRules", desktopPetRulesText)
 
-                // 构建最终的系统提示词
                 val finalSystemPrompt = buildString {
                     append(desktopPetRulesText)
                     append(systemPrompt) 
@@ -353,7 +324,6 @@ class ConversationService(
                     }
                 }
 
-                // 替换提示词中的占位符
                 val aiName = activeCard?.name ?: context.getString(R.string.app_name)
                 val finalSystemPromptWithReplacements = replacePromptPlaceholders(
                     finalSystemPrompt,
@@ -387,15 +357,11 @@ class ConversationService(
     }
 
     /**
-     * 提取内容中的XML标签
-     * @param content 要处理的内容
-     * @return 提取的XML标签列表，每项包含[标签名称, 标签内容]
      */
     fun splitXmlTag(content: String): List<List<String>> {
         return NativeXmlSplitter.splitXmlTag(content)
     }
 
-    /** 处理包含工具结果的聊天消息，并按顺序重新组织消息 任务完成和等待用户响应的status标签算作AI消息，其他status和warning算作用户消息 工具结果为用户消息 */
     suspend fun processChatMessageWithTools(
             content: String,
             xmlTags: List<List<String>>,
@@ -404,19 +370,16 @@ class ConversationService(
             totalMessages: Int
     ) {
         if (xmlTags.isEmpty()) {
-            // 如果没有XML标签，直接添加为AI消息
             conversationHistory.add(Pair("assistant", content))
             return
         }
 
-        // 按顺序处理标签
-        val segments = mutableListOf<Pair<String, String>>() // 角色, 内容
+        val segments = mutableListOf<Pair<String, String>>() // role, content
 
         for (tag in xmlTags) {
             val tagName = tag[0]
             var tagContent = tag[1]
 
-            // 对于text类型（纯文本），直接作为AI消息
             if (tagName == "text") {
                 if (tagContent.isNotBlank()) {
                     segments.add(Pair("assistant", tagContent))
@@ -424,14 +387,12 @@ class ConversationService(
                 continue
             }
 
-            // 根据标签类型分配角色
+            // according totagtypeassignrole
             when (tagName) {
                 "think", "thinking" -> {
-                    // 保留完整的think标签（用于DeepSeek推理模式）
                     segments.add(Pair("assistant", tagContent))
                 }
                 "status" -> {
-                    // 判断status类型
                     if (tagContent.contains("type=\"complete\"") ||
                                     tagContent.contains("type=\"wait_for_user_need\"")
                     ) {
@@ -449,33 +410,27 @@ class ConversationService(
             }
         }
 
-        // 合并连续的相同角色消息
         val mergedSegments = mutableListOf<Pair<String, String>>()
         var currentRole = ""
         var currentContent = StringBuilder()
 
         for (segment in segments) {
             if (segment.first == currentRole) {
-                // 如果角色与当前角色相同，则合并内容
                 currentContent.append("\n").append(segment.second)
             } else {
-                // 角色不同，先保存当前内容（如果有）
                 if (currentContent.isNotEmpty()) {
                     mergedSegments.add(Pair(currentRole, currentContent.toString().trim()))
                     currentContent.clear()
                 }
-                // 更新当前角色和内容
                 currentRole = segment.first
                 currentContent.append(segment.second)
             }
         }
 
-        // 添加最后一条消息
         if (currentContent.isNotEmpty()) {
             mergedSegments.add(Pair(currentRole, currentContent.toString().trim()))
         }
 
-        // 将合并后的消息添加到对话历史
         conversationHistory.addAll(mergedSegments)
     }
 
@@ -661,8 +616,6 @@ class ConversationService(
     }
 
     /**
-     * 构建waifu模式的特殊规则文本
-     * @return 格式化的waifu规则文本，如果没有规则则返回空字符串
      */
     private suspend fun buildWaifuRulesText(): String {
         val waifuDisableActions = waifuPreferences.waifuDisableActionsFlow.first()
@@ -676,11 +629,10 @@ class ConversationService(
         }
         
         if (waifuEnableEmoticons) {
-            // 动态获取当前可用的表情分组
             val availableCategories = try {
                 customEmojiRepository.getAllCategories().first()
             } catch (e: Exception) {
-                com.twent.util.AppLogger.e("ConversationService", "获取表情分组失败", e)
+                com.twent.util.AppLogger.e("ConversationService", "getfailed", e)
                 emptyList()
             }
             
@@ -688,7 +640,6 @@ class ConversationService(
                 val emotionListText = availableCategories.joinToString(", ")
                 waifuRules.add(FunctionalPrompts.waifuEmotionRule(emotionListText))
             } else {
-                // 如果没有自定义表情，则不添加情绪规则，或明确告知没有可用表情
                 waifuRules.add(FunctionalPrompts.waifuNoCustomEmojiRule())
             }
         }
@@ -708,9 +659,6 @@ class ConversationService(
     }
 
     /**
-     * 桌宠模式的<mood>标签规则，仅在桌宠环境下添加到系统提示中。
-     * 标签内容仅允许：angry, happy, shy, aojiao, cry。
-     * 当心情平静或无特殊情绪时不要输出<mood>标签（应用将自动使用默认视频）。
      */
     private fun buildDesktopPetMoodRulesText(): String {
         return FunctionalPrompts.desktopPetMoodRulesText()
@@ -727,10 +675,9 @@ class ConversationService(
     private suspend fun replacePromptPlaceholders(prompt: String, aiName: String): String {
         var finalPrompt = prompt
         
-        // 获取全局用户名
+        // getglobalusername
         val globalUserName = displayPreferencesManager.globalUserName.first() ?: "User"
         
-        // 替换占位符
         finalPrompt = finalPrompt.replace("{{user}}", globalUserName)
         finalPrompt = finalPrompt.replace("{{char}}", aiName)
         
@@ -738,19 +685,14 @@ class ConversationService(
     }
 
     /**
-     * 翻译文本功能
-     * @param text 要翻译的文本
-     * @param multiServiceManager 多服务管理器
-     * @return 翻译后的文本
      */
     suspend fun translateText(text: String, multiServiceManager: MultiServiceManager): String {
         val currentLanguage = LocaleUtils.getCurrentLanguage(context)
         
-        // 根据当前语言确定目标语言
         val targetLanguage = when (currentLanguage) {
             "zh" -> context.getString(R.string.conversation_language_chinese)
             "en" -> "English"
-            else -> context.getString(R.string.conversation_language_chinese) // 默认翻译为中文
+            else -> context.getString(R.string.conversation_language_chinese) // defaultforChinese
         }
         
         val translationPrompt = """
@@ -764,10 +706,9 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         val contentBuilder = StringBuilder()
         
         try {
-            // 获取翻译功能的AIService实例
             val translationService = multiServiceManager.getServiceForFunction(FunctionType.TRANSLATION)
             
-            // 获取模型参数
+            // getmodelparameters
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.TRANSLATION)
             
             val stream = translationService.sendMessage(
@@ -788,11 +729,7 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
     }
 
     /**
-     * 自动生成工具包描述
-     * @param pluginName 工具包名称
-     * @param toolDescriptions 工具描述列表
-     * @param multiServiceManager 多服务管理器
-     * @return 生成的工具包描述
+     * @param toolDescriptions tooldescriptionlist
      */
     suspend fun generatePackageDescription(
         pluginName: String,
@@ -819,10 +756,9 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         val contentBuilder = StringBuilder()
         
         try {
-            // 获取总结功能的AIService实例
             val summaryService = multiServiceManager.getServiceForFunction(FunctionType.SUMMARY)
             
-            // 获取模型参数
+            // getmodelparameters
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.SUMMARY)
             
             val stream = summaryService.sendMessage(
@@ -838,24 +774,19 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
             
             val result = ChatUtils.removeThinkingContent(contentBuilder.toString().trim())
             
-            // 如果生成失败或内容为空，返回空字符串表示生成失败
             return if (result.isBlank()) {
                 ""
             } else {
                 result
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "生成工具包描述时出错", e)
+            AppLogger.e(TAG, "donetooldescriptionwhenoutwrong", e)
             return ""
         }
     }
 
     /**
-     * 使用识图模型分析图片
-     * @param imagePath 图片路径
-     * @param userIntent 用户意图，例如"这个图片里面有什么"、"图片的题目公式是什么"等
-     * @param multiServiceManager 多服务管理器
-     * @return AI分析结果
+     * @param imagePath imagepath
      */
     suspend fun analyzeImageWithIntent(
         imagePath: String,
@@ -865,13 +796,11 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         return try {
             val service = multiServiceManager.getServiceForFunction(FunctionType.IMAGE_RECOGNITION)
             
-            // 添加图片到池子并获取ID
             val imageId = com.twent.util.ImagePoolManager.addImage(imagePath)
             if (imageId == "error") {
                 return "Failed to load image: $imagePath"
             }
 
-            // 构建提示词，包含用户意图和图片链接
             val imageLink = MediaLinkBuilder.image(context, imageId)
             val prompt = if (userIntent.isNullOrBlank()) {
                 "$imageLink\n${context.getString(R.string.conversation_analyze_image_prompt)}"
@@ -879,10 +808,9 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
                 "$imageLink\n$userIntent"
             }
             
-            // 获取模型参数
+            // getmodelparameters
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.IMAGE_RECOGNITION)
             
-            // 调用AI服务分析图片
             val result = StringBuilder()
             service.sendMessage(
                 context = context,
@@ -893,12 +821,12 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
                 result.append(chunk)
             }
             
-            // 清理图片缓存
+            // cleanupimagecache
             com.twent.util.ImagePoolManager.removeImage(imageId)
             
             result.toString()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "识图分析失败", e)
+            AppLogger.e(TAG, "identifygraphfailed", e)
             "Image recognition failed: ${e.message}"
         }
     }
@@ -942,7 +870,7 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
             com.twent.util.MediaPoolManager.removeMedia(mediaId)
             result.toString()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "音频识别失败", e)
+            AppLogger.e(TAG, "audioidentifyfailed", e)
             "Audio recognition failed: ${e.message}"
         }
     }
@@ -986,7 +914,7 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
             com.twent.util.MediaPoolManager.removeMedia(mediaId)
             result.toString()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "视频识别失败", e)
+            AppLogger.e(TAG, "videoidentifyfailed", e)
             "Video recognition failed: ${e.message}"
         }
     }

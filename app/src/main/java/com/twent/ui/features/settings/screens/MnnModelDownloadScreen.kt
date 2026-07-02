@@ -45,7 +45,6 @@ fun MnnModelDownloadScreen(
     var showDeleteDialog by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     
-    // 过滤后的模型列表
     val filteredModels = remember(modelList, searchQuery) {
         if (searchQuery.isBlank()) {
             modelList
@@ -58,7 +57,6 @@ fun MnnModelDownloadScreen(
         }
     }
 
-    // 加载模型列表
     val loadFailedMessage = stringResource(R.string.mnn_load_failed)
     LaunchedEffect(Unit) {
         isLoading = true
@@ -80,7 +78,7 @@ fun MnnModelDownloadScreen(
         ) {
             when {
                 isLoading -> {
-                    // 加载中
+                    // loading
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -91,7 +89,6 @@ fun MnnModelDownloadScreen(
                     }
                 }
                 errorMessage != null -> {
-                    // 加载失败
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -137,7 +134,6 @@ fun MnnModelDownloadScreen(
                     }
                 }
                 modelList.isEmpty() -> {
-                    // 模型列表为空
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -149,9 +145,8 @@ fun MnnModelDownloadScreen(
                     }
                 }
                 else -> {
-                    // 显示模型列表
+                    // showmodellist
                     Column(modifier = Modifier.fillMaxSize()) {
-                        // 搜索栏
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.surface,
@@ -183,7 +178,7 @@ fun MnnModelDownloadScreen(
                             )
                         }
                         
-                        // 模型列表
+                        // modellist
                         if (filteredModels.isEmpty()) {
                             Box(
                                 modifier = Modifier
@@ -227,7 +222,6 @@ fun MnnModelDownloadScreen(
         }
     }
     
-    // 删除确认对话框
     showDeleteDialog?.let { modelName ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
@@ -263,14 +257,12 @@ private fun ModelCard(
     val scope = rememberCoroutineScope()
     val downloadState by downloadManager.getDownloadState(model.modelName).collectAsState()
 
-    // 根据下载状态判断是否允许删除
     val canDelete = when (downloadState) {
         is DownloadState.Completed, is DownloadState.Failed, is DownloadState.Paused -> true
         is DownloadState.Idle -> downloadManager.isModelDownloaded(model.modelName)
         else -> false // Downloading, Connecting
     }
     
-    // 优先使用ModelScope源
     val downloadUrl = model.sources["ModelScope"] 
         ?: model.sources["HuggingFace"] 
         ?: model.sources.values.firstOrNull()
@@ -287,7 +279,6 @@ private fun ModelCard(
                 .fillMaxWidth()
                 .padding(10.dp)
         ) {
-            // 模型名称和标签行
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -326,14 +317,14 @@ private fun ModelCard(
             
             Spacer(modifier = Modifier.height(4.dp))
             
-            // 模型大小
+            // modellargesmall
             Text(
                 text = stringResource(R.string.mnn_model_size, model.size_gb),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             
-            // 描述
+            // description
             if (model.description.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
@@ -347,11 +338,9 @@ private fun ModelCard(
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            // 下载进度和按钮
             when (downloadState) {
                 is DownloadState.Idle, is DownloadState.Completed -> {
                     if (downloadManager.isModelDownloaded(model.modelName)) {
-                        // 已下载，显示删除按钮
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -386,7 +375,6 @@ private fun ModelCard(
                             }
                         }
                     } else {
-                        // 未下载，显示下载按钮
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
@@ -439,7 +427,6 @@ private fun ModelCard(
                 is DownloadState.Downloading -> {
                     val state = downloadState as DownloadState.Downloading
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        // 进度条
                         LinearProgressIndicator(
                             progress = { state.progress },
                             modifier = Modifier
@@ -450,14 +437,12 @@ private fun ModelCard(
                         
                         Spacer(modifier = Modifier.height(6.dp))
                         
-                        // 进度信息
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                // 如果有多个文件，显示当前文件进度
                                 if (state.totalFiles > 1) {
                                     Text(
                                         text = "${state.currentFileIndex}/${state.totalFiles} · ${state.currentFile}",
@@ -523,7 +508,6 @@ private fun ModelCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                // 继续下载按钮
                                 Button(
                                     onClick = {
                                         scope.launch {
@@ -545,7 +529,6 @@ private fun ModelCard(
                                     )
                                 }
 
-                                // 删除按钮
                                 IconButton(
                                     onClick = { onDelete(model.modelName) },
                                     modifier = Modifier.size(32.dp),

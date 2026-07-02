@@ -74,7 +74,6 @@ class ToolPermissionSystem private constructor(private val context: Context) {
         }
     }
     
-    // 工具权限存储：使用 "tool_permission_<tool_name>" 作为key
     private fun toolPermissionKey(toolName: String) = stringPreferencesKey("tool_permission_$toolName")
     
     // Permission request management
@@ -83,11 +82,9 @@ class ToolPermissionSystem private constructor(private val context: Context) {
     private var currentPermissionCallback: ((PermissionRequestResult) -> Unit)? = null
     private var permissionRequestInfo: Pair<AITool, String>? = null
     
-    // 存储当前颜色方案
     private var currentColorScheme: ColorScheme? = null
     
     /**
-     * 设置当前使用的颜色方案
      */
     fun setColorScheme(colorScheme: ColorScheme?) {
         this.currentColorScheme = colorScheme
@@ -138,10 +135,7 @@ class ToolPermissionSystem private constructor(private val context: Context) {
      * Initialize default dangerous operations and descriptions
      */
     fun initializeDefaultRules() {
-        // 不需要在这里预先注册工具的危险操作检查和描述生成器
-        // 所有工具相关的信息都应该在AIToolHandler中通过统一的registerTool方法完成
-        // 这个方法保留为空，以便在必要时进行一些全局初始化操作
-        AppLogger.d(TAG, "工具权限系统已初始化 - 所有工具定义现在都在AIToolHandler中")
+        AppLogger.d(TAG, "toolpermissionsystemalreadyinitialize - toolnowinallinAIToolHandlermedium")
     }
     
     /**

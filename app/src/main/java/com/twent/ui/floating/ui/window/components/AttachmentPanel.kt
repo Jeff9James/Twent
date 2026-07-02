@@ -44,9 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * 专为浮动窗口设计的简化附件选择面板
- * 使用LazyRow支持水平滚动，适应不同宽度的窗口
- * 不使用ActivityResultLauncher，只提供特殊附件选项
  */
 @Composable
 fun FloatingAttachmentPanel(
@@ -57,7 +54,6 @@ fun FloatingAttachmentPanel(
     onAttachScreenOcr: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    // 定义附件选项列表，便于使用LazyRow
     val attachmentOptions = listOf(
         AttachmentOptionData(
             icon = Icons.Default.ScreenshotMonitor,
@@ -81,7 +77,6 @@ fun FloatingAttachmentPanel(
         )
     )
 
-    // 附件选择面板 - 使用展开动画，从下方向上展开
     AnimatedVisibility(
         visible = visible,
         enter = expandVertically(animationSpec = tween(200), expandFrom = Alignment.Bottom) + fadeIn(),
@@ -98,7 +93,6 @@ fun FloatingAttachmentPanel(
                     .fillMaxWidth()
                     .padding(vertical = 16.dp)
             ) {
-                // 顶部指示器
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     HorizontalDivider(
                         modifier = Modifier
@@ -111,7 +105,6 @@ fun FloatingAttachmentPanel(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 使用LazyRow让附件选项可以水平滚动
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -133,7 +126,6 @@ fun FloatingAttachmentPanel(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 说明文本 - 添加水平padding并居中对齐
                 Text(
                     text = stringResource(R.string.floating_window_attachment_note),
                     style = MaterialTheme.typography.bodySmall,
@@ -150,7 +142,6 @@ fun FloatingAttachmentPanel(
     }
 }
 
-// 附件选项数据类
 private data class AttachmentOptionData(
     val icon: ImageVector,
     val label: String,
@@ -164,10 +155,8 @@ private fun AttachmentOption(icon: ImageVector, label: String, onClick: () -> Un
         modifier = Modifier
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp)
-            // 设置最小宽度，确保选项不会太窄
             .width(72.dp)
     ) {
-        // 图标区域 - 圆角方形，稍微减小尺寸
         Box(
             modifier = Modifier
                 .size(50.dp)
@@ -189,7 +178,6 @@ private fun AttachmentOption(icon: ImageVector, label: String, onClick: () -> Un
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 标签 - 单行显示，超出部分省略
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,

@@ -10,18 +10,15 @@ import com.twent.core.tools.system.Terminal
 import kotlinx.coroutines.*
 import java.util.concurrent.ConcurrentHashMap
 
-/** 终端命令执行工具 - 非流式输出版本 执行终端命令并一次性收集全部输出后返回 */
 class StandardTerminalCommandExecutor(private val context: Context) {
 
     private val TAG = "TerminalCommandExecutor"
 
     companion object {
-        // 用于将会话名称映射到会话ID
         private val sessionNameToIdMap = ConcurrentHashMap<String, String>()
     }
 
 
-    /** 创建或获取一个终端会话 */
     fun createOrGetSession(tool: AITool): ToolResult {
         return runBlocking {
             try {
@@ -37,10 +34,8 @@ class StandardTerminalCommandExecutor(private val context: Context) {
 
                 val terminal = Terminal.getInstance(context)
 
-                // 修正：直接检查 Terminal 单例中是否已存在同名会话，而不是依赖本地缓存
                 val existingSession = terminal.terminalState.value.sessions.find { it.title == sessionName }
                 if (existingSession != null) {
-                    // 如果存在，更新本地缓存并返回该会话
                     sessionNameToIdMap[sessionName] = existingSession.id
                     return@runBlocking ToolResult(
                         toolName = tool.name,
@@ -53,7 +48,6 @@ class StandardTerminalCommandExecutor(private val context: Context) {
                     )
                 }
 
-                // 如果 Terminal 中不存在，则创建新会话
                 val newSessionId = terminal.createSession(sessionName)
                 sessionNameToIdMap[sessionName] = newSessionId
 
@@ -67,7 +61,7 @@ class StandardTerminalCommandExecutor(private val context: Context) {
                     )
                 )
             } catch (e: Exception) {
-                AppLogger.e(TAG, "创建或获取终端会话时出错", e)
+                AppLogger.e(TAG, "createorgetsessionwhenoutwrong", e)
                 ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -78,7 +72,6 @@ class StandardTerminalCommandExecutor(private val context: Context) {
         }
     }
 
-    /** 在指定的终端会话中执行命令 */
     fun executeCommandInSession(tool: AITool): ToolResult {
         return runBlocking {
             try {
@@ -99,13 +92,11 @@ class StandardTerminalCommandExecutor(private val context: Context) {
                                 .find { param -> param.name == "timeout_ms" }
                                 ?.value
                                 ?.toLongOrNull()
-                                ?: 1800000L // 30 分钟
+                                ?: 1800000L // 30 
 
                 val terminal = Terminal.getInstance(context)
 
-                // 检查会话是否存在
                 if (terminal.terminalState.value.sessions.none { it.id == sessionId }) {
-                    // 如果会话不存在，也从我们的映射中移除
                     sessionNameToIdMap.entries.removeIf { it.value == sessionId }
                     return@runBlocking ToolResult(
                         toolName = tool.name,
@@ -162,7 +153,7 @@ class StandardTerminalCommandExecutor(private val context: Context) {
                     )
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "执行终端命令时出错", e)
+                AppLogger.e(TAG, "commandwhenoutwrong", e)
                 ToolResult(
                         toolName = tool.name,
                         success = false,
@@ -173,7 +164,6 @@ class StandardTerminalCommandExecutor(private val context: Context) {
         }
     }
 
-    /** 关闭一个终端会话 */
     fun closeSession(tool: AITool): ToolResult {
         return runBlocking {
             val sessionId = tool.parameters.find { it.name == "session_id" }?.value
@@ -190,7 +180,6 @@ class StandardTerminalCommandExecutor(private val context: Context) {
                 val terminal = Terminal.getInstance(context)
                 terminal.closeSession(sessionId)
 
-                // 从名称映射中移除
                 sessionNameToIdMap.entries.removeIf { it.value == sessionId }
 
                 ToolResult(
@@ -203,7 +192,7 @@ class StandardTerminalCommandExecutor(private val context: Context) {
                     )
                 )
             } catch (e: Exception) {
-                AppLogger.e(TAG, "关闭终端会话时出错", e)
+                AppLogger.e(TAG, "offsessionwhenoutwrong", e)
                 ToolResult(
                     toolName = tool.name,
                     success = false,

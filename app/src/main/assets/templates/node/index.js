@@ -1,7 +1,5 @@
-// Operit Node.js 项目
-console.log('🚀 欢迎来到 Operit Node.js 项目！');
+console.log('🚀 to Operit Node.js item！');
 
-// 示例：创建一个简单的 HTTP 服务器
 const http = require('http');
 
 const hostname = '127.0.0.1';
@@ -28,15 +26,15 @@ const server = http.createServer((req, res) => {
       </style>
     </head>
     <body>
-      <h1>🟢 Node.js 服务器运行中</h1>
-      <p>恭喜！您的 Operit Node.js 项目已成功启动。</p>
-      <p>服务器运行在 http://${hostname}:${port}</p>
+      <h1>🟢 Node.js servicemedium</h1>
+      <p>！ Operit Node.js itemalreadysuccessstart。</p>
+      <p>servicein http://${hostname}:${port}</p>
     </body>
     </html>
   `);
 });
 
 server.listen(port, hostname, () => {
-    console.log(`✅ 服务器运行在 http://${hostname}:${port}/`);
-    console.log('💡 提示：修改 index.js 文件后重启服务器以查看更改');
+    console.log(`✅ servicein http://${hostname}:${port}/`);
+    console.log('💡 ： index.js filebackrestartservicewithmore');
 });

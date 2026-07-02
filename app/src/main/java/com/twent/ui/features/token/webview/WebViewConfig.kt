@@ -13,9 +13,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
-/** WebView配置相关工具类 */
+/** WebViewconfigurationrelatedtoolclass */
 object WebViewConfig {
-    /** 创建一个预配置的WebView实例 */
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
     fun createWebView(context: Context): WebView {
         // Initialize the WebView
@@ -32,24 +31,19 @@ object WebViewConfig {
                 loadWithOverviewMode = true
                 useWideViewPort = true
 
-                // 显式允许混合内容（对于支付场景很重要）
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 }
 
-                // 允许通用第三方应用访问
                 setSupportMultipleWindows(true)
                 javaScriptCanOpenWindowsAutomatically = true
 
-                // 设置一个常见的移动浏览器User-Agent，以避免被某些服务（如Google登录）阻止
                 userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
-                // 启用缩放控制
                 setSupportZoom(true)
                 builtInZoomControls = true
                 displayZoomControls = false
 
-                // 对于Android 8.0及以上版本的安全Webview优化
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     try {
                         safeBrowsingEnabled = true
@@ -63,12 +57,11 @@ object WebViewConfig {
                 }
             }
 
-            // 配置Cookie
+            // configurationCookie
             val cookieManager = CookieManager.getInstance()
             cookieManager.setAcceptCookie(true)
             cookieManager.setAcceptThirdPartyCookies(this, true)
 
-            // 确保WebView可以处理跳转到外部应用
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             }
@@ -79,17 +72,14 @@ object WebViewConfig {
                 WebView.setWebContentsDebuggingEnabled(true)
             }
 
-            // 为了确保正确处理滚动，设置嵌套滚动启用
             isNestedScrollingEnabled = true
 
-            // 设置WebView布局参数，确保它可以正常滚动
             layoutParams =
                     ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
                     )
 
-            // 解决WebView和父布局之间的触摸冲突
             setOnTouchListener {
                 v, event ->
                 when (event.action) {
@@ -117,7 +107,6 @@ object WebViewConfig {
                                     request?.url?.let { uri ->
                                         val url = uri.toString()
                                         
-                                        // 处理特殊协议，仍然需要外部跳转
                                         if (url.startsWith("alipays:") || 
                                             url.startsWith("alipay:") || 
                                             url.startsWith("weixin:") ||
@@ -128,13 +117,11 @@ object WebViewConfig {
                                                 view?.context?.startActivity(intent)
                                                 return true
                                             } catch (e: Exception) {
-                                                AppLogger.e("WebViewConfig", "无法在新窗口打开外部应用: ${e.message}")
+                                                AppLogger.e("WebViewConfig", "noneinnewopenexternalapp: ${e.message}")
                                             }
                                             return true
                                         }
 
-                                        // 对于普通链接，强制在当前WebView（发起者）中加载，而不是打开外部浏览器
-                                        // 这样实现了"在内置webview打开"的需求
                                         view?.post {
                                             view.loadUrl(url)
                                         }
@@ -157,7 +144,6 @@ object WebViewConfig {
                             return true
                         }
 
-                        // 支持HTML5视频全屏播放
                         override fun onShowCustomView(
                                 view: android.view.View,
                                 callback: CustomViewCallback
@@ -169,7 +155,6 @@ object WebViewConfig {
                             super.onHideCustomView()
                         }
 
-                        // 支持地理位置请求
                         override fun onGeolocationPermissionsShowPrompt(
                                 origin: String,
                                 callback: android.webkit.GeolocationPermissions.Callback
@@ -177,7 +162,6 @@ object WebViewConfig {
                             callback.invoke(origin, true, false)
                         }
 
-                        // 处理JavaScript警告和错误
                         override fun onJsAlert(
                                 view: WebView?,
                                 url: String?,

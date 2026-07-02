@@ -25,7 +25,7 @@ fun CursorStyleChatMessage(
         overrideStream: Stream<String>? = null,
         onDeleteMessage: ((Int) -> Unit)? = null,
         index: Int = -1,
-        enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
+        enableDialogs: Boolean = true,  // newparameters：yesnoenablefeature，defaultenable
         onEditSummary: ((ChatMessage) -> Unit)? = null
 ) {
     when (message.sender) {
@@ -42,7 +42,7 @@ fun CursorStyleChatMessage(
                     backgroundColor = aiMessageColor,
                     textColor = aiTextColor,
                     overrideStream = overrideStream,
-                    enableDialogs = enableDialogs  // 传递弹窗启用状态
+                    enableDialogs = enableDialogs  // enablestate
             )
         }
         "summary" -> {
@@ -55,7 +55,7 @@ fun CursorStyleChatMessage(
                             onDeleteMessage?.invoke(index)
                         }
                     },
-                    enableDialog = enableDialogs,  // 传递弹窗启用状态
+                    enableDialog = enableDialogs,  // enablestate
                     onEdit = { editedMessage ->
                         onEditSummary?.invoke(editedMessage)
                     }

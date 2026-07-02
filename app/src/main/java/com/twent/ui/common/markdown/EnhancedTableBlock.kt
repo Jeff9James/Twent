@@ -42,17 +42,7 @@ import com.twent.R
 private const val TAG = "TableBlock"
 
 /**
- * 增强型表格组件
  *
- * 具有以下功能:
- * 1. 智能解析表格内容和结构
- * 2. 表头样式
- * 3. 边框
- * 4. 内容对齐
- * 5. 行渲染保护（使用key机制避免重复渲染）
- * 6. 水平滚动支持（处理长内容）
- * 7. 纵列对齐（保证列宽一致）
- * 8. 完整显示内容（不截断/省略）
  */
 @Composable
 fun EnhancedTableBlock(
@@ -60,25 +50,21 @@ fun EnhancedTableBlock(
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    // 使用remember创建组件唯一ID
     val componentId = remember { "table-${System.identityHashCode(tableContent)}" }
-    AppLogger.d(TAG, "表格组件初始化: id=$componentId, 内容长度=${tableContent.length}")
+    AppLogger.d(TAG, "tablecomponentinitialize: id=$componentId, contentlong=${tableContent.length}")
     
-    // 表格颜色
     val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
     val headerBackground = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     
-    // 水平滚动状态
     val horizontalScrollState = rememberScrollState()
     
-    // 解析表格内容
+    // parsetablecontent
     val tableData by remember(tableContent) {
         derivedStateOf<TableData> {
             parseTable(tableContent)
         }
     }
     
-    // 渲染表格
     if (tableData.rows.isEmpty()) {
         return
     }
@@ -87,18 +73,14 @@ fun EnhancedTableBlock(
     val textMeasurer = rememberTextMeasurer()
     val baseTextStyle = MaterialTheme.typography.bodyMedium
     
-    // 计算每列的最大宽度
     val columnWidths = remember(tableData, density, baseTextStyle) {
         if (tableData.rows.isEmpty()) {
             emptyList()
         } else {
-            // 确定列数
             val columnCount = tableData.rows.maxOf { it.size }
             
-            // 初始化列宽数组
             val widths = MutableList(columnCount) { 80.dp }
             
-            // 计算每列的最大宽度
             tableData.rows.forEachIndexed { rowIndex, row ->
                 val isHeaderRow = rowIndex == 0 && tableData.hasHeader
                 val rowTextStyle: TextStyle = if (isHeaderRow) {
@@ -155,18 +137,15 @@ fun EnhancedTableBlock(
                     shape = RoundedCornerShape(4.dp)
                 )
         ) {
-            // 使用horizontalScroll包装表格内容
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(horizontalScrollState)
             ) {
                 Column(modifier = Modifier.wrapContentWidth(unbounded = true)) {
-                    // 使用表格ID作为key
                     tableData.rows.forEachIndexed { rowIndex, row ->
                         val isHeader = rowIndex == 0 && tableData.hasHeader
                         
-                        // 使用行索引和内容哈希作为复合key
                         val rowKey = "$componentId-row-$rowIndex-${row.joinToString("").hashCode()}"
                         
                         androidx.compose.runtime.key(rowKey) {
@@ -178,14 +157,12 @@ fun EnhancedTableBlock(
                                     .height(IntrinsicSize.Min)
                             ) {
                                 row.forEachIndexed { colIndex, cell ->
-                                    // 使用预计算的列宽
                                     val columnWidth = if (colIndex < columnWidths.size) {
                                         columnWidths[colIndex]
                                     } else {
-                                        80.dp // 默认宽度
+                                        80.dp // defaultwide
                                     }
                                     
-                                    // 表格单元格
                                     Box(
                                         modifier = Modifier
                                             .width(columnWidth)
@@ -200,8 +177,6 @@ fun EnhancedTableBlock(
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = if (isHeader) FontWeight.Bold else FontWeight.Normal,
                                             textAlign = TextAlign.Center,
-                                            // 不限制行数，也不使用省略号，确保文本完整显示
-                                            // 但设置为单行，防止文本换行
                                             softWrap = false
                                         )
                                     }
@@ -216,7 +191,6 @@ fun EnhancedTableBlock(
 }
 
 /**
- * 表格数据结构
  */
 private data class TableData(
     val rows: List<List<String>>,
@@ -224,7 +198,7 @@ private data class TableData(
 )
 
 /**
- * 解析Markdown表格内容
+ * parseMarkdowntablecontent
  */
 private fun parseTable(content: String): TableData {
     fun isHeaderSeparatorLine(line: String): Boolean {

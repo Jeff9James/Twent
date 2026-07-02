@@ -23,10 +23,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 聊天服务核心类
  * 
- * 整合所有聊天业务逻辑，可被 FloatingChatService 或 ChatViewModel 使用
- * 生命周期独立于 ViewModel，绑定到传入的 CoroutineScope
  */
 class ChatServiceCore(
     private val context: Context,
@@ -36,10 +33,8 @@ class ChatServiceCore(
         private const val TAG = "ChatServiceCore"
     }
 
-    // EnhancedAIService 实例（全局单例）
     private var enhancedAiService: EnhancedAIService? = null
 
-    // 委托实例
     private lateinit var messageProcessingDelegate: MessageProcessingDelegate
     private lateinit var chatHistoryDelegate: ChatHistoryDelegate
     private lateinit var apiConfigDelegate: ApiConfigDelegate
@@ -48,51 +43,42 @@ class ChatServiceCore(
     private lateinit var uiStateDelegate: UiStateDelegate
     private lateinit var messageCoordinationDelegate: MessageCoordinationDelegate
 
-    // 初始化状态
+    // initializestate
     private var initialized = false
 
     init {
-        AppLogger.d(TAG, "ChatServiceCore 初始化")
+        AppLogger.d(TAG, "ChatServiceCore initialize")
         initializeDelegates()
     }
 
-    // 回调：当 EnhancedAIService 初始化或更新时
     private var onEnhancedAiServiceReady: ((EnhancedAIService) -> Unit)? = null
     
-    // 额外的 onTurnComplete 回调（用于悬浮窗通知应用等场景）
     private var additionalOnTurnComplete: ((String?, Int, Int, Int) -> Unit)? = null
     
     private fun initializeDelegates() {
-        // 初始化 UI 状态委托
         uiStateDelegate = UiStateDelegate()
         
-        // 初始化 API 配置委托
         apiConfigDelegate = ApiConfigDelegate(
             context = context,
             coroutineScope = coroutineScope,
             onConfigChanged = { service ->
                 enhancedAiService = service
-                // 当服务初始化后，设置 token 统计收集器
                 tokenStatisticsDelegate.setupCollectors()
-                // 通知外部监听者
                 onEnhancedAiServiceReady?.invoke(service)
-                AppLogger.d(TAG, "EnhancedAIService 已更新")
+                AppLogger.d(TAG, "EnhancedAIService alreadyupdate")
             }
         )
 
-        // 初始化 Token 统计委托
         tokenStatisticsDelegate = TokenStatisticsDelegate(
             coroutineScope = coroutineScope,
             getEnhancedAiService = { enhancedAiService }
         )
 
-        // 初始化附件委托
         attachmentDelegate = AttachmentDelegate(
             context = context,
             toolHandler = AIToolHandler.getInstance(context)
         )
 
-        // 初始化聊天历史委托
         chatHistoryDelegate = ChatHistoryDelegate(
             context = context,
             coroutineScope = coroutineScope,
@@ -102,7 +88,6 @@ class ChatServiceCore(
             },
             getEnhancedAiService = { enhancedAiService },
             ensureAiServiceAvailable = {
-                // 确保 AI 服务可用
                 if (enhancedAiService == null) {
                     enhancedAiService = EnhancedAIService.getInstance(context)
                 }
@@ -129,7 +114,6 @@ class ChatServiceCore(
             }
         }
 
-        // 初始化消息处理委托
         messageProcessingDelegate = MessageProcessingDelegate(
             context = context,
             coroutineScope = coroutineScope,
@@ -144,8 +128,7 @@ class ChatServiceCore(
                 chatHistoryDelegate.saveCurrentChat(inputTokens, outputTokens, windowSize)
             },
             showErrorMessage = { error ->
-                AppLogger.e(TAG, "错误: $error")
-                // 错误消息可以通过回调传递给 UI
+                AppLogger.e(TAG, "error: $error")
             },
             updateChatTitle = { chatId, title ->
                 chatHistoryDelegate.updateChatTitle(chatId, title)
@@ -161,15 +144,13 @@ class ChatServiceCore(
                 apiConfigDelegate.enableAutoRead.value
             },
             speakMessage = { text, _ ->
-                // TTS 功能需要在外部实现
-                AppLogger.d(TAG, "朗读消息: $text")
+                AppLogger.d(TAG, "message: $text")
             },
             onTokenLimitExceeded = { chatId ->
                 messageCoordinationDelegate.handleTokenLimitExceeded(chatId)
             }
         )
 
-        // 初始化消息协调委托
         messageCoordinationDelegate = MessageCoordinationDelegate(
             context = context,
             coroutineScope = coroutineScope,
@@ -180,19 +161,18 @@ class ChatServiceCore(
             attachmentDelegate = attachmentDelegate,
             uiStateDelegate = uiStateDelegate,
             getEnhancedAiService = { enhancedAiService },
-            updateWebServerForCurrentChat = { _ -> }, // 空实现
-            resetAttachmentPanelState = { }, // 空实现
-            clearReplyToMessage = { }, // 空实现
-            getReplyToMessage = { null } // 总是返回 null
+            updateWebServerForCurrentChat = { _ -> }, // nullactuallynow
+            resetAttachmentPanelState = { }, // nullactuallynow
+            clearReplyToMessage = { }, // nullactuallynow
+            getReplyToMessage = { null } // yesback null
         )
 
         initialized = true
-        AppLogger.d(TAG, "所有委托已初始化")
+        AppLogger.d(TAG, "alreadyinitialize")
     }
 
-    // ========== 消息处理相关 ==========
+    // ========== messageprocessrelated ==========
 
-    /** 发送用户消息（使用 MessageCoordinationDelegate，包含总结逻辑） */
     fun sendUserMessage(
         promptFunctionType: PromptFunctionType = PromptFunctionType.CHAT,
         roleCardIdOverride: String? = null,
@@ -209,11 +189,9 @@ class ChatServiceCore(
         )
     }
 
-    /** 取消当前消息 */
+    /** cancelcurrentmessage */
     fun cancelCurrentMessage() {
-        // 先取消总结（如果正在进行）
         messageCoordinationDelegate.cancelSummary()
-        // 然后取消“当前聊天”的消息处理
         val chatId = chatHistoryDelegate.currentChatId.value
         if (chatId != null) {
             messageProcessingDelegate.cancelMessage(chatId)
@@ -225,7 +203,7 @@ class ChatServiceCore(
         messageProcessingDelegate.cancelMessage(chatId)
     }
 
-    /** 更新用户消息 */
+    /** updateusermessage */
     fun updateUserMessage(message: String) {
         messageProcessingDelegate.updateUserMessage(message)
     }
@@ -234,9 +212,8 @@ class ChatServiceCore(
         return messageProcessingDelegate.getResponseStream(chatId)
     }
 
-    // ========== 聊天历史相关 ==========
+    // ========== chathistoryrelated ==========
 
-    /** 创建新的聊天 */
     fun createNewChat(
         characterCardName: String? = null,
         group: String? = null,
@@ -253,82 +230,69 @@ class ChatServiceCore(
         )
     }
 
-    /** 切换聊天 */
     fun switchChat(chatId: String) {
         chatHistoryDelegate.switchChat(chatId)
     }
 
     /**
-     * 切换聊天（仅切换本地状态，不写回全局 currentChatId）。
-     * 悬浮窗可用此方法在窗口内切换会话，但不影响主界面。
      */
     fun switchChatLocal(chatId: String) {
         chatHistoryDelegate.switchChat(chatId, syncToGlobal = false)
     }
 
     /**
-     * 将当前本地 chatId 写回全局 currentChatId，用于“返回主应用”时同步。
      */
     fun syncCurrentChatIdToGlobal() {
         val chatId = chatHistoryDelegate.currentChatId.value ?: return
         chatHistoryDelegate.switchChat(chatId, syncToGlobal = true)
     }
 
-    /** 删除聊天历史 */
+    /** deletechathistory */
     fun deleteChatHistory(chatId: String) {
         chatHistoryDelegate.deleteChatHistory(chatId)
     }
 
-    /** 删除消息 */
+    /** deletemessage */
     fun deleteMessage(index: Int) {
         chatHistoryDelegate.deleteMessage(index)
     }
 
-    /** 清空当前聊天 */
     fun clearCurrentChat() {
         chatHistoryDelegate.clearCurrentChat()
     }
 
-    /** 更新聊天标题 */
+    /** updatechattitle */
     fun updateChatTitle(chatId: String, title: String) {
         chatHistoryDelegate.updateChatTitle(chatId, title)
     }
 
-    // ========== Token 统计相关 ==========
 
-    /** 重置 token 统计 */
     fun resetTokenStatistics() {
         tokenStatisticsDelegate.resetTokenStatistics()
     }
 
-    /** 更新累计统计 */
     fun updateCumulativeStatistics() {
         tokenStatisticsDelegate.updateCumulativeStatistics()
     }
 
-    // ========== 附件管理相关 ==========
 
-    /** 获取 AttachmentDelegate 实例 */
+    /** get AttachmentDelegate instance */
     fun getAttachmentDelegate(): AttachmentDelegate = attachmentDelegate
 
-    /** 添加附件 */
     suspend fun handleAttachment(filePath: String) {
         attachmentDelegate.handleAttachment(filePath)
     }
 
-    /** 移除附件 */
     fun removeAttachment(filePath: String) {
         attachmentDelegate.removeAttachment(filePath)
     }
 
-    /** 清空所有附件 */
     fun clearAttachments() {
         attachmentDelegate.clearAttachments()
     }
 
-    // ========== StateFlow 暴露 ==========
 
-    // 消息处理相关
+    // messageprocessrelated
     val userMessage: StateFlow<TextFieldValue>
         get() = messageProcessingDelegate.userMessage
 
@@ -350,7 +314,7 @@ class ChatServiceCore(
     val isSummarizing: StateFlow<Boolean>
         get() = messageCoordinationDelegate.isSummarizing
 
-    // 聊天历史相关
+    // chathistoryrelated
     val chatHistory: StateFlow<List<ChatMessage>>
         get() = chatHistoryDelegate.chatHistory
 
@@ -363,7 +327,7 @@ class ChatServiceCore(
     val showChatHistorySelector: StateFlow<Boolean>
         get() = chatHistoryDelegate.showChatHistorySelector
 
-    // API 配置相关
+    // API configurationrelated
     val enableThinkingMode: StateFlow<Boolean>
         get() = apiConfigDelegate.enableThinkingMode
 
@@ -388,7 +352,6 @@ class ChatServiceCore(
     val enableTools: StateFlow<Boolean>
         get() = apiConfigDelegate.enableTools
 
-    // Token 统计相关
     val cumulativeInputTokensFlow: StateFlow<Int>
         get() = tokenStatisticsDelegate.cumulativeInputTokensFlow
 
@@ -401,37 +364,32 @@ class ChatServiceCore(
     val perRequestTokenCountFlow: StateFlow<Pair<Int, Int>?>
         get() = tokenStatisticsDelegate.perRequestTokenCountFlow
 
-    // 附件相关
     val attachments: StateFlow<List<AttachmentInfo>>
         get() = attachmentDelegate.attachments
 
     val attachmentToastEvent: SharedFlow<String>
         get() = attachmentDelegate.toastEvent
 
-    // ========== 其他方法 ==========
+    // ========== othermethod ==========
 
-    /** 获取 UiStateDelegate 实例 */
+    /** get UiStateDelegate instance */
     fun getUiStateDelegate(): UiStateDelegate = uiStateDelegate
 
-    /** 获取 EnhancedAIService 实例 */
+    /** get EnhancedAIService instance */
     fun getEnhancedAiService(): EnhancedAIService? = enhancedAiService
 
-    /** 检查是否已初始化 */
+    /** checkyesnoalreadyinitialize */
     fun isInitialized(): Boolean = initialized
     
-    /** 设置 EnhancedAIService 就绪回调 */
     fun setOnEnhancedAiServiceReady(callback: (EnhancedAIService) -> Unit) {
         onEnhancedAiServiceReady = callback
-        // 如果已经初始化，立即调用回调
         enhancedAiService?.let { callback(it) }
     }
     
-    /** 设置额外的 onTurnComplete 回调（用于悬浮窗通知应用等场景） */
     fun setAdditionalOnTurnComplete(callback: ((chatId: String?, inputTokens: Int, outputTokens: Int, windowSize: Int) -> Unit)?) {
         additionalOnTurnComplete = callback
     }
     
-    /** 重新加载聊天消息（智能合并） */
     suspend fun reloadChatMessagesSmart(chatId: String) {
         chatHistoryDelegate.reloadChatMessagesSmart(chatId)
     }

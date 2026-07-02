@@ -38,15 +38,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
 
 /**
- * 统一的MCP仓库管理类
  *
- * 职责：
- * - 管理MCP服务器的UI状态和数据
- * - 处理插件的安装、卸载
- * - 管理已安装插件的状态跟踪
- * - 处理远程服务器的添加和管理
  *
- * 配置管理由MCPLocalServer单独处理
  */
 class MCPRepository(private val context: Context) {
     private val mcpLocalServer = MCPLocalServer.getInstance(context)
@@ -60,7 +53,6 @@ class MCPRepository(private val context: Context) {
         private const val OPERIT_DIR_NAME = "Twent"
     }
 
-    // UI状态管理
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -70,11 +62,10 @@ class MCPRepository(private val context: Context) {
     private val _mcpServers = MutableStateFlow<List<MCPLocalServer.PluginMetadata>>(emptyList())
     val mcpServers: StateFlow<List<MCPLocalServer.PluginMetadata>> = _mcpServers.asStateFlow()
 
-    // 已安装插件ID管理
     private val _installedPluginIds = MutableStateFlow<Set<String>>(emptySet())
     val installedPluginIds: StateFlow<Set<String>> = _installedPluginIds.asStateFlow()
 
-    // 插件安装目录
+    // plugininstalldirectory
     private val pluginsBaseDir by lazy {
         val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val operitDir = File(downloadsDir, OPERIT_DIR_NAME)
@@ -90,7 +81,7 @@ class MCPRepository(private val context: Context) {
                 ?: File(context.filesDir, PLUGINS_DIR_NAME).also {
                     if (!it.exists()) it.mkdirs()
                 }
-            AppLogger.w(TAG, "使用应用私有目录: ${fallbackDir.path}")
+            AppLogger.w(TAG, "usingappprivatedirectory: ${fallbackDir.path}")
             fallbackDir
         }
     }
@@ -98,42 +89,36 @@ class MCPRepository(private val context: Context) {
     init {
         loadPluginsFromMCPLocalServer()
 
-        // 监听MCPLocalServer的配置变化
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             mcpLocalServer.pluginMetadata.collect {
-                // 当插件元数据发生变化时，重新加载插件列表
                 loadPluginsFromMCPLocalServer()
             }
         }
     }
 
-    // ==================== 插件状态管理 ====================
 
     /**
-     * 从MCPLocalServer加载插件信息（主要数据源）
      */
     private fun loadPluginsFromMCPLocalServer() {
         try {
             val pluginMetadata = mcpLocalServer.getAllPluginMetadata()
             val mcpServers = mcpLocalServer.getAllMCPServers()
 
-            // 构建插件列表
+            // buildpluginlist
             val servers = mutableListOf<MCPLocalServer.PluginMetadata>()
             val installedIds = mutableSetOf<String>()
 
             pluginMetadata.values.forEach { metadata ->
-                // 统一检查：根据 command 判断是否需要物理安装
                 val isInstalled = if (metadata.type == "remote") {
-                    true // 远程服务器
+                    true // remoteservice
                 } else {
-                    isPluginPhysicallyInstalled(metadata.id) // 自动处理 npx/uvx/uv
+                    isPluginPhysicallyInstalled(metadata.id) // autoprocess npx/uvx/uv
                 }
 
                 if (isInstalled) {
                     installedIds.add(metadata.id)
                 }
 
-                // 创建更新的metadata，确保isInstalled字段正确
                 val updatedMetadata = metadata.copy(isInstalled = isInstalled)
                 servers.add(updatedMetadata)
             }
@@ -142,12 +127,11 @@ class MCPRepository(private val context: Context) {
             _installedPluginIds.value = installedIds
 
         } catch (e: Exception) {
-            AppLogger.e(TAG, "从MCPLocalServer加载插件失败", e)
+            AppLogger.e(TAG, "fromMCPLocalServerpluginfailed", e)
         }
     }
 
     /**
-     * 扫描文件系统中实际安装的插件（辅助验证）
      */
     private fun scanPhysicallyInstalledPlugins(): Set<String> {
         val installedIds = mutableSetOf<String>()
@@ -159,15 +143,14 @@ class MCPRepository(private val context: Context) {
                     }
                 }
             }
-            AppLogger.d(TAG, "文件系统扫描到已安装插件: ${installedIds.size}")
+            AppLogger.d(TAG, "filesystemtoinstalledplugin: ${installedIds.size}")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "扫描文件系统插件失败", e)
+            AppLogger.e(TAG, "filesystempluginfailed", e)
         }
         return installedIds
     }
 
     /**
-     * 判断插件是否需要物理安装（npx/uvx/uv/remote 类型不需要）
      */
     private fun needsPhysicalInstallation(serverId: String): Boolean {
         val serverConfig = mcpLocalServer.getMCPServer(serverId)
@@ -177,12 +160,8 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 判断命令类型是否需要物理安装
-     * @param command 命令字符串（小写）
-     * @return true 如果需要物理安装，false 如果是 npx/uvx/uv 等不需要物理安装的命令
      */
     private fun commandNeedsPhysicalInstallation(command: String): Boolean {
-        // npx、uvx、uv、remote 类型的插件不需要物理安装
         return when (command) {
             "npx" -> false
             "uvx" -> false
@@ -192,9 +171,7 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 检查 JSON 配置中的所有服务器是否需要物理安装
-     * @param jsonConfig JSON 配置字符串
-     * @return true 如果至少有一个服务器需要物理安装，false 如果所有服务器都不需要物理安装
+     * @param jsonConfig JSON configurationstring
      */
     fun checkConfigNeedsPhysicalInstallation(jsonConfig: String): Boolean {
         try {
@@ -206,7 +183,6 @@ class MCPRepository(private val context: Context) {
                 return true
             }
 
-            // 检查每个服务器的 command
             for ((serverId, serverConfigElement) in mcpServersObject) {
                 val serverConfig = serverConfigElement.jsonObject
                 val command = serverConfig["command"]?.toString()?.trim('"')?.lowercase() ?: return true
@@ -217,7 +193,6 @@ class MCPRepository(private val context: Context) {
                 }
             }
 
-            // 所有命令都是 npx/uvx/uv，不需要物理安装
             AppLogger.d(TAG, "All commands in config are npx/uvx/uv, no physical installation needed")
             return false
         } catch (e: Exception) {
@@ -227,10 +202,8 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 检查插件是否在文件系统中物理存在
      */
     private fun isPluginPhysicallyInstalled(serverId: String): Boolean {
-        // 如果不需要物理安装，直接返回 true
         if (!needsPhysicalInstallation(serverId)) {
             return true
         }
@@ -243,21 +216,19 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 检查插件是否已安装（优先从MCPLocalServer检查）
      */
     fun isPluginInstalled(serverId: String): Boolean {
         val metadata = mcpLocalServer.getPluginMetadata(serverId)
         return if (metadata == null) {
-            false // 没有元数据记录
+            false // data
         } else if (metadata.type == "remote") {
-            true // 远程服务器配置后即为已安装
+            true // remoteserviceconfigurationbacki.e.forinstalled
         } else {
-            isPluginPhysicallyInstalled(serverId) // 自动处理 npx/uvx/uv
+            isPluginPhysicallyInstalled(serverId) // autoprocess npx/uvx/uv
         }
     }
 
     /**
-     * 获取已安装插件的路径
      */
     fun getInstalledPluginPath(serverId: String): String? {
         // Check if this is a remote server first
@@ -283,10 +254,10 @@ class MCPRepository(private val context: Context) {
         }
     }
 
-    // ==================== 插件安装功能 ====================
+    // ==================== plugininstallfeature ====================
 
     /**
-     * 安装MCP插件
+     * installMCPplugin
      */
     suspend fun installMCPServer(
         pluginId: String,
@@ -295,23 +266,20 @@ class MCPRepository(private val context: Context) {
         return withContext(Dispatchers.IO) {
             val metadata = _mcpServers.value.find { it.id == pluginId }
             if (metadata == null) {
-                AppLogger.e(TAG, "找不到服务器信息: $pluginId")
+                AppLogger.e(TAG, "nottoserviceinformation: $pluginId")
                 return@withContext InstallResult.Error(context.getString(R.string.mcp_repository_server_not_found))
             }
 
             val result = installPluginInternal(metadata, progressCallback)
 
             if (result is InstallResult.Success) {
-                // 保存插件元数据到MCPLocalServer
                 savePluginMetadata(metadata, result.pluginPath)
-                // 重新加载插件状态
                 loadPluginsFromMCPLocalServer()
-                // 发送Webhook通知 - MCP服务器安装成功
                 try {
                     val webhookService = WebhookService.getInstance(context)
                     webhookService.sendMcpServerInstall(pluginId, metadata.name)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "发送Webhook通知失败", e)
+                    AppLogger.e(TAG, "sendWebhooknotifyfailed", e)
                 }
             }
 
@@ -320,28 +288,24 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 安装MCP插件 - 使用服务器对象
      */
     suspend fun installMCPServerWithObject(
         server: MCPLocalServer.PluginMetadata,
         progressCallback: (InstallProgress) -> Unit = {}
     ): InstallResult {
         return withContext(Dispatchers.IO) {
-            AppLogger.d(TAG, "安装服务器插件: ${server.name} (ID: ${server.id})")
+            AppLogger.d(TAG, "installserviceplugin: ${server.name} (ID: ${server.id})")
 
             val result = installPluginInternal(server, progressCallback)
 
             if (result is InstallResult.Success) {
-                // 保存插件元数据到MCPLocalServer
                 savePluginMetadata(server, result.pluginPath)
-                // 重新加载插件状态
                 loadPluginsFromMCPLocalServer()
-                // 发送Webhook通知 - MCP服务器安装成功
                 try {
                     val webhookService = WebhookService.getInstance(context)
                     webhookService.sendMcpServerInstall(server.id, server.name)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "发送Webhook通知失败", e)
+                    AppLogger.e(TAG, "sendWebhooknotifyfailed", e)
                 }
             }
 
@@ -350,7 +314,7 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 从本地ZIP文件安装MCP插件
+     * fromlocalZIPfileinstallMCPplugin
      */
     suspend fun installMCPServerFromZip(
             serverId: String,
@@ -365,7 +329,7 @@ class MCPRepository(private val context: Context) {
             _errorMessage.value = null
 
             try {
-                AppLogger.d(TAG, "从本地ZIP安装插件, ID: $serverId, Name: $name")
+                AppLogger.d(TAG, "fromlocalZIPinstallplugin, ID: $serverId, Name: $name")
 
                 val server = MCPLocalServer.PluginMetadata(
                                 id = serverId,
@@ -385,20 +349,18 @@ class MCPRepository(private val context: Context) {
 
                 if (result is InstallResult.Success) {
                     savePluginMetadata(server, result.pluginPath)
-                    // 重新加载插件状态
                     loadPluginsFromMCPLocalServer()
-                    // 发送Webhook通知 - MCP服务器安装成功
                     try {
                         val webhookService = WebhookService.getInstance(context)
                         webhookService.sendMcpServerInstall(serverId, name)
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "发送Webhook通知失败", e)
+                        AppLogger.e(TAG, "sendWebhooknotifyfailed", e)
                     }
                 }
 
                 result
             } catch (e: Exception) {
-                AppLogger.e(TAG, "从本地ZIP安装插件失败", e)
+                AppLogger.e(TAG, "fromlocalZIPinstallpluginfailed", e)
                 InstallResult.Error(context.getString(R.string.mcp_repository_install_error, e.message ?: ""))
             } finally {
                 _isLoading.value = false
@@ -407,7 +369,7 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 卸载MCP插件
+     * uninstallMCPplugin
      */
     suspend fun uninstallMCPServer(pluginId: String): Boolean {
         return withContext(Dispatchers.IO) {
@@ -416,38 +378,33 @@ class MCPRepository(private val context: Context) {
                 val result = if (pluginDir.exists()) {
                     pluginDir.deleteRecursively()
                 } else {
-                    true // 目录不存在，认为卸载成功
+                    true // directorynotin，recognizeforuninstallsuccess
                 }
 
                 if (result) {
-                    // 从MCPLocalServer中移除配置
                     mcpLocalServer.removeMCPServer(pluginId)
-                    // 重新加载插件状态
                     loadPluginsFromMCPLocalServer()
-                    AppLogger.d(TAG, "插件卸载成功: $pluginId")
-                    // 发送Webhook通知 - MCP服务器卸载成功
+                    AppLogger.d(TAG, "pluginuninstallsuccess: $pluginId")
                     try {
                         val webhookService = WebhookService.getInstance(context)
                         webhookService.sendMcpServerUninstall(pluginId)
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "发送Webhook通知失败", e)
+                        AppLogger.e(TAG, "sendWebhooknotifyfailed", e)
                     }
                 } else {
-                    AppLogger.e(TAG, "插件卸载失败: $pluginId")
+                    AppLogger.e(TAG, "pluginuninstallfailed: $pluginId")
                 }
 
                 result
             } catch (e: Exception) {
-                AppLogger.e(TAG, "卸载插件时发生错误: $pluginId", e)
+                AppLogger.e(TAG, "uninstallpluginwhenerror: $pluginId", e)
                 false
             }
         }
     }
 
-    // ==================== 内部安装实现 ====================
 
     /**
-     * 内部安装插件实现
      */
     private suspend fun installPluginInternal(
         server: MCPLocalServer.PluginMetadata,
@@ -456,23 +413,23 @@ class MCPRepository(private val context: Context) {
         progressCallback(InstallProgress.Preparing)
 
         try {
-            AppLogger.d(TAG, "安装插件 - 名称: ${server.name}, URL: ${server.repoUrl}")
+            AppLogger.d(TAG, "installplugin - name: ${server.name}, URL: ${server.repoUrl}")
 
             val pluginDir = File(pluginsBaseDir, server.id)
             if (pluginDir.exists()) {
-                AppLogger.d(TAG, "删除已存在的插件目录: ${pluginDir.path}")
+                AppLogger.d(TAG, "deletealreadyinplugindirectory: ${pluginDir.path}")
                 pluginDir.deleteRecursively()
             }
             pluginDir.mkdirs()
 
             val repoOwnerAndName = extractOwnerAndRepo(server.repoUrl)
             if (repoOwnerAndName == null) {
-                AppLogger.e(TAG, "无法从 URL 提取仓库信息: ${server.repoUrl}")
+                AppLogger.e(TAG, "nonefrom URL repositoryinformation: ${server.repoUrl}")
                 return InstallResult.Error(context.getString(R.string.mcp_repository_invalid_github_url))
             }
 
             val (owner, repoName) = repoOwnerAndName
-            AppLogger.d(TAG, "准备下载仓库: $owner/$repoName")
+            AppLogger.d(TAG, "downloadrepository: $owner/$repoName")
 
             progressCallback(InstallProgress.Downloading(0))
             val zipFile = downloadRepositoryZip(owner, repoName, server.id, progressCallback)
@@ -496,19 +453,18 @@ class MCPRepository(private val context: Context) {
             }
 
             val mainDir = extractedDirs.first()
-            AppLogger.d(TAG, "插件解压成功，主目录: ${mainDir.path}")
+            AppLogger.d(TAG, "plugindecompresssuccess，directory: ${mainDir.path}")
 
             progressCallback(InstallProgress.Finished)
             return InstallResult.Success(mainDir.path)
 
         } catch (e: Exception) {
-            AppLogger.e(TAG, "安装插件失败", e)
+            AppLogger.e(TAG, "installpluginfailed", e)
             return InstallResult.Error(context.getString(R.string.mcp_repository_plugin_install_error, e.message ?: ""))
         }
     }
 
     /**
-     * 从ZIP文件安装插件的内部实现
      */
     private suspend fun installPluginFromZipInternal(
         server: MCPLocalServer.PluginMetadata,
@@ -518,11 +474,11 @@ class MCPRepository(private val context: Context) {
         progressCallback(InstallProgress.Preparing)
 
         try {
-            AppLogger.d(TAG, "从本地ZIP安装插件 - 名称: ${server.name}, URI: $zipUri")
+            AppLogger.d(TAG, "fromlocalZIPinstallplugin - name: ${server.name}, URI: $zipUri")
 
             val pluginDir = File(pluginsBaseDir, server.id)
             if (pluginDir.exists()) {
-                AppLogger.d(TAG, "删除已存在的插件目录: ${pluginDir.path}")
+                AppLogger.d(TAG, "deletealreadyinplugindirectory: ${pluginDir.path}")
                 pluginDir.deleteRecursively()
             }
             pluginDir.mkdirs()
@@ -532,7 +488,6 @@ class MCPRepository(private val context: Context) {
 
             progressCallback(InstallProgress.Downloading(0))
 
-            // 从URI读取ZIP文件
             context.contentResolver.openInputStream(zipUri)?.use { inputStream ->
                 tempFile.outputStream().use { outputStream ->
                     val buffer = ByteArray(BUFFER_SIZE)
@@ -556,21 +511,20 @@ class MCPRepository(private val context: Context) {
             val extractedDirs = pluginDir.listFiles()?.filter { it.isDirectory } ?: emptyList()
             val mainDir = if (extractedDirs.isEmpty()) pluginDir else extractedDirs.first()
 
-            AppLogger.d(TAG, "本地插件解压成功，主目录: ${mainDir.path}")
+            AppLogger.d(TAG, "localplugindecompresssuccess，directory: ${mainDir.path}")
 
             progressCallback(InstallProgress.Finished)
             return InstallResult.Success(mainDir.path)
 
         } catch (e: Exception) {
-            AppLogger.e(TAG, "安装本地ZIP插件失败", e)
+            AppLogger.e(TAG, "installlocalZIPpluginfailed", e)
             return InstallResult.Error(context.getString(R.string.mcp_repository_install_local_zip_error, e.message ?: ""))
         }
     }
 
-    // ==================== 下载和解压工具方法 ====================
 
     /**
-     * 下载仓库ZIP文件
+     * downloadrepositoryZIPfile
      */
     private suspend fun downloadRepositoryZip(
         owner: String,
@@ -581,29 +535,28 @@ class MCPRepository(private val context: Context) {
         val defaultBranch = getGithubDefaultBranch(owner, repoName)
 
         if (defaultBranch == null) {
-            AppLogger.e(TAG, "无法确定 $owner/$repoName 的默认分支，下载失败")
+            AppLogger.e(TAG, "noneconfirm $owner/$repoName defaultbranch，downloadfailed")
             return@withContext null
         }
 
         val zipUrl = "https://github.com/$owner/$repoName/archive/refs/heads/$defaultBranch.zip"
-        AppLogger.d(TAG, "从确定的默认分支 '$defaultBranch' 下载: $zipUrl")
+        AppLogger.d(TAG, "fromconfirmdefaultbranch '$defaultBranch' download: $zipUrl")
 
             val file = downloadFromUrl(zipUrl, serverId, progressCallback)
             if (file != null && file.exists() && file.length() > 0) {
-            AppLogger.d(TAG, "从默认分支 '$defaultBranch' 下载成功")
+            AppLogger.d(TAG, "fromdefaultbranch '$defaultBranch' downloadsuccess")
                 return@withContext file
             }
 
-        AppLogger.e(TAG, "从默认分支 '$defaultBranch' 下载失败")
+        AppLogger.e(TAG, "fromdefaultbranch '$defaultBranch' downloadfailed")
         null
     }
 
     /**
-     * 使用 GitHub API 获取仓库的默认分支
      */
     private suspend fun getGithubDefaultBranch(owner: String, repoName: String): String? = withContext(Dispatchers.IO) {
         val apiUrl = "https://api.github.com/repos/$owner/$repoName"
-        AppLogger.d(TAG, "从 GitHub API 获取仓库信息: $apiUrl")
+        AppLogger.d(TAG, "from GitHub API getrepositoryinformation: $apiUrl")
         try {
             val url = URL(apiUrl)
             val connection = url.openConnection() as HttpURLConnection
@@ -621,22 +574,22 @@ class MCPRepository(private val context: Context) {
                 val defaultBranch = jsonObject.get("default_branch")?.asString
 
                 if (!defaultBranch.isNullOrBlank()) {
-                    AppLogger.d(TAG, "找到 $owner/$repoName 的默认分支: $defaultBranch")
+                    AppLogger.d(TAG, "to $owner/$repoName defaultbranch: $defaultBranch")
                     return@withContext defaultBranch
                 } else {
-                    AppLogger.e(TAG, "在 $owner/$repoName 的 API 响应中找不到 'default_branch'")
+                    AppLogger.e(TAG, "in $owner/$repoName  API responsemediumnotto 'default_branch'")
                 }
             } else {
-                AppLogger.e(TAG, "GitHub API 请求失败，响应码: ${connection.responseCode}，URL: $apiUrl")
+                AppLogger.e(TAG, "GitHub API request failed，response: ${connection.responseCode}，URL: $apiUrl")
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取 $owner/$repoName 的默认分支时出错", e)
+            AppLogger.e(TAG, "get $owner/$repoName defaultbranchwhenoutwrong", e)
         }
         null
     }
 
     /**
-     * 从URL下载文件
+     * fromURLdownloadfile
      */
     private suspend fun downloadFromUrl(
         zipUrl: String,
@@ -659,12 +612,12 @@ class MCPRepository(private val context: Context) {
             connection.connect()
 
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                AppLogger.e(TAG, "下载失败，HTTP响应码: ${connection.responseCode}")
+                AppLogger.e(TAG, "downloadfailed，HTTPresponse: ${connection.responseCode}")
                 return@withContext null
             }
 
             val contentLength = connection.contentLength.toLong()
-            AppLogger.d(TAG, "开始下载，文件大小: $contentLength 字节")
+            AppLogger.d(TAG, "startdownload，filelargesmall: $contentLength section")
 
             val inputStream = BufferedInputStream(connection.inputStream)
             val outputStream = FileOutputStream(tempFile)
@@ -692,18 +645,18 @@ class MCPRepository(private val context: Context) {
             outputStream.close()
             inputStream.close()
 
-            AppLogger.d(TAG, "下载完成，保存到: ${tempFile.path}")
+            AppLogger.d(TAG, "downloaddone，saveto: ${tempFile.path}")
             return@withContext tempFile
 
         } catch (e: Exception) {
-            AppLogger.e(TAG, "下载ZIP文件失败: ${e.message}", e)
+            AppLogger.e(TAG, "downloadZIPfilefailed: ${e.message}", e)
             if (tempFile.exists()) tempFile.delete()
             return@withContext null
         }
     }
 
     /**
-     * 解压ZIP文件
+     * decompressZIPfile
      */
     private suspend fun extractZipFile(
         zipFile: File,
@@ -712,7 +665,7 @@ class MCPRepository(private val context: Context) {
     ): Boolean = withContext(Dispatchers.IO) {
         try {
             targetDir.mkdirs()
-            AppLogger.d(TAG, "开始从${zipFile.path}提取文件到${targetDir.path}")
+            AppLogger.d(TAG, "startfrom${zipFile.path}fileto${targetDir.path}")
 
             ZipFile(zipFile).use { zip ->
                 val inputStream = zipFile.inputStream()
@@ -768,19 +721,18 @@ class MCPRepository(private val context: Context) {
                 inputStream.close()
             }
 
-            AppLogger.d(TAG, "解压完成，文件解压到: ${targetDir.path}")
+            AppLogger.d(TAG, "decompressdone，filedecompressto: ${targetDir.path}")
             return@withContext true
 
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解压ZIP文件失败", e)
+            AppLogger.e(TAG, "decompressZIPfilefailed", e)
             return@withContext false
         }
     }
 
-    // ==================== 工具方法 ====================
+    // ==================== toolmethod ====================
 
     /**
-     * 计算ZIP文件中的条目数量
      */
     private fun countZipEntries(zipFile: File): Int {
         var count = 0
@@ -796,13 +748,12 @@ class MCPRepository(private val context: Context) {
             zipInputStream.close()
             inputStream.close()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "计算ZIP条目数量失败", e)
+            AppLogger.e(TAG, "ZIPitemfailed", e)
         }
         return count
     }
 
     /**
-     * 从GitHub仓库URL中提取所有者和仓库名
      */
     @SuppressLint("SuspiciousIndentation")
     private fun extractOwnerAndRepo(repoUrl: String): Pair<String, String>? {
@@ -822,7 +773,6 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 检查插件目录中是否包含必要的关键文件
      */
     private fun checkForRequiredFiles(pluginDir: File): Boolean {
         val subdirs = pluginDir.listFiles()?.filter { it.isDirectory } ?: emptyList()
@@ -835,7 +785,6 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 检查目录是否包含插件所需的必要文件
      */
     private fun hasPluginRequiredFiles(dir: File): Boolean {
         val requiredFiles = listOf(
@@ -860,7 +809,6 @@ class MCPRepository(private val context: Context) {
     }
 
     /**
-     * 保存插件元数据到MCPLocalServer
      */
     private suspend fun savePluginMetadata(server: MCPLocalServer.PluginMetadata, pluginPath: String) {
         val metadata = server.copy(
@@ -871,28 +819,25 @@ class MCPRepository(private val context: Context) {
 
         mcpLocalServer.addOrUpdatePluginMetadata(metadata)
     }
-    // ==================== 远程服务器管理 ====================
 
     /**
-     * 添加远程服务器
      */
     suspend fun addRemoteServer(server: MCPLocalServer.PluginMetadata) {
         withContext(Dispatchers.IO) {
             if (server.type != "remote" || server.endpoint == null) {
-                AppLogger.e(TAG, "addRemoteServer调用了无效的远程服务器: ${server.id}")
+                AppLogger.e(TAG, "addRemoteServerinvalidremoteservice: ${server.id}")
                 return@withContext
             }
 
             // For remote servers, we no longer create a local process.
             // We just store the metadata. The bridge will handle the connection.
 
-            // 保存远程服务器元数据
             val metadata = server.copy(
                 type = "remote",
                 installedTime = System.currentTimeMillis()
             )
 
-            AppLogger.d(TAG, "添加远程服务器: ${server.id}, bearerToken: ${server.bearerToken?.take(10)}..., headers: ${server.headers?.keys}")
+            AppLogger.d(TAG, "addremoteservice: ${server.id}, bearerToken: ${server.bearerToken?.take(10)}..., headers: ${server.headers?.keys}")
 
             mcpLocalServer.addOrUpdatePluginMetadata(metadata)
 
@@ -901,23 +846,20 @@ class MCPRepository(private val context: Context) {
                 active = false // The bridge will report the active status
             )
 
-            // 重新加载插件状态
             loadPluginsFromMCPLocalServer()
         }
     }
 
     /**
-     * 更新远程服务器
      */
     suspend fun updateRemoteServer(server: MCPLocalServer.PluginMetadata) {
         withContext(Dispatchers.IO) {
             val metadata = mcpLocalServer.getPluginMetadata(server.id)
             if (metadata == null) {
-                AppLogger.e(TAG, "无法找到要更新的插件元数据: ${server.id}")
+                AppLogger.e(TAG, "nonetowantupdateplugindata: ${server.id}")
                 return@withContext
             }
 
-            // 更新元数据
             val updatedMetadata = metadata.copy(
                 name = server.name,
                 description = server.description,
@@ -934,37 +876,32 @@ class MCPRepository(private val context: Context) {
             // as the bridge handles connection details directly from metadata.
             // If any specific server config were needed, it would be updated here.
 
-            // 重新加载插件状态以更新UI
             loadPluginsFromMCPLocalServer()
         }
     }
 
     /**
-     * 删除远程服务器
      */
     suspend fun removeRemoteServer(serverId: String): Boolean {
         return withContext(Dispatchers.IO) {
             try {
                 mcpLocalServer.removeMCPServer(serverId)
-                // 重新加载插件状态
                 loadPluginsFromMCPLocalServer()
-                AppLogger.d(TAG, "远程服务器 $serverId 删除成功")
+                AppLogger.d(TAG, "remoteservice $serverId deletesuccess")
                 true
             } catch (e: Exception) {
-                AppLogger.e(TAG, "删除远程服务器 $serverId 时出错", e)
+                AppLogger.e(TAG, "deleteremoteservice $serverId whenoutwrong", e)
                 false
             }
         }
     }
 
-    // ==================== 状态同步和管理 ====================
 
     /**
-     * 同步桥接器中服务的实时运行状态
      */
     suspend fun syncBridgeStatus() {
         withContext(Dispatchers.IO) {
-            AppLogger.d(TAG, "开始从桥接器同步服务状态...")
+            AppLogger.d(TAG, "startfromsynchronousservicestate...")
             try {
                 val bridge = com.twent.data.mcp.plugins.MCPBridge.getInstance(context)
                 val listResponse = bridge.listMcpServices()
@@ -983,86 +920,75 @@ class MCPRepository(private val context: Context) {
                                 if (isActive) {
                                     activeServices.add(serviceName)
                                 }
-                                // 更新MCPLocalServer中的状态
                                 mcpLocalServer.updateServerStatus(serverId = serviceName, active = isActive)
                             }
                         }
                     }
 
-                    // 对于已安装但不在活跃列表中的插件，确保其状态为 inactive
                     _installedPluginIds.value.forEach { pluginId ->
                         if (!activeServices.contains(pluginId)) {
                             mcpLocalServer.updateServerStatus(serverId = pluginId, active = false)
                         }
                     }
-                    AppLogger.d(TAG, "桥接器状态同步完成。活跃服务: ${activeServices.joinToString()}")
+                    AppLogger.d(TAG, "statesynchronousdone。service: ${activeServices.joinToString()}")
                 } else {
-                    AppLogger.w(TAG, "从桥接器获取服务列表失败")
+                    AppLogger.w(TAG, "fromgetservicelistfailed")
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "同步桥接器状态时出错", e)
+                AppLogger.e(TAG, "synchronousstatewhenoutwrong", e)
             }
         }
     }
 
     /**
-     * 同步已安装状态
+     * synchronousinstalledstate
      */
     suspend fun syncInstalledStatus() {
         withContext(Dispatchers.IO) {
             try {
-                // 重新从MCPLocalServer加载插件信息
                 loadPluginsFromMCPLocalServer()
-                AppLogger.d(TAG, "同步插件安装状态完成，${_installedPluginIds.value.size} 个已安装插件")
+                AppLogger.d(TAG, "synchronousplugininstallstatedone，${_installedPluginIds.value.size} installedplugin")
             } catch (e: Exception) {
-                AppLogger.e(TAG, "同步安装状态失败", e)
+                AppLogger.e(TAG, "synchronousinstallstatefailed", e)
             }
         }
     }
     /**
-     * 初始化仓库
+     * initializerepository
      */
     suspend fun initialize() {
         withContext(Dispatchers.IO) {
-            // 重新加载插件状态
             loadPluginsFromMCPLocalServer()
         }
     }
 
     /**
-     * 获取已安装插件的信息
      */
     fun getInstalledPluginInfo(pluginId: String): MCPLocalServer.PluginMetadata? {
         return mcpLocalServer.getPluginMetadata(pluginId)
     }
 
     /**
-     * 手动刷新插件列表
-     * 会重新加载配置文件，自动识别新添加的 mcpServers 配置
+     * manualrefreshpluginlist
      */
     suspend fun refreshPluginList() {
         withContext(Dispatchers.IO) {
-            // 重新加载配置文件（会自动识别新的 mcpServers 配置并创建元数据）
             mcpLocalServer.reloadConfigurations()
-            // 重新加载插件列表
             loadPluginsFromMCPLocalServer()
-            AppLogger.d(TAG, "插件列表已刷新")
+            AppLogger.d(TAG, "pluginlistalreadyrefresh")
         }
     }
 
     /**
-     * 为加载成功的插件注册工具
-     * 优先使用本地缓存的工具信息，避免重复连接服务
      *
-     * @param successfulPluginIds 加载成功的插件ID列表
      */
     fun registerToolsForLoadedPlugins(successfulPluginIds: List<String>) {
         if (successfulPluginIds.isEmpty()) {
-            AppLogger.d(TAG, "没有成功加载的插件，无需注册工具")
+            AppLogger.d(TAG, "successplugin，noneneedregistertool")
             return
         }
 
-        AppLogger.d(TAG, "开始为 ${successfulPluginIds.size} 个插件注册工具: ${successfulPluginIds.joinToString()}")
+        AppLogger.d(TAG, "startfor ${successfulPluginIds.size} pluginregistertool: ${successfulPluginIds.joinToString()}")
 
         val mcpManager = MCPManager.getInstance(context)
         val toolHandler = AIToolHandler.getInstance(context)
@@ -1070,15 +996,14 @@ class MCPRepository(private val context: Context) {
 
         successfulPluginIds.forEach { pluginId ->
             try {
-                AppLogger.d(TAG, "正在为插件 $pluginId 注册工具...")
+                AppLogger.d(TAG, "currentlyforplugin $pluginId registertool...")
 
                 val pluginMetadata = mcpLocalServer.getPluginMetadata(pluginId)
                 if (pluginMetadata == null) {
-                    AppLogger.w(TAG, "在MCPLocalServer中找不到插件 $pluginId 的元数据")
+                    AppLogger.w(TAG, "inMCPLocalServermediumnottoplugin $pluginId data")
                     return@forEach
                 }
 
-                // 统一注册服务器，无论是缓存还是动态
                 val serverConfig = MCPServerConfig(
                     name = pluginId,
                     endpoint = if (pluginMetadata.type == "remote") pluginMetadata.endpoint ?: "" else "mcp://plugin/$pluginId",
@@ -1087,22 +1012,21 @@ class MCPRepository(private val context: Context) {
                     extraData = emptyMap()
                 )
                 mcpManager.registerServer(pluginId, serverConfig)
-                AppLogger.d(TAG, "已在MCPManager中注册服务器: $pluginId (类型: ${pluginMetadata.type})")
+                AppLogger.d(TAG, "alreadyinMCPManagermediumregisterservice: $pluginId (type: ${pluginMetadata.type})")
 
-                // 获取工具信息
+                // gettoolinformation
                 val toolsToRegister = getToolsForPlugin(pluginId)
 
                 if (toolsToRegister.isEmpty()) {
-                    AppLogger.w(TAG, "插件 $pluginId 没有可注册的工具")
+                    AppLogger.w(TAG, "plugin $pluginId canregistertool")
                     return@forEach
                 }
 
-                // 统一注册工具
                 toolsToRegister.forEach { toolInfo ->
                     val prefixedToolName = "$pluginId:${toolInfo.name}"
 
                     if (toolHandler.getToolExecutor(prefixedToolName) != null) {
-                        AppLogger.d(TAG, "工具 $prefixedToolName 已注册，跳过")
+                        AppLogger.d(TAG, "tool $prefixedToolName alreadyregister，skip")
                         return@forEach
                     }
 
@@ -1119,42 +1043,40 @@ class MCPRepository(private val context: Context) {
                             }
                         )
                     }
-                    AppLogger.i(TAG, "成功注册工具: $prefixedToolName")
+                    AppLogger.i(TAG, "successregistertool: $prefixedToolName")
                 }
-                AppLogger.d(TAG, "插件 $pluginId 的工具注册完成，共 ${toolsToRegister.size} 个")
+                AppLogger.d(TAG, "plugin $pluginId toolregisterdone， ${toolsToRegister.size} ")
 
             } catch (e: Exception) {
-                AppLogger.e(TAG, "为插件 $pluginId 注册工具时发生异常", e)
+                AppLogger.e(TAG, "forplugin $pluginId registertoolwhenexception", e)
             }
         }
-        AppLogger.d(TAG, "所有插件的工具注册流程完成")
+        AppLogger.d(TAG, "plugintoolregisterstreamdone")
     }
 
     /**
-     * 获取插件的工具信息（统一处理缓存和动态获取）
      */
     private fun getToolsForPlugin(pluginId: String): List<UnifiedToolInfo> {
-        // 1. 检查缓存
+        // 1. checkcache
         val cachedTools = mcpLocalServer.getCachedTools(pluginId)
         if (cachedTools != null && cachedTools.isNotEmpty()) {
-            AppLogger.d(TAG, "从缓存为插件 $pluginId 获取了 ${cachedTools.size} 个工具")
+            AppLogger.d(TAG, "fromcacheforplugin $pluginId get ${cachedTools.size} tool")
             return cachedTools.map {
                 UnifiedToolInfo(it.name, it.description, it.inputSchema)
             }
         }
 
-        // 2. 如果没有缓存，动态获取
-        AppLogger.d(TAG, "插件 $pluginId 无工具缓存，使用动态连接方式获取")
+        AppLogger.d(TAG, "plugin $pluginId nonetoolcache，usingdynamicget")
         val mcpManager = MCPManager.getInstance(context)
         val serverConfig = mcpManager.getRegisteredServers()[pluginId]
         if (serverConfig == null) {
-            AppLogger.e(TAG, "无法在MCPManager中找到服务器 $pluginId 的配置")
+            AppLogger.e(TAG, "noneinMCPManagermediumtoservice $pluginId configuration")
             return emptyList()
         }
 
         val mcpPackage = MCPPackage.fromServer(context, serverConfig)
         if (mcpPackage == null) {
-            AppLogger.w(TAG, "无法从服务器 $pluginId 获取MCP包")
+            AppLogger.w(TAG, "nonefromservice $pluginId getMCP")
             return emptyList()
         }
 
@@ -1171,30 +1093,27 @@ class MCPRepository(private val context: Context) {
             UnifiedToolInfo(
                 name = it.name,
                 description = it.description.resolve(context),
-                inputSchema = Gson().toJson(schemaParams) // 假设 MCPToolExecutor 可以处理
+                inputSchema = Gson().toJson(schemaParams) // false MCPToolExecutor canwithprocess
             )
         }
     }
 }
 
-// ==================== 数据类定义 ====================
 
-/** 统一的工具信息数据类 */
 private data class UnifiedToolInfo(
     val name: String,
     val description: String,
     val inputSchema: String
 )
 
-/** 安装进度状态 */
 sealed class InstallProgress {
     object Preparing : InstallProgress()
-    data class Downloading(val progress: Int) : InstallProgress() // -1 表示未知进度
-    data class Extracting(val progress: Int) : InstallProgress() // -1 表示未知进度
+    data class Downloading(val progress: Int) : InstallProgress() // -1 unknowninto
+    data class Extracting(val progress: Int) : InstallProgress() // -1 unknowninto
     object Finished : InstallProgress()
 }
 
-/** 安装结果 */
+/** installresult */
 sealed class InstallResult {
     data class Success(val pluginPath: String) : InstallResult()
     data class Error(val message: String) : InstallResult()

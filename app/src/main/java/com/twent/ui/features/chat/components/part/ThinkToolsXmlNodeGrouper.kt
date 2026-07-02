@@ -64,7 +64,6 @@ class ThinkToolsXmlNodeGrouper(
                 var toolCount = 0
                 while (j < nodes.size) {
                     val next = nodes[j]
-                    // 允许 think 与 tool/tool_result 之间出现纯空白文本（通常是换行）
                     if (next.type == MarkdownProcessorType.PLAIN_TEXT && next.content.isBlank()) {
                         j++
                         continue

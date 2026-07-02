@@ -29,7 +29,6 @@ import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 硅基流动TTS语音服务实现
  */
 class SiliconFlowVoiceProvider(
     private val context: Context,
@@ -45,8 +44,6 @@ class SiliconFlowVoiceProvider(
         private const val SPEED = 1.0
         private const val GAIN = 0
 
-        // 可用音色列表 - 根据硅基流动官方文档
-        // 注意：现在只列出音色名称，模型在设置中独立配置
         fun getAvailableVoices(context: Context): List<VoiceService.Voice> = listOf(
             VoiceService.Voice("alex", context.getString(R.string.siliconflow_voice_alex), "zh-CN", "MALE"),
             VoiceService.Voice("benjamin", context.getString(R.string.siliconflow_voice_benjamin), "zh-CN", "MALE"),
@@ -60,11 +57,9 @@ class SiliconFlowVoiceProvider(
         val DEFAULT_VOICE_ID = "charles"
     }
 
-    // 当前音色
     private var voiceId: String = initialVoiceId.ifBlank { DEFAULT_VOICE_ID }
 
 
-    // MediaPlayer用于播放音频
     private var mediaPlayer: MediaPlayer? = null
     private var currentPlaybackFile: File? = null
 
@@ -73,17 +68,15 @@ class SiliconFlowVoiceProvider(
     private val playbackQueue = Channel<PreparedRequest>(Channel.UNLIMITED)
     private val stopGeneration = AtomicLong(0)
 
-    // 初始化状态
+    // initializestate
     private val _isInitialized = MutableStateFlow(false)
     override val isInitialized: Boolean
         get() = _isInitialized.value
 
-    // 播放状态
     private val _isSpeaking = MutableStateFlow(false)
     override val isSpeaking: Boolean
         get() = _isSpeaking.value
 
-    // 播放状态Flow
     override val speakingStateFlow: Flow<Boolean> = _isSpeaking.asStateFlow()
 
     private data class SpeakRequest(
@@ -139,10 +132,10 @@ class SiliconFlowVoiceProvider(
             }
 
             _isInitialized.value = true
-            AppLogger.i(TAG, "硅基流动TTS初始化成功")
+            AppLogger.i(TAG, "streamTTSinitializesuccess")
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "硅基流动TTS初始化失败", e)
+            AppLogger.e(TAG, "streamTTSinitializefailed", e)
             _isInitialized.value = false
             if (e is TtsException) throw e
             throw TtsException(context.getString(R.string.siliconflow_error_init_failed), cause = e)
@@ -172,7 +165,7 @@ class SiliconFlowVoiceProvider(
 
     private suspend fun fetchAudioFile(request: SpeakRequest): PreparedRequest? {
         if (!isInitialized) {
-            AppLogger.e(TAG, "TTS未初始化")
+            AppLogger.e(TAG, "TTSnotinitialize")
             return null
         }
 
@@ -190,58 +183,43 @@ class SiliconFlowVoiceProvider(
 
             val strippedInput = request.text.replace(Regex("<[^>]+>"), "").trim()
             if (strippedInput.isBlank()) {
-                AppLogger.w(TAG, "TTS输入为空，跳过请求")
+                AppLogger.w(TAG, "TTSinputfornull，skiprequest")
                 return null
             }
 
-            // 从 extraParams 获取自定义的 model 和 voice，如果没有则使用配置或默认值
             val customModel = request.extraParams["model"]
             val customVoice = request.extraParams["voice"]
 
             val (model, voice) = when {
-                // 优先使用 extraParams 中的自定义值
                 customModel != null && customVoice != null -> {
                     customModel to customVoice
                 }
                 customModel != null -> {
-                    // 只指定了model，使用voiceId作为voice
                     customModel to voiceId
                 }
                 customVoice != null -> {
-                    // 只指定了voice，使用配置的model或默认model
                     val modelName = initialModelName.ifBlank { "FunAudioLLM/CosyVoice2-0.5B" }
                     modelName to customVoice
                 }
                 else -> {
-                    // 使用配置的model（或默认）和voiceId
                     val modelName = initialModelName.ifBlank { "FunAudioLLM/CosyVoice2-0.5B" }
                     modelName to voiceId
                 }
             }
 
-            // 清理 voice 字符串，去除可能的空白字符
             val cleanVoice = voice.trim()
 
-            // 构建请求体
             val requestBody = buildString {
                 append("{")
                 append("\"model\":\"$model\",")
                 append("\"input\":\"${strippedInput.replace("\"", "\\\"")}\",")
 
-                // 根据官方文档：
-                // 1. 系统预定义音色（如 alex, bella）需要格式为 "model:voice"
-                // 2. 用户自定义音色（以 speech: 开头）直接使用完整的 voice ID
-                // 两种情况都使用 voice 字段
                 val voiceValue = if (cleanVoice.startsWith("speech:")) {
-                    // 自定义音色，直接使用完整 ID
                     cleanVoice
                 } else {
-                    // 预置音色，需要加上模型前缀
                     if (cleanVoice.contains(":")) {
-                        // 如果已经包含冒号，说明已经是完整格式
                         cleanVoice
                     } else {
-                        // 否则添加模型前缀
                         "$model:$cleanVoice"
                     }
                 }
@@ -254,10 +232,10 @@ class SiliconFlowVoiceProvider(
                 append("}")
             }
 
-            AppLogger.d(TAG, "TTS请求参数 - model: $model, voice: $voice")
-            AppLogger.d(TAG, "TTS请求体: $requestBody")
+            AppLogger.d(TAG, "TTSrequestparameters - model: $model, voice: $voice")
+            AppLogger.d(TAG, "TTSrequest: $requestBody")
 
-            // 发送HTTP请求
+            // sendHTTPrequest
             val url = URL(API_URL)
             val connection = url.openConnection() as HttpURLConnection
             connection.requestMethod = "POST"
@@ -265,14 +243,12 @@ class SiliconFlowVoiceProvider(
             connection.setRequestProperty("Content-Type", "application/json")
             connection.doOutput = true
 
-            // 写入请求体
             connection.outputStream.use { os ->
                 os.write(requestBody.toByteArray())
             }
 
             val responseCode = connection.responseCode
             if (responseCode == HttpURLConnection.HTTP_OK) {
-                // 将音频数据保存到临时文件
                 val tempFile = File.createTempFile("siliconflow_tts", ".mp3", context.cacheDir)
 
                 connection.inputStream.use { input ->
@@ -289,7 +265,7 @@ class SiliconFlowVoiceProvider(
                 return PreparedRequest(request, tempFile)
             } else {
                 val errorBody = connection.errorStream?.bufferedReader()?.readText()
-                AppLogger.e(TAG, "TTS请求失败，响应码: $responseCode, Body: $errorBody")
+                AppLogger.e(TAG, "TTSrequest failed，response: $responseCode, Body: $errorBody")
                 throw TtsException(
                     message = "TTS request failed with code $responseCode",
                     httpStatusCode = responseCode,
@@ -297,7 +273,7 @@ class SiliconFlowVoiceProvider(
                 )
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "TTS speak失败", e)
+            AppLogger.e(TAG, "TTS speakfailed", e)
             if (e is TtsException) throw e
             throw TtsException("TTS speak failed", cause = e)
         }
@@ -342,7 +318,7 @@ class SiliconFlowVoiceProvider(
             currentPlaybackFile = null
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "停止播放失败", e)
+            AppLogger.e(TAG, "stopfailed", e)
             false
         }
     }
@@ -368,7 +344,7 @@ class SiliconFlowVoiceProvider(
                     )
                     setDataSource(file.absolutePath)
                     setOnErrorListener { _, what, extra ->
-                        AppLogger.e(TAG, "MediaPlayer错误: what=$what, extra=$extra")
+                        AppLogger.e(TAG, "MediaPlayererror: what=$what, extra=$extra")
                         true
                     }
                     prepare()
@@ -386,7 +362,7 @@ class SiliconFlowVoiceProvider(
             }
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "播放音频失败", e)
+            AppLogger.e(TAG, "audiofailed", e)
             false
         } finally {
             _isSpeaking.value = false
@@ -411,7 +387,7 @@ class SiliconFlowVoiceProvider(
             mediaPlayer?.pause()
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "暂停播放失败", e)
+            AppLogger.e(TAG, "pausefailed", e)
             false
         }
     }
@@ -421,7 +397,7 @@ class SiliconFlowVoiceProvider(
             mediaPlayer?.start()
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "恢复播放失败", e)
+            AppLogger.e(TAG, "resumefailed", e)
             false
         }
     }
@@ -442,13 +418,12 @@ class SiliconFlowVoiceProvider(
     }
 
     override suspend fun setVoice(voiceId: String): Boolean {
-        // 支持系统预置音色和用户自定义音色（以speech:开头）
         if (getAvailableVoices(context).any { it.id == voiceId } || voiceId.startsWith("speech:")) {
             this.voiceId = voiceId
-            AppLogger.d(TAG, "设置音色: $voiceId")
+            AppLogger.d(TAG, "settings: $voiceId")
             return true
         }
-        AppLogger.w(TAG, "不支持的音色ID: $voiceId")
+        AppLogger.w(TAG, "notsupportID: $voiceId")
         return false
     }
 } 

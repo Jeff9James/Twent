@@ -34,7 +34,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.twent.api.chat.llmprovider.MediaLinkParser
 
-/** Google Gemini API的实现 支持标准Gemini接口流式传输 */
 class GeminiProvider(
     private val apiEndpoint: String,
     private val apiKeyProvider: ApiKeyProvider,
@@ -43,32 +42,27 @@ class GeminiProvider(
     private val customHeaders: Map<String, String> = emptyMap(),
     private val providerType: ApiProviderType = ApiProviderType.GOOGLE,
     private val enableGoogleSearch: Boolean = false,
-    private val enableToolCall: Boolean = false // 是否启用Tool Call接口（预留，Gemini有原生tool支持）
+    private val enableToolCall: Boolean = false // yesnoenableTool Callinterface（，Geminitoolsupport）
 ) : AIService {
     companion object {
         private const val TAG = "GeminiProvider"
-        private const val DEBUG = true // 开启调试日志
+        private const val DEBUG = true // ondebuglog
     }
 
-    // HTTP客户端
     // private val client: OkHttpClient = HttpClientFactory.instance
 
     private val JSON = "application/json".toMediaType()
 
-    // 活跃请求，用于取消流式请求
     private var activeCall: Call? = null
     private var activeResponse: Response? = null
     @Volatile private var isManuallyCancelled = false
 
     /**
-     * 不可重试的异常，通常由客户端错误（如4xx状态码）引起
      */
     class NonRetriableException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
-    // Token计数
     private val tokenCacheManager = TokenCacheManager()
 
-    // 思考状态跟踪
     private var isInThinkingMode = false
 
     override val inputTokenCount: Int
@@ -78,38 +72,34 @@ class GeminiProvider(
     override val outputTokenCount: Int
         get() = tokenCacheManager.outputTokenCount
 
-    // 供应商:模型标识符
     override val providerModel: String
         get() = "${providerType.name}:$modelName"
 
-    // 取消当前流式传输
     override fun cancelStreaming() {
         isManuallyCancelled = true
 
-        // 1. 强制关闭 Response（这会立即中断流读取操作）
         activeResponse?.let {
             try {
                 it.close()
-                AppLogger.d(TAG, "已强制关闭Response流")
+                AppLogger.d(TAG, "alreadyoffResponsestream")
             } catch (e: Exception) {
-                AppLogger.w(TAG, "关闭Response时出错: ${e.message}")
+                AppLogger.w(TAG, "offResponsewhenoutwrong: ${e.message}")
             }
         }
         activeResponse = null
 
-        // 2. 取消 Call
+        // 2. cancel Call
         activeCall?.let {
             if (!it.isCanceled()) {
                 it.cancel()
-                AppLogger.d(TAG, "已取消当前流式传输，Call已中断")
+                AppLogger.d(TAG, "cancelledcurrentstream，Callalreadyinterrupt")
             }
         }
         activeCall = null
 
-        AppLogger.d(TAG, "取消标志已设置，流读取将立即被中断")
+        AppLogger.d(TAG, "cancelalreadysettings，streamwilli.e.byinterrupt")
     }
 
-    // 重置Token计数
     override fun resetTokenCounts() {
         tokenCacheManager.resetTokenCounts()
         isInThinkingMode = false
@@ -120,18 +110,15 @@ class GeminiProvider(
             chatHistory: List<Pair<String, String>>,
             availableTools: List<ToolPrompt>?
     ): Int {
-        // 构建工具定义的JSON字符串
         val toolsJson = buildToolsJson(availableTools)
         return tokenCacheManager.calculateInputTokens(message, chatHistory, toolsJson)
     }
 
     /**
-     * 构建工具定义的JSON字符串，用于token计算
      */
     private fun buildToolsJson(availableTools: List<ToolPrompt>?): String? {
         if (!enableToolCall || availableTools == null || availableTools.isEmpty()) {
             return if (enableGoogleSearch) {
-                // 只有 Google Search
                 JSONArray().apply {
                     put(JSONObject().apply {
                         put("googleSearch", JSONObject())
@@ -144,7 +131,7 @@ class GeminiProvider(
 
         val tools = JSONArray()
 
-        // 添加 Function Calling 工具
+        // add Function Calling tool
         val functionDeclarations = buildToolDefinitionsForGemini(availableTools)
         if (functionDeclarations.length() > 0) {
             tools.put(JSONObject().apply {
@@ -152,7 +139,7 @@ class GeminiProvider(
             })
         }
 
-        // 添加 Google Search grounding 工具（如果启用）
+        // add Google Search grounding tool（ifenable）
         if (enableGoogleSearch) {
             tools.put(JSONObject().apply {
                 put("googleSearch", JSONObject())
@@ -162,10 +149,9 @@ class GeminiProvider(
         return if (tools.length() > 0) tools.toString() else null
     }
 
-    // ==================== Tool Call 支持 ====================
+    // ==================== Tool Call support ====================
 
     /**
-     * XML转义/反转义工具
      */
     private object XmlEscaper {
         fun escape(text: String): String {
@@ -186,13 +172,12 @@ class GeminiProvider(
     }
 
     /**
-     * 解析XML格式的tool调用，转换为Gemini FunctionCall格式
-     * @return Pair<文本内容, functionCall对象>
+     * @return Pair<textcontent, functionCallobject>
      */
     private fun parseXmlToolCalls(content: String): Pair<String, JSONObject?> {
         if (!enableToolCall) return Pair(content, null)
 
-        val match = ChatMarkupRegex.toolCallPattern.find(content) // Gemini 一次只能调用一个工具
+        val match = ChatMarkupRegex.toolCallPattern.find(content) // Gemini nextonlycantool
 
         if (match == null) {
             return Pair(content, null)
@@ -201,7 +186,7 @@ class GeminiProvider(
         val toolName = match.groupValues[1]
         val toolBody = match.groupValues[2]
 
-        // 解析参数
+        // parseparameters
         val args = JSONObject()
 
         ChatMarkupRegex.toolParamPattern.findAll(toolBody).forEach { paramMatch ->
@@ -210,7 +195,7 @@ class GeminiProvider(
             args.put(paramName, paramValue)
         }
 
-        // 构建functionCall对象（Gemini格式）
+        // buildfunctionCallobject（Geminiformat）
         val functionCall = JSONObject().apply {
             put("name", toolName)
             put("args", args)
@@ -218,15 +203,13 @@ class GeminiProvider(
 
         AppLogger.d(TAG, "XML→GeminiFunctionCall: $toolName")
 
-        // 从文本内容中移除tool标签
         val textContent = content.replace(match.value, "").trim()
 
         return Pair(textContent, functionCall)
     }
 
     /**
-     * 解析XML格式的tool_result，转换为Gemini FunctionResponse格式
-     * @return Pair<文本内容, functionResponse对象列表>
+     * @return Pair<textcontent, functionResponseobjectlist>
      */
     private fun parseXmlToolResults(content: String): Pair<String, List<JSONObject>?> {
         if (!enableToolCall) return Pair(content, null)
@@ -250,7 +233,7 @@ class GeminiProvider(
                 fullContent
             }
 
-            // 构建functionResponse对象（Gemini格式）
+            // buildfunctionResponseobject（Geminiformat）
             val functionResponse = JSONObject().apply {
                 put("name", toolName)
                 put("response", JSONObject().apply {
@@ -259,7 +242,7 @@ class GeminiProvider(
             }
 
             functionResponses.add(functionResponse)
-            AppLogger.d(TAG, "解析Gemini functionResponse: $toolName, content length=${resultContent.length}")
+            AppLogger.d(TAG, "parseGemini functionResponse: $toolName, content length=${resultContent.length}")
 
             textContent = textContent.replace(match.value, "").trim()
         }
@@ -268,7 +251,6 @@ class GeminiProvider(
     }
 
     /**
-     * 从ToolPrompt列表构建Gemini格式的Function Declarations
      */
     private fun buildToolDefinitionsForGemini(toolPrompts: List<ToolPrompt>): JSONArray {
         val functionDeclarations = JSONArray()
@@ -276,7 +258,6 @@ class GeminiProvider(
         for (tool in toolPrompts) {
             functionDeclarations.put(JSONObject().apply {
                 put("name", tool.name)
-                // 组合description和details作为完整描述
                 val fullDescription = if (tool.details.isNotEmpty()) {
                     "${tool.description}\n${tool.details}"
                 } else {
@@ -284,7 +265,6 @@ class GeminiProvider(
                 }
                 put("description", fullDescription)
 
-                // 使用结构化参数构建schema
                 val parametersSchema = buildSchemaFromStructured(tool.parametersStructured ?: emptyList())
                 put("parameters", parametersSchema)
             })
@@ -294,7 +274,6 @@ class GeminiProvider(
     }
 
     /**
-     * 从结构化参数构建JSON Schema（Gemini格式）
      */
     private fun buildSchemaFromStructured(params: List<com.twent.data.model.ToolParameterSchema>): JSONObject {
         val schema = JSONObject().apply {
@@ -327,7 +306,6 @@ class GeminiProvider(
     }
 
     /**
-     * 构建包含文本和图片的parts数组
      */
     private fun buildPartsArray(text: String): JSONArray {
         val partsArray = JSONArray()
@@ -348,7 +326,6 @@ class GeminiProvider(
             }
             textWithoutLinks = textWithoutLinks.trim()
 
-            // 添加媒体（音频/视频）
             mediaLinks.forEach { link ->
                 partsArray.put(JSONObject().apply {
                     put("inline_data", JSONObject().apply {
@@ -358,7 +335,7 @@ class GeminiProvider(
                 })
             }
 
-            // 添加图片
+            // addimage
             imageLinks.forEach { link ->
                 partsArray.put(JSONObject().apply {
                     put("inline_data", JSONObject().apply {
@@ -368,14 +345,12 @@ class GeminiProvider(
                 })
             }
 
-            // 添加文本（如果有）
             if (textWithoutLinks.isNotEmpty()) {
                 partsArray.put(JSONObject().apply {
                     put("text", textWithoutLinks)
                 })
             }
         } else {
-            // 纯文本消息
             partsArray.put(JSONObject().apply {
                 put("text", text)
             })
@@ -393,13 +368,10 @@ class GeminiProvider(
         val contentsArray = JSONArray()
         var systemInstruction: JSONObject? = null
 
-        // 使用TokenCacheManager计算token数量
         val tokenCount = tokenCacheManager.calculateInputTokens(message, chatHistory, toolsJson)
 
-        // 检查当前消息是否已经在历史记录的末尾（避免重复）
         val isMessageInHistory = chatHistory.isNotEmpty() && chatHistory.last().second == message
 
-        // 如果消息已在历史中，只处理历史；否则需要处理历史+当前消息
         val effectiveHistory = if (isMessageInHistory) {
             chatHistory
         } else {
@@ -412,7 +384,7 @@ class GeminiProvider(
         val systemMessage = standardizedHistory.find { it.first == "system" }
         if (systemMessage != null) {
             val systemContent = systemMessage.second
-            logDebug("发现系统消息: ${systemContent.take(50)}...")
+            logDebug("nowsystemmessage: ${systemContent.take(50)}...")
 
             systemInstruction = JSONObject().apply {
                 put("parts", JSONArray().apply {
@@ -429,7 +401,7 @@ class GeminiProvider(
                 val lastMessage = mergedHistory.last()
                 mergedHistory[mergedHistory.size - 1] =
                     Pair(role, lastMessage.second + "\n" + content)
-                logDebug("合并连续的 $role 消息")
+                logDebug("merge $role message")
             } else {
                 mergedHistory.add(Pair(role, content))
             }
@@ -438,26 +410,22 @@ class GeminiProvider(
         for ((role, content) in mergedHistory) {
             val geminiRole = if (role == "assistant") "model" else role
 
-            // 当启用Tool Call API时，转换XML格式的工具调用
             if (enableToolCall) {
                 if (role == "assistant") {
-                    // 解析assistant消息中的XML tool calls
                     val (textContent, functionCall) = parseXmlToolCalls(content)
 
                     val partsArray = JSONArray()
-                    // 先添加文本内容
                     if (textContent.isNotEmpty()) {
                         val messageParts = buildPartsArray(textContent)
                         for (i in 0 until messageParts.length()) {
                             partsArray.put(messageParts.getJSONObject(i))
                         }
                     }
-                    // 再添加functionCall
                     if (functionCall != null) {
                         partsArray.put(JSONObject().apply {
                             put("functionCall", functionCall)
                         })
-                        logDebug("历史XML→GeminiFunctionCall: ${functionCall.optString("name")}")
+                        logDebug("historyXML→GeminiFunctionCall: ${functionCall.optString("name")}")
                     }
 
                     val contentObject = JSONObject().apply {
@@ -466,20 +434,17 @@ class GeminiProvider(
                     }
                     contentsArray.put(contentObject)
                 } else if (role == "user") {
-                    // 解析user消息中的XML tool_result
                     val (textContent, functionResponses) = parseXmlToolResults(content)
 
                     val partsArray = JSONArray()
-                    // 先添加所有functionResponse
                     if (functionResponses != null && functionResponses.isNotEmpty()) {
                         functionResponses.forEach { functionResponse ->
                             partsArray.put(JSONObject().apply {
                                 put("functionResponse", functionResponse)
                             })
-                            logDebug("历史XML→GeminiFunctionResponse: ${functionResponse.optString("name")}")
+                            logDebug("historyXML→GeminiFunctionResponse: ${functionResponse.optString("name")}")
                         }
                     }
-                    // 再添加文本内容
                     if (textContent.isNotEmpty()) {
                         val messageParts = buildPartsArray(textContent)
                         for (i in 0 until messageParts.length()) {
@@ -487,7 +452,6 @@ class GeminiProvider(
                         }
                     }
 
-                    // 如果没有任何内容，保留原始content
                     if (partsArray.length() == 0) {
                         partsArray.put(JSONObject().apply {
                             put("text", content)
@@ -500,7 +464,6 @@ class GeminiProvider(
                     }
                     contentsArray.put(contentObject)
                 } else {
-                    // system等其他角色正常处理
                     val contentObject = JSONObject().apply {
                         put("role", geminiRole)
                         put("parts", buildPartsArray(content))
@@ -508,7 +471,6 @@ class GeminiProvider(
                     contentsArray.put(contentObject)
                 }
             } else {
-                // 不启用Tool Call API时，保持原样
                 val contentObject = JSONObject().apply {
                     put("role", geminiRole)
                     put("parts", buildPartsArray(content))
@@ -520,14 +482,10 @@ class GeminiProvider(
         return Pair(Pair(contentsArray, systemInstruction), tokenCount)
     }
 
-    // 工具函数：分块打印大型文本日志
     private fun logLargeString(tag: String, message: String, prefix: String = "") {
-        // 设置单次日志输出的最大长度（Android日志上限约为4000字符）
         val maxLogSize = 3000
 
-        // 如果消息长度超过限制，分块打印
         if (message.length > maxLogSize) {
-            // 计算需要分多少块打印
             val chunkCount = message.length / maxLogSize + 1
 
             for (i in 0 until chunkCount) {
@@ -535,11 +493,9 @@ class GeminiProvider(
                 val end = minOf((i + 1) * maxLogSize, message.length)
                 val chunkMessage = message.substring(start, end)
 
-                // 打印带有编号的日志
                 AppLogger.d(tag, "$prefix Part ${i+1}/$chunkCount: $chunkMessage")
             }
         } else {
-            // 消息长度在限制之内，直接打印
             AppLogger.d(tag, "$prefix$message")
         }
     }
@@ -616,12 +572,11 @@ class GeminiProvider(
              FileOutputStream(outFile).use { it.write(bytes) }
              Uri.fromFile(outFile)
          } catch (e: Exception) {
-             logError("保存输出图片失败", e)
+             logError("saveoutputimagefailed", e)
              null
          }
      }
 
-    // 日志辅助方法
     private fun logDebug(message: String) {
         if (DEBUG) {
             AppLogger.d(TAG, message)
@@ -636,7 +591,6 @@ class GeminiProvider(
         }
     }
 
-    /** 发送消息到Gemini API */
     override suspend fun sendMessage(
             context: Context,
             message: String,
@@ -651,7 +605,6 @@ class GeminiProvider(
     ): Stream<String> = stream {
         isManuallyCancelled = false
         val requestId = System.currentTimeMillis().toString()
-        // 重置输出token计数（保留输入历史缓存）
         tokenCacheManager.addOutputTokens(-tokenCacheManager.outputTokenCount)
         isInThinkingMode = false
 
@@ -661,40 +614,34 @@ class GeminiProvider(
                 tokenCacheManager.outputTokenCount
         )
 
-        AppLogger.d(TAG, "发送消息到Gemini API, 模型: $modelName")
+        AppLogger.d(TAG, "sendmessagetoGemini API, model: $modelName")
 
         val maxRetries = 3
         var retryCount = 0
         var lastException: Exception? = null
 
-        // 用于保存已接收到的内容，以便在重试时使用
         val receivedContent = StringBuilder()
 
-        // 捕获stream collector的引用
         val streamCollector = this
 
-        // 状态更新函数 - 在Stream中我们使用emit来传递连接状态
         val emitConnectionStatus: (String) -> Unit = { status ->
-            // 这里可以根据需要处理连接状态，例如记录日志
-            logDebug("连接状态: $status")
+            logDebug("state: $status")
         }
 
         emitConnectionStatus(context.getString(R.string.gemini_connecting))
 
         while (retryCount < maxRetries) {
-            // 在循环开始时检查是否已被取消
             if (isManuallyCancelled) {
-                logError("请求被用户取消，停止重试。")
+                logError("requestbyusercancel，stopretry。")
                 throw UserCancellationException(context.getString(R.string.gemini_error_request_cancelled))
             }
 
             try {
-                // 如果是重试，我们需要构建一个新的请求
                 val currentMessage: String
                 val currentHistory: List<Pair<String, String>>
 
                 if (retryCount > 0 && receivedContent.isNotEmpty()) {
-                    AppLogger.d(TAG, "【Gemini 重试】准备续写请求，已接收内容长度: ${receivedContent.length}")
+                    AppLogger.d(TAG, "【Gemini retry】request，alreadycontentlong: ${receivedContent.length}")
                     currentMessage = message + "\n\n[SYSTEM NOTE] The previous response was cut off by a network error. You MUST continue from the exact point of interruption. Do not repeat any content. If you were in the middle of a code block or XML tag, complete it. Just output the text that would have come next."
                     val resumeHistory = chatHistory.toMutableList()
                     resumeHistory.add("model" to receivedContent.toString()) // Gemini uses 'model' role for assistant
@@ -710,7 +657,7 @@ class GeminiProvider(
                         tokenCacheManager.cachedInputTokenCount,
                         tokenCacheManager.outputTokenCount
                 )
-                val request = createRequest(context, requestBody, stream, requestId) // 根据stream参数决定使用流式还是非流式
+                val request = createRequest(context, requestBody, stream, requestId) // according tostreamparametersusingstreamalsoyesstream
 
                 val call = client.newCall(request)
                 activeCall = call
@@ -723,101 +670,94 @@ class GeminiProvider(
                     activeResponse = response
                     try {
                         val duration = System.currentTimeMillis() - startTime
-                        AppLogger.d(TAG, "收到初始响应, 耗时: ${duration}ms, 状态码: ${response.code}")
+                        AppLogger.d(TAG, "tostartresponse, when: ${duration}ms, state: ${response.code}")
 
                         emitConnectionStatus(context.getString(R.string.gemini_connected_success))
 
                         if (!response.isSuccessful) {
                             val errorBody = response.body?.string() ?: context.getString(R.string.gemini_error_no_error_details)
-                            logError("API请求失败: ${response.code}, $errorBody")
-                            // 对于4xx这类明确的客户端错误，直接抛出，不进行重试
+                            logError("APIrequest failed: ${response.code}, $errorBody")
                             if (response.code in 400..499) {
                                 throw NonRetriableException(context.getString(R.string.gemini_error_api_request_failed, response.code, errorBody))
                             }
-                            // 对于5xx等服务端错误，允许重试
                             throw IOException(context.getString(R.string.gemini_error_api_request_failed, response.code, errorBody))
                         }
 
-                        // 根据stream参数处理响应
+                        // according tostreamparametersprocessresponse
                         if (stream) {
-                            // 处理流式响应
                             processStreamingResponse(context, response, streamCollector, requestId, onTokensUpdated, receivedContent)
                         } else {
-                            // 处理非流式响应并转换为Stream
                             processNonStreamingResponse(context, response, streamCollector, requestId, onTokensUpdated, receivedContent)
                         }
                     } finally {
                         response.close()
-                        AppLogger.d(TAG, "关闭响应连接")
+                        AppLogger.d(TAG, "offresponse")
                     }
                 }
 
-                // 清理活跃引用
                 activeCall = null
                 activeResponse = null
                 return@stream
             } catch (e: NonRetriableException) {
-                logError("发生不可重试错误", e)
-                throw e // 直接抛出，不重试
+                logError("notcanretryerror", e)
+                throw e // out，notretry
             } catch (e: SocketTimeoutException) {
                 if (isManuallyCancelled) {
-                    logError("请求被用户取消，停止重试。")
+                    logError("requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.gemini_error_request_cancelled), e)
                 }
                 lastException = e
                 retryCount++
                 if (retryCount >= maxRetries) {
-                    logError("连接超时且达到最大重试次数", e)
+                    logError("timeouttomostlargeretrynext", e)
                     throw IOException(context.getString(R.string.gemini_error_timeout_max_retries, e.message ?: ""))
                 }
-                logError("连接超时，尝试重试 $retryCount/$maxRetries", e)
+                logError("timeout，retry $retryCount/$maxRetries", e)
                 onNonFatalError(context.getString(R.string.gemini_network_timeout_retry, retryCount))
                 delay(1000L * (1 shl (retryCount - 1)))
             } catch (e: UnknownHostException) {
                 if (isManuallyCancelled) {
-                    logError("请求被用户取消，停止重试。")
+                    logError("requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.gemini_error_request_cancelled), e)
                 }
                 lastException = e
                 retryCount++
                 if (retryCount >= maxRetries) {
-                    logError("无法解析主机且达到最大重试次数", e)
+                    logError("noneparsetomostlargeretrynext", e)
                     throw IOException(context.getString(R.string.gemini_error_cannot_connect))
                 }
-                logError("无法解析主机，尝试重试 $retryCount/$maxRetries", e)
+                logError("noneparse，retry $retryCount/$maxRetries", e)
                 onNonFatalError(context.getString(R.string.gemini_network_unstable_retry, retryCount))
                 delay(1000L * (1 shl (retryCount - 1)))
             } catch (e: IOException) {
                 if (isManuallyCancelled) {
-                    logError("请求被用户取消，停止重试。")
+                    logError("requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.gemini_error_request_cancelled), e)
                 }
-                // 捕获所有其他IO异常，包括流读取中断
                 lastException = e
                 retryCount++
                 if (retryCount >= maxRetries) {
-                    logError("达到最大重试次数后仍然失败", e)
+                    logError("tomostlargeretrynextbackfailed", e)
                     throw IOException(context.getString(R.string.gemini_error_max_retries, e.message ?: ""))
                 }
-                logError("IO异常，尝试重试 $retryCount/$maxRetries", e)
+                logError("IOexception，retry $retryCount/$maxRetries", e)
                 onNonFatalError(context.getString(R.string.gemini_network_interrupted_retry, retryCount))
                 delay(1000L * (1 shl (retryCount - 1)))
             } catch (e: Exception) {
                 if (isManuallyCancelled) {
-                    logError("请求被用户取消，停止重试。")
+                    logError("requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.gemini_error_request_cancelled), e)
                 }
                 lastException = e
-                logError("发送消息时发生未知异常，不进行重试", e)
+                logError("sendmessagewhenunknownexception，notintoretry", e)
                 throw IOException(context.getString(R.string.gemini_error_response_failed, e.message ?: ""), e)
             }
         }
 
-        logError("重试${maxRetries}次后仍然失败", lastException)
+        logError("retry${maxRetries}nextbackfailed", lastException)
         throw IOException(context.getString(R.string.gemini_error_connection_timeout, maxRetries, lastException?.message ?: ""))
     }
 
-    /** 创建请求体 */
     private fun createRequestBody(
             context: Context,
             message: String,
@@ -829,29 +769,26 @@ class GeminiProvider(
     ): RequestBody {
         val json = JSONObject()
 
-        // 添加工具定义
         val tools = JSONArray()
 
-        // 添加 Function Calling 工具（如果启用且有可用工具）
         if (enableToolCall && availableTools != null && availableTools.isNotEmpty()) {
             val functionDeclarations = buildToolDefinitionsForGemini(availableTools)
             if (functionDeclarations.length() > 0) {
                 tools.put(JSONObject().apply {
                     put("function_declarations", functionDeclarations)
                 })
-                logDebug("已添加 ${functionDeclarations.length()} 个 Function Declarations")
+                logDebug("alreadyadd ${functionDeclarations.length()}  Function Declarations")
             }
         }
 
-        // 添加 Google Search grounding 工具（如果启用）
+        // add Google Search grounding tool（ifenable）
         if (enableGoogleSearch) {
             tools.put(JSONObject().apply {
                 put("googleSearch", JSONObject())
             })
-            logDebug("已启用 Google Search Grounding")
+            logDebug("enabled Google Search Grounding")
         }
 
-        // 将 tools 添加到请求中，并保存用于token计算
         val toolsJson = if (tools.length() > 0) {
             json.put("tools", tools)
             tools.toString()
@@ -867,18 +804,16 @@ class GeminiProvider(
         }
         json.put("contents", contentsArray)
 
-        // 添加生成配置
         val generationConfig = JSONObject()
 
-        // 如果启用了思考模式，则为Gemini模型添加特定的`thinkingConfig`参数
         if (enableThinking) {
             val thinkingConfig = JSONObject()
             thinkingConfig.put("includeThoughts", true)
             generationConfig.put("thinkingConfig", thinkingConfig)
-            logDebug("已为Gemini模型启用“思考模式”。")
+            logDebug("alreadyforGeminimodelenable“mode”。")
         }
 
-        // 添加模型参数
+        // addmodelparameters
         for (param in modelParameters) {
             if (param.isEnabled) {
                 when (param.apiName) {
@@ -906,7 +841,7 @@ class GeminiProvider(
                                         else -> null
                                     }
                                 } catch (e: Exception) {
-                                    logError("Gemini OBJECT参数解析失败: ${param.apiName}", e)
+                                    logError("Gemini OBJECTparametersparsefailed: ${param.apiName}", e)
                                     null
                                 }
                                 if (param.category == ParameterCategory.OTHER) {
@@ -933,7 +868,6 @@ class GeminiProvider(
         json.put("generationConfig", generationConfig)
 
         val jsonString = json.toString()
-        // 使用分块日志函数记录请求体（省略过长的tools字段）
         val logJson = JSONObject(jsonString)
         if (logJson.has("tools")) {
             val toolsArray = logJson.getJSONArray("tools")
@@ -945,29 +879,28 @@ class GeminiProvider(
         return jsonString.toRequestBody(JSON)
     }
 
-    /** 创建HTTP请求 */
+    /** createHTTPrequest */
     private suspend fun createRequest(
             context: Context,
             requestBody: RequestBody,
             isStreaming: Boolean,
             requestId: String
     ): Request {
-        // 确定请求URL
+        // confirmrequestURL
         val baseUrl = determineBaseUrl(apiEndpoint)
         val method = if (isStreaming) "streamGenerateContent" else "generateContent"
         val requestUrl = "$baseUrl/v1beta/models/$modelName:$method"
 
-        AppLogger.d(TAG, "请求URL: $requestUrl")
+        AppLogger.d(TAG, "requestURL: $requestUrl")
 
-        // 创建Request Builder
+        // createRequest Builder
         val builder = Request.Builder()
 
-        // 添加自定义请求头
         customHeaders.forEach { (key, value) ->
             builder.addHeader(key, value)
         }
 
-        // 添加API密钥
+        // addAPIkey
         val currentApiKey = apiKeyProvider.getApiKey()
         val finalUrl =
                 if (requestUrl.contains("?")) {
@@ -985,19 +918,17 @@ class GeminiProvider(
         return request
     }
 
-    /** 确定基础URL */
     private fun determineBaseUrl(endpoint: String): String {
         return try {
             val url = URL(endpoint)
             val port = if (url.port != -1) ":${url.port}" else ""
             "${url.protocol}://${url.host}${port}"
         } catch (e: Exception) {
-            logError("解析API端点失败", e)
+            logError("parseAPIendpointfailed", e)
             "https://generativelanguage.googleapis.com"
         }
     }
 
-    /** 处理API流式响应 */
     private suspend fun processStreamingResponse(
             context: Context,
             response: Response,
@@ -1006,64 +937,57 @@ class GeminiProvider(
             onTokensUpdated: suspend (input: Int, cachedInput: Int, output: Int) -> Unit,
             receivedContent: StringBuilder
     ) {
-        AppLogger.d(TAG, "开始处理响应流")
+        AppLogger.d(TAG, "startprocessresponsestream")
         val responseBody = response.body ?: throw IOException(context.getString(R.string.gemini_response_empty))
         val reader = responseBody.charStream().buffered()
 
-        // 注意：不再使用fullContent累积所有内容
         var lineCount = 0
         var dataCount = 0
         var jsonCount = 0
         var contentCount = 0
 
-        // 恢复JSON累积逻辑，用于处理分段JSON
         val completeJsonBuilder = StringBuilder()
         var isCollectingJson = false
         var jsonDepth = 0
-        var jsonStartSymbol = ' ' // 记录JSON是以 { 还是 [ 开始的
+        var jsonStartSymbol = ' ' // JSONyeswith { alsoyes [ start
 
         try {
             reader.useLines { lines ->
                 lines.forEach { line ->
                     lineCount++
-                    // 检查是否已取消
+                    // checkyesnocancelled
                     if (activeCall?.isCanceled() == true) {
                         return@forEach
                     }
 
-                    // 处理SSE数据
+                    // processSSEdata
                     if (line.startsWith("data: ")) {
                         val data = line.substring(6).trim()
                         dataCount++
 
-                        // 跳过结束标记
                         if (data == "[DONE]") {
-                            logDebug("收到流结束标记 [DONE]")
+                            logDebug("tostreamendend [DONE]")
                             return@forEach
                         }
 
                         try {
-                            // 立即解析每个SSE数据行的JSON
                             val json = JSONObject(data)
                             jsonCount++
 
                             val content = extractContentFromJson(context, json, requestId, onTokensUpdated)
                             if (content.isNotEmpty()) {
                                 contentCount++
-                                logDebug("提取SSE内容，长度: ${content.length}")
+                                logDebug("SSEcontent，long: ${content.length}")
                                 receivedContent.append(content)
 
-                                // 只发送新增的内容
                                 streamCollector.emit(content)
                             }
                         } catch (e: Exception) {
-                            logError("解析SSE响应数据失败: ${e.message}", e)
+                            logError("parseSSEresponsedatafailed: ${e.message}", e)
                         }
                     } else if (line.trim().isNotEmpty()) {
-                        // 处理可能分段的JSON数据
                         val trimmedLine = line.trim()
 
-                        // 检查是否开始收集JSON
                         if (!isCollectingJson &&
                                         (trimmedLine.startsWith("{") || trimmedLine.startsWith("["))
                         ) {
@@ -1071,23 +995,21 @@ class GeminiProvider(
                             jsonDepth = 0
                             completeJsonBuilder.clear()
                             jsonStartSymbol = trimmedLine[0]
-                            logDebug("开始收集JSON，起始符号: $jsonStartSymbol")
+                            logDebug("startJSON，startstart: $jsonStartSymbol")
                         }
 
                         if (isCollectingJson) {
                             completeJsonBuilder.append(trimmedLine)
 
-                            // 更新JSON深度
                             for (char in trimmedLine) {
                                 if (char == '{' || char == '[') jsonDepth++
                                 if (char == '}' || char == ']') jsonDepth--
                             }
 
-                            // 尝试作为完整JSON解析
                             val possibleComplete = completeJsonBuilder.toString()
                             try {
                                 if (jsonDepth == 0) {
-                                    logDebug("尝试解析完整JSON: ${possibleComplete.take(50)}...")
+                                    logDebug("parsecompleteJSON: ${possibleComplete.take(50)}...")
                                     val jsonContent =
                                             if (jsonStartSymbol == '[') {
                                                 JSONArray(possibleComplete)
@@ -1095,12 +1017,12 @@ class GeminiProvider(
                                                 JSONObject(possibleComplete)
                                             }
 
-                                    // 解析成功，处理内容
-                                    logDebug("成功解析完整JSON，长度: ${possibleComplete.length}")
+                                    // parsesuccess，processcontent
+                                    logDebug("successparsecompleteJSON，long: ${possibleComplete.length}")
 
                                     when (jsonContent) {
                                         is JSONArray -> {
-                                            // 处理JSON数组
+                                            // processJSONarray
                                             for (i in 0 until jsonContent.length()) {
                                                 val jsonObject = jsonContent.optJSONObject(i)
                                                 if (jsonObject != null) {
@@ -1115,11 +1037,10 @@ class GeminiProvider(
                                                     if (content.isNotEmpty()) {
                                                         contentCount++
                                                         logDebug(
-                                                                "从JSON数组[$i]提取内容，长度: ${content.length}"
+                                                                "fromJSONarray[$i]content，long: ${content.length}"
                                                         )
                                                         receivedContent.append(content)
 
-                                                        // 只发送这个单独对象产生的内容
                                                         streamCollector.emit(content)
                                                     }
                                                 }
@@ -1127,18 +1048,14 @@ class GeminiProvider(
                                         }
                                     }
 
-                                    // 解析成功后重置收集器
                                     isCollectingJson = false
                                     completeJsonBuilder.clear()
                                 }
                             } catch (e: Exception) {
-                                // JSON尚未完整，继续收集
                                 if (jsonDepth > 0) {
-                                    // 仍在收集，这是预期的
-                                    logDebug("继续收集JSON，当前深度: $jsonDepth")
+                                    logDebug("continueJSON，currentdeep: $jsonDepth")
                                 } else {
-                                    // 深度为0但解析失败，可能是无效JSON
-                                    logError("JSON解析失败: ${e.message}", e)
+                                    logError("JSONparsefailed: ${e.message}", e)
                                     isCollectingJson = false
                                     completeJsonBuilder.clear()
                                 }
@@ -1148,13 +1065,12 @@ class GeminiProvider(
                 }
             }
 
-            AppLogger.d(TAG, "响应处理完成: 共${lineCount}行, ${jsonCount}个JSON块, 提取${contentCount}个内容块")
+            AppLogger.d(TAG, "responseprocessdone: ${lineCount}, ${jsonCount}JSONblock, ${contentCount}contentblock")
 
-            // 检查是否还有未解析完的JSON
             if (isCollectingJson && completeJsonBuilder.isNotEmpty()) {
                 try {
                     val finalJson = completeJsonBuilder.toString()
-                    AppLogger.d(TAG, "处理最终收集的JSON，长度: ${finalJson.length}")
+                    AppLogger.d(TAG, "processfinalJSON，long: ${finalJson.length}")
 
                     val jsonContent =
                             if (jsonStartSymbol == '[') {
@@ -1162,7 +1078,7 @@ class GeminiProvider(
                             } else {
                                 JSONObject(finalJson)
                             }
-                    // 处理内容
+                    // processcontent
                     when (jsonContent) {
                         is JSONArray -> {
                             for (i in 0 until jsonContent.length()) {
@@ -1171,7 +1087,7 @@ class GeminiProvider(
                                 val content = extractContentFromJson(context, jsonObject, requestId, onTokensUpdated)
                                 if (content.isNotEmpty()) {
                                     contentCount++
-                                    logDebug("从最终JSON数组[$i]提取内容，长度: ${content.length}")
+                                    logDebug("fromfinalJSONarray[$i]content，long: ${content.length}")
                                     receivedContent.append(content)
                                     streamCollector.emit(content)
                                 }
@@ -1182,38 +1098,35 @@ class GeminiProvider(
                             val content = extractContentFromJson(context, jsonContent, requestId, onTokensUpdated)
                             if (content.isNotEmpty()) {
                                 contentCount++
-                                logDebug("从最终JSON对象提取内容，长度: ${content.length}")
+                                logDebug("fromfinalJSONobjectcontent，long: ${content.length}")
                                 receivedContent.append(content)
                                 streamCollector.emit(content)
                             }
                         }
                     }
                 } catch (e: Exception) {
-                    logError("解析最终收集的JSON失败: ${e.message}", e)
+                    logError("parsefinalJSONfailed: ${e.message}", e)
                 }
             }
 
-            // 确保思考模式正确结束
             if (isInThinkingMode) {
-                logDebug("流结束时仍在思考模式，添加结束标签")
+                logDebug("streamendendwheninmode，addendendtag")
                 streamCollector.emit("</think>")
                 isInThinkingMode = false
             }
 
-            // 确保至少发送一次内容
             if (contentCount == 0) {
-                logDebug("未检测到内容，发送空格")
+                logDebug("nottocontent，sendnull")
                 streamCollector.emit(" ")
             }
         } catch (e: Exception) {
-            logError("处理响应时发生异常: ${e.message}", e)
+            logError("processresponsewhenexception: ${e.message}", e)
             throw e
         } finally {
             activeCall = null
         }
     }
 
-    /** 处理API非流式响应 */
     private suspend fun processNonStreamingResponse(
             context: Context,
             response: Response,
@@ -1222,46 +1135,42 @@ class GeminiProvider(
             onTokensUpdated: suspend (input: Int, cachedInput: Int, output: Int) -> Unit,
             receivedContent: StringBuilder
     ) {
-        AppLogger.d(TAG, "开始处理非流式响应")
+        AppLogger.d(TAG, "startprocessstreamresponse")
         val responseBody = response.body ?: throw IOException(context.getString(R.string.gemini_response_empty))
 
         try {
             val responseText = responseBody.string()
-            logDebug("收到完整响应，长度: ${responseText.length}")
+            logDebug("tocompleteresponse，long: ${responseText.length}")
 
-            // 解析JSON响应
+            // parseJSONresponse
             val json = JSONObject(responseText)
 
-            // 提取内容
             val content = extractContentFromJson(context, json, requestId, onTokensUpdated)
 
             if (content.isNotEmpty()) {
                 receivedContent.append(content)
 
-                // 直接发送整个内容块，下游会自己处理
                 streamCollector.emit(content)
 
-                logDebug("非流式响应处理完成，总长度: ${content.length}")
+                logDebug("streamresponseprocessdone，long: ${content.length}")
             } else {
-                logDebug("未检测到内容，发送空格")
+                logDebug("nottocontent，sendnull")
                 streamCollector.emit(" ")
             }
 
-            // 确保思考模式正确结束
             if (isInThinkingMode) {
-                logDebug("非流式响应结束时仍在思考模式，添加结束标签")
+                logDebug("streamresponseendendwheninmode，addendendtag")
                 streamCollector.emit("</think>")
                 isInThinkingMode = false
             }
         } catch (e: Exception) {
-            logError("处理非流式响应时发生异常: ${e.message}", e)
+            logError("processstreamresponsewhenexception: ${e.message}", e)
             throw e
         } finally {
             activeCall = null
         }
     }
 
-    /** 从Gemini响应JSON中提取内容 */
     private suspend fun extractContentFromJson(
         context: Context,
         json: JSONObject,
@@ -1272,29 +1181,24 @@ class GeminiProvider(
         val searchSourcesBuilder = StringBuilder()
 
         try {
-            // 检查是否有错误信息
             if (json.has("error")) {
                 val error = json.getJSONObject("error")
                 val errorMsg = error.optString("message", context.getString(R.string.gemini_unknown_error))
-                logError("API返回错误: $errorMsg")
-                return "" // 有错误时返回空字符串
+                logError("APIbackerror: $errorMsg")
+                return "" // errorwhenbacknullstring
             }
 
-            // 提取候选项
             val candidates = json.optJSONArray("candidates")
             if (candidates == null || candidates.length() == 0) {
-                logDebug("未找到候选项")
+                logDebug("nottooptions")
                 return ""
             }
 
-            // 处理第一个candidate
             val candidate = candidates.getJSONObject(0)
 
-            // 提取 Google Search grounding metadata（搜索来源信息）
             if (enableGoogleSearch) {
                 val groundingMetadata = candidate.optJSONObject("groundingMetadata")
                 if (groundingMetadata != null) {
-                    // 提取搜索查询
                     val webSearchQueries = groundingMetadata.optJSONArray("webSearchQueries")
                     if (webSearchQueries != null && webSearchQueries.length() > 0) {
                         searchSourcesBuilder.append("\n<search>\n\n")
@@ -1303,10 +1207,9 @@ class GeminiProvider(
                         for (i in 0 until webSearchQueries.length()) {
                             val query = webSearchQueries.optString(i)
                             searchSourcesBuilder.append(context.getString(R.string.gemini_search_query, query))
-                            logDebug("搜索查询 [$i]: $query")
+                            logDebug(" [$i]: $query")
                         }
 
-                        // 提取搜索结果的URL来源
                         val groundingSupports = groundingMetadata.optJSONArray("groundingSupports")
                         if (groundingSupports != null && groundingSupports.length() > 0) {
                             searchSourcesBuilder.append(context.getString(R.string.gemini_reference_sources_title))
@@ -1316,7 +1219,6 @@ class GeminiProvider(
                                 val segment = support.optJSONObject("segment")
                                 val groundingChunkIndices = support.optJSONArray("groundingChunkIndices")
 
-                                // 如果有chunk indices，提取对应的URL
                                 if (groundingChunkIndices != null) {
                                     for (j in 0 until groundingChunkIndices.length()) {
                                         val chunkIndex = groundingChunkIndices.getInt(j)
@@ -1324,14 +1226,13 @@ class GeminiProvider(
                                         if (retrievalMetadata != null) {
                                             val webDynamicRetrievalScore = retrievalMetadata.optDouble("webDynamicRetrievalScore", -1.0)
                                             if (webDynamicRetrievalScore > 0) {
-                                                logDebug("搜索动态检索分数: $webDynamicRetrievalScore")
+                                                logDebug("dynamic: $webDynamicRetrievalScore")
                                             }
                                         }
                                     }
                                 }
                             }
 
-                            // 提取 grounding chunks（包含URL）
                             val groundingChunks = groundingMetadata.optJSONArray("groundingChunks")
                             if (groundingChunks != null && groundingChunks.length() > 0) {
                                 for (i in 0 until groundingChunks.length()) {
@@ -1346,7 +1247,7 @@ class GeminiProvider(
                                             } else {
                                                 searchSourcesBuilder.append("${i + 1}. <${uri}>\n")
                                             }
-                                            logDebug("搜索来源 [$i]: $title - $uri")
+                                            logDebug(" [$i]: $title - $uri")
                                         }
                                     }
                                 }
@@ -1358,27 +1259,24 @@ class GeminiProvider(
                 }
             }
 
-            // 检查finish_reason
+            // checkfinish_reason
             val finishReason = candidate.optString("finishReason", "")
             if (finishReason.isNotEmpty() && finishReason != "STOP") {
-                logDebug("收到完成原因: $finishReason")
+                logDebug("todonebecause: $finishReason")
             }
 
-            // 提取content对象
             val content = candidate.optJSONObject("content")
             if (content == null) {
-                logDebug("未找到content对象")
+                logDebug("nottocontentobject")
                 return ""
             }
 
-            // 提取parts数组
             val parts = content.optJSONArray("parts")
             if (parts == null || parts.length() == 0) {
-                logDebug("未找到parts数组或为空")
+                logDebug("nottopartsarrayorfornull")
                 return ""
             }
 
-            // 遍历parts，提取text内容和functionCall
             for (i in 0 until parts.length()) {
                 val part = parts.getJSONObject(i)
                 val text = part.optString("text", "")
@@ -1409,21 +1307,18 @@ class GeminiProvider(
                      }
                  }
 
-                // 处理 functionCall（流式转换为XML）
                 if (functionCall != null && enableToolCall) {
                     val toolName = functionCall.optString("name", "")
                     if (toolName.isNotEmpty()) {
-                        // 工具调用必须在思考模式之外，如果当前在思考中，先关闭
                         if (isInThinkingMode) {
                             contentBuilder.append("</think>")
                             isInThinkingMode = false
-                            logDebug("检测到工具调用，提前结束思考模式")
+                            logDebug("totool，frontendendmode")
                         }
 
-                        // 输出工具开始标签
+                        // outputtoolstarttag
                         contentBuilder.append("\n<tool name=\"$toolName\">")
 
-                        // 使用 StreamingJsonXmlConverter 流式转换参数
                         val args = functionCall.optJSONObject("args")
                         if (args != null) {
                             val converter = StreamingJsonXmlConverter()
@@ -1435,7 +1330,6 @@ class GeminiProvider(
                                     is StreamingJsonXmlConverter.Event.Content -> contentBuilder.append(event.text)
                                 }
                             }
-                            // 刷新剩余内容
                             val flushEvents = converter.flush()
                             flushEvents.forEach { event ->
                                 when (event) {
@@ -1445,36 +1339,31 @@ class GeminiProvider(
                             }
                         }
 
-                        // 输出工具结束标签
                         contentBuilder.append("\n</tool>\n")
-                        logDebug("Gemini FunctionCall流式转XML: $toolName")
+                        logDebug("Gemini FunctionCallstreamXML: $toolName")
                     }
                 }
 
                 if (text.isNotEmpty()) {
-                    // 处理思考模式状态切换
                     if (isThought && !isInThinkingMode) {
-                        // 开始思考模式
                         contentBuilder.append("<think>")
                         isInThinkingMode = true
-                        logDebug("开始思考模式")
+                        logDebug("startmode")
                     } else if (!isThought && isInThinkingMode) {
-                        // 结束思考模式
                         contentBuilder.append("</think>")
                         isInThinkingMode = false
-                        logDebug("结束思考模式")
+                        logDebug("endendmode")
                     }
 
-                    // 添加文本内容
+                    // addtextcontent
                     contentBuilder.append(text)
 
                     if (isThought) {
-                        logDebug("提取思考内容，长度=${text.length}")
+                        logDebug("content，long=${text.length}")
                     } else {
-                        logDebug("提取文本，长度=${text.length}")
+                        logDebug("text，long=${text.length}")
                     }
 
-                    // 估算token
                     val tokens = ChatUtils.estimateTokenCount(text)
                     tokenCacheManager.addOutputTokens(tokens)
                     onTokensUpdated(
@@ -1485,7 +1374,6 @@ class GeminiProvider(
                 }
             }
 
-            // 提取实际的token使用数据
             val usageMetadata = json.optJSONObject("usageMetadata")
             if (usageMetadata != null) {
                 val promptTokenCount = usageMetadata.optInt("promptTokenCount", 0)
@@ -1493,13 +1381,11 @@ class GeminiProvider(
                 val candidatesTokenCount = usageMetadata.optInt("candidatesTokenCount", 0)
 
                 if (promptTokenCount > 0) {
-                    // 更新实际的token计数
                     val actualInputTokens = promptTokenCount - cachedContentTokenCount
                     tokenCacheManager.updateActualTokens(actualInputTokens, cachedContentTokenCount)
 
-                    logDebug("API实际Token使用: 输入=$actualInputTokens, 缓存=$cachedContentTokenCount, 输出=$candidatesTokenCount")
+                    logDebug("APIactuallyTokenusing: input=$actualInputTokens, cache=$cachedContentTokenCount, output=$candidatesTokenCount")
 
-                    // 更新回调，使用实际的token统计
                     onTokensUpdated(
                         promptTokenCount,
                         cachedContentTokenCount,
@@ -1508,7 +1394,6 @@ class GeminiProvider(
                 }
             }
 
-            // 将搜索来源拼接到内容最前面
             val finalContent = if (searchSourcesBuilder.isNotEmpty()) {
                 searchSourcesBuilder.toString() + contentBuilder.toString()
             } else {
@@ -1517,12 +1402,12 @@ class GeminiProvider(
 
             return finalContent
         } catch (e: Exception) {
-            logError("提取内容时发生错误: ${e.message}", e)
+            logError("contentwhenerror: ${e.message}", e)
             return ""
         }
     }
 
-    /** 获取模型列表 */
+    /** getmodellist */
     override suspend fun getModelsList(context: Context): Result<List<ModelOption>> {
         return ModelListFetcher.getModelsList(
             context = context,
@@ -1534,24 +1419,17 @@ class GeminiProvider(
 
     override suspend fun testConnection(context: Context): Result<String> {
         return try {
-            // 通过发送一条短消息来测试完整的连接、认证和API端点。
-            // 这比getModelsList更可靠，因为它直接命中了聊天API。
-            // 提供一个通用的系统提示，以防止某些需要它的模型出现错误。
             val testHistory = listOf("system" to "You are a helpful assistant.")
             val stream = sendMessage(context, "Hi", testHistory, emptyList(), false, false, null, onTokensUpdated = { _, _, _ -> }, onNonFatalError = {})
 
-            // 消耗流以确保连接有效。
-            // 对 "Hi" 的响应应该很短，所以这会很快完成。
             var hasReceivedData = false
             stream.collect {
                 hasReceivedData = true
             }
 
-            // 某些情况下，即使连接成功，也可能不会返回任何数据（例如，如果模型只处理了提示而没有生成响应）。
-            // 因此，只要不抛出异常，我们就认为连接成功。
             Result.success(context.getString(R.string.gemini_connection_success))
         } catch (e: Exception) {
-            logError("连接测试失败", e)
+            logError("testfailed", e)
             Result.failure(IOException(context.getString(R.string.gemini_connection_test_failed, e.message ?: ""), e))
         }
     }

@@ -53,7 +53,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
-// 目录条目数据类
 data class DirectoryEntry(
         val name: String,
         val isDirectory: Boolean,
@@ -62,7 +61,6 @@ data class DirectoryEntry(
         val permissions: String
 )
 
-// 打开的文件信息
 @Serializable
 data class OpenFileInfo(
         val path: String,
@@ -71,14 +69,12 @@ data class OpenFileInfo(
         val name: String = File(path).name
 )
 
-// 快速路径条目
 data class QuickPathEntry(
         val name: String,
         val path: String,
         val icon: androidx.compose.ui.graphics.vector.ImageVector
 )
 
-/** 文件浏览器组件 - VSCode风格 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileBrowser(
@@ -104,12 +100,9 @@ fun FileBrowser(
     var repoBookmarkNameInput by remember { mutableStateOf("") }
     var showRepoBookmarkNameDialog by remember { mutableStateOf(false) }
     var repoBookmarkNameError by remember { mutableStateOf<String?>(null) }
-    // 用于控制长按上下文菜单的状态
     var contextMenuExpandedFor by remember { mutableStateOf<DirectoryEntry?>(null) }
-    // 排序方式：0=名称, 1=大小, 2=修改时间
     var sortMode by remember { mutableStateOf(0) }
     var showSortMenu by remember { mutableStateOf(false) }
-    // 是否显示隐藏文件（以.开头）
     var showHiddenFiles by remember { mutableStateOf(false) }
 
     LaunchedEffect(environment) { currentEnvironment = environment }
@@ -175,7 +168,6 @@ fun FileBrowser(
         return base + ToolParameter("environment", currentEnvironment!!)
     }
 
-    // 快速路径定义
     val quickPaths = remember {
         listOf(
             QuickPathEntry(
@@ -197,7 +189,7 @@ fun FileBrowser(
     }
 
     fun loadDirectory(path: String) {
-        if (isLoading) return // 防止并发加载
+        if (isLoading) return // concurrency
         coroutineScope.launch {
             isLoading = true
             try {
@@ -217,12 +209,10 @@ fun FileBrowser(
                                         permissions = it.permissions
                                 )
                             }
-                    currentPath = path // 仅在成功时更新路径
+                    currentPath = path // onlyinsuccesswhenupdatepath
                 } else {
-                    // 加载失败，不改变任何状态，用户停留在当前页面
                 }
             } catch (e: Exception) {
-                // 发生异常，同样不改变状态
             } finally {
                 isLoading = false
             }
@@ -339,9 +329,9 @@ fun FileBrowser(
                         }
                 AppLogger.d("WorkspaceFileBrowser", "execute ${tool.name} path=$filePath env=$currentEnvironment")
                 toolHandler.executeTool(tool)
-                loadDirectory(currentPath) // 刷新目录
+                loadDirectory(currentPath) // refreshdirectory
             } catch (e: Exception) {
-                // 处理错误
+                // processerror
             } finally {
                 isLoading = false
             }
@@ -358,9 +348,9 @@ fun FileBrowser(
                 )
                 AppLogger.d("WorkspaceFileBrowser", "execute delete_file path=$filePath env=$currentEnvironment")
                 toolHandler.executeTool(tool)
-                loadDirectory(currentPath) // 刷新目录
+                loadDirectory(currentPath) // refreshdirectory
             } catch (e: Exception) {
-                // 处理错误
+                // processerror
             } finally {
                 isLoading = false
             }
@@ -383,7 +373,7 @@ fun FileBrowser(
                     onFileOpen?.invoke(openFileInfo)
                 }
             } catch (e: Exception) {
-                // 处理错误
+                // processerror
             } finally {
                 isLoading = false
             }
@@ -444,27 +434,24 @@ fun FileBrowser(
     Box(
             modifier =
                     Modifier.fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface) // 设置不透明背景
+                            .background(MaterialTheme.colorScheme.surface) // settingsnotlight
                             .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
-                                    indication = null, // 移除点击时的涟漪效果
+                                    indication = null, // when
                                     enabled = true,
                                     onClick = {}
-                            ) // 拦截点击事件，防止穿透
+                            ) // event，
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 路径导航栏 - 移除背景使其更简洁
             Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
             ) {
-                // 头部省略的路径显示（使用水平滚动，自动滚动到末尾）
                 val scrollState = rememberScrollState()
                 var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
                 
                 LaunchedEffect(currentPath, textLayoutResult) {
                     textLayoutResult?.let {
-                        // 滚动到末尾，显示路径的最后部分
                         scrollState.scrollTo(scrollState.maxValue)
                     }
                 }
@@ -472,7 +459,7 @@ fun FileBrowser(
                 Text(
                         text = currentPath,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, // 确保在深色模式下路径文字可见
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, // correctindeepmodedownpathcan
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         onTextLayout = { textLayoutResult = it },
@@ -481,7 +468,6 @@ fun FileBrowser(
                                 .horizontalScroll(scrollState)
                 )
 
-                // 显示/隐藏隐藏文件按钮
                 IconButton(
                         onClick = { showHiddenFiles = !showHiddenFiles },
                         modifier = Modifier.size(36.dp)
@@ -494,7 +480,6 @@ fun FileBrowser(
                     )
                 }
                 
-                // 排序按钮
                 Box {
                     IconButton(
                             onClick = { showSortMenu = true },
@@ -551,7 +536,6 @@ fun FileBrowser(
                 }
             }
             
-            // 快速路径栏
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -631,7 +615,7 @@ fun FileBrowser(
                 }
             }
 
-            // 文件列表
+            // filelist
             if (isLoading) {
                 Box(
                         modifier = Modifier.fillMaxSize().weight(1f),
@@ -641,7 +625,6 @@ fun FileBrowser(
                 LazyColumn(
                         modifier = Modifier.fillMaxSize().weight(1f).padding(horizontal = 8.dp)
                 ) {
-                    // 使用更健壮的方式来判断是否应该显示返回上一级的选项
                     val canGoUp = if (isSafEnv) parentPath(currentPath) != null else File(currentPath).parent != null
                     if (canGoUp) {
                         item {
@@ -663,7 +646,6 @@ fun FileBrowser(
                         }
                     }
 
-                    // 根据showHiddenFiles过滤文件列表
                     val filteredList = if (showHiddenFiles) {
                         fileList
                     } else {
@@ -671,7 +653,7 @@ fun FileBrowser(
                     }
                     
                     items(getSortedFileList(filteredList, sortMode)) { item ->
-                        Box { // 使用Box来定位上下文菜单
+                        Box { // usingBoxcontextsimple
                             FileListItem(
                                     name = item.name,
                                     icon =
@@ -698,7 +680,6 @@ fun FileBrowser(
                                     }
                             )
 
-                            // 上下文菜单
                             DropdownMenu(
                                     expanded = contextMenuExpandedFor == item,
                                     onDismissRequest = { contextMenuExpandedFor = null }
@@ -727,7 +708,6 @@ fun FileBrowser(
                 }
             }
 
-            // 底部操作栏
             if (onBindWorkspace != null) {
                 Row(
                         modifier =
@@ -761,7 +741,6 @@ fun FileBrowser(
     }
 }
 
-/** 快速路径芯片组件 */
 @Composable
 private fun QuickPathChip(
     entry: QuickPathEntry,
@@ -840,7 +819,6 @@ private fun QuickPathChipWithLongPress(
     }
 }
 
-/** 抽取出的文件列表项，实现紧凑布局和长按手势 */
 @Composable
 private fun FileListItem(
         name: String,
@@ -853,32 +831,30 @@ private fun FileListItem(
             modifier =
                     Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(4.dp))
-                            // 统一处理单击和长按手势，并使用 onClick 和 onLongPress 作为 key
-                            // 确保当 item 重用时，手势处理器能获取到最新的回调函数
                             .pointerInput(onClick, onLongPress) {
                                 detectTapGestures(
                                         onTap = { onClick() },
                                         onLongPress = { onLongPress?.invoke() }
                                 )
                             }
-                            .padding(vertical = 8.dp, horizontal = 12.dp), // 减少垂直边距
+                            .padding(vertical = 8.dp, horizontal = 12.dp), // missingedge
             verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp), // 缩小图标
+                modifier = Modifier.size(20.dp), // smallgraph
                 tint =
                         if (isDirectory) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.secondary
         )
-        Spacer(modifier = Modifier.width(12.dp)) // 减少间距
+        Spacer(modifier = Modifier.width(12.dp)) // missingbetween
         Text(
                 name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium, // 使用更小的字号
-                color = MaterialTheme.colorScheme.onSurface // 确保在深色模式下文字可见
+                style = MaterialTheme.typography.bodyMedium, // usingmoresmall
+                color = MaterialTheme.colorScheme.onSurface // correctindeepmodedowncan
         )
     }
 }
@@ -905,14 +881,13 @@ private fun formatLastModified(dateString: String): String {
     }
 }
 
-/** 根据文件名获取对应的图标 */
 @Composable
 fun getFileIcon(fileName: String) =
         when {
             fileName.endsWith(".html", true) || fileName.endsWith(".htm", true) ->
                     Icons.Default.Code
             fileName.endsWith(".css", true) -> Icons.Default.Brush
-            fileName.endsWith(".js", true) -> Icons.Default.Code // 使用通用的代码图标替代Javascript
+            fileName.endsWith(".js", true) -> Icons.Default.Code // usinguniversalcodegraphJavascript
             fileName.endsWith(".json", true) -> Icons.Default.DataObject
             fileName.endsWith(".jpg", true) ||
                     fileName.endsWith(".png", true) ||
@@ -924,9 +899,7 @@ fun getFileIcon(fileName: String) =
         }
 
 /**
- * 根据排序模式对文件列表进行排序
- * @param fileList 原始文件列表
- * @param sortMode 0=按名称, 1=按大小, 2=按修改时间
+ * @param fileList originalfilelist
  */
 private fun getSortedFileList(fileList: List<DirectoryEntry>, sortMode: Int): List<DirectoryEntry> {
     return when (sortMode) {
@@ -938,7 +911,6 @@ private fun getSortedFileList(fileList: List<DirectoryEntry>, sortMode: Int): Li
 }
 
 /**
- * 解析修改时间字符串为毫秒时间戳
  */
 @SuppressLint("SimpleDateFormat")
 private fun parseLastModified(dateString: String): Long {

@@ -27,7 +27,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.twent.R
 
-/** MCP插件部署命令编辑对话框 允许用户在部署前编辑自动生成的部署命令 */
 @Composable
 fun MCPCommandsEditDialog(
         pluginName: String,
@@ -38,7 +37,6 @@ fun MCPCommandsEditDialog(
 ) {
     var editedCommands by remember { mutableStateOf(commands.joinToString("\n")) }
 
-    // 当命令更新时，更新编辑文本
     LaunchedEffect(commands) {
         if (commands.isNotEmpty()) {
             editedCommands = commands.joinToString("\n")
@@ -56,7 +54,6 @@ fun MCPCommandsEditDialog(
                 tonalElevation = 6.dp
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-                // 标题区域
                 Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -85,7 +82,7 @@ fun MCPCommandsEditDialog(
                     }
                 }
 
-                // 插件名称
+                // pluginname
                 Text(
                         text = pluginName,
                         style = MaterialTheme.typography.bodyLarge,
@@ -96,7 +93,6 @@ fun MCPCommandsEditDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 提示信息
                 Card(
                         shape = RoundedCornerShape(8.dp),
                         colors =
@@ -129,7 +125,6 @@ fun MCPCommandsEditDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 命令编辑区
                 Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
@@ -164,7 +159,6 @@ fun MCPCommandsEditDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 代码编辑区域
                 Box(
                         modifier =
                                 Modifier.fillMaxWidth()
@@ -178,7 +172,6 @@ fun MCPCommandsEditDialog(
                                         .padding(2.dp)
                 ) {
                     if (isLoading) {
-                        // 居中显示加载指示器
                         Box(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
@@ -204,7 +197,6 @@ fun MCPCommandsEditDialog(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // 底部按钮
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     OutlinedButton(
                             onClick = onDismissRequest,
@@ -217,7 +209,6 @@ fun MCPCommandsEditDialog(
 
                     Button(
                             onClick = {
-                                // 将编辑后的文本拆分为命令列表，并过滤掉空行
                                 val finalCommands =
                                         editedCommands.split("\n").map { it.trim() }.filter {
                                             it.isNotEmpty()

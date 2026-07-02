@@ -72,21 +72,16 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.net.Uri
 
-// 路由配置类
+// routeconfigurationclass
 typealias ScreenNavigationHandler = (Screen) -> Unit
 
 typealias NavItemChangeHandler = (NavItem) -> Unit
 
-// 重构的Screen类，添加了路由相关属性和内容渲染函数
 sealed class Screen(
-        // 指定父屏幕，用于返回导航
         open val parentScreen: Screen? = null,
-        // 对应的导航项，用于侧边栏高亮显示
         open val navItem: NavItem? = null,
-        // 屏幕标题资源ID
         open val titleRes: Int? = null
 ) {
-    // 屏幕内容渲染函数
     @Composable
     open fun Content(
             navController: NavController,
@@ -98,7 +93,6 @@ sealed class Screen(
             onError: (String) -> Unit,
             onGestureConsumed: (Boolean) -> Unit
     ) {
-        // 子类实现具体内容
     }
 
     // Main screens (primary)
@@ -577,7 +571,6 @@ sealed class Screen(
             )
         }
     }
-    // 添加SpeechServicesSettings屏幕定义
     data object SpeechServicesSettings :
             Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_speech_services_settings) {
         @Composable
@@ -599,7 +592,6 @@ sealed class Screen(
         }
     }
 
-    // 添加自定义请求头设置屏幕
     data object CustomHeadersSettings :
         Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_custom_headers_settings) {
         @Composable
@@ -617,7 +609,6 @@ sealed class Screen(
         }
     }
 
-    // MNN模型下载屏幕
     data object MnnModelDownload :
         Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_mnn_model_download) {
         @Composable
@@ -635,7 +626,6 @@ sealed class Screen(
         }
     }
 
-    // 新增：人设卡生成页面
     data object PersonaCardGeneration :
         Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_persona_card_generation) {
         @Composable
@@ -658,7 +648,6 @@ sealed class Screen(
         }
     }
 
-    // 新增：Waifu模式设置页面
     data object WaifuModeSettings :
         Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_waifu_mode_settings) {
         @Composable
@@ -679,7 +668,6 @@ sealed class Screen(
         }
     }
 
-    // 自定义表情管理页面
     data object CustomEmojiManagement :
         Screen(parentScreen = WaifuModeSettings, navItem = NavItem.Settings, titleRes = R.string.manage_custom_emoji) {
         @Composable
@@ -968,7 +956,6 @@ sealed class Screen(
         }
     }
 
-    // MCP 插件详情页面
     data class MCPPluginDetail(val issue: com.twent.data.api.GitHubIssue) :
             Screen(parentScreen = Packages, navItem = NavItem.Packages) {
         @Composable
@@ -1046,23 +1033,19 @@ sealed class Screen(
         }
     }
 
-    // 获取屏幕标题
     @Composable
     fun getTitle(): String = titleRes?.let { stringResource(it) } ?: ""
 
-    // 判断是否为二级屏幕
     val isSecondaryScreen: Boolean
         get() = parentScreen != null
 }
 
-// 路由管理器
+// routemanager
 object OperitRouter {
-    // 处理返回导航
     fun handleBackNavigation(currentScreen: Screen): Screen? {
         return currentScreen.parentScreen
     }
 
-    // 根据NavItem获取对应的Screen
     fun getScreenForNavItem(navItem: NavItem): Screen {
         return when (navItem) {
             NavItem.AiChat -> Screen.AiChat
@@ -1085,8 +1068,6 @@ object OperitRouter {
     }
 }
 
-// 全局的手势状态持有者，用于在不同组件间共享手势状态
 object GestureStateHolder {
-    // 聊天界面手势是否被消费的状态
     var isChatScreenGestureConsumed: Boolean = false
 }

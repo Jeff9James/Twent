@@ -53,12 +53,10 @@ fun SettingItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // 图标和标题在一行
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
         ) {
-            // 小图标
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -68,7 +66,6 @@ fun SettingItem(
             
             Spacer(modifier = Modifier.width(8.dp))
             
-            // 标题和值在一行
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -93,7 +90,6 @@ fun SettingItem(
             }
         }
         
-        // 箭头指示器
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = stringResource(R.string.enter),
@@ -102,7 +98,6 @@ fun SettingItem(
         )
     }
     
-    // 如果有详情，则显示在下方
     if (details != null) {
         Row(
             modifier = Modifier

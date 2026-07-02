@@ -62,7 +62,6 @@ fun PermissionGuideScreen(
         }
     }
 
-    // 完成设置后的回调
     LaunchedEffect(uiState.isCompleted) {
         if (uiState.isCompleted) {
             delay(500)
@@ -88,7 +87,6 @@ fun PermissionGuideScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 进度指示器 - Modern design
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -112,7 +110,6 @@ fun PermissionGuideScreen(
                 }
             }
 
-            // 主内容
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -148,7 +145,6 @@ fun PermissionGuideScreen(
                 }
             }
 
-            // 底部导航按钮 - Modern design
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,7 +152,6 @@ fun PermissionGuideScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 上一步按钮
                 IconButton(
                     onClick = {
                         scope.launch {
@@ -178,7 +173,6 @@ fun PermissionGuideScreen(
                     )
                 }
 
-                // 页面指示器文本
                 Text(
                     text = when (pagerState.currentPage) {
                         in 0 until INTRO_PAGES_COUNT ->
@@ -192,7 +186,6 @@ fun PermissionGuideScreen(
                     fontWeight = FontWeight.Medium
                 )
 
-                // 下一步/完成按钮
                 IconButton(
                     onClick = {
                         scope.launch {

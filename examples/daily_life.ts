@@ -2,16 +2,16 @@
 METADATA
 {
     "name": "daily_life",
-    "description": { "zh": "日常生活工具集合：日期时间、设备状态、电量/内存概况、天气查询、提醒、闹钟、短信、电话、微信单条消息发送、QQ单条消息发送、朋友圈发布、手电筒、音量调节、Wi‑Fi 开关、截图、拍照、深色模式、指定时间唤醒 AI 执行一次性定时任务。", "en": "Daily life utilities: date/time, device status, battery/memory overview, weather lookup, reminders, alarms, SMS, calls, single-message WeChat send, single-message QQ send, Moments posting, flashlight, volume control, Wi‑Fi toggle, screenshots, photos, dark mode, wake AI at a specified time for a one-time scheduled task." },
+    "description": { "zh": "daytoolset：daywhenbetween、devicestate、/memory、、reminder、alarm、sms、phone、simpleitemmessagesend、QQsimpleitemmessagesend、release、、section、Wi‑Fi onoff、graph、according、deepmode、scheduledbetween AI nextscheduledtask。", "en": "Daily life utilities: date/time, device status, battery/memory overview, weather lookup, reminders, alarms, SMS, calls, single-message WeChat send, single-message QQ send, Moments posting, flashlight, volume control, Wi‑Fi toggle, screenshots, photos, dark mode, wake AI at a specified time for a one-time scheduled task." },
     "enabledByDefault": true,
     "tools": [
         {
             "name": "get_current_date",
-            "description": { "zh": "获取当前日期和时间，支持多种格式展示", "en": "Get the current date and time in various formats." },
+            "description": { "zh": "getcurrentdayandwhenbetween，supportmanytypeformat", "en": "Get the current date and time in various formats." },
             "parameters": [
                 {
                     "name": "format",
-                    "description": { "zh": "日期格式（'short'简短格式, 'medium'中等格式, 'long'完整格式，或自定义格式）", "en": "Date format: 'short', 'medium', 'long', or a custom format." },
+                    "description": { "zh": "dayformat（'short'simpleshortformat, 'medium'mediumetc.format, 'long'completeformat，orcustomformat）", "en": "Date format: 'short', 'medium', 'long', or a custom format." },
                     "type": "string",
                     "required": false
                 }
@@ -19,28 +19,28 @@ METADATA
         },
         {
             "name": "device_status",
-            "description": { "zh": "获取设备状态信息，包括电池和内存使用情况", "en": "Get device status information, including battery and memory usage." },
+            "description": { "zh": "getdevicestateinformation，includingandmemoryusing", "en": "Get device status information, including battery and memory usage." },
             "parameters": []
         },
         {
             "name": "set_reminder",
-            "description": { "zh": "创建提醒或待办事项。", "en": "Create a reminder or to-do item." },
+            "description": { "zh": "createreminderoritem。", "en": "Create a reminder or to-do item." },
             "parameters": [
                 {
                     "name": "title",
-                    "description": { "zh": "提醒或待办事项的标题", "en": "Title of the reminder or to-do item." },
+                    "description": { "zh": "reminderoritemtitle", "en": "Title of the reminder or to-do item." },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "description",
-                    "description": { "zh": "提醒的附加详细信息", "en": "Additional details for the reminder (optional)." },
+                    "description": { "zh": "reminderdetailedinformation", "en": "Additional details for the reminder (optional)." },
                     "type": "string",
                     "required": false
                 },
                 {
                     "name": "due_date",
-                    "description": { "zh": "提醒的到期日期（ISO字符串格式）", "en": "Due date of the reminder (ISO string)." },
+                    "description": { "zh": "remindertoday（ISOstringformat）", "en": "Due date of the reminder (ISO string)." },
                     "type": "string",
                     "required": false
                 }
@@ -48,17 +48,17 @@ METADATA
         },
         {
             "name": "schedule_one_time_task",
-            "description": { "zh": "在指定时间唤醒 AI 执行一次性定时任务（chat/role/sender 默认使用 getChatId/getCallerCardId/getCallerName）。", "en": "Wake the AI at a specified time to execute a one-time scheduled task (chat/role/sender default to getChatId/getCallerCardId/getCallerName)." },
+            "description": { "zh": "inscheduledbetween AI nextscheduledtask（chat/role/sender defaultusing getChatId/getCallerCardId/getCallerName）。", "en": "Wake the AI at a specified time to execute a one-time scheduled task (chat/role/sender default to getChatId/getCallerCardId/getCallerName)." },
             "parameters": [
                 {
                     "name": "trigger_time",
-                    "description": { "zh": "触发时间（格式示例，非当前时间：2026-01-04 10:30、2026-01-04 10:30:00、2026-01-04T10:30:00、2026-01-04）", "en": "Trigger time (format examples, not current time: 2026-01-04 10:30, 2026-01-04 10:30:00, 2026-01-04T10:30:00, 2026-01-04)." },
+                    "description": { "zh": "triggerwhenbetween（format，currentwhenbetween：2026-01-04 10:30、2026-01-04 10:30:00、2026-01-04T10:30:00、2026-01-04）", "en": "Trigger time (format examples, not current time: 2026-01-04 10:30, 2026-01-04 10:30:00, 2026-01-04T10:30:00, 2026-01-04)." },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "message",
-                    "description": { "zh": "唤醒消息内容（可选）", "en": "Wake message content (optional)." },
+                    "description": { "zh": "messagecontent（optional）", "en": "Wake message content (optional)." },
                     "type": "string",
                     "required": false
                 },
@@ -66,29 +66,29 @@ METADATA
         },
         {
             "name": "set_alarm",
-            "description": { "zh": "在设备上设置闹钟。", "en": "Set an alarm on the device." },
+            "description": { "zh": "indeviceupsettingsalarm。", "en": "Set an alarm on the device." },
             "parameters": [
                 {
                     "name": "hour",
-                    "description": { "zh": "闹钟小时（0-23）", "en": "Alarm hour (0-23)." },
+                    "description": { "zh": "alarmsmallwhen（0-23）", "en": "Alarm hour (0-23)." },
                     "type": "number",
                     "required": true
                 },
                 {
                     "name": "minute",
-                    "description": { "zh": "闹钟分钟（0-59）", "en": "Alarm minute (0-59)." },
+                    "description": { "zh": "alarm（0-59）", "en": "Alarm minute (0-59)." },
                     "type": "number",
                     "required": true
                 },
                 {
                     "name": "message",
-                    "description": { "zh": "闹钟标签", "en": "Alarm label." },
+                    "description": { "zh": "alarmtag", "en": "Alarm label." },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "days",
-                    "description": { "zh": "重复闹钟的天数（数字数组，1=周日，7=周六）", "en": "Repeat days for the alarm (number array, 1=Sunday, 7=Saturday)." },
+                    "description": { "zh": "repeatalarm（array，1=day，7=）", "en": "Repeat days for the alarm (number array, 1=Sunday, 7=Saturday)." },
                     "type": "array",
                     "required": false
                 }
@@ -96,17 +96,17 @@ METADATA
         },
         {
             "name": "send_message",
-            "description": { "zh": "发送短信", "en": "Send an SMS message." },
+            "description": { "zh": "sendsms", "en": "Send an SMS message." },
             "parameters": [
                 {
                     "name": "phone_number",
-                    "description": { "zh": "接收者电话号码", "en": "Recipient phone number." },
+                    "description": { "zh": "phone", "en": "Recipient phone number." },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "message",
-                    "description": { "zh": "短信内容", "en": "SMS message content." },
+                    "description": { "zh": "smscontent", "en": "SMS message content." },
                     "type": "string",
                     "required": true
                 }
@@ -114,11 +114,11 @@ METADATA
         },
         {
             "name": "wechat_send_message",
-            "description": { "zh": "通过微信发送文本消息，调起微信分享界面，由用户选择联系人并确认发送。", "en": "Send a text message via WeChat by opening the share UI; the user selects the contact and confirms sending." },
+            "description": { "zh": "viasendtextmessage，start，byuserselectcontactconfirmsend。", "en": "Send a text message via WeChat by opening the share UI; the user selects the contact and confirms sending." },
             "parameters": [
                 {
                     "name": "message",
-                    "description": { "zh": "要发送的文本内容", "en": "Text content to send." },
+                    "description": { "zh": "wantsendtextcontent", "en": "Text content to send." },
                     "type": "string",
                     "required": true
                 }
@@ -126,11 +126,11 @@ METADATA
         },
         {
             "name": "qq_send_message",
-            "description": { "zh": "通过QQ发送文本消息，调起QQ分享界面，由用户选择联系人并确认发送。", "en": "Send a text message via QQ by opening the share UI; the user selects the contact and confirms sending." },
+            "description": { "zh": "viaQQsendtextmessage，startQQ，byuserselectcontactconfirmsend。", "en": "Send a text message via QQ by opening the share UI; the user selects the contact and confirms sending." },
             "parameters": [
                 {
                     "name": "message",
-                    "description": { "zh": "要发送的文本内容", "en": "Text content to send." },
+                    "description": { "zh": "wantsendtextcontent", "en": "Text content to send." },
                     "type": "string",
                     "required": true
                 }
@@ -138,11 +138,11 @@ METADATA
         },
         {
             "name": "wechat_post_moments",
-            "description": { "zh": "通过微信朋友圈发表文本内容，调起朋友圈编辑界面并预填文案，由用户确认后发送。", "en": "Post text to WeChat Moments by opening the editor with prefilled content; the user confirms and posts." },
+            "description": { "zh": "viatextcontent，startedit，byuserconfirmbacksend。", "en": "Post text to WeChat Moments by opening the editor with prefilled content; the user confirms and posts." },
             "parameters": [
                 {
                     "name": "message",
-                    "description": { "zh": "要发布到朋友圈的文本内容", "en": "Text content to post to Moments." },
+                    "description": { "zh": "wantreleasetotextcontent", "en": "Text content to post to Moments." },
                     "type": "string",
                     "required": true
                 }
@@ -150,17 +150,17 @@ METADATA
         },
         {
             "name": "make_phone_call",
-            "description": { "zh": "拨打电话", "en": "Make a phone call." },
+            "description": { "zh": "phone", "en": "Make a phone call." },
             "parameters": [
                 {
                     "name": "phone_number",
-                    "description": { "zh": "要拨打的电话号码", "en": "Phone number to dial." },
+                    "description": { "zh": "wantphone", "en": "Phone number to dial." },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "emergency",
-                    "description": { "zh": "是否为紧急呼叫", "en": "Whether this is an emergency call." },
+                    "description": { "zh": "yesnoforurgent", "en": "Whether this is an emergency call." },
                     "type": "boolean",
                     "required": false
                 }
@@ -168,11 +168,11 @@ METADATA
         },
         {
             "name": "search_weather",
-            "description": { "zh": "搜索当前天气信息", "en": "Search current weather information." },
+            "description": { "zh": "currentinformation", "en": "Search current weather information." },
             "parameters": [
                 {
                     "name": "location",
-                    "description": { "zh": "要查询天气的位置（城市名称或'current'表示当前位置）", "en": "Location to query (city name or 'current' for current location)." },
+                    "description": { "zh": "want（nameor'current'current）", "en": "Location to query (city name or 'current' for current location)." },
                     "type": "string",
                     "required": false
                 }
@@ -180,11 +180,11 @@ METADATA
         },
         {
             "name": "toggle_flashlight",
-            "description": { "zh": "打开或关闭手电筒", "en": "Turn the flashlight on or off." },
+            "description": { "zh": "openoroff", "en": "Turn the flashlight on or off." },
             "parameters": [
                 {
                     "name": "state",
-                    "description": { "zh": "手电筒状态：'on'表示打开，'off'表示关闭", "en": "Flashlight state: 'on' to turn on, 'off' to turn off." },
+                    "description": { "zh": "state：'on'open，'off'off", "en": "Flashlight state: 'on' to turn on, 'off' to turn off." },
                     "type": "string",
                     "required": true
                 }
@@ -192,17 +192,17 @@ METADATA
         },
         {
             "name": "adjust_volume",
-            "description": { "zh": "调节设备音量，通过模拟按键点击实现", "en": "Adjust device volume by simulating key presses." },
+            "description": { "zh": "sectiondevice，viaperkeyactuallynow", "en": "Adjust device volume by simulating key presses." },
             "parameters": [
                 {
                     "name": "action",
-                    "description": { "zh": "音量调节动作：'up'增加音量，'down'减小音量，'mute'静音", "en": "Volume action: 'up' to increase, 'down' to decrease, 'mute' to mute." },
+                    "description": { "zh": "sectionaction：'up'，'down'small，'mute'", "en": "Volume action: 'up' to increase, 'down' to decrease, 'mute' to mute." },
                     "type": "string",
                     "required": true
                 },
                 {
                     "name": "count",
-                    "description": { "zh": "按键次数，默认为1次", "en": "Number of key presses (default: 1)." },
+                    "description": { "zh": "perkeynext，defaults to1next", "en": "Number of key presses (default: 1)." },
                     "type": "number",
                     "required": false
                 }
@@ -210,11 +210,11 @@ METADATA
         },
         {
             "name": "toggle_wifi",
-            "description": { "zh": "打开或关闭Wi-Fi", "en": "Turn Wi-Fi on or off." },
+            "description": { "zh": "openoroffWi-Fi", "en": "Turn Wi-Fi on or off." },
             "parameters": [
                 {
                     "name": "state",
-                    "description": { "zh": "Wi-Fi状态：'on'表示打开，'off'表示关闭", "en": "Wi-Fi state: 'on' to enable, 'off' to disable." },
+                    "description": { "zh": "Wi-Fistate：'on'open，'off'off", "en": "Wi-Fi state: 'on' to enable, 'off' to disable." },
                     "type": "string",
                     "required": true
                 }
@@ -222,11 +222,11 @@ METADATA
         },
         {
             "name": "take_screenshot",
-            "description": { "zh": "截取当前屏幕", "en": "Take a screenshot of the current screen." },
+            "description": { "zh": "current", "en": "Take a screenshot of the current screen." },
             "parameters": [
                 {
                     "name": "file_path",
-                    "description": { "zh": "截图保存路径，例如 /sdcard/Pictures/screenshot.png。如果未提供，将使用默认路径和时间戳文件名。", "en": "Screenshot save path, e.g. /sdcard/Pictures/screenshot.png. If omitted, a default path with a timestamp filename will be used." },
+                    "description": { "zh": "graphsavepath，e.g. /sdcard/Pictures/screenshot.png。ifnot，willusingdefaultpathandwhenbetweenfile。", "en": "Screenshot save path, e.g. /sdcard/Pictures/screenshot.png. If omitted, a default path with a timestamp filename will be used." },
                     "type": "string",
                     "required": false
                 }
@@ -234,16 +234,16 @@ METADATA
         },
         {
             "name": "take_photo",
-            "description": { "zh": "打开相机应用拍照", "en": "Open the camera app to take a photo." },
+            "description": { "zh": "openappaccording", "en": "Open the camera app to take a photo." },
             "parameters": []
         },
         {
             "name": "toggle_dark_mode",
-            "description": { "zh": "切换系统深夜模式（暗色主题）", "en": "Toggle system dark mode (dark theme)." },
+            "description": { "zh": "systemdeepmode（dark）", "en": "Toggle system dark mode (dark theme)." },
             "parameters": [
                 {
                     "name": "state",
-                    "description": { "zh": "模式：'on'开启, 'off'关闭, 'auto'自动", "en": "Mode: 'on' to enable, 'off' to disable, 'auto' for automatic." },
+                    "description": { "zh": "mode：'on'on, 'off'off, 'auto'auto", "en": "Mode: 'on' to enable, 'off' to disable, 'auto' for automatic." },
                     "type": "string",
                     "required": true
                 }
@@ -309,7 +309,7 @@ const dailyLife = (function () {
                 }
             };
         } catch (error) {
-            console.error(`[get_current_date] 错误: ${error.message}`);
+            console.error(`[get_current_date] error: ${error.message}`);
             console.error(error.stack);
             throw error;
         }
@@ -354,56 +354,45 @@ const dailyLife = (function () {
      */
     async function search_weather(params: { location?: string }): Promise<any> {
         try {
-            // Default to "当前天气" if no location is provided
             const location = params.location || "current";
 
-            // 构造搜索URL
             const searchUrl = location === "current" ?
-                "https://www.baidu.com/s?wd=当前天气" :
-                `https://www.baidu.com/s?wd=${encodeURIComponent(location + " 天气")}`;
+                "https://www.baidu.com/s?wd=current" :
+                `https://www.baidu.com/s?wd=${encodeURIComponent(location + " ")}`;
 
-            console.log(`搜索天气信息: ${searchUrl}`);
+            console.log(`information: ${searchUrl}`);
 
-            // 使用 googlesearch 进行网页搜索
             const result = await Tools.Net.visit(searchUrl);
 
-            // 从网页内容中提取有用的信息
-            // 由于结果现在是页面内容而非结构化搜索结果，我们需要提取有用信息
             const extractedInfo = extractWeatherInfo(result.content);
 
             return {
                 success: true,
-                query: location === "current" ? "当前天气" : `${location} 天气`,
+                query: location === "current" ? "current" : `${location} `,
                 location: location,
                 timestamp: new Date().toISOString(),
                 url: result.url,
                 title: result.title,
                 weather_info: extractedInfo,
-                note: "天气数据来自网页内容提取，仅供参考。"
+                note: "datacontent，only。"
             };
         } catch (error) {
-            console.error(`[search_weather] 错误: ${error.message}`);
+            console.error(`[search_weather] error: ${error.message}`);
             console.error(error.stack);
 
-            throw new Error(`获取天气信息失败: ${error.message}`);
+            throw new Error(`getinformationfailed: ${error.message}`);
         }
     }
 
     /**
-     * 从网页内容中提取天气信息
-     * @param content - 网页内容
-     * @returns 提取的天气信息
      */
     function extractWeatherInfo(content: string): string {
-        // 直接返回页面内容的一部分，保留更多原始信息
-        // 移除一些可能的HTML标签，但不做过度处理
         const cleanContent = content
-            .replace(/<\/?[^>]+(>|$)/g, " ") // 简单移除HTML标签
-            .replace(/\s+/g, " ")            // 压缩多余空白
+            .replace(/<\/?[^>]+(>|$)/g, " ") // simplesimpleHTMLtag
+            .replace(/\s+/g, " ")            // compressmanynullwhite
             .trim();
 
-        // 返回更大篇幅的内容
-        const maxLength = 1500; // 返回更多内容
+        const maxLength = 1500; // backmorecontent
 
         return cleanContent.length > maxLength ?
             cleanContent.substring(0, maxLength) + "..." :
@@ -420,58 +409,50 @@ const dailyLife = (function () {
                 throw new Error("Reminder title is required");
             }
 
-            console.log("创建提醒...");
-            console.log("尝试使用隐式Intent创建日历事件...");
+            console.log("createreminder...");
+            console.log("usingIntentcreatecalendarevent...");
 
-            // 创建Intent
+            // createIntent
             const intent = new Intent(IntentAction.ACTION_INSERT);
-            // 设置日历事件的URI
             intent.setData("content://com.android.calendar/events");
 
-            // 设置事件详情
             intent.putExtra("title", params.title);
             if (params.description) {
                 intent.putExtra("description", params.description);
             }
 
-            // 处理日期
             if (params.due_date) {
                 const dueDate = new Date(params.due_date);
-                // 使用毫秒级时间戳
                 const beginTime = dueDate.getTime();
-                const endTime = beginTime + 3600000; // 默认1小时后
+                const endTime = beginTime + 3600000; // default1smallwhenback
                 intent.putExtra("beginTime", beginTime);
                 intent.putExtra("endTime", endTime);
 
-                // 添加单独的日期和时间组件，增加兼容性
                 intent.putExtra("eventTimezone", "UTC");
                 intent.putExtra("allDay", false);
             } else {
-                // 默认使用当前时间后1小时
                 const now = new Date();
                 const beginTime = now.getTime();
                 const endTime = beginTime + 3600000;
                 intent.putExtra("beginTime", beginTime);
                 intent.putExtra("endTime", endTime);
 
-                // 添加单独的日期和时间组件
                 intent.putExtra("eventTimezone", "UTC");
                 intent.putExtra("allDay", false);
             }
 
-            // 设置提醒
+            // settingsreminder
             intent.putExtra("hasAlarm", 1);
 
-            // 添加标志
             intent.addFlag(IntentFlag.ACTIVITY_NEW_TASK);
 
-            // 启动Intent
+            // startIntent
             const result = await intent.start();
 
-            // 返回结果
+            // backresult
             return {
                 success: true,
-                message: "提醒创建成功",
+                message: "remindercreatesuccess",
                 title: params.title,
                 description: params.description || undefined,
                 due_date: params.due_date || undefined,
@@ -479,12 +460,12 @@ const dailyLife = (function () {
                 raw_result: result
             };
         } catch (error) {
-            console.error(`[set_reminder] 错误: ${error.message}`);
+            console.error(`[set_reminder] error: ${error.message}`);
             console.error(error.stack);
 
             return {
                 success: false,
-                message: `创建提醒失败: ${error.message}`,
+                message: `createreminderfailed: ${error.message}`,
                 title: params.title,
                 description: params.description || undefined,
                 due_date: params.due_date || undefined,
@@ -513,12 +494,12 @@ const dailyLife = (function () {
         const resolvedSenderName = getCallerName();
         const resolvedLang = getLang();
         const workflowName = resolvedLang?.toLowerCase()?.startsWith("zh")
-            ? `一次性定时任务 ${params.trigger_time}`
+            ? `nextscheduledtask ${params.trigger_time}`
             : `One-time scheduled task ${params.trigger_time}`;
         const description = resolvedLang?.toLowerCase()?.startsWith("zh")
-            ? `一次性定时任务，触发时间 ${params.trigger_time}`
+            ? `nextscheduledtask，triggerwhenbetween ${params.trigger_time}`
             : `One-time scheduled task at ${params.trigger_time}`;
-        const messageContent = params.message || `[自动任务] 时间到了，开始执行一次性定时任务。现在是 ${params.trigger_time}`;
+        const messageContent = params.message || `[autotask] whenbetweento，startnextscheduledtask。nowinyes ${params.trigger_time}`;
 
         const created = await Tools.Workflow.create(workflowName, description, null, null, true);
         const workflowId = created?.id;
@@ -547,14 +528,14 @@ const dailyLife = (function () {
 
         const nodeTexts = resolvedLang?.toLowerCase()?.startsWith("zh")
             ? {
-                triggerName: "定时触发",
-                triggerDesc: "一次性定时触发",
-                startName: "启动对话服务",
-                startDesc: "启动对话服务以便发送消息",
-                sendName: "唤醒AI",
-                sendDesc: "向对话发送唤醒消息，触发AI执行任务",
-                deleteName: "删除工作流",
-                deleteDesc: "执行后删除自己"
+                triggerName: "scheduledtrigger",
+                triggerDesc: "nextscheduledtrigger",
+                startName: "startchatservice",
+                startDesc: "startchatservicewithsendmessage",
+                sendName: "AI",
+                sendDesc: "chatsendmessage，triggerAItask",
+                deleteName: "deletestream",
+                deleteDesc: "backdelete"
             }
             : {
                 triggerName: "Scheduled Trigger",
@@ -644,7 +625,7 @@ const dailyLife = (function () {
 
         return {
             success: true,
-            message: "一次性提醒工作流已创建",
+            message: "nextreminderstreamalreadycreate",
             data: {
                 workflow_id: workflowId,
                 trigger_time: params.trigger_time,
@@ -695,46 +676,36 @@ const dailyLife = (function () {
                 throw new Error("Minute must be between 0 and 59");
             }
 
-            console.log("设置闹钟..." + params.hour + ":" + params.minute);
-            console.log("尝试使用隐式Intent设置闹钟...");
+            console.log("settingsalarm..." + params.hour + ":" + params.minute);
+            console.log("usingIntentsettingsalarm...");
 
-            // 创建Intent - 使用Android的标准闹钟Intent Action
             const intent = new Intent("android.intent.action.SET_ALARM");
-            // 或者也可以使用常量: new Intent(IntentAction.ACTION_MAIN);
 
-            // 设置闹钟详情 - 使用正确的参数名称
             intent.putExtra("android.intent.extra.alarm.HOUR", params.hour);
             intent.putExtra("android.intent.extra.alarm.MINUTES", params.minute);
 
-            // 添加标签
+            // addtag
             intent.putExtra("android.intent.extra.alarm.MESSAGE", params.message);
 
 
-            // 设置重复日期（如果提供）
             if (params.days && params.days.length > 0) {
                 intent.putExtra("android.intent.extra.alarm.DAYS", params.days);
             }
 
-            // 不跳过UI确认 - 这可能是问题所在，某些设备需要用户确认
             // intent.putExtra("android.intent.extra.alarm.SKIP_UI", true);
 
-            // 设置闹钟应该立即响铃
             intent.putExtra("android.intent.extra.alarm.VIBRATE", true);
 
-            // 添加标志 - 必须使用NEW_TASK标志来启动Activity
             intent.addFlag(IntentFlag.ACTIVITY_NEW_TASK);
 
-            // 确保Intent被视为Activity启动而不是广播
-            // 手动添加DEFAULT类别以确保Intent可以被正确处理
             intent.addCategory("android.intent.category.DEFAULT");
 
-            // 启动Intent - 这会显示闹钟设置界面
             const result = await intent.start();
 
-            // 返回结果
+            // backresult
             return {
                 success: true,
-                message: "闹钟设置成功",
+                message: "alarmsettingssuccess",
                 alarm_time: `${params.hour.toString().padStart(2, '0')}:${params.minute.toString().padStart(2, '0')}`,
                 label: params.message || undefined,
                 repeat_days: params.days || undefined,
@@ -742,12 +713,12 @@ const dailyLife = (function () {
                 raw_result: result
             };
         } catch (error) {
-            console.error(`[set_alarm] 错误: ${error.message}`);
+            console.error(`[set_alarm] error: ${error.message}`);
             console.error(error.stack);
 
             return {
                 success: false,
-                message: `设置闹钟失败: ${error.message}`,
+                message: `settingsalarmfailed: ${error.message}`,
                 alarm_time: `${params.hour.toString().padStart(2, '0')}:${params.minute.toString().padStart(2, '0')}`,
                 label: params.message || undefined,
                 repeat_days: params.days || undefined,
@@ -770,36 +741,35 @@ const dailyLife = (function () {
                 throw new Error("Message content is required");
             }
 
-            console.log(`发送短信: ${params.phone_number}`);
+            console.log(`sendsms: ${params.phone_number}`);
 
-            // 创建短信Intent
+            // createsmsIntent
             const intent = new Intent(IntentAction.ACTION_SENDTO);
 
-            // 设置短信URI
+            // settingssmsURI
             const smsUri = `smsto:${params.phone_number}`;
             intent.setData(smsUri);
 
-            // 添加短信内容
+            // addsmscontent
             intent.putExtra("sms_body", params.message);
 
-            // 添加必要的标志
             intent.addFlag(IntentFlag.ACTIVITY_NEW_TASK);
 
-            // 启动Intent
+            // startIntent
             const result = await intent.start();
 
             return {
                 success: true,
-                message: "短信编辑界面已打开",
+                message: "smseditalreadyopen",
                 phone_number: params.phone_number,
                 content_preview: params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`发送短信失败: ${error.message}`);
+            console.error(`sendsmsfailed: ${error.message}`);
             return {
                 success: false,
-                message: `发送短信失败: ${error.message}`,
+                message: `sendsmsfailed: ${error.message}`,
                 phone_number: params.phone_number
             };
         }
@@ -815,7 +785,7 @@ const dailyLife = (function () {
                 throw new Error("Message content is required");
             }
 
-            console.log("通过 Intent 调起微信发送文本消息...");
+            console.log("via Intent startsendtextmessage...");
 
             const intent = new Intent(IntentAction.ACTION_SEND);
             intent.setType("text/plain");
@@ -827,16 +797,16 @@ const dailyLife = (function () {
 
             return {
                 success: true,
-                message: "已打开微信分享界面，请选择联系人并确认发送",
+                message: "alreadyopen，selectcontactconfirmsend",
                 content_preview: params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`[wechat_send_message] 错误: ${error.message}`);
+            console.error(`[wechat_send_message] error: ${error.message}`);
             console.error(error.stack);
             return {
                 success: false,
-                message: `调用微信发送消息失败: ${error.message}`,
+                message: `sendmessagefailed: ${error.message}`,
                 content_preview: params.message ? (params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message) : ""
             };
         }
@@ -852,7 +822,7 @@ const dailyLife = (function () {
                 throw new Error("Message content is required");
             }
 
-            console.log("通过 Intent 调起 QQ 发送文本消息...");
+            console.log("via Intent start QQ sendtextmessage...");
 
             const intent = new Intent(IntentAction.ACTION_SEND);
             intent.setType("text/plain");
@@ -864,16 +834,16 @@ const dailyLife = (function () {
 
             return {
                 success: true,
-                message: "已打开 QQ 分享界面，请选择联系人并确认发送",
+                message: "alreadyopen QQ ，selectcontactconfirmsend",
                 content_preview: params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`[qq_send_message] 错误: ${error.message}`);
+            console.error(`[qq_send_message] error: ${error.message}`);
             console.error(error.stack);
             return {
                 success: false,
-                message: `调用 QQ 发送消息失败: ${error.message}`,
+                message: ` QQ sendmessagefailed: ${error.message}`,
                 content_preview: params.message ? (params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message) : ""
             };
         }
@@ -889,7 +859,7 @@ const dailyLife = (function () {
                 throw new Error("Message content is required");
             }
 
-            console.log("通过 Intent 调起微信朋友圈发表界面...");
+            console.log("via Intent start...");
 
             const intent = new Intent(IntentAction.ACTION_SEND);
             intent.setType("text/plain");
@@ -902,16 +872,16 @@ const dailyLife = (function () {
 
             return {
                 success: true,
-                message: "已打开微信朋友圈发表界面，请确认内容并发送",
+                message: "alreadyopen，confirmcontentsend",
                 content_preview: params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`[wechat_post_moments] 错误: ${error.message}`);
+            console.error(`[wechat_post_moments] error: ${error.message}`);
             console.error(error.stack);
             return {
                 success: false,
-                message: `调用微信朋友圈失败: ${error.message}`,
+                message: `failed: ${error.message}`,
                 content_preview: params.message ? (params.message.length > 30 ? params.message.substring(0, 30) + "..." : params.message) : ""
             };
         }
@@ -927,41 +897,38 @@ const dailyLife = (function () {
                 throw new Error("Phone number is required");
             }
 
-            console.log(`拨打电话: ${params.phone_number}`);
+            console.log(`phone: ${params.phone_number}`);
 
-            // 选择合适的Intent Action
-            // 如果是紧急电话，使用ACTION_CALL_EMERGENCY，否则使用ACTION_DIAL
+            // ifyesurgentphone，usingACTION_CALL_EMERGENCY，elseusingACTION_DIAL
             if (typeof params.emergency === 'string') {
                 params.emergency = params.emergency === 'true';
             }
 
             const action = params.emergency ? IntentAction.ACTION_CALL_EMERGENCY : IntentAction.ACTION_DIAL;
 
-            // 创建拨号Intent
             const intent = new Intent(action);
 
-            // 设置电话URI
+            // settingsphoneURI
             const phoneUri = `tel:${params.phone_number}`;
             intent.setData(phoneUri);
 
-            // 添加必要的标志
             intent.addFlag(IntentFlag.ACTIVITY_NEW_TASK);
 
-            // 启动Intent
+            // startIntent
             const result = await intent.start();
 
             return {
                 success: true,
-                message: params.emergency ? "紧急电话已拨打" : "拨号界面已打开",
+                message: params.emergency ? "urgentphonealready" : "alreadyopen",
                 phone_number: params.phone_number,
                 is_emergency: params.emergency || false,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`拨打电话失败: ${error.message}`);
+            console.error(`phonefailed: ${error.message}`);
             return {
                 success: false,
-                message: `拨打电话失败: ${error.message}`,
+                message: `phonefailed: ${error.message}`,
                 phone_number: params.phone_number,
                 is_emergency: params.emergency || false
             };
@@ -985,31 +952,31 @@ const dailyLife = (function () {
                 throw new Error("Invalid state. Must be 'on' or 'off'");
             }
 
-            console.log(`${state === 'on' ? '打开' : '关闭'}手电筒...`);
+            console.log(`${state === 'on' ? 'open' : 'off'}...`);
 
             // Convert state to numeric value (1 for on, 0 for off)
             const stateValue = state === 'on' ? '1' : '0';
 
             // Set FlashState using Tools.System.setSetting
             const flashStateResult = await Tools.System.setSetting('FlashState', stateValue, 'system');
-            console.log(`FlashState 设置结果: ${JSON.stringify(flashStateResult)}`);
+            console.log(`FlashState settingsresult: ${JSON.stringify(flashStateResult)}`);
 
             // Set back_flashlight_state using Tools.System.setSetting
             const backFlashlightResult = await Tools.System.setSetting('back_flashlight_state', stateValue, 'system');
-            console.log(`back_flashlight_state 设置结果: ${JSON.stringify(backFlashlightResult)}`);
+            console.log(`back_flashlight_state settingsresult: ${JSON.stringify(backFlashlightResult)}`);
 
             return {
                 success: true,
-                message: `手电筒已${state === 'on' ? '打开' : '关闭'}`,
+                message: `already${state === 'on' ? 'open' : 'off'}`,
                 state: state,
                 flash_state_result: flashStateResult,
                 back_flashlight_result: backFlashlightResult
             };
         } catch (error) {
-            console.error(`手电筒操作失败: ${error.message}`);
+            console.error(`failed: ${error.message}`);
             return {
                 success: false,
-                message: `手电筒操作失败: ${error.message}`,
+                message: `failed: ${error.message}`,
                 state: params.state
             };
         }
@@ -1041,7 +1008,7 @@ const dailyLife = (function () {
                 }
             }
 
-            console.log(`调节音量: ${action === 'up' ? '增加' : action === 'down' ? '减小' : '静音'}, 次数: ${count}`);
+            console.log(`section: ${action === 'up' ? '' : action === 'down' ? 'small' : ''}, next: ${count}`);
 
             // Map action to Android key code string
             let keyCode: string;
@@ -1050,15 +1017,15 @@ const dailyLife = (function () {
             switch (action) {
                 case 'up':
                     keyCode = 'KEYCODE_VOLUME_UP';
-                    actionName = '增加';
+                    actionName = '';
                     break;
                 case 'down':
                     keyCode = 'KEYCODE_VOLUME_DOWN';
-                    actionName = '减小';
+                    actionName = 'small';
                     break;
                 case 'mute':
                     keyCode = 'KEYCODE_VOLUME_MUTE';
-                    actionName = '静音';
+                    actionName = '';
                     count = 1; // Mute should only be pressed once
                     break;
                 default:
@@ -1070,7 +1037,7 @@ const dailyLife = (function () {
             for (let i = 0; i < count; i++) {
                 const result = await Tools.UI.pressKey(keyCode);
                 results.push(result);
-                console.log(`第 ${i + 1} 次按键结果: ${JSON.stringify(result)}`);
+                console.log(` ${i + 1} nextperkeyresult: ${JSON.stringify(result)}`);
 
                 // Add a small delay between key presses to make them more natural
                 if (i < count - 1) {
@@ -1080,17 +1047,17 @@ const dailyLife = (function () {
 
             return {
                 success: true,
-                message: `音量${actionName}操作完成，共执行 ${count} 次`,
+                message: `${actionName}done， ${count} next`,
                 action: action,
                 key_code: keyCode,
                 count: count,
                 results: results
             };
         } catch (error) {
-            console.error(`音量调节失败: ${error.message}`);
+            console.error(`sectionfailed: ${error.message}`);
             return {
                 success: false,
-                message: `音量调节失败: ${error.message}`,
+                message: `sectionfailed: ${error.message}`,
                 action: params.action,
                 count: params.count || 1
             };
@@ -1108,22 +1075,22 @@ const dailyLife = (function () {
             }
 
             const state = params.state.toLowerCase();
-            console.log(`${state === 'on' ? '开启' : '关闭'} Wi-Fi...`);
+            console.log(`${state === 'on' ? 'on' : 'off'} Wi-Fi...`);
 
             const command = state === 'on' ? 'svc wifi enable' : 'svc wifi disable';
             const result = await Tools.System.shell(command);
 
             return {
                 success: true,
-                message: `Wi-Fi 已${state === 'on' ? '开启' : '关闭'}`,
+                message: `Wi-Fi already${state === 'on' ? 'on' : 'off'}`,
                 state: state,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`Wi-Fi 操作失败: ${error.message}`);
+            console.error(`Wi-Fi failed: ${error.message}`);
             return {
                 success: false,
-                message: `Wi-Fi 操作失败: ${error.message}`,
+                message: `Wi-Fi failed: ${error.message}`,
                 state: params.state
             };
         }
@@ -1146,21 +1113,21 @@ const dailyLife = (function () {
                 filePath = `${screenshotDir}/screenshot_${timestamp}.png`;
             }
 
-            console.log(`截取屏幕并保存到: ${filePath}`);
+            console.log(`saveto: ${filePath}`);
 
             const result = await Tools.System.shell(`screencap -p ${filePath}`);
 
             return {
                 success: true,
-                message: `截图已保存到 ${filePath}`,
+                message: `graphalreadysaveto ${filePath}`,
                 file_path: filePath,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`截图失败: ${error.message}`);
+            console.error(`graphfailed: ${error.message}`);
             return {
                 success: false,
-                message: `截图失败: ${error.message}`
+                message: `graphfailed: ${error.message}`
             };
         }
     }
@@ -1170,7 +1137,7 @@ const dailyLife = (function () {
      */
     async function take_photo(): Promise<any> {
         try {
-            console.log("打开相机应用...");
+            console.log("openapp...");
 
             const intent = new Intent(IntentAction.ACTION_IMAGE_CAPTURE);
             intent.addFlag(IntentFlag.ACTIVITY_NEW_TASK);
@@ -1178,14 +1145,14 @@ const dailyLife = (function () {
 
             return {
                 success: true,
-                message: "相机应用已打开",
+                message: "appalreadyopen",
                 raw_result: result
             };
         } catch (error) {
-            console.error(`打开相机失败: ${error.message}`);
+            console.error(`openfailed: ${error.message}`);
             return {
                 success: false,
-                message: `打开相机失败: ${error.message}`
+                message: `openfailed: ${error.message}`
             };
         }
     }
@@ -1207,21 +1174,21 @@ const dailyLife = (function () {
             switch (state) {
                 case 'on':
                     shellArg = 'yes';
-                    stateName = '开启';
+                    stateName = 'on';
                     break;
                 case 'off':
                     shellArg = 'no';
-                    stateName = '关闭';
+                    stateName = 'off';
                     break;
                 case 'auto':
                     shellArg = 'auto';
-                    stateName = '自动';
+                    stateName = 'auto';
                     break;
                 default:
                     throw new Error("Invalid state. Must be 'on', 'off', or 'auto'");
             }
 
-            console.log(`设置深夜模式为 ${stateName}...`);
+            console.log(`settingsdeepmodefor ${stateName}...`);
 
             const command = `cmd uimode night ${shellArg}`;
             const result = await Tools.System.shell(command);
@@ -1229,23 +1196,21 @@ const dailyLife = (function () {
 
             return {
                 success: true,
-                message: `深夜模式已设置为 ${stateName}`,
+                message: `deepmodealreadysettingsfor ${stateName}`,
                 state: state,
                 raw_result: result
             };
         } catch (error) {
-            console.error(`深夜模式操作失败: ${error.message}`);
+            console.error(`deepmodefailed: ${error.message}`);
             return {
                 success: false,
-                message: `深夜模式操作失败: ${error.message}`,
+                message: `deepmodefailed: ${error.message}`,
                 state: params.state
             };
         }
     }
 
     /**
-     * 等待指定的毫秒数
-     * @param ms 等待的毫秒数
      */
     async function sleep(ms: number | string): Promise<void> {
         const sleepTime = Number(ms);
@@ -1261,7 +1226,6 @@ const dailyLife = (function () {
      */
     async function main(): Promise<any> {
         try {
-            // 创建测试结果对象 - 添加接口定义以解决类型错误
             const results: {
                 date?: any;
                 device?: any;
@@ -1276,59 +1240,45 @@ const dailyLife = (function () {
                 dark_mode?: any;
             } = {};
 
-            // 1. 测试当前日期时间函数
-            // console.log("测试获取当前日期时间...");
             // try {
             //     const dateResult = await get_current_date({});
             //     results.date = dateResult;
-            //     console.log("✓ 日期时间获取成功");
             // } catch (error) {
-            //     results.date = { error: `获取日期时间失败: ${error.message}` };
-            //     console.log("✗ 日期时间获取失败");
             // }
 
-            // // 2. 测试设备状态函数
-            // console.log("测试获取设备状态...");
+            // // 2. testdevicestatefunction
+            // console.log("testgetdevicestate...");
             // try {
             //     const deviceResult = await device_status();
             //     results.device = deviceResult;
-            //     console.log("✓ 设备状态获取成功");
+            //     console.log("✓ devicestategetsuccess");
             // } catch (error) {
-            //     results.device = { error: `获取设备状态失败: ${error.message}` };
-            //     console.log("✗ 设备状态获取失败");
+            //     results.device = { error: `getdevicestatefailed: ${error.message}` };
+            //     console.log("✗ devicestategetfailed");
             // }
 
-            // // 3. 测试天气搜索功能
-            // console.log("测试天气搜索...");
             // try {
             //     const weatherResult = await search_weather({ location: "current" });
             //     results.weather = weatherResult;
-            //     console.log("✓ 天气搜索成功");
             // } catch (error) {
-            //     results.weather = { error: `天气搜索失败: ${error.message}` };
-            //     console.log("✗ 天气搜索失败");
             // }
 
-            // // 4. 测试设置提醒功能
-            // // console.log("测试设置提醒...");
+            // // 4. testsettingsreminderfeature
+            // // console.log("testsettingsreminder...");
             // // try {
             // //     const reminderResult = await set_reminder({
-            // //         title: "测试提醒",
-            // //         description: "这是一个测试提醒",
-            // //         // 可以设置未来时间
-            // //         due_date: new Date(Date.now() + 3600000).toISOString() // 1小时后
+            // //         title: "testreminder",
             // //     });
             // //     results.reminder = reminderResult;
-            // //     console.log("✓ 设置提醒成功");
+            // //     console.log("✓ settingsremindersuccess");
             // // } catch (error) {
-            // //     results.reminder = { error: `设置提醒失败: ${error.message}` };
-            // //     console.log("✗ 设置提醒失败");
+            // //     results.reminder = { error: `settingsreminderfailed: ${error.message}` };
+            // //     console.log("✗ settingsreminderfailed");
             // // }
 
-            // // 5. 测试设置闹钟功能
-            // console.log("测试设置闹钟...");
+            // // 5. testsettingsalarmfeature
+            // console.log("testsettingsalarm...");
             // try {
-            //     // 获取当前时间，设置为5分钟后的闹钟
             //     const now = new Date();
             //     const hour = now.getHours();
             //     const minute = (now.getMinutes() + 5) % 60;
@@ -1336,137 +1286,106 @@ const dailyLife = (function () {
             //     const alarmResult = await set_alarm({
             //         hour: hour.toString(),
             //         minute: minute.toString(),
-            //         message: "测试闹钟",
-            //         // 可以添加重复日期测试，例如每周一和周五
-            //         // days: [2, 6]  // 2表示周一，6表示周五
+            //         message: "testalarm",
             //     });
             //     results.alarm = alarmResult;
-            //     console.log("✓ 设置闹钟成功");
+            //     console.log("✓ settingsalarmsuccess");
             // } catch (error) {
-            //     results.alarm = { error: `设置闹钟失败: ${error.message}` };
-            //     console.log("✗ 设置闹钟失败");
+            //     results.alarm = { error: `settingsalarmfailed: ${error.message}` };
+            //     console.log("✗ settingsalarmfailed");
             // }
 
-            // // 6. 测试发送消息功能
-            // console.log("测试发送短信功能...");
+            // // 6. testsendmessagefeature
+            // console.log("testsendsmsfeature...");
             // try {
-            //     // 使用测试号码 - 常用的中国运营商服务号码，适合测试
             //     const testPhoneNumber = "10086";
-            //     const testMessage = "这是一条测试短信，不会实际发送";
 
-            //     // 直接调用发送短信功能
             //     const smsResult = await send_message({
             //         phone_number: testPhoneNumber,
             //         message: testMessage
             //     });
             //     results.message = smsResult;
-            //     console.log("✓ 短信测试界面打开成功");
 
-            //     // 等待用户查看短信界面
             //     await sleep(5000);
             // } catch (error) {
-            //     results.message = { error: `短信测试失败: ${error.message}` };
-            //     console.log("✗ 短信测试失败");
+            //     results.message = { error: `smstestfailed: ${error.message}` };
+            //     console.log("✗ smstestfailed");
             // }
 
-            // // 7. 测试拨打电话功能
-            // console.log("测试拨号功能...");
             // try {
-            //     // 使用测试号码 - 常用的中国运营商服务号码，适合测试
             //     const testPhoneNumber = "10086";
 
-            //     // 直接调用拨号功能
             //     const dialResult = await make_phone_call({
             //         phone_number: testPhoneNumber,
             //         emergency: false
             //     });
             //     results.call = dialResult;
-            //     console.log("✓ 拨号界面打开成功");
 
-            //     // 等待用户查看拨号界面
             //     await sleep(5000);
             // } catch (error) {
-            //     results.call = { error: `拨号测试失败: ${error.message}` };
-            //     console.log("✗ 拨号测试失败");
             // }
 
             // 8. Test toggling Wi-Fi
-            // console.log("测试Wi-Fi开关...");
+            // console.log("testWi-Fionoff...");
             // try {
             //     // Turn Wi-Fi off, wait, then turn it on
             //     await toggle_wifi({ state: 'off' });
             //     await sleep(3000);
             //     const wifiResult = await toggle_wifi({ state: 'on' });
             //     results.wifi = wifiResult;
-            //     console.log("✓ Wi-Fi开关测试成功");
+            //     console.log("✓ Wi-Fionofftestsuccess");
             // } catch (error) {
-            //     results.wifi = { error: `Wi-Fi开关测试失败: ${error.message}` };
-            //     console.log("✗ Wi-Fi开关测试失败");
+            //     results.wifi = { error: `Wi-Fionofftestfailed: ${error.message}` };
+            //     console.log("✗ Wi-Fionofftestfailed");
             // }
 
             // 9. Test taking a screenshot
-            // console.log("测试截图功能...");
             // try {
             //     const screenshotResult = await take_screenshot({});
             //     results.screenshot = screenshotResult;
-            //     console.log("✓ 截图成功");
             // } catch (error) {
-            //     results.screenshot = { error: `截图失败: ${error.message}` };
-            //     console.log("✗ 截图失败");
             // }
 
             // 10. Test taking a photo
-            // console.log("测试拍照功能...");
             // try {
             //     const photoResult = await take_photo();
             //     results.photo = photoResult;
             //     if (photoResult.success) {
-            //         console.log("✓ 打开相机成功");
             //         await sleep(5000); // Wait for user to see camera
             //     } else {
-            //         console.log(`✗ 打开相机失败: ${photoResult.message}`);
             //     }
             // } catch (error) {
-            //     results.photo = { error: `打开相机失败: ${error.message}` };
-            //     console.log("✗ 打开相机失败");
             // }
 
             // 11. Test toggling dark mode
-            // console.log("测试深夜模式切换...");
             // try {
             //     // Turn dark mode on, then set to auto
             //     await toggle_dark_mode({ state: 'on' });
             //     await sleep(2000);
             //     const darkModeResult = await toggle_dark_mode({ state: 'auto' });
             //     results.dark_mode = darkModeResult;
-            //     console.log("✓ 深夜模式切换成功");
             // } catch (error) {
-            //     results.dark_mode = { error: `深夜模式切换失败: ${error.message}` };
-            //     console.log("✗ 深夜模式切换失败");
             // }
 
-            // 返回所有测试结果
             return {
-                message: "日常生活功能测试完成",
+                message: "dayfeaturetestdone",
                 test_results: results,
                 timestamp: new Date().toISOString(),
-                summary: "测试了各种日常生活功能，包括天气搜索、拨号和短信测试。请查看各功能的测试结果。"
+                summary: "testeachtypedayfeature，including、andsmstest。eachfeaturetestresult。"
             };
         } catch (error) {
             return {
                 success: false,
-                message: `测试过程中发生错误: ${error.message}`
+                message: `testthroughmediumerror: ${error.message}`
             };
         }
     }
 
     /**
-     * 包装函数 - 统一处理所有daily_life函数的返回结果
-     * @param func 原始函数
-     * @param params 函数参数
-     * @param successMessage 成功消息
-     * @param failMessage 失败消息
-     * @param additionalInfo 附加信息(可选)
+     * @param func originalfunction
+     * @param params functionparameters
+     * @param successMessage successmessage
+     * @param failMessage failedmessage
      */
     async function daily_wrap<T>(
         func: (params: any) => Promise<any>,
@@ -1476,27 +1395,24 @@ const dailyLife = (function () {
         additionalInfo: string = ""
     ): Promise<void> {
         try {
-            console.log(`开始执行函数: ${func.name || '匿名函数'}`);
-            console.log(`参数:`, JSON.stringify(params, undefined, 2));
+            console.log(`startfunction: ${func.name || 'anonymousfunction'}`);
+            console.log(`parameters:`, JSON.stringify(params, undefined, 2));
 
-            // 执行原始函数
             const result = await func(params);
 
-            console.log(`函数 ${func.name || '匿名函数'} 执行结果:`, JSON.stringify(result, undefined, 2));
+            console.log(`function ${func.name || 'anonymousfunction'} result:`, JSON.stringify(result, undefined, 2));
 
-            // 如果原始函数已经调用了complete，就不需要再次调用
             if (result === undefined) return;
 
-            // 根据结果类型处理
+            // according toresulttypeprocess
             if (typeof result === "boolean") {
-                // 布尔类型结果
                 complete({
                     success: result,
                     message: result ? successMessage : failMessage,
                     additionalInfo: additionalInfo
                 });
             } else {
-                // 数据类型结果
+                // datatyperesult
                 complete({
                     success: true,
                     message: successMessage,
@@ -1505,12 +1421,11 @@ const dailyLife = (function () {
                 });
             }
         } catch (error) {
-            // 详细记录错误信息
-            console.error(`函数 ${func.name || '匿名函数'} 执行失败!`);
-            console.error(`错误信息: ${error.message}`);
-            console.error(`错误堆栈: ${error.stack}`);
+            console.error(`function ${func.name || 'anonymousfunction'} failed!`);
+            console.error(`errorinformation: ${error.message}`);
+            console.error(`errorheapstack: ${error.stack}`);
 
-            // 处理错误
+            // processerror
             complete({
                 success: false,
                 message: `${failMessage}: ${error.message}`,
@@ -1524,115 +1439,114 @@ const dailyLife = (function () {
         get_current_date: async (params) => await daily_wrap(
             get_current_date,
             params,
-            "获取日期时间成功",
-            "获取日期时间失败"
+            "getdaywhenbetweensuccess",
+            "getdaywhenbetweenfailed"
         ),
         device_status: async (params) => await daily_wrap(
             device_status,
             params,
-            "获取设备状态成功",
-            "获取设备状态失败"
+            "getdevicestatesuccess",
+            "getdevicestatefailed"
         ),
         search_weather: async (params) => await daily_wrap(
             search_weather,
             params,
-            "获取天气信息成功",
-            "获取天气信息失败"
+            "getinformationsuccess",
+            "getinformationfailed"
         ),
         set_reminder: async (params) => await daily_wrap(
             set_reminder,
             params,
-            "设置提醒成功",
-            "设置提醒失败"
+            "settingsremindersuccess",
+            "settingsreminderfailed"
         ),
         schedule_one_time_task: async (params) => await daily_wrap(
             schedule_one_time_task,
             params,
-            "一次性定时任务创建成功",
-            "一次性定时任务创建失败"
+            "nextscheduledtaskcreatesuccess",
+            "nextscheduledtaskcreatefailed"
         ),
         set_alarm: async (params) => await daily_wrap(
             set_alarm,
             params,
-            "设置闹钟成功",
-            "设置闹钟失败"
+            "settingsalarmsuccess",
+            "settingsalarmfailed"
         ),
         send_message: async (params) => await daily_wrap(
             send_message,
             params,
-            "发送短信成功",
-            "发送短信失败"
+            "sendsmssuccess",
+            "sendsmsfailed"
         ),
         wechat_send_message: async (params) => await daily_wrap(
             wechat_send_message,
             params,
-            "调用微信发送消息成功",
-            "调用微信发送消息失败"
+            "sendmessagesuccess",
+            "sendmessagefailed"
         ),
         qq_send_message: async (params) => await daily_wrap(
             qq_send_message,
             params,
-            "调用 QQ 发送消息成功",
-            "调用 QQ 发送消息失败"
+            " QQ sendmessagesuccess",
+            " QQ sendmessagefailed"
         ),
         wechat_post_moments: async (params) => await daily_wrap(
             wechat_post_moments,
             params,
-            "调用微信朋友圈成功",
-            "调用微信朋友圈失败"
+            "success",
+            "failed"
         ),
         make_phone_call: async (params) => await daily_wrap(
             make_phone_call,
             params,
-            "拨打电话成功",
-            "拨打电话失败"
+            "phonesuccess",
+            "phonefailed"
         ),
         toggle_flashlight: async (params) => await daily_wrap(
             toggle_flashlight,
             params,
-            "手电筒操作成功",
-            "手电筒操作失败"
+            "success",
+            "failed"
         ),
         adjust_volume: async (params) => await daily_wrap(
             adjust_volume,
             params,
-            "音量调节成功",
-            "音量调节失败"
+            "sectionsuccess",
+            "sectionfailed"
         ),
         toggle_wifi: async (params) => await daily_wrap(
             toggle_wifi,
             params,
-            "Wi-Fi 操作成功",
-            "Wi-Fi 操作失败"
+            "Wi-Fi success",
+            "Wi-Fi failed"
         ),
         take_screenshot: async (params) => await daily_wrap(
             take_screenshot,
             params,
-            "截图成功",
-            "截图失败"
+            "graphsuccess",
+            "graphfailed"
         ),
         take_photo: async (params) => await daily_wrap(
             take_photo,
             params,
-            "打开相机成功",
-            "打开相机失败"
+            "opensuccess",
+            "openfailed"
         ),
         toggle_dark_mode: async (params) => await daily_wrap(
             toggle_dark_mode,
             params,
-            "深夜模式操作成功",
-            "深夜模式操作失败"
+            "deepmodesuccess",
+            "deepmodefailed"
         ),
         main: async (params) => await daily_wrap(
             main,
             params,
-            "主函数执行成功",
-            "主函数执行失败"
+            "functionsuccess",
+            "functionfailed"
         )
     }
 })();
 
-//逐个导出
 exports.get_current_date = dailyLife.get_current_date;
 exports.device_status = dailyLife.device_status;
 exports.search_weather = dailyLife.search_weather;

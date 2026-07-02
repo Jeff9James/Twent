@@ -1,75 +1,72 @@
-# API 文档: `jimp.d.ts`
+# API document: `jimp.d.ts`
 
-本文档详细介绍了 `jimp.d.ts` 文件中定义的 API。它提供了 [Jimp](https://github.com/oliver-moran/jimp) 图像处理库的一个子集，通过原生桥接实现，允许在脚本中执行基本的图像操作。
+documentdetailedintroduction `jimp.d.ts` filemedium API。it [Jimp](https://github.com/oliver-moran/jimp) graphprocess，viaactuallynow，inscriptmediumgraph。
 
-## 概述
 
-所有图像处理功能都通过一个全局的 `Jimp` 对象提供。你可以用它来读取、创建、修改和导出图片。核心概念是 `JimpWrapper` 对象，它代表一个被加载到内存中的图像实例。
+graphprocessfeatureallviaglobal `Jimp` object。youcanwithit、create、andexportimage。yes `JimpWrapper` object，itbytomemorymediumgraphinstance。
 
--   **`Jimp.read`**: 从 Base64 字符串中读取图像。
--   **`Jimp.create`**: 创建一个指定尺寸的空白图像。
--   **`JimpWrapper`**: 图像实例，提供裁剪、合成、获取尺寸和导出等方法。
+- **`Jimp.read`**: from Base64 stringmediumgraph。
+- **`Jimp.create`**: createnullwhitegraph。
+- **`JimpWrapper`**: graphinstance，、done、getandexportetc.method。
 
 ---
 
-## `Jimp` 对象详解
 
 ### `Jimp.read(base64: string): Promise<JimpWrapper>`
 
-从一个 Base64 编码的字符串中异步读取图像数据，并返回一个 `JimpWrapper` 实例。
+from Base64 encodestringmediumasynchronousgraphdata，back `JimpWrapper` instance。
 
--   **`base64`**: 包含图像数据的 Base64 字符串 (不含 data URI 前缀，如 `data:image/png;base64,`)。
--   **返回值**: 一个 `Promise`，成功时解析为一个可供操作的 `JimpWrapper` 对象。
+- **`base64`**: includinggraphdata Base64 string (not data URI front，e.g. `data:image/png;base64,`)。
+- **backvalue**: `Promise`，successwhenparseforcan `JimpWrapper` object。
 
 ### `Jimp.create(w: number, h: number): Promise<JimpWrapper>`
 
-创建一个指定宽度和高度的空白（通常是黑色）图像。
+createwideandhighnullwhite（throughyesblack）graph。
 
--   **`w`**: 图像的宽度（像素）。
--   **`h`**: 图像的高度（像素）。
--   **返回值**: 一个 `Promise`，成功时解析为一个新的 `JimpWrapper` 对象。
+- **`w`**: graphwide（）。
+- **`h`**: graphhigh（）。
+- **backvalue**: `Promise`，successwhenparsefornew `JimpWrapper` object。
 
-### `Jimp` 常量
+### `Jimp` constants
 
--   `Jimp.MIME_JPEG`: 字符串常量 `'image/jpeg'`。
--   `Jimp.MIME_PNG`: 字符串常量 `'image/png'`。
+-   `Jimp.MIME_JPEG`: stringconstants `'image/jpeg'`。
+-   `Jimp.MIME_PNG`: stringconstants `'image/png'`。
 
 ---
 
-## `JimpWrapper` 类详解
 
-这是一个图像的包装器实例，在你通过 `Jimp.read` 或 `Jimp.create` 获得它之后，就可以调用以下方法进行操作。
+yesgraphinstance，inyouvia `Jimp.read` or `Jimp.create` itafter，justcanwithwithdownmethodinto。
 
-### 方法
+### method
 
 -   `crop(x: number, y: number, w: number, h: number): Promise<JimpWrapper>`:
-    裁剪图像。返回一个新的、代表裁剪后区域的 `JimpWrapper` 实例。
-    -   `(x, y)`: 裁剪区域左上角的坐标。
-    -   `(w, h)`: 裁剪区域的宽度和高度。
+graph。backnew、back `JimpWrapper` instance。
+- `(x, y)`: leftup。
+- `(w, h)`: wideandhigh。
 
 -   `composite(src: JimpWrapper, x: number, y: number): Promise<this>`:
-    将另一张图片 (`src`) 合成（粘贴）到当前图片上。
-    -   `src`: 要合成的源 `JimpWrapper` 图像。
-    -   `(x, y)`: 在当前图片上开始粘贴的左上角坐标。
-    -   **返回值**: 返回 `this`，允许链式调用。
+willimage (`src`) done（paste）tocurrentimageup。
+- `src`: wantdone `JimpWrapper` graph。
+- `(x, y)`: incurrentimageupstartpasteleftup。
+- **backvalue**: back `this`，。
 
 -   `getWidth(): Promise<number>`:
-    获取图像的宽度。
+getgraphwide。
 
 -   `getHeight(): Promise<number>`:
-    获取图像的高度。
+getgraphhigh。
 
 -   `getBase64(mime: string): Promise<string>`:
-    将当前图像编码为 Base64 字符串。
-    -   `mime`: 图像的 MIME 类型，应使用 `Jimp.MIME_JPEG` 或 `Jimp.MIME_PNG`。
+willcurrentgraphencodefor Base64 string。
+- `mime`: graph MIME type，using `Jimp.MIME_JPEG` or `Jimp.MIME_PNG`。
 
 -   `release(): Promise<void>`:
-    **（重要）** 释放与此图像实例关联的底层原生资源。当你完成对一个 `JimpWrapper` 对象的所有操作后，应调用此方法以避免内存泄漏。
+**（important）** releaseandthisgraphinstanceofflevel。whenyoudonepair `JimpWrapper` objectback，thismethodwithmemory。
 
-**示例: 裁剪并保存图片**
+**: saveimage**
 ```typescript
 async function cropImage() {
-    // 假设 base64ImageString 是一个 PNG 图片的 Base64 字符串
+// false base64ImageString yes PNG image Base64 string
     const base64ImageString = "...";
 
     let image = null;
@@ -77,21 +74,21 @@ async function cropImage() {
     try {
         image = await Jimp.read(base64ImageString);
         
-        // 从 (10, 20) 坐标开始，裁剪一个 100x150 的区域
+// from (10, 20) start， 100x150
         croppedImage = await image.crop(10, 20, 100, 150);
         
-        // 获取裁剪后图片的 Base64
+// getbackimage Base64
         const croppedBase64 = await croppedImage.getBase64(Jimp.MIME_PNG);
         
-        // 可以将 croppedBase64 写入文件
+// canwithwill croppedBase64 file
         await Tools.Files.writeBinary("/sdcard/Pictures/cropped_image.png", croppedBase64);
 
-        complete({ success: true, message: "图片裁剪成功！" });
+complete({ success: true, message: "imagesuccess！" });
 
     } catch (error) {
-        complete({ success: false, message: `图片处理失败: ${error.message}` });
+        complete({ success: false, message: `imageprocessfailed: ${error.message}` });
     } finally {
-        // 确保释放所有 Jimp 对象的内存
+// correctrelease Jimp objectmemory
         if (image) await image.release();
         if (croppedImage) await croppedImage.release();
     }

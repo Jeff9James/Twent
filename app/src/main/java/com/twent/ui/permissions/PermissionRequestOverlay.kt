@@ -336,26 +336,23 @@ class PermissionRequestOverlay(private val context: Context) {
     private var colorScheme: ColorScheme? = null
 
     /**
-     * 设置颜色方案
      */
     fun setColorScheme(colorScheme: ColorScheme?) {
         this.colorScheme = colorScheme
     }
 
     /**
-     * 检查是否有悬浮窗权限
      */
     fun hasOverlayPermission(): Boolean {
         return Settings.canDrawOverlays(context)
     }
 
     /**
-     * 请求悬浮窗权限
+     * requestfloating windowpermission
      */
     fun requestOverlayPermission() {
         if (!hasOverlayPermission()) {
             try {
-                // 不使用对话框，直接跳转到设置页面
                 val intent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:${context.packageName}")
@@ -363,7 +360,6 @@ class PermissionRequestOverlay(private val context: Context) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
                 
-                // 可选：使用Toast提示用户
                 Handler(Looper.getMainLooper()).post {
                     Toast.makeText(
                         context,
@@ -456,7 +452,6 @@ class PermissionRequestOverlay(private val context: Context) {
     fun dismiss() {
         try {
             overlayView?.let { view ->
-                // 清理生命周期资源
                 lifecycleOwner?.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
                 lifecycleOwner?.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
                 lifecycleOwner?.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)

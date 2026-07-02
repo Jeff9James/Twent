@@ -68,7 +68,6 @@ fun PhoneLayout(
         isNavigatingBack: Boolean = false,
         topBarActions: @Composable RowScope.() -> Unit = {}
 ) {
-        // 使用 updateTransition 来创建更复杂的动画
         val transition = updateTransition(drawerState.targetValue, label = "drawer_transition")
 
         val animatedOffset by
@@ -89,7 +88,6 @@ fun PhoneLayout(
                         }
                 ) { state -> if (state == DrawerValue.Open) drawerWidth else 0.dp }
 
-        // 抽屉动画状态
         val isDrawerOpen =
                 drawerState.currentValue == DrawerValue.Open ||
                         drawerState.targetValue == DrawerValue.Open
@@ -112,7 +110,6 @@ fun PhoneLayout(
                         }
                 ) { state -> if (state == DrawerValue.Open) 0.dp else -drawerWidth }
 
-        // 阴影大小动画
         val sidebarElevation by
                 animateDpAsState(
                         targetValue = if (isDrawerOpen) 3.dp else 0.dp,
@@ -120,7 +117,6 @@ fun PhoneLayout(
                         label = "sidebarElevation"
                 )
 
-        // 侧边栏内容透明度动画 - 使抽屉内容更流畅
         val drawerContentAlpha by
                 animateFloatAsState(
                         targetValue = if (isDrawerOpen) 1f else 0.8f,
@@ -128,18 +124,14 @@ fun PhoneLayout(
                         label = "drawerContentAlpha"
                 )
 
-        // 侧边栏相关拖拽状态
         var currentDrag by remember { mutableStateOf(0f) }
         var verticalDrag by remember { mutableStateOf(0f) }
         val dragThreshold = 40f
 
-        // 添加内部手势消费状态
         var internalGestureConsumed by remember { mutableStateOf(false) }
 
-        // 缓存抽屉内容以避免重组
         var cachedDrawerContent by remember { mutableStateOf<@Composable () -> Unit>({}) }
 
-        // 仅在相关数据变化时更新抽屉内容
         LaunchedEffect(navGroups, currentScreen, selectedItem, isNetworkAvailable, networkType) {
                 cachedDrawerContent = {
                         DrawerContent(
@@ -158,9 +150,7 @@ fun PhoneLayout(
                 }
         }
 
-        // 拖拽状态 - 用于控制抽屉拉出和关闭
         val draggableState = rememberDraggableState { delta ->
-                // 如果内部手势已被消费，则不处理全局拖拽
                 if (!GestureStateHolder.isChatScreenGestureConsumed) {
                         currentDrag += delta
 
@@ -185,7 +175,6 @@ fun PhoneLayout(
                 }
         }
 
-        // 使用Box布局来手动控制抽屉和内容的位置关系
         Box(
                 modifier =
                         Modifier.fillMaxSize()
@@ -207,18 +196,15 @@ fun PhoneLayout(
                                                         verticalDrag += delta
                                                 },
                                         orientation = Orientation.Vertical,
-                                        onDragStarted = { /* 不需要额外操作 */},
-                                        onDragStopped = { /* 不需要额外操作 */}
+                                        onDragStarted = { /* notneedwantouter */},
+                                        onDragStopped = { /* notneedwantouter */}
                                 )
         ) {
-                // 主内容区域 - 使用自定义布局修饰符优化性能
-                // 该修饰符只会影响布局，不会触发内容重组
                 Box(
                     modifier =
                     Modifier.fillMaxSize()
                         .graphicsLayer { translationX = animatedOffset.toPx() }
                 ) {
-                    // 普通调用AppContent，但由于我们的优化，它不会在动画时重组
                     AppContent(
                         currentScreen = currentScreen,
                         selectedItem = selectedItem,
@@ -240,7 +226,6 @@ fun PhoneLayout(
                     )
                 }
 
-                // // 添加一个小方块，填充圆角和工具栏之间的空隙
                 // Box(
                 //         modifier =
                 //                 Modifier.width(16.dp)
@@ -250,7 +235,6 @@ fun PhoneLayout(
                 //                         .zIndex(1f)
                 // )
 
-                // 抽屉内容，从左侧滑动进入 - 使用缓存内容
                 Surface(
                         modifier =
                                 Modifier.width(drawerWidth)
@@ -267,11 +251,9 @@ fun PhoneLayout(
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = sidebarElevation
                 ) {
-                        // 使用缓存的抽屉内容
                         Box(modifier = Modifier.fillMaxSize()) { cachedDrawerContent() }
                 }
 
-                // 移除黑色遮罩层，改为透明的可点击区域以关闭抽屉
                 if (isDrawerOpen) {
                         Box(
                                 modifier =

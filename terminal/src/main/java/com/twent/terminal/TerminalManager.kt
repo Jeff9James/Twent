@@ -57,7 +57,6 @@ class TerminalManager private constructor(
     // SharedPreferences for reading settings
     private val prefs = context.getSharedPreferences("terminal_settings", Context.MODE_PRIVATE)
 
-    // 核心组件
     private val sessionManager = SessionManager(this)
     private val outputProcessor = OutputProcessor(
         onCommandExecutionEvent = { event ->
@@ -80,21 +79,17 @@ class TerminalManager private constructor(
     private val sshConfigManager = SSHConfigManager(context)
     private val sshdServerManager = SSHDServerManager.getInstance(context)
     
-    // 单例的 TerminalProvider
     private var terminalProvider: TerminalProvider? = null
     private val providerMutex = Mutex()
 
-    // 状态和事件流
     private val _commandExecutionEvents = MutableSharedFlow<CommandExecutionEvent>()
     val commandExecutionEvents: SharedFlow<CommandExecutionEvent> = _commandExecutionEvents.asSharedFlow()
 
     private val _directoryChangeEvents = MutableSharedFlow<SessionDirectoryEvent>()
     val directoryChangeEvents: SharedFlow<SessionDirectoryEvent> = _directoryChangeEvents.asSharedFlow()
 
-    // 暴露会话管理器的状态
     val terminalState: StateFlow<TerminalState> = sessionManager.state
 
-    // 为了向后兼容，提供单独的状态流
     val sessions = terminalState.map { it.sessions }
     val currentSessionId = terminalState.map { it.currentSessionId }
     val currentDirectory = terminalState.map { it.currentSession?.currentDirectory ?: "$ " }
@@ -120,11 +115,9 @@ class TerminalManager private constructor(
     }
 
     init {
-        // 在初始化时异步创建默认session
         coroutineScope.launch {
             try {
                 Log.d(TAG, "Creating default session...")
-                // 自动检测：如果有SSH配置则创建SSH会话，否则创建本地会话
                 val sshConfig = sshConfigManager.getConfig()
                 val isEnabled = sshConfigManager.isEnabled()
                 if (sshConfig != null && isEnabled) {
@@ -142,15 +135,13 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 创建新会话 - 同步等待初始化完成
-     * 自动检测终端类型：如果配置了SSH则使用SSH，否则使用本地终端
+     * createnewsession - synchronouswaitinitializedone
      * 
-     * @param title 会话标题
+     * @param title sessiontitle
      */
     suspend fun createNewSession(
         title: String? = null
     ): TerminalSessionData {
-        // 自动检测终端类型
         val terminalType = if (sshConfigManager.getConfig() != null && sshConfigManager.isEnabled()) {
             TerminalType.SSH
         } else {
@@ -159,13 +150,13 @@ class TerminalManager private constructor(
         
         val newSession = sessionManager.createNewSession(title, terminalType)
 
-        // 异步初始化会话
+        // asynchronousinitializesession
         coroutineScope.launch {
             initializeSession(newSession.id)
         }
 
-        // 等待会话初始化完成
-        val success = withTimeoutOrNull(30000) { // 30秒超时
+        // waitsessioninitializedone
+        val success = withTimeoutOrNull(30000) { // 30timeout
             terminalState.first { state ->
                 val session = state.sessions.find { it.id == newSession.id }
                 session?.initState == com.twent.terminal.data.SessionInitState.READY
@@ -174,7 +165,6 @@ class TerminalManager private constructor(
 
         if (success == null) {
             Log.e(TAG, "Session initialization timeout for session: ${newSession.id}")
-            // 初始化失败，移除会话
             sessionManager.closeSession(newSession.id)
             throw Exception("Session initialization timeout")
         }
@@ -184,35 +174,30 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 切换到会话
      */
     fun switchToSession(sessionId: String) {
         sessionManager.switchToSession(sessionId)
     }
 
     /**
-     * 关闭会话
      */
     fun closeSession(sessionId: String) {
         sessionManager.closeSession(sessionId)
     }
 
     /**
-     * 会话关闭后的运行态清理（非持久化状态）。
      */
     fun onSessionClosed(sessionId: String) {
         outputProcessor.clearSessionState(sessionId)
     }
     
     /**
-     * 保存会话的滚动位置
      */
     fun saveScrollOffset(sessionId: String, scrollOffset: Float) {
         sessionManager.saveScrollOffset(sessionId, scrollOffset)
     }
     
     /**
-     * 获取会话的滚动位置
      */
     fun getScrollOffset(sessionId: String): Float {
         return sessionManager.getScrollOffset(sessionId)
@@ -245,7 +230,7 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 发送命令
+     * sendcommand
      */
     suspend fun sendCommand(command: String, commandId: String? = null): String {
         val actualCommandId = commandId ?: UUID.randomUUID().toString()
@@ -262,11 +247,9 @@ class TerminalManager private constructor(
 
         session.commandMutex.withLock {
             if (session.currentExecutingCommand?.isExecuting == true) {
-                // 有命令正在执行，将新命令加入队列
                 session.commandQueue.add(QueuedCommand(actualCommandId, command))
                 Log.d(TAG, "Command queued: $command (id: $actualCommandId). Queue size: ${session.commandQueue.size}")
             } else {
-                // 没有命令在执行，直接执行
                 executeCommandInternal(command, session, actualCommandId)
             }
         }
@@ -274,13 +257,11 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 向指定会话发送命令（不切换当前会话）
      */
     suspend fun sendCommandToSession(sessionId: String, command: String, commandId: String? = null): String {
         val actualCommandId = commandId ?: UUID.randomUUID().toString()
         val session = sessionManager.getSession(sessionId) ?: return actualCommandId
 
-        // 如果会话在交互模式，直接发送输入（不创建命令历史）
         if (session.isInteractiveMode) {
             Log.d(TAG, "Session $sessionId in interactive mode, sending as input: $command")
             try {
@@ -294,11 +275,9 @@ class TerminalManager private constructor(
 
         session.commandMutex.withLock {
             if (session.currentExecutingCommand?.isExecuting == true) {
-                // 有命令正在执行，将新命令加入队列
                 session.commandQueue.add(QueuedCommand(actualCommandId, command))
                 Log.d(TAG, "Command queued for session $sessionId: $command (id: $actualCommandId). Queue size: ${session.commandQueue.size}")
             } else {
-                // 没有命令在执行，直接执行
                 executeCommandInternal(command, session, actualCommandId)
             }
         }
@@ -306,7 +285,6 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 处理队列中的下一个命令
      */
     private suspend fun processNextQueuedCommand(sessionId: String) {
         val session = sessionManager.getSession(sessionId) ?: return
@@ -326,7 +304,6 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 内部执行命令的函数, 必须在 commandMutex 锁内部调用
      */
     private suspend fun executeCommandInternal(command: String, session: TerminalSessionData, commandId: String) {
         if (command.trim() == "clear") {
@@ -350,7 +327,7 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 发送输入
+     * sendinput
      */
     fun sendInput(input: String) {
         coroutineScope.launch(Dispatchers.IO) {
@@ -361,7 +338,6 @@ class TerminalManager private constructor(
                 session.sessionWriter?.flush()
                 Log.d(TAG, "Sent input: '$input'")
 
-                // 如果用户提供了交互式输入，则重置等待状态
                 if (session.isWaitingForInteractiveInput) {
                     sessionManager.updateSession(session.id) {
                         it.copy(isWaitingForInteractiveInput = false)
@@ -374,7 +350,6 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 发送中断信号
      */
     fun sendInterruptSignal() {
         coroutineScope.launch(Dispatchers.IO) {
@@ -406,15 +381,12 @@ class TerminalManager private constructor(
             try {
                 Log.d(TAG, "Starting session...")
 
-                // 获取单例的终端提供者
                 val provider = getTerminalProvider()
 
-                // 启动终端会话
                 val result = provider.startSession(sessionId)
                 val (terminalSession, pty) = result.getOrThrow()
                 val sessionWriter = terminalSession.stdin.writer()
 
-                // 启动读取协程
                 val readJob = launch {
                     try {
                         terminalSession.stdout.use { inputStream ->
@@ -433,7 +405,7 @@ class TerminalManager private constructor(
                     }
                 }
 
-                // 更新会话信息
+                // updatesessioninformation
                 sessionManager.updateSession(sessionId) { session ->
                     session.copy(
                         terminalSession = terminalSession,
@@ -449,7 +421,6 @@ class TerminalManager private constructor(
     }
     
     /**
-     * 获取或创建单例的终端提供者
      */
     private suspend fun getTerminalProvider(): TerminalProvider {
         providerMutex.withLock {
@@ -659,7 +630,6 @@ class TerminalManager private constructor(
             )
             assets.forEach { assetName ->
                 val assetFile = File(filesDir, assetName)
-                // 强制更新脚本文件，大文件只在不存在时提取
                 val shouldExtract = !assetFile.exists() || assetName == "setup_fake_sysdata.sh"
 
                 if (shouldExtract) {
@@ -701,7 +671,6 @@ class TerminalManager private constructor(
         val prootDistroPath = "$usrDir/var/lib/proot-distro"
         val ubuntuPath = "$prootDistroPath/installed-rootfs/ubuntu"
 
-        // 获取当前选择的源
         val aptSource = sourceManager.getSelectedSource(PackageManagerType.APT)
         val pipSource = sourceManager.getSelectedSource(PackageManagerType.PIP)
         val npmSource = sourceManager.getSelectedSource(PackageManagerType.NPM)
@@ -847,7 +816,6 @@ class TerminalManager private constructor(
 
         val configureSources = """
         configure_sources(){
-          # 配置APT源
           cat <<'EOF' > ${'$'}UBUNTU_PATH/etc/apt/sources.list
         # From Operit Settings - ${aptSource.name}
         deb ${aptSource.url} noble main restricted universe multiverse
@@ -855,7 +823,6 @@ class TerminalManager private constructor(
         deb ${aptSource.url} noble-backports main restricted universe multiverse
         EOF
           
-          # 配置Pip/Uv源
           mkdir -p ${'$'}UBUNTU_PATH/root/.config/pip 2>/dev/null
           echo '[global]' > ${'$'}UBUNTU_PATH/root/.config/pip/pip.conf
           echo 'index-url = ${pipSource.url}' >> ${'$'}UBUNTU_PATH/root/.config/pip/pip.conf
@@ -863,7 +830,6 @@ class TerminalManager private constructor(
           mkdir -p ${'$'}UBUNTU_PATH/root/.config/uv 2>/dev/null
           echo 'index-url = "${pipSource.url}"' > ${'$'}UBUNTU_PATH/root/.config/uv/uv.toml
           
-          # 配置NPM源
           mkdir -p ${'$'}UBUNTU_PATH/root 2>/dev/null
           echo 'registry=${npmSource.url}' > ${'$'}UBUNTU_PATH/root/.npmrc
         }
@@ -884,7 +850,6 @@ class TerminalManager private constructor(
         }
         """.trimIndent()
 
-        // 读取共享tmp设置
         val sharedTmpEnabled = prefs.getBoolean("shared_tmp_enabled", true)
         val tmpBindingLine = if (sharedTmpEnabled) {
             """-b "${'$'}TMPDIR":/dev/shm \"""
@@ -922,10 +887,6 @@ class TerminalManager private constructor(
             if [ ! -e /proc/sys/fs/inotify/max_user_watches ]; then PROOT_EXTRA_BINDINGS="${'$'}PROOT_EXTRA_BINDINGS -b ${'$'}UBUNTU_PATH/proc/.sysctl_inotify_max_user_watches:/proc/sys/fs/inotify/max_user_watches"; fi
           fi
 
-          # 使用 proot 直接进入解压的 Ubuntu 根文件系统。
-          # - 清理并设置 PATH，避免继承宿主 PATH 造成命令找不到或混用 busybox。
-          # - 绑定常见伪文件系统与外部存储，保障交互和软件包管理工作正常。
-          # 在 proot 环境中创建必要的目录
           mkdir -p "${'$'}UBUNTU_PATH/storage/emulated" 2>/dev/null
           mkdir -p "${'$'}UBUNTU_PATH/data/user/0" 2>/dev/null
           mkdir -p "${'$'}UBUNTU_PATH/data/data" 2>/dev/null
@@ -1016,8 +977,6 @@ class TerminalManager private constructor(
           sleep 1
           bump_progress
           
-          # 先进入Ubuntu环境，然后连接SSH
-          # 当SSH退出时，用户会回到本地Ubuntu shell
           login_ubuntu 'echo "Connecting to SSH..."; '"${'$'}SSH_COMMAND"'; echo "SSH connection closed. You are now in local Ubuntu terminal."; /bin/bash -il'
         }
         """.trimIndent()
@@ -1073,7 +1032,6 @@ class TerminalManager private constructor(
         // Set the current executing command reference for efficient access
         session.currentExecutingCommand = newCommandItem
 
-        // 发出命令开始执行事件
         coroutineScope.launch {
             _commandExecutionEvents.emit(CommandExecutionEvent(
                 commandId = newCommandItem.id,
@@ -1085,12 +1043,10 @@ class TerminalManager private constructor(
     }
 
     fun cleanup() {
-        // 释放 provider 连接
         kotlinx.coroutines.runBlocking {
             terminalProvider?.disconnect()
             Log.d(TAG, "Disconnected terminal provider")
             
-            // 停止SSHD服务器
             sshdServerManager.stopServer()
             Log.d(TAG, "Stopped SSHD server")
         }
@@ -1105,20 +1061,16 @@ class TerminalManager private constructor(
     }
 
     /**
-     * 获取文件系统提供者
+     * getfilesystemprovider
      * 
-     * 根据配置返回对应的提供者（本地或SSH）
-     * 如果配置了SSH且已连接，返回SSH的文件系统提供者（共享SFTP连接）
-     * 否则返回本地文件系统提供者
+     * elsebacklocalfilesystemprovider
      */
     fun getFileSystemProvider(): FileSystemProvider = kotlinx.coroutines.runBlocking {
         getTerminalProvider().getFileSystemProvider()
     }
     
     /**
-     * 获取SSHD服务器管理器
      * 
-     * 用于管理本地SSHD服务器（反向SSH隧道场景）
      */
     fun getSSHDServerManager(): SSHDServerManager = sshdServerManager
 }

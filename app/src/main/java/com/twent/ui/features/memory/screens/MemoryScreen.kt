@@ -138,10 +138,8 @@ fun MemoryScreen() {
     val activeProfileId by
     preferencesManager.activeProfileIdFlow.collectAsState(initial = "default")
 
-    // 获取所有配置文件的名称映射(id -> name)
     val profileNameMap = remember { mutableStateMapOf<String, String>() }
 
-    // 加载所有配置文件名称
     LaunchedEffect(profileList) {
         profileList.forEach { profileId ->
             val profile = preferencesManager.getUserPreferencesFlow(profileId).first()
@@ -245,7 +243,6 @@ fun MemoryScreen() {
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 只有在框选模式下才显示"确认删除"按钮
                 if (uiState.isBoxSelectionMode) {
                     FloatingActionButton(
                         onClick = { viewModel.showBatchDeleteConfirm() },
@@ -256,7 +253,6 @@ fun MemoryScreen() {
                     }
                 }
 
-                // 框选模式切换按钮
                 FloatingActionButton(
                     onClick = {
                         com.twent.util.AppLogger.d(
@@ -335,7 +331,6 @@ fun MemoryScreen() {
                         .weight(1f)
                         .fillMaxSize()
                 ) {
-                    // 图谱区域（底层，占满整个空间）
                     if (uiState.isLoading) {
                         CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                     } else {
@@ -343,18 +338,17 @@ fun MemoryScreen() {
                             graph = uiState.graph,
                             modifier = Modifier.fillMaxSize(),
                             selectedNodeId = uiState.selectedNodeId,
-                            boxSelectedNodeIds = uiState.boxSelectedNodeIds, // 传递框选节点
-                            isBoxSelectionMode = uiState.isBoxSelectionMode, // 传递模式状态
+                            boxSelectedNodeIds = uiState.boxSelectedNodeIds, // node
+                            isBoxSelectionMode = uiState.isBoxSelectionMode, // modestate
                             linkingNodeIds = uiState.linkingNodeIds,
                             selectedEdgeId = uiState.selectedEdge?.id,
                             onNodeClick = { node -> viewModel.selectNode(node) },
                             onEdgeClick = { edge -> viewModel.selectEdge(edge) },
-                            onNodesSelected = { nodeIds -> viewModel.addNodesToSelection(nodeIds) } // 传递回调
+                            onNodesSelected = { nodeIds -> viewModel.addNodesToSelection(nodeIds) } // callback
                         )
                     }
                 }
             }
-            // 左侧文件夹导航 (Overlay)
             AnimatedVisibility(
                 visible = showFolderNavigator,
                 enter = slideInHorizontally(initialOffsetX = { -it }),
@@ -381,7 +375,6 @@ fun MemoryScreen() {
                 )
             }
 
-            // 对话框层
             if (uiState.isToolTestDialogVisible) {
                 ToolTestDialog(
                     onDismiss = { viewModel.showToolTestDialog(false) },
@@ -398,7 +391,6 @@ fun MemoryScreen() {
                         uiState.selectedDocumentChunks.forEach { put(it.id, it.content) }
                     }
                 }
-                // 当chunks列表变化时，同步状态
                 LaunchedEffect(uiState.selectedDocumentChunks) {
                     chunkStates.clear()
                     uiState.selectedDocumentChunks.forEach { chunk ->
@@ -417,7 +409,7 @@ fun MemoryScreen() {
                     onPerformSearch = { viewModel.performSearchInDocument() },
                     onDismiss = { viewModel.closeDocumentView() },
                     onSave = {
-                        // 保存标题
+                        // savetitle
                         if (memoryTitle != uiState.selectedMemory!!.title) {
                             viewModel.updateMemory(
                                 memory = uiState.selectedMemory!!,
@@ -431,7 +423,6 @@ fun MemoryScreen() {
                                 newTags = uiState.selectedMemory!!.tags.map { it.name }
                             )
                         }
-                        // 保存有变动的chunks
                         chunkStates.forEach { (id, content) ->
                             val originalContent =
                                 uiState.selectedDocumentChunks.find { it.id == id }?.content
@@ -450,7 +441,7 @@ fun MemoryScreen() {
                     onDismiss = { viewModel.clearSelection() },
                     onEdit = {
                         viewModel.startEditing(uiState.selectedMemory)
-                        viewModel.clearSelection() // 关闭当前对话框
+                        viewModel.clearSelection() // offcurrentchat
                     },
                     onDelete = { viewModel.deleteMemory(uiState.selectedMemory!!.id) }
                 )
@@ -464,7 +455,7 @@ fun MemoryScreen() {
                     onDismiss = { viewModel.clearSelection() },
                     onEdit = {
                         viewModel.startEditingEdge(selectedEdge)
-                        viewModel.clearSelection() // 同样, 点击编辑后关闭
+                        viewModel.clearSelection() // , editbackoff
                     },
                     onDelete = { viewModel.deleteEdge(selectedEdge.id) }
                 )
@@ -498,7 +489,6 @@ fun MemoryScreen() {
                     onDismiss = { viewModel.cancelEditing() },
                     onSave = { memory, title, content, contentType, source, credibility, importance, folderPath, tags ->
                         if (memory == null) {
-                            // 创建新记忆的逻辑（如果需要的话）
                              viewModel.createMemory(title, content, contentType)
                         } else {
                             viewModel.updateMemory(

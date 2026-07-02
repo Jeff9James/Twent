@@ -303,7 +303,6 @@ object FileUtils {
                 return@withContext null
             }
 
-            // 获取原始文件的扩展名
             val originalExtension = getFileExtensionFromUri(context, uri) ?: "dat"
             
             // Use the unique name to create a distinct file with correct extension
@@ -395,11 +394,8 @@ object FileUtils {
     }
 
     /**
-     * 检查视频文件大小是否超过限制
-     * @param context 上下文
-     * @param uri 视频文件URI
-     * @param maxSizeMB 最大允许大小，单位MB
-     * @return 如果视频大小在限制内返回true，否则返回false
+     * @param context context
+     * @param uri videofileURI
      */
     fun checkVideoSize(context: Context, uri: Uri, maxSizeMB: Int = 30): Boolean {
         try {
@@ -409,9 +405,8 @@ object FileUtils {
                 return fileSize <= maxSizeBytes
             }
         } catch (e: Exception) {
-            AppLogger.e("FileUtils", "检查视频大小时出错", e)
+            AppLogger.e("FileUtils", "checkvideolargesmallwhenoutwrong", e)
         }
-        // 如果无法检查大小，返回true以避免阻止用户选择
         return true
     }
 }

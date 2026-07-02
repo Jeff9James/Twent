@@ -28,8 +28,6 @@ object LocationUtils {
     private const val TAG = "LocationUtils"
 
     /**
-     * 使用安卓原生API，检测设备是否在中国大陆。
-     * 此方法不依赖任何Google Play Services。
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     suspend fun isDeviceInMainlandChina(context: Context): Boolean {
@@ -62,7 +60,6 @@ object LocationUtils {
     }
 
     /**
-     * 封装原生API的回调，以协程方式获取当前位置。
      */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION])
     private suspend fun getCurrentLocationNative(context: Context, locationManager: LocationManager): Location {
@@ -103,7 +100,6 @@ object LocationUtils {
     }
 
     /**
-     * 将Location对象通过Geocoder转换为国家代码并进行判断。
      */
     private suspend fun getCountryFromLocation(context: Context, location: Location): Boolean {
         return withContext(Dispatchers.IO) {
@@ -190,7 +186,6 @@ object LocationUtils {
     }
 
     /**
-     * 检查应用是否具有粗略或精细位置权限。
      */
     private fun hasLocationPermission(context: Context): Boolean {
         val hasPermission = ContextCompat.checkSelfPermission(

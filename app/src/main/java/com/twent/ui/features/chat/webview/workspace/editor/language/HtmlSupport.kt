@@ -1,7 +1,6 @@
 package com.twent.ui.features.chat.webview.workspace.editor.language
 
 /**
- * HTML语言支持
  */
 class HtmlSupport : BaseLanguageSupport() {
     companion object {
@@ -28,7 +27,6 @@ class HtmlSupport : BaseLanguageSupport() {
         private val FILE_EXTENSIONS = listOf("html", "htm", "xhtml")
         
         init {
-            // 注册语言支持
             LanguageSupportRegistry.register(HtmlSupport())
         }
     }

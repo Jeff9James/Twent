@@ -54,22 +54,18 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlinx.serialization.Serializable
 
-/** 可序列化的位置数据类，用于持久化FAB位置 */
 @Serializable
 data class FabPosition(val x: Float = 0f, val y: Float = 0f)
 
-/** 为[OpenFileInfo]添加扩展属性，用于判断是否为HTML文件 */
 val OpenFileInfo.isHtml: Boolean
     get() = name.endsWith(".html", ignoreCase = true) || name.endsWith(".htm", ignoreCase = true)
 
-/** 为[OpenFileInfo]添加扩展属性，用于判断是否为图片文件 */
 val OpenFileInfo.isImage: Boolean
     get() {
         val extension = name.substringAfterLast('.', "").lowercase()
         return extension in listOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "svg")
     }
 
-/** VSCode风格的工作区管理器组件 集成了WebView预览和文件管理功能 */
 @SuppressLint("ClickableViewAccessibility")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,7 +84,6 @@ fun WorkspaceManager(
     
     val isSafEnv = remember(workspaceEnv) { workspaceEnv?.startsWith("repo:", ignoreCase = true) == true }
 
-    // 读取工作区配置：在重新进入预览界面时从磁盘刷新
     var workspaceConfig by remember(workspacePath, workspaceEnv) {
         mutableStateOf(if (isSafEnv) WorkspaceConfig() else WorkspaceConfigReader.readConfig(workspacePath))
     }
@@ -104,7 +99,6 @@ fun WorkspaceManager(
         return base + ToolParameter("environment", workspaceEnv)
     }
 
-    // 将 webViewHandler 和 webView 实例提升到 remember 中，使其在重组中保持稳定
     val webViewHandler =
             remember(context) {
                 WebViewHandler(context).apply {
@@ -141,7 +135,6 @@ fun WorkspaceManager(
         }
     }
 
-    // 文件管理和标签状态 - 使用 rememberLocal 进行持久化
     var showFileManager by remember { mutableStateOf(false) }
     val workspaceStateKey = remember(workspacePath, workspaceEnv) { "${workspacePath}__${workspaceEnv ?: ""}" }
     var openFiles by rememberLocal<List<OpenFileInfo>>(key = "open_files_$workspaceStateKey", emptyList())
@@ -149,29 +142,22 @@ fun WorkspaceManager(
     var filePreviewStates by remember { mutableStateOf(mapOf<String, Boolean>()) }
     var unsavedFiles by rememberLocal<Set<String>>(key = "unsaved_files_$workspaceStateKey", emptySet())
     
-    // 控制可展开FAB的菜单状态
     var isFabMenuExpanded by remember { mutableStateOf(false) }
     
-    // 解绑确认对话框状态
     var showUnbindConfirmDialog by remember { mutableStateOf(false) }
     
-    // 关闭文件确认对话框状态
     var fileToCloseIndex by remember { mutableStateOf(-1) }
     
-    // 当前活动的编辑器引用
     var activeEditor by remember { mutableStateOf<com.twent.ui.features.chat.webview.workspace.editor.NativeCodeEditor?>(null) }
 
-    // 监听WebView刷新计数器变化并触发刷新
     LaunchedEffect(webViewRefreshCounter) {
         if (webViewRefreshCounter > 0) {
             AppLogger.d("WorkspaceManager", "WebView refresh triggered, counter: $webViewRefreshCounter")
-            // 确保webView已经加载完成后再刷新
-            kotlinx.coroutines.delay(100) // 短暂延迟确保webView准备就绪
+            kotlinx.coroutines.delay(100) // shortcorrectwebViewjust
             webView.reload()
         }
     }
 
-    // 当工作区可见时，检查文件更新
     LaunchedEffect(isVisible) {
         if (isVisible) {
             if (isSafEnv) {
@@ -180,7 +166,6 @@ fun WorkspaceManager(
             val updatedFiles = openFiles.map { fileInfo ->
                 val currentFile = File(fileInfo.path)
                 if (currentFile.exists() && currentFile.lastModified() > fileInfo.lastModified) {
-                    // 文件已在外部被修改，重新加载内容
                     val tool = AITool(
                         "read_file_full",
                         withWorkspaceEnvParams(listOf(ToolParameter("path", fileInfo.path)))
@@ -189,28 +174,26 @@ fun WorkspaceManager(
                     if (result.success && result.result is com.twent.core.tools.FileContentData) {
                         val newContent = (result.result as com.twent.core.tools.FileContentData).content
                         
-                        // 如果当前文件就是这个被修改的文件，则更新编辑器内容
                         if (openFiles.getOrNull(currentFileIndex)?.path == fileInfo.path) {
                              activeEditor?.replaceAllText(newContent)
                         }
                         
-                        // 返回更新后的文件信息
                         fileInfo.copy(
                             content = newContent,
                             lastModified = currentFile.lastModified()
                         )
                     } else {
-                        fileInfo // 加载失败，保留旧信息
+                        fileInfo // failed，oldinformation
                     }
                 } else {
-                    fileInfo // 文件未更改
+                    fileInfo // filenotmore
                 }
             }
             openFiles = updatedFiles
         }
     }
     
-    // 保存文件函数
+    // savefilefunction
     fun saveFile(fileInfo: OpenFileInfo) {
         coroutineScope.launch {
             val tool =
@@ -224,17 +207,14 @@ fun WorkspaceManager(
                     )
                 )
             
-            // 使用toolHandler代替actualViewModel.executeAITool
             toolHandler.executeTool(tool)
             
-            // 如果是HTML文件且正在预览，刷新WebView
             if (fileInfo.isHtml && filePreviewStates[fileInfo.path] == true) {
                 actualViewModel.refreshWebView()
             }
         }
     }
 
-    // 实际执行关闭文件操作
     fun confirmCloseFile(index: Int) {
         if (index >= 0 && index < openFiles.size) {
             val fileToClose = openFiles[index]
@@ -242,63 +222,50 @@ fun WorkspaceManager(
             updatedFiles.removeAt(index)
             openFiles = updatedFiles
 
-            // 从未保存集合中移除
             unsavedFiles = unsavedFiles - fileToClose.path
             
-            // 更新当前选中的标签
             currentFileIndex = when {
                 updatedFiles.isEmpty() -> -1
                 index >= updatedFiles.size -> updatedFiles.size - 1
                 else -> index
             }
         }
-        fileToCloseIndex = -1 // 重置待关闭文件索引
+        fileToCloseIndex = -1 // offfile
     }
 
-    // 关闭文件标签
     fun closeFile(index: Int) {
         if (index >= 0 && index < openFiles.size) {
             val fileToClose = openFiles[index]
-            // 如果文件有未保存的更改，显示确认对话框
             if (unsavedFiles.contains(fileToClose.path)) {
                 fileToCloseIndex = index
             } else {
-                // 否则直接关闭
                 confirmCloseFile(index)
             }
         }
     }
 
-    // 切换HTML文件预览状态
     fun togglePreview(path: String) {
         filePreviewStates =
                 filePreviewStates.toMutableMap().apply { this[path] = !(this[path] ?: false) }
     }
 
-    // 打开文件
+    // openfile
     fun openFile(fileInfo: OpenFileInfo) {
-        // 检查文件是否已经打开
         val existingIndex = openFiles.indexOfFirst { it.path == fileInfo.path }
 
         if (existingIndex != -1) {
-            // 如果文件已经打开，切换到该标签
             currentFileIndex = existingIndex
         } else {
-            // 否则添加到打开的文件列表
-            // 注意：直接追加到 rememberLocal 管理的状态上
             openFiles = openFiles + fileInfo
             currentFileIndex = openFiles.size - 1
 
-            // 初始化预览状态
             filePreviewStates =
                     filePreviewStates.toMutableMap().apply {
-                        // HTML文件默认预览, 其他文件默认不预览（即编辑模式）
                         this[fileInfo.path] = fileInfo.isHtml
                     }
         }
     }
 
-    // 新的布局根节点，使用Box来支持FAB和底部面板的覆盖
     Box(modifier = Modifier.fillMaxSize()) {
         val isBrowserPreviewVisible = isVisible && currentFileIndex == -1 && workspaceConfig.preview.type == "browser"
 
@@ -313,19 +280,16 @@ fun WorkspaceManager(
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // 整合后的顶部栏：标签 + 动态操作
             Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
                     shadowElevation = 2.dp,
-                    modifier = Modifier.zIndex(1f) // 强制将标签栏置于顶层，防止被WebView覆盖
+                    modifier = Modifier.zIndex(1f) // willtagatlevel，byWebView
             ) {
                 Row(
                         modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 文件标签栏
                     Row(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                        // 预览标签
                         VSCodeTab(
                                 title = stringResource(R.string.workspace_preview),
                                 icon = Icons.Default.Visibility,
@@ -335,11 +299,10 @@ fun WorkspaceManager(
                                 onClick = { currentFileIndex = -1 }
                         )
 
-                        // 打开的文件标签
                         openFiles.forEachIndexed { index, fileInfo ->
                             VSCodeTab(
                                     title = fileInfo.name,
-                                    icon = getFileIcon(fileInfo.name), // 使用统一的 getFileIcon
+                                    icon = getFileIcon(fileInfo.name), // using getFileIcon
                                     isActive = currentFileIndex == index,
                                     isUnsaved = unsavedFiles.contains(fileInfo.path),
                                     onClose = { closeFile(index) },
@@ -348,10 +311,8 @@ fun WorkspaceManager(
                         }
                     }
 
-                    // 动态操作区域
                     val currentFile = openFiles.getOrNull(currentFileIndex)
 
-                    // 保存按钮
                     if (currentFile != null && unsavedFiles.contains(currentFile.path)) {
                         IconButton(
                             onClick = {
@@ -371,7 +332,6 @@ fun WorkspaceManager(
                         val isPreview = filePreviewStates[currentFile.path] ?: false
                         IconButton(
                                 onClick = { togglePreview(currentFile.path) },
-                                // 限制按钮大小，使其与标签高度(40.dp)保持一致，防止撑开父布局
                                 modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
@@ -383,46 +343,39 @@ fun WorkspaceManager(
                 }
             }
 
-            // 主内容区域
             Box(
                     modifier =
                             Modifier.weight(1f)
-                                    .background(MaterialTheme.colorScheme.surface) // 添加背景色防止闪烁
+                                    .background(MaterialTheme.colorScheme.surface) // add
             ) {
                 when {
-                    // 显示WebView预览（仅当preview类型为browser时）
                     currentFileIndex == -1 && workspaceConfig.preview.type == "browser" -> {
                         AndroidView(
-                                factory = { webView }, // 使用 remember 的实例
+                                factory = { webView }, // using remember instance
                                 update = { webView ->
                                     webViewHandler.currentWebView = webView
                                 },
                                 modifier = Modifier.fillMaxSize()
                         )
                     }
-                    // 显示命令按钮界面（当preview类型不是browser时）
                     currentFileIndex == -1 && workspaceConfig.preview.type != "browser" -> {
                         CommandButtonsView(
                             config = workspaceConfig,
                             workspacePath = workspacePath,
                             onCommandExecute = { command ->
-                                // 在专属会话中执行命令
                                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                                     actualViewModel.executeCommandInWorkspace(command, workspacePath)
                                 } else {
-                                    // 对于旧版本Android，显示不支持提示
                                     AppLogger.w("WorkspaceManager", "Terminal features require Android 8.0+")
                                 }
                             }
                         )
                     }
-                    // 显示打开的文件
                     currentFileIndex in openFiles.indices -> {
                         val fileInfo = openFiles[currentFileIndex]
                         val isPreviewMode = filePreviewStates[fileInfo.path] ?: false
 
                         when {
-                            // 图片文件：显示图片预览
                             fileInfo.isImage -> {
                                 // Decode bitmap in background thread
                                 var bitmap by remember(fileInfo.path) { mutableStateOf<android.graphics.Bitmap?>(null) }
@@ -468,7 +421,6 @@ fun WorkspaceManager(
                                         }
                                     }
                                     
-                                    // 图片信息叠加层
                                     Surface(
                                         modifier = Modifier
                                             .align(Alignment.BottomStart)
@@ -485,7 +437,6 @@ fun WorkspaceManager(
                                     }
                                 }
                             }
-                            // HTML文件的预览模式：使用WebView
                             fileInfo.isHtml && isPreviewMode -> {
                                 AndroidView(
                                         factory = { context ->
@@ -506,7 +457,7 @@ fun WorkspaceManager(
                                             val baseUrl = "file://${File(fileInfo.path).parent}/"
                                             webView.loadDataWithBaseURL(
                                                     baseUrl,
-                                                    fileInfo.content, // 使用最新的文件内容
+                                                    fileInfo.content, // usinglatestfilecontent
                                                     "text/html",
                                                     "UTF-8",
                                                     null
@@ -515,7 +466,6 @@ fun WorkspaceManager(
                                         modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            // 其他所有情况：使用CodeEditor
                             else -> {
                                 key(fileInfo.path) {
                                     val fileLanguage = LanguageDetector.detectLanguage(fileInfo.name)
@@ -529,12 +479,11 @@ fun WorkspaceManager(
                                                     updatedFiles[currentFileIndex] = updatedFile
                                                     openFiles = updatedFiles
 
-                                                    // 将文件标记为未保存
                                                     unsavedFiles = unsavedFiles + updatedFile.path
                                                 }
                                             },
                                             modifier = Modifier.fillMaxSize(),
-                                            editorRef = { editor -> activeEditor = editor } // 传递editor引用
+                                            editorRef = { editor -> activeEditor = editor } // editorreference
                                     )
                                 }
                             }
@@ -544,7 +493,6 @@ fun WorkspaceManager(
             }
         }
 
-        // 从底部弹出的文件管理器面板
         if (showFileManager) {
             Box(
                 modifier = Modifier
@@ -563,7 +511,6 @@ fun WorkspaceManager(
                 shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
             ) {
                 Column {
-                    // 文件管理器标题栏
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -579,7 +526,6 @@ fun WorkspaceManager(
 
                     HorizontalDivider()
 
-                    // 嵌入文件浏览器组件
                     FileBrowser(
                         initialPath = workspacePath,
                         environment = workspaceEnv,
@@ -594,7 +540,6 @@ fun WorkspaceManager(
             }
         }
         
-        // 可展开的悬浮操作按钮菜单
         ExOperitbleFabMenu(
             isExpanded = isFabMenuExpanded,
             onToggle = { isFabMenuExpanded = !isFabMenuExpanded },
@@ -608,21 +553,19 @@ fun WorkspaceManager(
             onUndoClick = { activeEditor?.undo() },
             onRedoClick = { activeEditor?.redo() },
             onFormatClick = {
-                // 格式化当前文件
+                // formatcurrentfile
                 val currentFile = openFiles.getOrNull(currentFileIndex)
                 if (currentFile != null) {
                     val language = LanguageDetector.detectLanguage(currentFile.name)
                     val formattedCode = CodeFormatter.format(currentFile.content, language)
                     
-                    // 更新文件内容
+                    // updatefilecontent
                     val updatedFiles = openFiles.toMutableList()
                     updatedFiles[currentFileIndex] = currentFile.copy(content = formattedCode)
                     openFiles = updatedFiles
                     
-                    // 更新编辑器显示
                     activeEditor?.replaceAllText(formattedCode)
                     
-                    // 标记为未保存
                     unsavedFiles = unsavedFiles + currentFile.path
                 }
                 isFabMenuExpanded = false
@@ -637,7 +580,6 @@ fun WorkspaceManager(
             } ?: false
         )
         
-        // 解绑确认对话框
         if (showUnbindConfirmDialog) {
             AlertDialog(
                 onDismissRequest = { showUnbindConfirmDialog = false },
@@ -661,7 +603,6 @@ fun WorkspaceManager(
             )
         }
         
-        // 关闭文件确认对话框
         if (fileToCloseIndex != -1) {
             val file = openFiles.getOrNull(fileToCloseIndex)
             if (file != null) {
@@ -723,10 +664,8 @@ fun ExOperitbleFabMenu(
         val maxWidthPx = with(density) { maxWidth.toPx() }
         val maxHeightPx = with(density) { maxHeight.toPx() }
         
-        // 使用 rememberLocal 持久化FAB位置，默认为null表示使用默认右下角位置
         var fabPosition by rememberLocal<FabPosition?>("fab_menu_offset", null)
         
-        // 计算实际的显示位置：如果没有自定义位置，使用右下角
         val actualX = fabPosition?.x ?: 0f
         val actualY = fabPosition?.y ?: 0f
         
@@ -759,7 +698,6 @@ fun ExOperitbleFabMenu(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Bottom
             ) {
-        // 展开的菜单项
         if (isExpanded) {
             FabMenuItem(icon = Icons.Default.Undo, text = context.getString(R.string.undo), onClick = onUndoClick)
             Spacer(modifier = Modifier.height(12.dp))
@@ -779,7 +717,6 @@ fun ExOperitbleFabMenu(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // 主切换按钮
         FloatingActionButton(
             onClick = onToggle,
             containerColor = MaterialTheme.colorScheme.primary,
@@ -824,7 +761,6 @@ fun FabMenuItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Str
     }
 }
 
-/** VSCode风格的标签组件 */
 @Composable
 fun VSCodeTab(
         title: String,
@@ -835,7 +771,7 @@ fun VSCodeTab(
         onClick: () -> Unit
 ) {
     val backgroundColor =
-            if (isActive) MaterialTheme.colorScheme.surface else Color.Transparent // 非活动标签背景透明
+            if (isActive) MaterialTheme.colorScheme.surface else Color.Transparent // taglight
 
     val contentColor =
             if (isActive) MaterialTheme.colorScheme.primary
@@ -845,7 +781,7 @@ fun VSCodeTab(
 
     Box(
             modifier =
-                    Modifier.height(40.dp) // 增加高度
+                    Modifier.height(40.dp) // high
                             .background(
                                     backgroundColor,
                                     shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
@@ -900,18 +836,15 @@ fun VSCodeTab(
                         }
                     }
                 } else {
-                    Spacer(modifier = Modifier.width(4.dp)) // 保持对齐
+                    Spacer(modifier = Modifier.width(4.dp)) // pair
                 }
             }
-            // 活动标签下划线
             Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(bottomBorderColor))
         }
     }
 }
 
 /**
- * 命令按钮视图组件
- * 用于非 browser 类型的预览界面，显示 config.json 中定义的命令按钮
  */
 @Composable
 fun CommandButtonsView(
@@ -923,9 +856,7 @@ fun CommandButtonsView(
     var showBrowserPreview by remember { mutableStateOf(false) }
     var refreshCounter by remember { mutableStateOf(0) }
     
-    // 如果用户切换到浏览器预览，显示 WebView
     if (showBrowserPreview && config.preview.url.isNotEmpty()) {
-        // 使用 remember 保存 WebView 实例以便清理
         val tempWebView = remember {
             WebView(context).apply {
                 setOnTouchListener { v, event ->
@@ -943,12 +874,11 @@ fun CommandButtonsView(
             }
         }
         
-        // 每次刷新计数器改变时重新加载页面
         LaunchedEffect(refreshCounter) {
             tempWebView.loadUrl(config.preview.url)
         }
         
-        // 清理 WebView
+        // cleanup WebView
         DisposableEffect(Unit) {
             onDispose {
                 tempWebView.stopLoading()
@@ -970,7 +900,6 @@ fun CommandButtonsView(
                     .nestedScroll(nestedScrollInterop)
             )
             
-            // 返回按钮
             FloatingActionButton(
                 onClick = { showBrowserPreview = false },
                 modifier = Modifier
@@ -1021,7 +950,6 @@ fun CommandButtonsView(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // 浏览器预览按钮（可选）
         if (config.preview.showPreviewButton && config.preview.url.isNotEmpty()) {
             Button(
                 onClick = { 
@@ -1053,7 +981,6 @@ fun CommandButtonsView(
             Spacer(modifier = Modifier.height(8.dp))
         }
         
-        // 显示命令按钮
         if (config.commands.isEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -1097,7 +1024,6 @@ fun CommandButtonsView(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // 项目信息卡片
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(

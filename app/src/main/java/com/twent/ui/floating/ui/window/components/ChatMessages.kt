@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.twent.data.model.ChatMessage
 import com.twent.ui.features.chat.components.style.cursor.CursorStyleChatMessage
 
-/** 单个消息项组件 将消息渲染逻辑提取到单独的组件，减少重组范围 */
 @Composable
 fun MessageItem(
         index: Int,
@@ -40,10 +39,8 @@ fun MessageItem(
         onSelectMessageToEdit: ((Int, ChatMessage) -> Unit)?,
         onCopyMessage: ((ChatMessage) -> Unit)?
 ) {
-        // 添加Context以访问剪贴板服务
         val context = LocalContext.current
 
-        // 编辑模式下为消息添加点击功能
         val messageModifier = Modifier
 
         Box(modifier = messageModifier) {
@@ -62,7 +59,7 @@ fun MessageItem(
                         supportToolMarkup = true,
                         initialThinkingExpanded = true,
                         overrideStream = streamToRender,
-                        enableDialogs = false  // 在悬浮窗中禁用弹窗，避免闪退
+                        enableDialogs = false  // infloating windowmediumdisable，
                 )
         }
 }

@@ -28,7 +28,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Anthropic Claude API的实现，处理Claude特有的API格式 */
 class ClaudeProvider(
     private val apiEndpoint: String,
     private val apiKeyProvider: ApiKeyProvider,
@@ -36,29 +35,25 @@ class ClaudeProvider(
     private val client: OkHttpClient,
     private val customHeaders: Map<String, String> = emptyMap(),
     private val providerType: ApiProviderType = ApiProviderType.ANTHROPIC,
-    private val enableToolCall: Boolean = false // 是否启用Tool Call接口（预留，Claude有原生tool支持）
+    private val enableToolCall: Boolean = false // yesnoenableTool Callinterface（，Claudetoolsupport）
 ) : AIService {
     // private val client: OkHttpClient = HttpClientFactory.instance
 
     private val JSON = "application/json".toMediaType()
-    private val ANTHROPIC_VERSION = "2023-06-01" // Claude API版本
+    private val ANTHROPIC_VERSION = "2023-06-01" // Claude APIversion
 
      private val DEFAULT_MAX_TOKENS = 4096
 
-    // 当前活跃的Call对象，用于取消流式传输
     private var activeCall: Call? = null
     private var activeResponse: Response? = null
     @Volatile private var isManuallyCancelled = false
 
     /**
-     * 不可重试的异常，通常由客户端错误（如4xx状态码）引起
      */
     class NonRetriableException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
-    // 添加token计数器
     private val tokenCacheManager = TokenCacheManager()
 
-    // 公开token计数
     override val inputTokenCount: Int
         get() = tokenCacheManager.totalInputTokenCount
     override val cachedInputTokenCount: Int
@@ -66,40 +61,36 @@ class ClaudeProvider(
     override val outputTokenCount: Int
         get() = tokenCacheManager.outputTokenCount
 
-    // 供应商:模型标识符
     override val providerModel: String
         get() = "${providerType.name}:$modelName"
 
-    // 重置token计数
     override fun resetTokenCounts() {
         tokenCacheManager.resetTokenCounts()
     }
 
-    // 取消当前流式传输
     override fun cancelStreaming() {
         isManuallyCancelled = true
 
-        // 1. 强制关闭 Response（这会立即中断流读取操作）
         activeResponse?.let {
             try {
                 it.close()
-                AppLogger.d("AIService", "已强制关闭Response流")
+                AppLogger.d("AIService", "alreadyoffResponsestream")
             } catch (e: Exception) {
-                AppLogger.w("AIService", "关闭Response时出错: ${e.message}")
+                AppLogger.w("AIService", "offResponsewhenoutwrong: ${e.message}")
             }
         }
         activeResponse = null
 
-        // 2. 取消 Call
+        // 2. cancel Call
         activeCall?.let {
             if (!it.isCanceled()) {
                 it.cancel()
-                AppLogger.d("AIService", "已取消当前流式传输，Call已中断")
+                AppLogger.d("AIService", "cancelledcurrentstream，Callalreadyinterrupt")
             }
         }
         activeCall = null
 
-        AppLogger.d("AIService", "取消标志已设置，流读取将立即被中断")
+        AppLogger.d("AIService", "cancelalreadysettings，streamwilli.e.byinterrupt")
     }
 
      private fun headersForLog(headers: Headers): String {
@@ -118,10 +109,9 @@ class ClaudeProvider(
          }.trimEnd()
      }
 
-    // ==================== Tool Call 支持 ====================
+    // ==================== Tool Call support ====================
 
     /**
-     * XML转义/反转义工具
      */
     private object XmlEscaper {
         fun escape(text: String): String {
@@ -164,8 +154,7 @@ class ClaudeProvider(
     }
 
     /**
-     * 解析XML格式的tool调用，转换为Claude Tool格式
-     * @return Pair<文本内容, tool_use数组>
+     * @return Pair<textcontent, tool_usearray>
      */
     private fun parseXmlToolCalls(content: String): Pair<String, JSONArray?> {
         if (!enableToolCall) return Pair(content, null)
@@ -184,7 +173,7 @@ class ClaudeProvider(
             val toolName = match.groupValues[1]
             val toolBody = match.groupValues[2]
 
-            // 解析参数
+            // parseparameters
             val input = JSONObject()
 
             ChatMarkupRegex.toolParamPattern.findAll(toolBody).forEach { paramMatch ->
@@ -193,7 +182,7 @@ class ClaudeProvider(
                 input.put(paramName, paramValue)
             }
 
-            // 构建tool_use对象（Claude格式）
+            // buildtool_useobject（Claudeformat）
             val toolNamePart = sanitizeToolCallId(toolName)
             val hashPart = stableIdHashPart("${toolName}:${input}")
             val callId = sanitizeToolCallId("toolu_${toolNamePart}_${hashPart}_$callIndex")
@@ -207,7 +196,6 @@ class ClaudeProvider(
             callIndex++
             AppLogger.d("AIService", "XML→ClaudeToolUse: $toolName -> ID: $callId")
 
-            // 从文本内容中移除tool标签
             textContent = textContent.replace(match.value, "")
         }
         
@@ -215,8 +203,7 @@ class ClaudeProvider(
     }
     
     /**
-     * 解析XML格式的tool_result，转换为Claude Tool Result格式
-     * @return Pair<文本内容, tool_result数组>
+     * @return Pair<textcontent, tool_resultarray>
      */
     private fun parseXmlToolResults(content: String): Pair<String, List<Pair<String, String>>?> {
         if (!enableToolCall) return Pair(content, null)
@@ -243,7 +230,7 @@ class ClaudeProvider(
             results.add(Pair("toolu_result_${resultIndex}", resultContent))
             textContent = textContent.replace(match.value, "").trim()
             
-            AppLogger.d("AIService", "解析Claude tool_result #$resultIndex, content length=${resultContent.length}")
+            AppLogger.d("AIService", "parseClaude tool_result #$resultIndex, content length=${resultContent.length}")
             resultIndex++
         }
         
@@ -251,7 +238,6 @@ class ClaudeProvider(
     }
     
     /**
-     * 从ToolPrompt列表构建Claude格式的Tool Definitions
      */
     private fun buildToolDefinitionsForClaude(toolPrompts: List<ToolPrompt>): JSONArray {
         val tools = JSONArray()
@@ -259,7 +245,6 @@ class ClaudeProvider(
         for (tool in toolPrompts) {
             tools.put(JSONObject().apply {
                 put("name", tool.name)
-                // 组合description和details作为完整描述
                 val fullDescription = if (tool.details.isNotEmpty()) {
                     "${tool.description}\n${tool.details}"
                 } else {
@@ -267,7 +252,6 @@ class ClaudeProvider(
                 }
                 put("description", fullDescription)
                 
-                // 使用结构化参数构建input_schema
                 val inputSchema = buildSchemaFromStructured(tool.parametersStructured ?: emptyList())
                 put("input_schema", inputSchema)
             })
@@ -277,7 +261,6 @@ class ClaudeProvider(
     }
     
     /**
-     * 从结构化参数构建JSON Schema（Claude格式）
      */
     private fun buildSchemaFromStructured(params: List<com.twent.data.model.ToolParameterSchema>): JSONObject {
         val schema = JSONObject().apply {
@@ -310,24 +293,23 @@ class ClaudeProvider(
     }
     
     /**
-     * 构建包含文本和图片的content数组
      */
     private fun buildContentArray(text: String): JSONArray {
         val contentArray = JSONArray()
 
         val textAfterMediaRemoval = if (MediaLinkParser.hasMediaLinks(text)) {
-            AppLogger.w("AIService", "检测到音视频链接，但Claude格式当前仅支持图片，多媒体链接将被移除")
+            AppLogger.w("AIService", "tovideolink，Claudeformatcurrentonlysupportimage，manylinkwillby")
             MediaLinkParser.removeMediaLinks(text).trim()
         } else {
             text
         }
         
-        // 检查是否包含图片链接
+        // checkyesnoincludingimagelink
         if (MediaLinkParser.hasImageLinks(textAfterMediaRemoval)) {
             val imageLinks = MediaLinkParser.extractImageLinks(textAfterMediaRemoval)
             val textWithoutLinks = MediaLinkParser.removeImageLinks(textAfterMediaRemoval).trim()
             
-            // 添加图片
+            // addimage
             imageLinks.forEach { link ->
                 contentArray.put(JSONObject().apply {
                     put("type", "image")
@@ -339,7 +321,6 @@ class ClaudeProvider(
                 })
             }
             
-            // 添加文本（如果有）
             if (textWithoutLinks.isNotEmpty()) {
                 contentArray.put(JSONObject().apply {
                     put("type", "text")
@@ -347,7 +328,6 @@ class ClaudeProvider(
                 })
             }
         } else {
-            // 纯文本消息
             contentArray.put(JSONObject().apply {
                 put("type", "text")
                 put("text", textAfterMediaRemoval)
@@ -358,7 +338,6 @@ class ClaudeProvider(
     }
 
     /**
-     * 构建Claude的消息体和计算Token的核心逻辑
      */
     private fun buildMessagesAndCountTokens(
             message: String,
@@ -367,20 +346,16 @@ class ClaudeProvider(
     ): Triple<JSONArray, String?, Int> {
         val messagesArray = JSONArray()
 
-        // 使用TokenCacheManager计算token数量
         val tokenCount = tokenCacheManager.calculateInputTokens(message, chatHistory)
 
-        // 检查当前消息是否已经在历史记录的末尾（避免重复）
         val isMessageInHistory = chatHistory.isNotEmpty() && chatHistory.last().second == message
         
-        // 如果消息已在历史中，只处理历史；否则需要处理历史+当前消息
         val effectiveHistory = if (isMessageInHistory) {
             chatHistory
         } else {
             chatHistory + ("user" to message)
         }
 
-        // 提取系统消息
         val systemMessages = effectiveHistory.filter { it.first.equals("system", ignoreCase = true) }
         var systemPrompt: String? = null
 
@@ -388,7 +363,6 @@ class ClaudeProvider(
             systemPrompt = systemMessages.joinToString("\n\n") { it.second }
         }
 
-        // 处理用户和助手消息
         val historyWithoutSystem =
                 ChatUtils.mapChatHistoryToStandardRoles(effectiveHistory, extractThinking = preserveThinkInHistory).filter {
                     it.first != "system"
@@ -405,33 +379,27 @@ class ClaudeProvider(
             }
         }
 
-        // 追踪上一个assistant消息中的tool_use ids，用于匹配tool结果
         val lastToolUseIds = mutableListOf<String>()
         
-        // 添加历史消息
+        // addhistorymessage
         for ((role, content) in mergedHistory) {
             val claudeRole = if (role == "assistant") "assistant" else "user"
             
-            // 当启用Tool Call API时，转换XML格式的工具调用
             if (enableToolCall) {
                 if (role == "assistant") {
-                    // 解析assistant消息中的XML tool calls
                     val (textContent, toolUses) = parseXmlToolCalls(content)
                     
                     val contentArray = JSONArray()
-                    // 先添加文本内容
                     if (textContent.isNotEmpty()) {
                         contentArray.put(JSONObject().apply {
                             put("type", "text")
                             put("text", textContent)
                         })
                     }
-                    // 再添加tool_use
                     if (toolUses != null && toolUses.length() > 0) {
                         for (i in 0 until toolUses.length()) {
                             contentArray.put(toolUses.getJSONObject(i))
                         }
-                        // 记录这些tool_use ids供后续tool_result使用
                         lastToolUseIds.clear()
                         for (i in 0 until toolUses.length()) {
                             lastToolUseIds.add(toolUses.getJSONObject(i).getString("id"))
@@ -443,13 +411,10 @@ class ClaudeProvider(
                     messageObject.put("content", contentArray)
                     messagesArray.put(messageObject)
                 } else if (role == "user") {
-                    // 解析user消息中的XML tool_result
                     val (textContent, toolResults) = parseXmlToolResults(content)
                     
                     val contentArray = JSONArray()
-                    // 先添加tool_result（只转换有对应tool_use_id的）
                     if (toolResults != null && toolResults.isNotEmpty() && lastToolUseIds.isNotEmpty()) {
-                        // 只转换有对应tool_use_id的tool_result
                         val validCount = minOf(toolResults.size, lastToolUseIds.size)
                         
                         for (index in 0 until validCount) {
@@ -459,24 +424,21 @@ class ClaudeProvider(
                                 put("tool_use_id", lastToolUseIds[index])
                                 put("content", resultContent)
                             })
-                            AppLogger.d("AIService", "历史XML→ClaudeToolResult: ID=${lastToolUseIds[index]}, content length=${resultContent.length}")
+                            AppLogger.d("AIService", "historyXML→ClaudeToolResult: ID=${lastToolUseIds[index]}, content length=${resultContent.length}")
                         }
                         
-                        // 如果有多余的tool_result，记录警告
                         if (toolResults.size > validCount) {
-                            AppLogger.w("AIService", "发现多余的tool_result: ${toolResults.size} results vs ${lastToolUseIds.size} tool_uses，忽略多余的${toolResults.size - validCount}个")
+                            AppLogger.w("AIService", "nowmanytool_result: ${toolResults.size} results vs ${lastToolUseIds.size} tool_uses，ignoremany${toolResults.size - validCount}")
                         }
                         
                         lastToolUseIds.clear()
                     }
-                    // 再添加文本内容
                     if (textContent.isNotEmpty()) {
                         contentArray.put(JSONObject().apply {
                             put("type", "text")
                             put("text", textContent)
                         })
                     } else if (contentArray.length() == 0) {
-                        // 如果没有任何内容，保留原始content
                         contentArray.put(JSONObject().apply {
                             put("type", "text")
                             put("text", content)
@@ -488,14 +450,12 @@ class ClaudeProvider(
                     messageObject.put("content", contentArray)
                     messagesArray.put(messageObject)
                 } else {
-                    // system等其他角色正常处理
                     val messageObject = JSONObject()
                     messageObject.put("role", claudeRole)
                     messageObject.put("content", buildContentArray(content))
                     messagesArray.put(messageObject)
                 }
             } else {
-                // 不启用Tool Call API时，保持原样
                 val messageObject = JSONObject()
                 messageObject.put("role", claudeRole)
                 messageObject.put("content", buildContentArray(content))
@@ -512,18 +472,15 @@ class ClaudeProvider(
             chatHistory: List<Pair<String, String>>,
             availableTools: List<ToolPrompt>?
     ): Int {
-        // 构建工具定义的JSON字符串
         val toolsJson = if (enableToolCall && availableTools != null && availableTools.isNotEmpty()) {
             val tools = buildToolDefinitionsForClaude(availableTools)
             if (tools.length() > 0) tools.toString() else null
         } else {
             null
         }
-        // 使用缓存管理器进行快速估算
         return tokenCacheManager.calculateInputTokens(message, chatHistory, toolsJson)
     }
 
-    // 创建Claude API请求体
     private fun createRequestBody(
             message: String,
             chatHistory: List<Pair<String, String>>,
@@ -537,7 +494,6 @@ class ClaudeProvider(
         jsonObject.put("model", modelName)
         jsonObject.put("stream", stream)
 
-        // 添加已启用的模型参数
         addParameters(jsonObject, modelParameters)
 
          val maxTokensFromParams = modelParameters
@@ -548,29 +504,26 @@ class ClaudeProvider(
              ?: DEFAULT_MAX_TOKENS
          jsonObject.put("max_tokens", maxTokensValue)
 
-        // 添加 Tool Call 工具定义（如果启用且有可用工具）
         var toolsJson: String? = null
         if (enableToolCall && availableTools != null && availableTools.isNotEmpty()) {
             val tools = buildToolDefinitionsForClaude(availableTools)
             if (tools.length() > 0) {
                 jsonObject.put("tools", tools)
-                toolsJson = tools.toString() // 保存工具定义用于token计算
-                AppLogger.d("AIService", "已添加 ${tools.length()} 个 Claude Tool Definitions")
+                toolsJson = tools.toString() // savetoolused fortoken
+                AppLogger.d("AIService", "alreadyadd ${tools.length()}  Claude Tool Definitions")
             }
         }
 
-        // 使用TokenCacheManager计算输入token（包含工具定义），并继续使用原有逻辑构建消息体
         tokenCacheManager.calculateInputTokens(message, chatHistory, toolsJson)
         val (messagesArray, systemPrompt, _) = buildMessagesAndCountTokens(message, chatHistory, preserveThinkInHistory)
 
         jsonObject.put("messages", messagesArray)
 
-        // Claude对系统消息的处理有所不同，它使用system参数
         if (systemPrompt != null) {
             jsonObject.put("system", systemPrompt)
         }
 
-        // 添加extended thinking支持
+        // addextended thinkingsupport
         if (enableThinking) {
             val thinkingObject = JSONObject()
             thinkingObject.put("type", "enabled")
@@ -583,20 +536,19 @@ class ClaudeProvider(
              thinkingObject.put("budget_tokens", budgetTokensValue)
 
             jsonObject.put("thinking", thinkingObject)
-            AppLogger.d("AIService", "启用Claude的extended thinking功能")
+            AppLogger.d("AIService", "enableClaudeextended thinkingfeature")
         }
 
-        // 日志输出时省略过长的tools字段
         val logJson = JSONObject(jsonObject.toString())
         if (logJson.has("tools")) {
             val toolsArray = logJson.getJSONArray("tools")
             logJson.put("tools", "[${toolsArray.length()} tools omitted for brevity]")
         }
-        AppLogger.d("AIService", "Claude请求体: ${logJson.toString(4)}")
+        AppLogger.d("AIService", "Clauderequest: ${logJson.toString(4)}")
         return jsonObject.toString().toRequestBody(JSON)
     }
 
-    // 添加模型参数
+    // addmodelparameters
     private fun addParameters(jsonObject: JSONObject, modelParameters: List<ModelParameter<*>>) {
         for (param in modelParameters) {
             if (param.isEnabled) {
@@ -613,7 +565,6 @@ class ClaudeProvider(
                                     (param.currentValue as Number).toInt()
                             )
                     "stop_sequences" -> {
-                        // 处理停止序列
                         val stopSequences = param.currentValue as? List<*>
                         if (stopSequences != null) {
                             val stopArray = JSONArray()
@@ -621,13 +572,10 @@ class ClaudeProvider(
                             jsonObject.put("stop_sequences", stopArray)
                         }
                     }
-                    // 忽略thinking相关参数，因为它们会在单独的部分处理
                     "thinking",
                     "budget_tokens" -> {
-                        // 忽略，在特定部分处理
                     }
                     else -> {
-                        // 添加其他Claude特定参数
                         when (param.valueType) {
                             com.twent.data.model.ParameterValueType.INT ->
                                     jsonObject.put(param.apiName, param.currentValue as Int)
@@ -646,7 +594,7 @@ class ClaudeProvider(
                                         else -> null
                                     }
                                 } catch (e: Exception) {
-                                    AppLogger.w("AIService", "Claude OBJECT参数解析失败: ${param.apiName}", e)
+                                    AppLogger.w("AIService", "Claude OBJECTparametersparsefailed: ${param.apiName}", e)
                                     null
                                 }
                                 if (parsed != null) {
@@ -658,12 +606,12 @@ class ClaudeProvider(
                         }
                     }
                 }
-                AppLogger.d("AIService", "添加Claude参数 ${param.apiName} = ${param.currentValue}")
+                AppLogger.d("AIService", "addClaudeparameters ${param.apiName} = ${param.currentValue}")
             }
         }
     }
 
-    // 创建请求
+    // createrequest
     private suspend fun createRequest(requestBody: RequestBody): Request {
         val currentApiKey = apiKeyProvider.getApiKey()
         val completedEndpoint = EndpointCompleter.completeEndpoint(apiEndpoint, providerType)
@@ -675,14 +623,13 @@ class ClaudeProvider(
                         .addHeader("anthropic-version", ANTHROPIC_VERSION)
                         .addHeader("Content-Type", "application/json")
 
-        // 添加自定义请求头
         customHeaders.forEach { (key, value) ->
             builder.addHeader(key, value)
         }
 
         val request = builder.build()
-        AppLogger.d("AIService", "Claude请求URL: ${request.url}")
-        AppLogger.d("AIService", "Claude请求头: \n${headersForLog(request.headers)}")
+        AppLogger.d("AIService", "ClauderequestURL: ${request.url}")
+        AppLogger.d("AIService", "Clauderequest: \n${headersForLog(request.headers)}")
         return request
     }
 
@@ -767,10 +714,10 @@ class ClaudeProvider(
             return messageObj?.optString("content", "") ?: ""
         }
 
-        AppLogger.d("AIService", "准备连接到Claude AI服务...")
+        AppLogger.d("AIService", "toClaude AIservice...")
         while (retryCount < maxRetries) {
             if (isManuallyCancelled) {
-                AppLogger.d("AIService", "【Claude】请求被用户取消，停止重试。")
+                AppLogger.d("AIService", "【Claude】requestbyusercancel，stopretry。")
                 throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled))
             }
 
@@ -778,7 +725,7 @@ class ClaudeProvider(
                 val currentMessage: String
                 val currentHistory: List<Pair<String, String>>
                 if (retryCount > 0 && receivedContent.isNotEmpty()) {
-                    AppLogger.d("AIService", "【Claude 重试】准备续写请求，已接收内容: ${receivedContent.length}")
+                    AppLogger.d("AIService", "【Claude retry】request，alreadycontent: ${receivedContent.length}")
                     currentMessage = message + "\n\n[SYSTEM NOTE] The previous response was cut off by a network error. You MUST continue from the exact point of interruption. Do not repeat any content. If you were in the middle of a code block or XML tag, complete it. Just output the text that would have come next."
                     val resumeHistory = chatHistory.toMutableList()
                     resumeHistory.add("assistant" to receivedContent.toString())
@@ -810,7 +757,7 @@ class ClaudeProvider(
 
             activeCall = call
             try {
-                AppLogger.d("AIService", "正在建立连接...")
+                AppLogger.d("AIService", "currently...")
                 withContext(Dispatchers.IO) {
                     val response = call.execute()
                     activeResponse = response
@@ -823,13 +770,13 @@ class ClaudeProvider(
                             throw IOException(context.getString(R.string.openai_error_api_request_failed_with_status, response.code, errorBody))
                         }
 
-                        AppLogger.d("AIService", "连接成功，等待响应...")
+                        AppLogger.d("AIService", "success，waitresponse...")
                         val responseBody = response.body ?: throw IOException(context.getString(R.string.provider_error_response_empty))
 
                         val contentType = response.header("Content-Type") ?: ""
                         AppLogger.d(
                             "AIService",
-                            "Claude响应状态: code=${response.code}, contentType=$contentType"
+                            "Clauderesponsestate: code=${response.code}, contentType=$contentType"
                         )
 
                         val preview = runCatching { response.peekBody(4096).string() }.getOrNull().orEmpty()
@@ -839,7 +786,7 @@ class ClaudeProvider(
                         val isEventStream = contentType.contains("event-stream", ignoreCase = true)
                         AppLogger.d(
                             "AIService",
-                            "Claude响应格式检测: looksLikeJson=$looksLikeJson, looksLikeSse=$looksLikeSse, isEventStream=$isEventStream"
+                            "Clauderesponseformat: looksLikeJson=$looksLikeJson, looksLikeSse=$looksLikeSse, isEventStream=$isEventStream"
                         )
 
                         if (stream && !looksLikeSse && looksLikeJson) {
@@ -889,11 +836,10 @@ class ClaudeProvider(
                             val rawLine = reader.readLine() ?: break
                             val line = rawLine.trim()
                             if (activeCall?.isCanceled() == true) {
-                                AppLogger.d("AIService", "流式传输已被取消，提前退出处理")
+                                AppLogger.d("AIService", "streamalreadybycancel，frontexitprocess")
                                 break
                             }
                             if (!line.startsWith("data:")) {
-                                // 某些兼容端点可能直接返回 JSON/JSONL（不带 SSE 的 data: 前缀）
                                 if ((line.startsWith("{") || line.startsWith("[")) &&
                                     nonSseJsonLinesBuffer.length < 2_000_000
                                 ) {
@@ -1106,10 +1052,9 @@ class ClaudeProvider(
                             val buffered = nonSseJsonLinesBuffer.toString().trim()
                             AppLogger.w(
                                 "AIService",
-                                "Claude流式返回疑似JSON/JSONL(无data:前缀)，尝试回退解析。preview=${buffered.take(200)}"
+                                "ClaudestreambackJSON/JSONL(nonedata:front)，timeparse。preview=${buffered.take(200)}"
                             )
 
-                            // 先尝试整体当成一个JSON对象解析
                             val wholeJson = runCatching { JSONObject(buffered) }.getOrNull()
                             if (wholeJson != null) {
                                 val resultText = parseAnthropicNonStreaming(wholeJson)
@@ -1126,7 +1071,6 @@ class ClaudeProvider(
                                     )
                                 }
                             } else {
-                                // 再尝试逐行解析（JSONL），优先支持 OpenAI-style delta
                                 buffered.lineSequence().forEach { jsonLine ->
                                     val t = jsonLine.trim()
                                     if (!t.startsWith("{")) return@forEach
@@ -1151,67 +1095,67 @@ class ClaudeProvider(
                         }
 
                         if (!emittedAny && previewTrim.isNotEmpty() && looksLikeJson) {
-                            AppLogger.w("AIService", "Claude流式响应未解析到任何内容，可能不是SSE，preview=${previewTrim.take(200)}")
+                            AppLogger.w("AIService", "Claudestreamresponsenotparsetocontent，cancannotyesSSE，preview=${previewTrim.take(200)}")
                         }
                     } finally {
                         response.close()
-                        AppLogger.d("AIService", "【Claude】关闭响应连接")
+                        AppLogger.d("AIService", "【Claude】offresponse")
                     }
                 }
 
-                AppLogger.d("AIService", "【Claude】请求成功完成")
+                AppLogger.d("AIService", "【Claude】requestsuccessdone")
                 return@stream
             } catch (e: NonRetriableException) {
-                AppLogger.e("AIService", "【Claude】发生不可重试错误", e)
+                AppLogger.e("AIService", "【Claude】notcanretryerror", e)
                 throw e
             } catch (e: SocketTimeoutException) {
                 if (isManuallyCancelled) {
-                    AppLogger.d("AIService", "【Claude】请求被用户取消，停止重试。")
+                    AppLogger.d("AIService", "【Claude】requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled), e)
                 }
                 lastException = e
                 retryCount++
                 if (retryCount >= maxRetries) {
-                    AppLogger.e("AIService", "【Claude】连接超时且达到最大重试次数", e)
+                    AppLogger.e("AIService", "【Claude】timeouttomostlargeretrynext", e)
                     throw IOException(context.getString(R.string.openai_error_timeout_max_retries, e.message ?: ""))
                 }
-                AppLogger.w("AIService", "【Claude】连接超时，正在进行第 $retryCount 次重试...", e)
+                AppLogger.w("AIService", "【Claude】timeout，currentlyinto $retryCount nextretry...", e)
                 onNonFatalError(context.getString(R.string.provider_error_retry_message, context.getString(R.string.provider_error_timeout), retryCount))
                 delay(1000L * (1 shl (retryCount - 1)))
             } catch (e: UnknownHostException) {
                 if (isManuallyCancelled) {
-                    AppLogger.d("AIService", "【Claude】请求被用户取消，停止重试。")
+                    AppLogger.d("AIService", "【Claude】requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled), e)
                 }
                 lastException = e
                 retryCount++
                 if (retryCount >= maxRetries) {
-                    AppLogger.e("AIService", "【Claude】无法解析主机且达到最大重试次数", e)
+                    AppLogger.e("AIService", "【Claude】noneparsetomostlargeretrynext", e)
                     throw IOException(context.getString(R.string.openai_error_cannot_connect))
                 }
-                AppLogger.w("AIService", "【Claude】无法解析主机，正在进行第 $retryCount 次重试...", e)
+                AppLogger.w("AIService", "【Claude】noneparse，currentlyinto $retryCount nextretry...", e)
                 onNonFatalError(context.getString(R.string.provider_error_retry_message, context.getString(R.string.provider_error_unknown_host), retryCount))
                 delay(1000L * (1 shl (retryCount - 1)))
             } catch (e: IOException) {
                 if (isManuallyCancelled) {
-                    AppLogger.d("AIService", "【Claude】请求被用户取消，停止重试。")
+                    AppLogger.d("AIService", "【Claude】requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled), e)
                 }
                 lastException = e
                 retryCount++
                 if (retryCount >= maxRetries) {
-                    AppLogger.e("AIService", "【Claude】达到最大重试次数", e)
+                    AppLogger.e("AIService", "【Claude】tomostlargeretrynext", e)
                     throw IOException(context.getString(R.string.openai_error_max_retries, e.message ?: ""))
                 }
-                AppLogger.w("AIService", "【Claude】网络中断，正在进行第 $retryCount 次重试...", e)
+                AppLogger.w("AIService", "【Claude】interrupt，currentlyinto $retryCount nextretry...", e)
                 onNonFatalError(context.getString(R.string.provider_error_retry_message, context.getString(R.string.provider_error_network_interrupted), retryCount))
                 delay(1000L * (1 shl (retryCount - 1)))
             } catch (e: Exception) {
                 if (isManuallyCancelled) {
-                    AppLogger.d("AIService", "【Claude】请求被用户取消，停止重试。")
+                    AppLogger.d("AIService", "【Claude】requestbyusercancel，stopretry。")
                     throw UserCancellationException(context.getString(R.string.openai_error_request_cancelled), e)
                 }
-                AppLogger.e("AIService", "【Claude】发生未知异常，停止重试", e)
+                AppLogger.e("AIService", "【Claude】unknownexception，stopretry", e)
                 throw IOException(context.getString(R.string.openai_error_response_failed, e.message ?: ""), e)
             } finally {
                 activeCall = null
@@ -1220,17 +1164,15 @@ class ClaudeProvider(
         }
 
         lastException?.let { ex ->
-            AppLogger.e("AIService", "【Claude】重试失败，请检查网络连接", ex)
-        } ?: AppLogger.e("AIService", "【Claude】重试失败，请检查网络连接")
+            AppLogger.e("AIService", "【Claude】retryfailed，check", ex)
+        } ?: AppLogger.e("AIService", "【Claude】retryfailed，check")
         throw IOException(context.getString(R.string.openai_error_connection_timeout, maxRetries, lastException?.message ?: ""))
     }
 
     /**
-     * 获取模型列表 注意：此方法直接调用ModelListFetcher获取模型列表
-     * @return 模型列表结果
+     * @return modellistresult
      */
     override suspend fun getModelsList(context: Context): Result<List<ModelOption>> {
-        // 调用ModelListFetcher获取模型列表
         return ModelListFetcher.getModelsList(
             context = context,
             apiKey = apiKeyProvider.getApiKey(),
@@ -1241,19 +1183,14 @@ class ClaudeProvider(
 
     override suspend fun testConnection(context: Context): Result<String> {
         return try {
-            // 通过发送一条短消息来测试完整的连接、认证和API端点。
-            // 这比getModelsList更可靠，因为它直接命中了聊天API。
-            // 提供一个通用的系统提示，以防止某些需要它的模型出现错误。
             val testHistory = listOf("system" to "You are a helpful assistant.")
             val stream = sendMessage(context, "Hi", testHistory, emptyList(), false, onTokensUpdated = { _, _, _ -> }, onNonFatalError = {})
 
-            // 消耗流以确保连接有效。
-            // 对 "Hi" 的响应应该很短，所以这会很快完成。
             stream.collect { _ -> }
 
             Result.success(context.getString(R.string.openai_connection_success))
         } catch (e: Exception) {
-            AppLogger.e("AIService", "连接测试失败", e)
+            AppLogger.e("AIService", "testfailed", e)
             Result.failure(IOException(context.getString(R.string.openai_connection_test_failed, e.message ?: ""), e))
         }
     }

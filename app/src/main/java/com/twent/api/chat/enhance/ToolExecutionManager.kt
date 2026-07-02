@@ -51,9 +51,6 @@ object ToolExecutionManager {
     }
 
     /**
-     * 从 AI 响应中提取工具调用。
-     * @param response AI 的响应字符串。
-     * @return 检测到的工具调用列表。
      */
     suspend fun extractToolInvocations(response: String): List<ToolInvocation> {
         val invocations = mutableListOf<ToolInvocation>()
@@ -132,12 +129,10 @@ charStream.splitBy(plugins).collect { group ->
     private fun unescapeXml(input: String): String {
         var result = input
 
-        // 处理 CDATA 标记
         if (result.startsWith("<![CDATA[") && result.endsWith("]]>")) {
             result = result.substring(9, result.length - 3)
         }
 
-        // 即使没有完整的 CDATA 标记，也尝试清理末尾的 ]]> 和开头的 <![CDATA[
         if (result.endsWith("]]>")) {
             result = result.substring(0, result.length - 3)
         }
@@ -206,15 +201,12 @@ charStream.splitBy(plugins).collect { group ->
         }
         // ─────────────────────────────────────────────────────────────────────
 
-        // 检查是否强制拒绝权限（deny_tool标记）
         val hasPromptForPermission = !invocation.rawText.contains("deny_tool")
 
         if (hasPromptForPermission) {
-            // 检查权限，如果需要则弹出权限请求界面
             val toolPermissionSystem = toolHandler.getToolPermissionSystem()
             val hasPermission = toolPermissionSystem.checkToolPermission(invocation.tool)
 
-            // 如果权限被拒绝，创建错误结果
             if (!hasPermission) {
                 val errorResult =
                     ToolResult(
@@ -228,18 +220,11 @@ charStream.splitBy(plugins).collect { group ->
             }
         }
 
-        // 有权限
         return Pair(true, null)
     }
 
     /**
      *
-     * 执行工具调用，包括权限检查、并行/串行执行和结果聚合。
-     * @param invocations 要执行的工具调用列表。
-     * @param toolHandler AIToolHandler 的实例。
-     * @param packageManager PackageManager 的实例。
-     * @param collector 用于实时输出结果的 StreamCollector。
-     * @return 所有工具执行结果的列表。
      */
     suspend fun executeInvocations(
         invocations: List<ToolInvocation>,
@@ -250,13 +235,11 @@ charStream.splitBy(plugins).collect { group ->
         callerChatId: String? = null,
         callerCardId: String? = null
     ): List<ToolResult> = coroutineScope {
-        // 默认工具注册现在可能在启动阶段被延后；这里确保在真正执行工具前已完成注册
-        // registerDefaultTools() 是幂等且线程安全的，可安全重复调用
         withContext(Dispatchers.Default) {
             toolHandler.registerDefaultTools()
         }
 
-        // 1. 权限检查
+        // 1. permissioncheck
         val permittedInvocations = mutableListOf<ToolInvocation>()
         val permissionDeniedResults = mutableListOf<ToolResult>()
         for (invocation in invocations) {
@@ -311,7 +294,6 @@ charStream.splitBy(plugins).collect { group ->
                 }
             }
 
-        // 2. 按并行/串行对工具进行分组
         val parallelizableToolNames = setOf(
             "list_files", "read_file", "read_file_part", "read_file_full", "file_exists",
             "find_files", "file_info", "grep_code", "query_memory", "calculate", "ffmpeg_info"
@@ -322,10 +304,8 @@ charStream.splitBy(plugins).collect { group ->
             )
         }
 
-        // 3. 执行工具并收集聚合结果
         val executionResults = ConcurrentHashMap<ToolInvocation, ToolResult>()
 
-        // 启动并行工具
         val parallelJobs = parallelInvocations.map { invocation ->
             async {
                 val result = executeAndEmitTool(invocation, toolHandler, packageManager, collector)
@@ -333,24 +313,19 @@ charStream.splitBy(plugins).collect { group ->
             }
         }
 
-        // 顺序执行串行工具
         for (invocation in serialInvocations) {
             val result = executeAndEmitTool(invocation, toolHandler, packageManager, collector)
             executionResults[invocation] = result
         }
 
-        // 等待所有并行任务完成
         parallelJobs.awaitAll()
 
-        // 4. 按原始顺序重新排序结果
         val orderedAggregated = injectedInvocations.mapNotNull { executionResults[it] }
 
-        // 5. 组合所有结果并返回
         permissionDeniedResults + orderedAggregated
     }
 
     /**
-     * 封装单个工具的执行、实时输出和结果聚合的辅助函数
      */
     private suspend fun executeAndEmitTool(
         invocation: ToolInvocation,
@@ -361,7 +336,6 @@ charStream.splitBy(plugins).collect { group ->
         val toolName = invocation.tool.name
         val executor = toolHandler.getToolExecutorOrActivate(toolName)
         if (executor == null) {
-            // 如果仍然为 null，则构建错误消息
             val errorMessage =
                 buildToolNotAvailableErrorMessage(toolName, packageManager, toolHandler)
             val notAvailableContent =
@@ -378,13 +352,11 @@ charStream.splitBy(plugins).collect { group ->
         val collectedResults = mutableListOf<ToolResult>()
         executeToolSafely(invocation, executor).collect { result ->
             collectedResults.add(result)
-            // 实时输出每个结果
             val toolResultStatusContent =
                 ConversationMarkupManager.formatToolResultForMessage(result)
             collector.emit(ensureEndsWithNewline(toolResultStatusContent))
         }
 
-        // 为此调用聚合最终结果
         if (collectedResults.isEmpty()) {
             return ToolResult(
                 toolName = invocation.tool.name,
@@ -408,7 +380,6 @@ charStream.splitBy(plugins).collect { group ->
     }
 
     /**
-     * 构建工具不可用的错误信息，统一逻辑避免重复
      */
     private suspend fun buildToolNotAvailableErrorMessage(
         toolName: String,
@@ -432,7 +403,6 @@ charStream.splitBy(plugins).collect { group ->
                 if (!isAvailable) {
                     "The tool package or MCP server '$packName' does not exist."
                 } else {
-                    // 包存在，检查是否已激活（通过检查该包的任何工具是否已注册）
                     val packageTools =
                         packageManager.getPackageTools(packName)?.tools ?: emptyList()
                     val isAdviceTool = packageTools.any { it.advice && it.name == toolNamePart }
@@ -443,17 +413,14 @@ charStream.splitBy(plugins).collect { group ->
                     if (isAdviceTool) {
                         "Tool '$toolNamePart' is an advice-only entry in package '$packName' and is not executable."
                     } else if (isPackageActivated) {
-                        // 包已激活但工具不存在
                         "Tool '$toolNamePart' does not exist in tool package '$packName'. Available tools can be listed in the system prompt."
                     } else {
-                        // 包未激活
                         "Tool package '$packName' is not activated. Auto-activation was attempted but failed, or tool '$toolNamePart' does not exist. Check available packages in the system prompt."
                     }
                 }
             }
 
             else -> {
-                // 检查是否直接把包名当作工具名调用了
                 val isPackageName = packageManager.getAvailablePackages().containsKey(toolName)
                 if (isPackageName) {
                     "Error: '$toolName' is a tool package, not a tool. Packages are automatically available — use 'packageName:toolName' format to call package tools."

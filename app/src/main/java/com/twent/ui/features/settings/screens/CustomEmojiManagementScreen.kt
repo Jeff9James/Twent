@@ -30,7 +30,6 @@ import com.twent.ui.features.settings.viewmodels.CustomEmojiViewModel
 import kotlinx.coroutines.launch
 
 /**
- * 自定义表情管理页面
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +53,6 @@ fun CustomEmojiManagementScreen(
     var showImagePreview by remember { mutableStateOf<Uri?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
 
-    // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents()
     ) { uris: List<Uri> ->
@@ -63,10 +61,9 @@ fun CustomEmojiManagementScreen(
         }
     }
 
-    // 显示消息
+    // showmessage
     LaunchedEffect(successMessage) {
         successMessage?.let {
-            // 显示成功提示
             viewModel.clearSuccessMessage()
         }
     }
@@ -85,7 +82,6 @@ fun CustomEmojiManagementScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // 类别选择器
             CategorySelector(
                 categories = categories,
                 selectedCategory = selectedCategory,
@@ -93,7 +89,6 @@ fun CustomEmojiManagementScreen(
                 modifier = Modifier.padding(16.dp)
             )
             
-            // 分组管理和重置按钮
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -101,11 +96,9 @@ fun CustomEmojiManagementScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 左侧：分组管理按钮
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 创建分组按钮
                     OutlinedButton(
                         onClick = { showCreateCategoryDialog = true },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
@@ -119,7 +112,6 @@ fun CustomEmojiManagementScreen(
                         Text(stringResource(R.string.create_group), fontSize = 12.sp)
                     }
 
-                    // 删除分组按钮
                     OutlinedButton(
                         onClick = { showDeleteCategoryDialog = true },
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -138,7 +130,6 @@ fun CustomEmojiManagementScreen(
                     }
                 }
 
-                // 右侧：重置按钮
                 OutlinedButton(
                     onClick = { showResetDialog = true },
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -157,7 +148,6 @@ fun CustomEmojiManagementScreen(
                 }
             }
 
-            // 提示信息
             if (emojis.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -170,7 +160,6 @@ fun CustomEmojiManagementScreen(
                     )
                 }
             } else {
-                // 表情网格
                 EmojiGrid(
                     emojis = emojis,
                     onEmojiClick = { emoji ->
@@ -184,7 +173,6 @@ fun CustomEmojiManagementScreen(
                 )
             }
 
-            // 加载指示器
             if (isLoading) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth()
@@ -193,7 +181,6 @@ fun CustomEmojiManagementScreen(
         }
     }
 
-    // 新建类别对话框
     if (showCreateCategoryDialog) {
         CreateCategoryDialog(
             onDismiss = { showCreateCategoryDialog = false },
@@ -207,7 +194,6 @@ fun CustomEmojiManagementScreen(
         )
     }
 
-    // 删除类别确认对话框
     if (showDeleteCategoryDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteCategoryDialog = false },
@@ -231,7 +217,6 @@ fun CustomEmojiManagementScreen(
         )
     }
 
-    // 删除表情确认对话框
     showDeleteEmojiDialog?.let { emoji ->
         AlertDialog(
             onDismissRequest = { showDeleteEmojiDialog = null },
@@ -255,7 +240,6 @@ fun CustomEmojiManagementScreen(
         )
     }
 
-    // 重置确认对话框
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
@@ -282,7 +266,6 @@ fun CustomEmojiManagementScreen(
         )
     }
 
-    // 图片预览对话框
     showImagePreview?.let { uri ->
         Dialog(onDismissRequest = { showImagePreview = null }) {
             Card(
@@ -300,7 +283,6 @@ fun CustomEmojiManagementScreen(
         }
     }
 
-    // 显示错误和成功消息
     errorMessage?.let {
         Snackbar(
             modifier = Modifier.padding(16.dp),
@@ -329,7 +311,6 @@ fun CustomEmojiManagementScreen(
 }
 
 /**
- * 类别选择器
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -389,7 +370,6 @@ private fun CategorySelector(
 }
 
 /**
- * 表情网格
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -420,7 +400,6 @@ private fun EmojiGrid(
 }
 
 /**
- * 表情卡片
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -463,7 +442,6 @@ private fun EmojiCard(
 }
 
 /**
- * 新建类别对话框
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

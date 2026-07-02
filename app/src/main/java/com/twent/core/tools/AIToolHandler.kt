@@ -66,7 +66,6 @@ class AIToolHandler private constructor(private val context: Context) {
         return toolPermissionSystem.refreshPermissionRequestState()
     }
 
-    // 工具注册的唯一方法 - 提供完整信息的注册
     fun registerTool(
             name: String,
             dangerCheck: ((AITool) -> Boolean)? = null,
@@ -75,18 +74,15 @@ class AIToolHandler private constructor(private val context: Context) {
     ) {
         availableTools[name] = executor
 
-        // 注册危险操作检查（如果提供）
         if (dangerCheck != null) {
             toolPermissionSystem.registerDangerousOperation(name, dangerCheck)
         }
 
-        // 注册描述生成器（如果提供）
         if (descriptionGenerator != null) {
             toolPermissionSystem.registerOperationDescription(name, descriptionGenerator)
         }
     }
 
-    // 添加重载方法接受函数式接口作为executor的便捷写法
     fun registerTool(
             name: String,
             dangerCheck: ((AITool) -> Boolean)? = null,
@@ -149,12 +145,10 @@ class AIToolHandler private constructor(private val context: Context) {
     private fun unescapeXml(input: String): String {
         var result = input
 
-        // 处理 CDATA 标记
         if (result.startsWith("<![CDATA[") && result.endsWith("]]>")) {
             result = result.substring(9, result.length - 3)
         }
 
-        // 即使没有完整的 CDATA 标记，也尝试清理末尾的 ]]> 和开头的 <![CDATA[
         if (result.endsWith("]]>")) {
             result = result.substring(0, result.length - 3)
         }

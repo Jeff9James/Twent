@@ -7,23 +7,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** 语音识别服务工厂类 用于创建和管理不同类型的语音识别服务 */
 object SpeechServiceFactory {
     private const val TAG = "SpeechServiceFactory"
 
-    /** 语音识别服务类型 */
     enum class SpeechServiceType {
-        /** 基于Sherpa-ncnn的本地识别实现 */
         SHERPA_NCNN,
         OPENAI_STT,
         DEEPGRAM_STT,
     }
 
     /**
-     * 创建语音识别服务实例
      *
-     * @param context 应用上下文
-     * @return 对应类型的语音识别服务实例
+     * @param context appcontext
      */
     fun createSpeechService(
         context: Context
@@ -160,15 +155,12 @@ object SpeechServiceFactory {
         }
     }
 
-    // 单例实例缓存
     private var instance: SpeechService? = null
     private var currentType: SpeechServiceType? = null
 
     /**
-     * 获取语音识别服务单例实例
      *
-     * @param context 应用上下文
-     * @return 语音识别服务实例
+     * @param context appcontext
      */
     fun getInstance(
         context: Context,
@@ -209,7 +201,6 @@ object SpeechServiceFactory {
         return createSpeechService(context, SpeechServiceType.SHERPA_NCNN)
     }
 
-    /** 重置单例实例 在需要更改语音识别服务类型或释放资源时调用 */
     fun resetInstance() {
         try {
             instance?.shutdown()

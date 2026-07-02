@@ -16,8 +16,6 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 工作区附着处理器
- * 负责生成包含工作区状态信息的XML附着内容
  */
 object WorkspaceAttachmentProcessor {
     private const val TAG = "WorkspaceAttachmentProcessor"
@@ -25,15 +23,11 @@ object WorkspaceAttachmentProcessor {
     private const val DEFAULT_TIME_PATTERN_WITH_MS = "yyyy-MM-dd HH:mm:ss.SSS"
     private const val DEFAULT_TIME_PATTERN_NO_MS = "yyyy-MM-dd HH:mm:ss"
 
-    // 用于缓存工作区状态
     private data class FileMetadata(val path: String, val size: Long, val lastModified: String, val isDirectory: Boolean)
     private val workspaceStateCache = mutableMapOf<String, List<FileMetadata>>()
 
     /**
-     * 生成工作区附着XML内容
-     * @param context 上下文
-     * @param workspacePath 工作区路径
-     * @return 包含工作区信息的XML字符串
+     * @param context context
      */
     suspend fun generateWorkspaceAttachment(
         context: Context,
@@ -68,25 +62,19 @@ object WorkspaceAttachmentProcessor {
                 val workspaceDir = File(workspacePath)
                 if (!workspaceDir.exists() || !workspaceDir.isDirectory) {
                     AppLogger.w(TAG, context.getString(R.string.workspace_error_invalid_path, workspacePath))
-                    // 清除无效路径的缓存
                     workspaceStateCache.remove(makeCacheKey(workspacePath, null))
                     return@withContext generateEmptyWorkspaceXml(context)
                 }
             }
 
-            // 获取工作区目录结构及其变化
             val directoryStructure = getWorkspaceStructureAndDiff(context, toolHandler, workspacePath, workspaceEnv)
 
-            // 获取工作区错误信息
             val workspaceErrors = getWorkspaceErrors(context, toolHandler, workspacePath)
 
-            // 获取用户改动记录
             val userChanges = getUserChanges(context, toolHandler, workspacePath, workspaceEnv)
 
-            // 获取工作区建议
             val workspaceSuggestions = getWorkspaceSuggestions(context, toolHandler, workspacePath, workspaceEnv)
 
-            // 生成完整的XML
             buildWorkspaceXml(
                 directoryStructure = directoryStructure,
                 workspaceErrors = workspaceErrors,
@@ -101,7 +89,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 获取工作区建议
      */
     private suspend fun getWorkspaceSuggestions(
         context: Context,
@@ -133,12 +120,9 @@ object WorkspaceAttachmentProcessor {
                         ?: false
                 }
 
-            // 只有在有HTML文件时才显示H5相关建议
             if (hasHtmlFiles) {
-                // 提醒AI分离文件
                 suggestions.add(context.getString(R.string.workspace_suggestion_separate_files))
 
-                // 建议创建子目录来组织文件（常驻建议）
                 suggestions.add(context.getString(R.string.workspace_suggestion_create_folders))
             }
 
@@ -154,7 +138,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 获取工作区目录结构，并与缓存进行比较以生成差异报告
      */
     private suspend fun getWorkspaceStructureAndDiff(
         context: Context,
@@ -166,18 +149,15 @@ object WorkspaceAttachmentProcessor {
         val newFileMetadatas = getCurrentWorkspaceState(toolHandler, workspacePath, workspaceEnv)
         val oldFileMetadatas = workspaceStateCache[cacheKey]
 
-        // 总是更新缓存
         workspaceStateCache[cacheKey] = newFileMetadatas
 
         val fullStructure = buildStructureStringFromMetadata(newFileMetadatas, workspacePath)
 
         if (oldFileMetadatas == null) {
-            // 首次加载，只显示根目录
             val rootLevelStructure = buildRootLevelStructure(context, toolHandler, workspacePath, workspaceEnv)
             return context.getString(R.string.workspace_first_load, rootLevelStructure)
         }
 
-        // --- 计算差异 ---
         val oldStateMap = oldFileMetadatas.associateBy { it.path }
         val newStateMap = newFileMetadatas.associateBy { it.path }
 
@@ -186,7 +166,6 @@ object WorkspaceAttachmentProcessor {
 
         val modifiedFiles = newFileMetadatas.filter {
             val oldMeta = oldStateMap[it.path]
-            // 文件存在于旧状态中，且不是目录，且大小或修改时间已改变
             oldMeta != null && !it.isDirectory && (it.size != oldMeta.size || it.lastModified != oldMeta.lastModified)
         }
 
@@ -194,7 +173,6 @@ object WorkspaceAttachmentProcessor {
             return context.getString(R.string.workspace_no_changes, fullStructure)
         }
 
-        // --- 构建差异报告字符串 ---
         val diffBuilder = StringBuilder()
         diffBuilder.append(context.getString(R.string.workspace_structure_changes))
         if (addedFiles.isNotEmpty()) {
@@ -217,7 +195,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 获取根目录文件状态（仅扫描根目录，不深度遍历）
      */
     private suspend fun getCurrentWorkspaceState(
         toolHandler: AIToolHandler,
@@ -260,7 +237,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 构建根目录级别的结构（仅显示根目录下的直接子项）
      */
     private suspend fun buildRootLevelStructure(
         context: Context,
@@ -327,13 +303,12 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 从文件元数据列表构建树形结构的字符串
      */
     private fun buildStructureStringFromMetadata(metadatas: List<FileMetadata>, _workspacePath: String): String {
         if (metadatas.isEmpty()) return "Workspace is empty"
 
         val root = Node(".")
-        // 根据路径构建节点树
+        // according topathbuildnodetree
         metadatas.forEach { metadata ->
             var currentNode = root
             metadata.path
@@ -351,7 +326,6 @@ object WorkspaceAttachmentProcessor {
         return builder.toString()
     }
 
-    // 辅助节点类
     private data class Node(
         val name: String,
         val children: MutableMap<String, Node> = mutableMapOf(),
@@ -359,10 +333,8 @@ object WorkspaceAttachmentProcessor {
     )
 
     /**
-     * 递归构建树形字符串
      */
     private fun buildTreeString(node: Node, indent: String, _isLast: Boolean, builder: StringBuilder) {
-        // 排序：文件夹在前，文件在后，然后按名称排序
         val sortedChildren = node.children.values.sortedWith(
             compareBy({ it.metadata?.isDirectory == false }, { it.name })
         )
@@ -386,26 +358,22 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 获取工作区错误信息
      */
     private suspend fun getWorkspaceErrors(
         context: Context,
         toolHandler: AIToolHandler,
         workspacePath: String
     ): String {
-        // TODO: 实现具体的错误检测逻辑
-        // 这里可以检查文件语法错误、依赖问题等
         return try {
-            // 检查常见错误文件类型
             val errorFiles = mutableListOf<String>()
 
-            // 检查HTML文件
+            // checkHTMLfile
             checkHtmlErrors(toolHandler, workspacePath, errorFiles)
 
-            // 检查CSS文件
+            // checkCSSfile
             checkCssErrors(toolHandler, workspacePath, errorFiles)
 
-            // 检查JavaScript文件
+            // checkJavaScriptfile
             checkJsErrors(toolHandler, workspacePath, errorFiles)
 
             if (errorFiles.isEmpty()) {
@@ -420,7 +388,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 获取用户改动记录
      */
     private suspend fun getUserChanges(
         context: Context,
@@ -428,8 +395,6 @@ object WorkspaceAttachmentProcessor {
         workspacePath: String,
         workspaceEnv: String?
     ): String {
-        // TODO: 实现用户改动跟踪逻辑
-        // 这里可以记录文件的修改时间、内容变化等
         return try {
             val recentFiles = mutableListOf<String>()
 
@@ -472,43 +437,36 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 检查HTML文件错误
+     * checkHTMLfileerror
      */
     private suspend fun checkHtmlErrors(
         _toolHandler: AIToolHandler,
         _workspacePath: String,
         _errorFiles: MutableList<String>
     ) {
-        // TODO: 实现HTML语法检查
-        // 可以检查标签闭合、属性格式等
     }
 
     /**
-     * 检查CSS文件错误
+     * checkCSSfileerror
      */
     private suspend fun checkCssErrors(
         _toolHandler: AIToolHandler,
         _workspacePath: String,
         _errorFiles: MutableList<String>
     ) {
-        // TODO: 实现CSS语法检查
-        // 可以检查选择器、属性值等
     }
 
     /**
-     * 检查JavaScript文件错误
+     * checkJavaScriptfileerror
      */
     private suspend fun checkJsErrors(
         _toolHandler: AIToolHandler,
         _workspacePath: String,
         _errorFiles: MutableList<String>
     ) {
-        // TODO: 实现JavaScript语法检查
-        // 可以检查基本语法错误
     }
 
     /**
-     * 获取最近修改的文件
      */
     private fun getRecentlyModifiedFiles(
         context: Context,
@@ -517,21 +475,18 @@ object WorkspaceAttachmentProcessor {
     ) {
         try {
             val currentTime = System.currentTimeMillis()
-            val oneDayAgo = currentTime - 24 * 60 * 60 * 1000 // 24小时前
+            val oneDayAgo = currentTime - 24 * 60 * 60 * 1000 // 24smallwhenfront
 
-            // 加载 gitignore 规则
             val ignoreRules = GitIgnoreFilter.loadRules(workspaceDir)
 
-            // 只监听根目录下的文件，与 buildSimpleStructure 保持一致
             workspaceDir.listFiles()
-                ?.filter { it.isFile } // 只处理文件
+                ?.filter { it.isFile } // onlyprocessfile
                 ?.filter { file ->
-                    // 过滤应该被忽略的文件
                     !GitIgnoreFilter.shouldIgnore(file, workspaceDir, ignoreRules)
                 }
                 ?.filter { it.lastModified() > oneDayAgo }
                 ?.sortedByDescending { it.lastModified() }
-                ?.take(10) // 最多显示10个文件
+                ?.take(10) // mostmanyshow10file
                 ?.forEach { file ->
                     val timeAgo = formatTimeAgo(context, currentTime - file.lastModified())
                     recentFiles.add(context.getString(R.string.workspace_file_time_ago, file.name, timeAgo))
@@ -542,7 +497,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 构建完整的工作区XML
      */
     private fun buildWorkspaceXml(
         directoryStructure: String,
@@ -571,7 +525,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 生成空工作区XML
      */
     private fun generateEmptyWorkspaceXml(context: Context): String {
         return """
@@ -596,7 +549,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 生成错误工作区XML
      */
     private fun generateErrorWorkspaceXml(context: Context, errorMessage: String): String {
         return """
@@ -621,7 +573,7 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 格式化文件大小
+     * formatfilelargesmall
      */
     private fun formatFileSize(bytes: Long): String {
         return when {
@@ -632,7 +584,6 @@ object WorkspaceAttachmentProcessor {
     }
 
     /**
-     * 格式化时间差
      */
     private fun formatTimeAgo(context: Context, millis: Long): String {
         val seconds = millis / 1000

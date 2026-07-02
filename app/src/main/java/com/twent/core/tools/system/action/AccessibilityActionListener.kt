@@ -13,8 +13,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.twent.R
 
 /**
- * 基于无障碍服务的UI操作监听器 实现ACCESSIBILITY权限级别的操作监听
- * 通过UIHierarchyManager与系统的无障碍服务进行通信，监听系统级的UI事件和用户操作
  */
 class AccessibilityActionListener(private val context: Context) : ActionListener {
     companion object {
@@ -27,7 +25,6 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
     override fun getPermissionLevel(): AndroidPermissionLevel = AndroidPermissionLevel.ACCESSIBILITY
 
     override suspend fun isAvailable(): Boolean {
-        // 使用UIHierarchyManager检查无障碍服务是否启用并连接
         return UIHierarchyManager.isAccessibilityServiceEnabled(context)
     }
 
@@ -40,7 +37,7 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
     }
 
     override fun initialize() {
-        AppLogger.d(TAG, "无障碍UI操作监听器已初始化")
+        AppLogger.d(TAG, "noneUIlisteneralreadyinitialize")
     }
 
     override suspend fun requestPermission(onResult: (Boolean) -> Unit) {
@@ -49,16 +46,14 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
             return
         }
 
-        // 引导用户打开无障碍服务设置
         try {
             val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
             context.startActivity(intent)
 
-            // 由于无法知道用户是否启用了服务，返回false，让调用者自行处理后续检查
             onResult(false)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "打开无障碍设置失败", e)
+            AppLogger.e(TAG, "opennonesettingsfailed", e)
             onResult(false)
         }
     }
@@ -74,18 +69,17 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
                 }
 
                 if (!isListening.compareAndSet(false, true)) {
-                    AppLogger.w(TAG, "启动监听失败：已在监听中")
+                    AppLogger.w(TAG, "startlistenfailed：alreadyinlistenmedium")
                     return@withContext ActionListener.ListeningResult.failure(context.getString(R.string.admin_already_listening))
                 }
 
                 actionCallback = onAction
 
-                // 直接启动监听，不需要注册回调
                 isListening.set(true)
-                AppLogger.d(TAG, "无障碍UI操作监听已启动")
+                AppLogger.d(TAG, "noneUIlistenalreadystart")
                 ActionListener.ListeningResult.success(context.getString(R.string.a11y_ui_listener_started))
             } catch (e: Exception) {
-                AppLogger.e(TAG, "启动无障碍UI操作监听失败", e)
+                AppLogger.e(TAG, "startnoneUIlistenfailed", e)
                 isListening.set(false)
                 actionCallback = null
                 ActionListener.ListeningResult.failure(context.getString(R.string.admin_start_failed, e.message))
@@ -95,15 +89,15 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
     override suspend fun stopListening(): Boolean = withContext(Dispatchers.IO) {
         try {
             if (!isListening.compareAndSet(true, false)) {
-                AppLogger.d(TAG, "监听器未在运行，无需停止")
+                AppLogger.d(TAG, "listenernotin，noneneedstop")
                 return@withContext true
             }
 
             actionCallback = null
-            AppLogger.d(TAG, "无障碍UI操作监听已停止")
+            AppLogger.d(TAG, "noneUIlistenalreadystop")
             true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "停止无障碍UI操作监听失败", e)
+            AppLogger.e(TAG, "stopnoneUIlistenfailed", e)
             // Even if unregistering fails, we consider the listener stopped from our side.
             actionCallback = null
             false
@@ -111,16 +105,12 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
     }
 
     /**
-     * 处理从远程无障碍服务通过AIDL回 调传来的事件
-     * @param event 无障碍事件
      */
     private fun handleAccessibilityEvent(event: AccessibilityEvent) {
         if (!isListening.get()) return
 
         val callback = actionCallback ?: return
 
-        // 过滤掉不需要的事件类型，避免产生噪音
-        // 2048 = TYPE_TOUCH_INTERACTION_START - 触摸交互开始事件，频繁触发
         if (event.eventType == 2048) {
             return
         }
@@ -154,7 +144,7 @@ class AccessibilityActionListener(private val context: Context) : ActionListener
 
             callback.invoke(actionEvent)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "处理无障碍事件失败", e)
+            AppLogger.e(TAG, "processnoneeventfailed", e)
         }
     }
 } 

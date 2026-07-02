@@ -1,6 +1,3 @@
-// 通用 shell 身份 launcher：
-// 以 root 身份运行本程序，尝试切换到 shell 的 SELinux 域，
-// 然后切换到 shell 用户 (uid/gid 2000)，最后直接 execvp 目标命令。
 
 #include <unistd.h>
 #include <sys/types.h>
@@ -13,7 +10,6 @@
 #include <string.h>
 #include <grp.h>
 
-// 从 Shizuku 源码简化移植的 SELinux helper
 typedef int getcon_t(char **context);
 typedef int setcon_t(const char *ctx);
 typedef int setfilecon_t(const char *path, const char *ctx);
@@ -135,14 +131,10 @@ int main(int argc, char *argv[]) {
 
     uid_t uid = getuid();
     if (uid != 0 && uid != 2000) {
-        // 与 Shizuku starter 一致：要求以 root/su 身份运行，由 su/Magisk 自己决定 SELinux 域。
         fprintf(stderr, "[operit_shell_exec] must run as root (uid 0) or shell (uid 2000), current uid=%d\n", (int)uid);
         return 1;
     }
 
-    // 对齐 Shizuku 的思路：在 root(0) 进程中初始化 SELinux helper，打印当前上下文用于调试，
-    // 然后将 uid/gid 降级为 shell 用户 (2000)，让后续通过 FakeContext(PACKAGE_NAME=com.android.shell)
-    // 调用系统服务时，DisplayManagerService 中的 "packageName must match the calling uid" 校验能够通过。
     se::init();
     char *cur_ctx = nullptr;
     se::getcon(&cur_ctx);
@@ -152,7 +144,6 @@ int main(int argc, char *argv[]) {
     }
 
     if (uid == 0) {
-        // 在当前 su/Magisk 域下先降级到 shell 的 uid/gid 和补充组，避免在 shell 域中被拒绝 setuid/setgid。
         const gid_t shell_groups[] = {
                 2000, // shell
                 1004, // input
@@ -173,14 +164,11 @@ int main(int argc, char *argv[]) {
 
         if (setgid(2000) != 0) {
             perror("setgid(2000) failed");
-            // 即使降级失败，也继续尝试后续步骤，让错误信息在日志中可见。
         }
         if (setuid(2000) != 0) {
             perror("setuid(2000) failed");
         }
 
-        // 现在已经是 uid/gid=2000，但仍处于 su/Magisk 的 SELinux 域，
-        // 在该域中尝试切换到 shell 的 SELinux 域。
         const char *target_ctx = "u:r:shell:s0";
         if (se::setcon(target_ctx) != 0) {
             perror("[operit_shell_exec] setcon(u:r:shell:s0) failed");
@@ -193,7 +181,6 @@ int main(int argc, char *argv[]) {
             }
         }
     } else {
-        // 以 shell 身份直接启动（uid=2000）时，只尝试记录当前上下文，不修改 uid/gid。
     }
 
     uid_t final_uid = getuid();
@@ -206,16 +193,13 @@ int main(int argc, char *argv[]) {
 
     fprintf(stderr, "[operit_shell_exec] running as uid=%d gid=%d\n", (int)final_uid, (int)final_gid);
 
-    // 解析前缀形式的环境变量赋值（例如 CLASSPATH=...），然后直接 execvp 目标程序
     int cmd_index = 1;
     for (; cmd_index < argc; ++cmd_index) {
         char *eq = strchr(argv[cmd_index], '=');
         if (eq == NULL) {
-            // 第一个不包含 '=' 的参数视为要执行的程序名
             break;
         }
 
-        // 拆分 KEY=VALUE 并设置环境变量
         *eq = '\0';
         const char *key = argv[cmd_index];
         const char *value = eq + 1;
@@ -230,10 +214,9 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // 直接执行 argv[cmd_index]，其后参数保持不变
     execvp(argv[cmd_index], &argv[cmd_index]);
 
-    // execvp 返回说明失败
+    // execvp backdescriptionfailed
     perror("execvp");
     return 1;
 }

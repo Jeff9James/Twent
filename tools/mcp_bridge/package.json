@@ -1,7 +1,7 @@
 {
     "name": "mcp-tcp-bridge",
     "version": "1.0.0",
-    "description": "将STDIO型MCP服务器桥接到TCP端口",
+    "description": "willSTDIOMCPservicetoTCPport",
     "main": "dist/index.js",
     "scripts": {
         "build": "tsc && npm run bundle && npm run copy",

@@ -1,59 +1,48 @@
-# Operit Python 项目
 
-这是一个使用 Operit 创建的 Python 项目。
+yesusing Operit create Python item。
 
-## 快速开始（推荐使用虚拟环境）
 
-### 1. 创建并激活虚拟环境
 ```bash
-# 创建虚拟环境
-点击 "创建虚拟环境" 按钮
+"createenvironment" per
 
-# 激活虚拟环境（每次打开终端后都需要激活）
-点击 "激活虚拟环境" 按钮
+"environment" per
 ```
 
-### 2. 安装依赖
+### 2. installdependent
 ```bash
-点击 "安装依赖" 按钮
+"installdependent" per
 ```
 
-### 3. 运行程序
 ```bash
-点击 "运行 main.py" 按钮
+" main.py" per
 ```
 
-### 4. 启动Web服务器（可选）
 ```bash
-点击 "启动 HTTP 服务器" 按钮
-然后点击 "浏览器预览" 查看效果
+"start HTTP service" per
+then ""
 ```
 
-## 项目结构
 
-- `main.py` - 主程序入口
-- `requirements.txt` - Python 依赖列表
-- `venv/` - 虚拟环境目录（创建后）
-- `.operit/config.json` - Operit 工作区配置
+- `main.py` - program
+- `requirements.txt` - Python dependentlist
+- `venv/` - environmentdirectory（createback）
+- `.operit/config.json` - Operit configuration
 
-## 虚拟环境说明
 
-虚拟环境的好处：
-- ✅ 隔离项目依赖
-- ✅ 避免包版本冲突
-- ✅ 便于项目迁移
+environmentplace：
+- ✅ itemdependent
+- ✅ versionconflict
+- ✅ atitem
 
-## 常用命令
 
-- `创建虚拟环境` - 首次使用时执行
-- `激活虚拟环境` - 每次使用前激活
-- `安装依赖` - 安装 requirements.txt 中的包
-- `查看已安装包` - 查看当前环境的包列表
+- `createenvironment` - nextusingwhen
+- `environment` - eachnextusingfront
+- `installdependent` - install requirements.txt medium
+- `installed` - currentenvironmentlist
 
-## 提示
 
-- 推荐使用 Python 3.8+
-- 首次使用先创建并激活虚拟环境
-- 修改代码后重新运行查看效果
+- recommendedusing Python 3.8+
+- nextusingcreateenvironment
+- codebacknew
 
 Happy Coding! 🐍

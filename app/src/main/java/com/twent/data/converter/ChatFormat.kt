@@ -1,53 +1,47 @@
 package com.twent.data.converter
 
 /**
- * 支持的聊天记录格式
  */
 enum class ChatFormat {
-    /** Operit 原生格式 */
     OPERIT,
     
-    /** ChatGPT conversations.json 格式 */
+    /** ChatGPT conversations.json format */
     CHATGPT,
     
-    /** ChatBox 导出格式 */
+    /** ChatBox exportformat */
     CHATBOX,
     
-    /** Claude 导出格式 */
+    /** Claude exportformat */
     CLAUDE,
     
-    /** Markdown 格式 */
+    /** Markdown format */
     MARKDOWN,
     
-    /** 通用 JSON 格式 (role-content 结构) */
     GENERIC_JSON,
     
-    /** CSV 格式 */
+    /** CSV format */
     CSV,
     
-    /** 纯文本格式 */
     PLAIN_TEXT,
     
-    /** 未知格式 */
+    /** unknownformat */
     UNKNOWN
 }
 
 /**
- * 导出格式
+ * exportformat
  */
 enum class ExportFormat {
-    /** JSON 格式（Operit原生） */
     JSON,
     
-    /** Markdown 格式 */
+    /** Markdown format */
     MARKDOWN,
     
-    /** HTML 格式 */
+    /** HTML format */
     HTML,
     
-    /** 纯文本格式 */
     TXT,
     
-    /** CSV 格式 */
+    /** CSV format */
     CSV
 }

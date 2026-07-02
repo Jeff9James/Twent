@@ -9,7 +9,6 @@ import com.twent.util.AssetCopyUtils
 import java.io.File
 import java.io.InputStream
 
-/** APK编辑器 - 提供链式调用API 支持修改包名、应用名、图标和重新签名等操作 */
 class ApkEditor
 private constructor(
         private val context: Context,
@@ -20,10 +19,7 @@ private constructor(
         private const val TAG = "ApkEditor"
 
         /**
-         * 从资产文件创建APK编辑器
-         * @param context 上下文
-         * @param assetPath 资产路径
-         * @return APK编辑器实例
+         * @param context context
          */
         @JvmStatic
         fun fromAsset(context: Context, assetPath: String): ApkEditor {
@@ -35,10 +31,8 @@ private constructor(
         }
 
         /**
-         * 从文件创建APK编辑器
-         * @param context 上下文
-         * @param apkFile APK文件
-         * @return APK编辑器实例
+         * @param context context
+         * @param apkFile APKfile
          */
         @JvmStatic
         fun fromFile(context: Context, apkFile: File): ApkEditor {
@@ -47,10 +41,8 @@ private constructor(
         }
 
         /**
-         * 从文件路径创建APK编辑器
-         * @param context 上下文
-         * @param apkFilePath APK文件路径
-         * @return APK编辑器实例
+         * @param context context
+         * @param apkFilePath APKfile path
          */
         @JvmStatic
         fun fromPath(context: Context, apkFilePath: String): ApkEditor {
@@ -59,10 +51,8 @@ private constructor(
         }
 
         /**
-         * 复制资产文件到缓存目录
-         * @param context 上下文
-         * @param assetPath 资产路径
-         * @return 缓存文件
+         * @param context context
+         * @return cachefile
          */
     }
 
@@ -80,9 +70,6 @@ private constructor(
     private var outputFile: File? = null
 
     /**
-     * 修改包名
-     * @param packageName 新包名
-     * @return 当前APK编辑器实例
      */
     fun changePackageName(packageName: String): ApkEditor {
         this.newPackageName = packageName
@@ -90,9 +77,7 @@ private constructor(
     }
 
     /**
-     * 修改应用名称
-     * @param appName 新应用名称
-     * @return 当前APK编辑器实例
+     * @param appName newappname
      */
     fun changeAppName(appName: String): ApkEditor {
         this.newAppName = appName
@@ -100,9 +85,6 @@ private constructor(
     }
 
     /**
-     * 修改版本名
-     * @param versionName 新版本名
-     * @return 当前APK编辑器实例
      */
     fun changeVersionName(versionName: String): ApkEditor {
         this.newVersionName = versionName
@@ -110,9 +92,6 @@ private constructor(
     }
 
     /**
-     * 修改版本号
-     * @param versionCode 新版本号
-     * @return 当前APK编辑器实例
      */
     fun changeVersionCode(versionCode: String): ApkEditor {
         this.newVersionCode = versionCode
@@ -120,9 +99,6 @@ private constructor(
     }
 
     /**
-     * 更改图标（从位图）
-     * @param iconBitmap 图标位图
-     * @return 当前APK编辑器实例
      */
     fun changeIcon(iconBitmap: Bitmap): ApkEditor {
         this.newIconBitmap = iconBitmap
@@ -130,9 +106,6 @@ private constructor(
     }
 
     /**
-     * 更改图标（从输入流）
-     * @param iconInputStream 图标输入流
-     * @return 当前APK编辑器实例
      */
     fun changeIcon(iconInputStream: InputStream): ApkEditor {
         val bitmap = BitmapFactory.decodeStream(iconInputStream)
@@ -140,9 +113,6 @@ private constructor(
     }
 
     /**
-     * 更改图标（从资产文件）
-     * @param iconAssetPath 图标资产路径
-     * @return 当前APK编辑器实例
      */
     fun changeIconFromAsset(iconAssetPath: String): ApkEditor {
         context.assets.open(iconAssetPath).use { input ->
@@ -151,12 +121,8 @@ private constructor(
     }
 
     /**
-     * 设置签名信息
-     * @param keyStoreFile 密钥库文件
-     * @param keyStorePassword 密钥库密码
-     * @param keyAlias 密钥别名
-     * @param keyPassword 密钥密码
-     * @return 当前APK编辑器实例
+     * settingssignatureinformation
+     * @param keyPassword keypassword
      */
     fun withSignature(
             keyStoreFile: File,
@@ -172,9 +138,8 @@ private constructor(
     }
 
     /**
-     * 设置输出文件
-     * @param outputFile 输出文件
-     * @return 当前APK编辑器实例
+     * settingsoutputfile
+     * @param outputFile outputfile
      */
     fun setOutput(outputFile: File): ApkEditor {
         this.outputFile = outputFile
@@ -182,18 +147,14 @@ private constructor(
     }
 
     /**
-     * 设置输出文件路径
-     * @param outputPath 输出文件路径
-     * @return 当前APK编辑器实例
+     * settingsoutputfile path
+     * @param outputPath outputfile path
      */
     fun setOutput(outputPath: String): ApkEditor {
         return setOutput(File(outputPath))
     }
 
     /**
-     * 仅替换Web内容并更新清单信息的快速打包（不落地解压）
-     * @param webContentDir 网页内容目录
-     * @return 重新打包后的APK文件（未签名）
      */
     fun repackWithWebContent(webContentDir: File): File {
         if (!webContentDir.exists() || !webContentDir.isDirectory) {
@@ -225,14 +186,11 @@ private constructor(
     }
 
     /**
-     * 仅替换Web内容并更新清单信息后重新打包并签名APK
-     * @param webContentDir 网页内容目录
-     * @return 签名后的APK文件
      */
     fun repackAndSignWithWebContent(webContentDir: File): File {
         val unsignedApk = repackWithWebContent(webContentDir)
 
-        AppLogger.d(TAG, "未签名APK生成成功: ${unsignedApk.absolutePath}, 文件大小: ${unsignedApk.length()}")
+        AppLogger.d(TAG, "notsignatureAPKdonesuccess: ${unsignedApk.absolutePath}, filelargesmall: ${unsignedApk.length()}")
 
         if (!unsignedApk.exists() || unsignedApk.length() == 0L) {
             throw RuntimeException(context.getString(R.string.apk_editor_unsigned_apk_not_found, unsignedApk.absolutePath))
@@ -252,7 +210,7 @@ private constructor(
             File(context.cacheDir, "signed_${apkFile.name}")
         }
 
-        AppLogger.d(TAG, "开始签名APK，输入: ${unsignedApk.absolutePath}, 输出: ${signedOutputFile.absolutePath}")
+        AppLogger.d(TAG, "startsignatureAPK，input: ${unsignedApk.absolutePath}, output: ${signedOutputFile.absolutePath}")
 
         val signResult = apkReverseEngineer.signApk(
                 unsignedApk,
@@ -281,17 +239,17 @@ private constructor(
 
             signedOutputFile.delete()
 
-            AppLogger.d(TAG, "已将签名后的APK从临时文件复制到指定输出位置: ${outputFile!!.absolutePath}")
+            AppLogger.d(TAG, "alreadywillsignaturebackAPKfromtemporaryfilecopytooutput: ${outputFile!!.absolutePath}")
             outputFile!!
         } else {
             signedOutputFile
         }
 
-        AppLogger.d(TAG, "APK签名完成: ${finalOutputFile.absolutePath}, 文件大小: ${finalOutputFile.length()}字节")
+        AppLogger.d(TAG, "APKsignaturedone: ${finalOutputFile.absolutePath}, filelargesmall: ${finalOutputFile.length()}section")
         return finalOutputFile
     }
 
-    /** 清理临时文件 */
+    /** cleanuptemporaryfile */
     fun cleanup() {
         newIconBitmap?.recycle()
         newIconBitmap = null

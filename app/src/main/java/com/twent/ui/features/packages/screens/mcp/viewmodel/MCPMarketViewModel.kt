@@ -38,8 +38,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * MCP市场ViewModel
- * 处理GitHub认证、MCP浏览、安装和发布
  */
 
 class MCPMarketViewModel(
@@ -48,8 +46,6 @@ class MCPMarketViewModel(
 ) : ViewModel() {
 
     /**
-     * MCP元数据的数据类
-     * @param version 版本号，用于向前兼容
      */
     @Serializable
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -66,7 +62,7 @@ class MCPMarketViewModel(
     private val githubApiService = GitHubApiService(context)
     val githubAuth = GitHubAuthPreferences.getInstance(context)
 
-    // UI状态
+    // UIstate
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -81,25 +77,21 @@ class MCPMarketViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    // 新增：用于表示是否因为未登录而触发速率限制
     private val _isRateLimitError = MutableStateFlow(false)
     val isRateLimitError: StateFlow<Boolean> = _isRateLimitError.asStateFlow()
 
-    // 安装进度状态
     private val _installingPlugins = MutableStateFlow<Set<String>>(emptySet())
     val installingPlugins: StateFlow<Set<String>> = _installingPlugins.asStateFlow()
 
     private val _installProgress = MutableStateFlow<Map<String, com.twent.data.mcp.InstallProgress>>(emptyMap())
     val installProgress: StateFlow<Map<String, com.twent.data.mcp.InstallProgress>> = _installProgress.asStateFlow()
 
-    // 已安装插件
+    // installedplugin
     val installedPluginIds: StateFlow<Set<String>> = mcpRepository.installedPluginIds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    // MCP市场数据
     private val _mcpIssues = MutableStateFlow<List<GitHubIssue>>(emptyList())
 
-    // 搜索查询
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -130,11 +122,10 @@ class MCPMarketViewModel(
             initialValue = emptyList()
         )
 
-    // 用户已发布的插件
     private val _userPublishedPlugins = MutableStateFlow<List<GitHubIssue>>(emptyList())
     val userPublishedPlugins: StateFlow<List<GitHubIssue>> = _userPublishedPlugins.asStateFlow()
 
-    // 评论相关状态
+    // commentrelatedstate
     private val _issueComments = MutableStateFlow<Map<Int, List<GitHubComment>>>(emptyMap())
     val issueComments: StateFlow<Map<Int, List<GitHubComment>>> = _issueComments.asStateFlow()
 
@@ -144,11 +135,11 @@ class MCPMarketViewModel(
     private val _isPostingComment = MutableStateFlow<Set<Int>>(emptySet())
     val isPostingComment: StateFlow<Set<Int>> = _isPostingComment.asStateFlow()
 
-    // 用户头像缓存
+    // useravatarcache
     private val _userAvatarCache = MutableStateFlow<Map<String, String>>(emptyMap())
     val userAvatarCache: StateFlow<Map<String, String>> = _userAvatarCache.asStateFlow()
 
-    // Reactions相关状态
+    // Reactionsrelatedstate
     private val _issueReactions = MutableStateFlow<Map<Int, List<com.twent.data.api.GitHubReaction>>>(emptyMap())
     val issueReactions: StateFlow<Map<Int, List<com.twent.data.api.GitHubReaction>>> = _issueReactions.asStateFlow()
 
@@ -158,17 +149,13 @@ class MCPMarketViewModel(
     private val _isReacting = MutableStateFlow<Set<Int>>(emptySet())
     val isReacting: StateFlow<Set<Int>> = _isReacting.asStateFlow()
 
-    // 仓库信息缓存（包含星数）
     private val _repositoryCache = MutableStateFlow<Map<String, com.twent.data.api.GitHubRepository>>(emptyMap())
     val repositoryCache: StateFlow<Map<String, com.twent.data.api.GitHubRepository>> = _repositoryCache.asStateFlow()
 
-    // 草稿保存
     private val sharedPrefs: SharedPreferences = context.getSharedPreferences("mcp_publish_draft", Context.MODE_PRIVATE)
 
-    // 用户头像URL持久化缓存
     private val avatarCachePrefs: SharedPreferences = context.getSharedPreferences("github_avatar_cache", Context.MODE_PRIVATE)
 
-    // 发布草稿数据类
     data class PublishDraft(
         val title: String = "",
         val description: String = "",
@@ -178,7 +165,6 @@ class MCPMarketViewModel(
         val category: String = ""
     )
 
-    // 当前草稿
     val publishDraft: PublishDraft
         get() = PublishDraft(
             title = sharedPrefs.getString("title", "") ?: "",
@@ -190,7 +176,6 @@ class MCPMarketViewModel(
         )
 
     init {
-        // 加载持久化的头像缓存
         loadAvatarCacheFromPrefs()
     }
 
@@ -219,14 +204,12 @@ class MCPMarketViewModel(
     private var registryCursor: String? = null
 
     /**
-     * 更新搜索查询
      */
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
     }
 
     /**
-     * 加载MCP市场数据 - from MCP Registry (registry.modelcontextprotocol.io)
      */
     fun loadMCPMarketData() {
         viewModelScope.launch {
@@ -534,12 +517,11 @@ class MCPMarketViewModel(
     )
 
     /**
-     * 从Issue安装MCP
+     * fromIssueinstallMCP
      */
     fun installMCPFromIssue(issue: GitHubIssue) {
         viewModelScope.launch {
             try {
-                // 解析Issue中的安装信息
                 val installInfo = parseInstallationInfo(issue)
                 AppLogger.d(TAG, "Parsed installation info: $installInfo")
 
@@ -547,16 +529,12 @@ class MCPMarketViewModel(
                     val pluginInfo = MCPPluginParser.parsePluginInfo(issue)
                     val pluginId = generateMCPId(issue)
 
-                    // 标记插件开始安装
                     _installingPlugins.value = _installingPlugins.value + pluginId
 
-                    // 如果提供了安装配置，检查是否需要物理安装
                     if (installInfo.installConfig != null && installInfo.installConfig.isNotBlank()) {
-                        // 检查配置中的命令是否都不需要物理安装
                         val needsInstallation = mcpRepository.checkConfigNeedsPhysicalInstallation(installInfo.installConfig)
 
                         if (!needsInstallation) {
-                            // 不需要物理安装，直接合并配置
                             AppLogger.d(TAG, "Using config merge installation for plugin $pluginId (no physical installation needed)")
                             val mcpLocalServer = MCPLocalServer.getInstance(context)
                             val mergeResult = mcpLocalServer.mergeConfigFromJson(installInfo.installConfig)
@@ -582,14 +560,11 @@ class MCPMarketViewModel(
                             return@launch
                         } else {
                             AppLogger.d(TAG, "Config contains commands that need physical installation, proceeding with normal installation flow")
-                            // 继续执行下面的物理安装流程
                         }
                     }
 
-                    // 获取作者头像，如果缓存中没有，则使用分享者的头像作为备用
                     val authorAvatarUrl = _userAvatarCache.value[pluginInfo.repositoryOwner] ?: issue.user.avatarUrl
 
-                    // 创建MCP服务器对象
                     val server = MCPLocalServer.PluginMetadata(
                         id = pluginId,
                         name = issue.title,
@@ -602,16 +577,13 @@ class MCPMarketViewModel(
                         longDescription = issue.body ?: "",
                         repoUrl = installInfo.repoUrl ?: "",
                         type = "local",
-                        marketConfig = installInfo.installConfig // 保存市场配置
+                        marketConfig = installInfo.installConfig // saveconfiguration
                     )
 
-                    // 安装MCP，带进度回调
                     val result = mcpRepository.installMCPServerWithObject(server) { progress ->
-                        // 更新安装进度
                         _installProgress.value = _installProgress.value + (pluginId to progress)
                     }
 
-                    // 清除安装状态
                     _installingPlugins.value = _installingPlugins.value - pluginId
                     _installProgress.value = _installProgress.value - pluginId
 
@@ -635,7 +607,6 @@ class MCPMarketViewModel(
                     AppLogger.d(TAG, "Issue body that failed to parse:\n${issue.body}")
                 }
             } catch (e: Exception) {
-                // 确保清除安装状态
                 val pluginId = generateMCPId(issue)
                 _installingPlugins.value = _installingPlugins.value - pluginId
                 _installProgress.value = _installProgress.value - pluginId
@@ -647,7 +618,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 发布MCP到市场
      */
     fun publishMCP(
         title: String,
@@ -664,7 +634,7 @@ class MCPMarketViewModel(
 
                 _isLoading.value = true
 
-                // 构建Issue内容
+                // buildIssuecontent
                 val issueBody = buildMCPIssueBody(description, repoUrl)
                 val issueLabels = (labels + MCP_PLUGIN_LABEL).distinct()
 
@@ -685,10 +655,8 @@ class MCPMarketViewModel(
                             Toast.LENGTH_LONG
                         ).show()
 
-                        // 刷新市场数据
                         loadMCPMarketData()
 
-                        // 打开创建的Issue
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(issue.html_url))
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         context.startActivity(intent)
@@ -708,7 +676,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 启动GitHub登录流程
      */
     fun initiateGitHubLogin(context: Context) {
         try {
@@ -723,7 +690,7 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 处理GitHub OAuth回调
+     * processGitHub OAuthcallback
      */
     fun handleGitHubCallback(code: String) {
         viewModelScope.launch {
@@ -731,7 +698,6 @@ class MCPMarketViewModel(
                 _isLoading.value = true
                 AppLogger.d(TAG, "Handling GitHub callback with code: $code")
 
-                // 获取访问令牌
                 val tokenResult = githubApiService.getAccessToken(code)
 
                 val tokenResponse = tokenResult.getOrElse { error ->
@@ -772,7 +738,7 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 退出GitHub登录
+     * exitGitHublogin
      */
     fun logoutFromGitHub() {
         viewModelScope.launch {
@@ -791,14 +757,12 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 清除错误消息
      */
     fun clearError() {
         _errorMessage.value = null
     }
 
     /**
-     * 加载用户已发布的插件
      */
     fun loadUserPublishedPlugins() {
         viewModelScope.launch {
@@ -820,9 +784,9 @@ class MCPMarketViewModel(
                 val result = githubApiService.getRepositoryIssues(
                     owner = MARKET_REPO_OWNER,
                     repo = MARKET_REPO_NAME,
-                    state = "all", // 获取所有状态的Issue
+                    state = "all", // getstateIssue
                     labels = MCP_PLUGIN_LABEL,
-                    creator = userInfo.login, // 只获取当前用户创建的Issue
+                    creator = userInfo.login, // onlygetcurrentusercreateIssue
                     perPage = 100
                 )
 
@@ -845,7 +809,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 更新已发布的插件信息
      */
     fun updatePublishedPlugin(
         issueNumber: Int,
@@ -893,7 +856,6 @@ class MCPMarketViewModel(
                             Toast.LENGTH_SHORT
                         ).show()
 
-                        // 刷新用户发布的插件列表
                         loadUserPublishedPlugins()
                     },
                     onFailure = { error ->
@@ -911,7 +873,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 删除已发布的插件（关闭Issue）
      */
     fun deletePublishedPlugin(issueNumber: Int, title: String) {
         viewModelScope.launch {
@@ -940,7 +901,6 @@ class MCPMarketViewModel(
                             Toast.LENGTH_SHORT
                         ).show()
 
-                        // 立即更新本地状态，不需要重新请求服务器
                         val currentPlugins = _userPublishedPlugins.value.toMutableList()
                         val pluginIndex = currentPlugins.indexOfFirst { it.number == issueNumber }
                         if (pluginIndex != -1) {
@@ -963,7 +923,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 重新开放已关闭的插件
      */
     fun reopenPublishedPlugin(issueNumber: Int, title: String) {
         viewModelScope.launch {
@@ -992,7 +951,6 @@ class MCPMarketViewModel(
                             Toast.LENGTH_SHORT
                         ).show()
 
-                        // 立即更新本地状态，不需要重新请求服务器
                         val currentPlugins = _userPublishedPlugins.value.toMutableList()
                         val pluginIndex = currentPlugins.indexOfFirst { it.number == issueNumber }
                         if (pluginIndex != -1) {
@@ -1021,12 +979,11 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 从Issue内容解析插件信息用于编辑
+     * fromIssuecontentparseplugininformationused foredit
      */
     fun parsePluginInfoFromIssue(issue: GitHubIssue): PublishDraft {
         val body = issue.body ?: return PublishDraft(title = issue.title)
 
-        // 优先尝试解析隐藏在评论中的JSON元数据
         parseMCPMetadata(body)?.let { metadata ->
             return PublishDraft(
                 title = issue.title,
@@ -1038,7 +995,6 @@ class MCPMarketViewModel(
             )
         }
 
-        // 如果JSON不存在，说明是格式错误或非常旧的Issue，直接返回一个基础的草稿用于编辑
         AppLogger.w(TAG, "Could not parse plugin info from issue #${issue.number}. No valid JSON metadata found.")
         return PublishDraft(
             title = issue.title,
@@ -1047,7 +1003,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 保存发布草稿
      */
     fun saveDraft(
         title: String,
@@ -1069,14 +1024,12 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 清空草稿
      */
     fun clearDraft() {
         sharedPrefs.edit().clear().apply()
     }
 
     /**
-     * 发布MCP到市场
      */
     suspend fun publishMCP(
         title: String,
@@ -1113,7 +1066,7 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 构建MCP发布Issue内容
+     * buildMCPreleaseIssuecontent
      */
     private fun buildMCPPublishIssueBody(
         description: String,
@@ -1124,7 +1077,6 @@ class MCPMarketViewModel(
         version: String = "v1"
     ): String {
         return buildString {
-            // 嵌入包含所有机器可读信息的JSON数据块
             val metadata = MCPMetadata(
                 description = description,
                 repositoryUrl = repositoryUrl,
@@ -1141,7 +1093,6 @@ class MCPMarketViewModel(
                 AppLogger.e(TAG, "Failed to serialize MCP metadata", e)
             }
 
-            // 软件解析版本号标记
             appendLine("<!-- operit-parser-version: $version -->")
             appendLine()
 
@@ -1209,11 +1160,9 @@ class MCPMarketViewModel(
     private fun parseInstallationInfo(issue: GitHubIssue): InstallationInfo? {
         val body = issue.body ?: return null
 
-        // 优先尝试解析隐藏的JSON元数据
         val metadata = parseMCPMetadata(body)
         if (metadata != null) {
             val repoUrlValid = metadata.repositoryUrl.startsWith("http")
-            // 校验安装配置，确保不为空且包含有效字符
             val installConfigValid = metadata.installConfig.isNotBlank() && metadata.installConfig.trim().startsWith("{")
 
             if (repoUrlValid || installConfigValid) {
@@ -1234,7 +1183,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 解析隐藏在Issue Body中的MCP元数据JSON
      */
     private fun parseMCPMetadata(body: String): MCPMetadata? {
         val prefix = "<!-- operit-mcp-json: "
@@ -1256,7 +1204,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 生成MCP ID
      */
     private fun generateMCPId(issue: GitHubIssue): String {
         val pluginInfo = MCPPluginParser.parsePluginInfo(issue)
@@ -1264,7 +1211,7 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 构建MCP Issue内容
+     * buildMCP Issuecontent
      */
     private fun buildMCPIssueBody(description: String, repoUrl: String): String {
         return buildString {
@@ -1301,7 +1248,7 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 安装信息数据类
+     * installinformationdataclass
      */
     private data class InstallationInfo(
         val repoUrl: String? = null,
@@ -1310,7 +1257,6 @@ class MCPMarketViewModel(
     )
 
     /**
-     * 加载Issue评论
      */
     fun loadIssueComments(issueNumber: Int) {
         viewModelScope.launch {
@@ -1352,7 +1298,7 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 发布评论
+     * releasecomment
      */
     fun postComment(issueNumber: Int, commentBody: String) {
         viewModelScope.launch {
@@ -1378,7 +1324,6 @@ class MCPMarketViewModel(
 
                 result.fold(
                     onSuccess = { newComment ->
-                        // 将新评论添加到现有评论列表
                         val currentComments = _issueComments.value.toMutableMap()
                         val existingComments = currentComments[issueNumber] ?: emptyList()
                         currentComments[issueNumber] = existingComments + newComment
@@ -1412,35 +1357,32 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 获取Issue的评论列表
      */
     fun getCommentsForIssue(issueNumber: Int): List<GitHubComment> {
         return _issueComments.value[issueNumber] ?: emptyList()
     }
 
     /**
-     * 检查是否正在加载评论
      */
     fun isLoadingCommentsForIssue(issueNumber: Int): Boolean {
         return issueNumber in _isLoadingComments.value
     }
 
     /**
-     * 检查是否正在发布评论
+     * checkyesnocurrentlyreleasecomment
      */
     fun isPostingCommentForIssue(issueNumber: Int): Boolean {
         return issueNumber in _isPostingComment.value
     }
 
     /**
-     * 获取用户头像URL
+     * getuseravatarURL
      */
     fun getUserAvatarUrl(username: String): String? {
         return _userAvatarCache.value[username]
     }
 
     /**
-     * 从SharedPreferences加载头像缓存
      */
     private fun loadAvatarCacheFromPrefs() {
         try {
@@ -1453,7 +1395,6 @@ class MCPMarketViewModel(
                 AppLogger.d(TAG, "Loaded ${cachedAvatars.size} avatar URLs from persistent cache")
             }
 
-            // 如果缓存过大（超过500个），清理一半
             if (cachedAvatars.size > 500) {
                 cleanupAvatarCache()
             }
@@ -1463,14 +1404,12 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 清理头像缓存（保留最近的一半）
      */
     private fun cleanupAvatarCache() {
         try {
             val allEntries = avatarCachePrefs.all
             if (allEntries.size > 500) {
                 val editor = avatarCachePrefs.edit()
-                // 简单策略：删除前一半的键
                 allEntries.keys.take(allEntries.size / 2).forEach { key ->
                     editor.remove(key)
                 }
@@ -1483,7 +1422,6 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 保存头像URL到持久化缓存
      */
     private fun saveAvatarToPrefs(username: String, avatarUrl: String) {
         try {
@@ -1494,11 +1432,10 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 缓存用户头像URL（带持久化）
      */
     fun fetchUserAvatar(username: String) {
         if (username.isBlank() || _userAvatarCache.value.containsKey(username)) {
-            return // 已经缓存或用户名为空
+            return // alreadyviacacheorusernamefornull
         }
 
         viewModelScope.launch {
@@ -1510,13 +1447,11 @@ class MCPMarketViewModel(
                         currentCache[username] = user.avatarUrl
                         _userAvatarCache.value = currentCache
 
-                        // 持久化保存
                         saveAvatarToPrefs(username, user.avatarUrl)
                         AppLogger.d(TAG, "Cached and persisted avatar for user: $username")
                     },
                     onFailure = { error ->
                         AppLogger.w(TAG, "Failed to fetch avatar for user $username: ${error.message}")
-                        // 可以设置一个默认头像URL或者不做任何操作
                     }
                 )
             } catch (e: Exception) {
@@ -1526,14 +1461,12 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 获取Issue的reactions
      */
     fun loadIssueReactions(issueNumber: Int, force: Boolean = false) {
         if (issueNumber in _isLoadingReactions.value) {
-            return // 正在加载中，避免重复请求
+            return // currentlyloading，repeatrequest
         }
 
-        // 如果不是强制刷新，并且缓存中已有数据，则直接返回
         if (!force && _issueReactions.value.containsKey(issueNumber)) {
             AppLogger.d(TAG, "Reactions for issue #$issueNumber already in cache.")
             return
@@ -1569,11 +1502,10 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 为Issue添加reaction
      */
     fun addReactionToIssue(issueNumber: Int, reactionType: String) {
         if (issueNumber in _isReacting.value) {
-            return // 正在操作中，避免重复请求
+            return // currentlymedium，repeatrequest
         }
 
         viewModelScope.launch {
@@ -1589,7 +1521,6 @@ class MCPMarketViewModel(
 
                 result.fold(
                     onSuccess = { newReaction ->
-                        // 将新reaction添加到现有列表
                         val currentReactions = _issueReactions.value.toMutableMap()
                         val existingReactions = currentReactions[issueNumber] ?: emptyList()
                         currentReactions[issueNumber] = existingReactions + newReaction
@@ -1623,14 +1554,12 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 获取仓库信息（包含星数）
      */
     fun fetchRepositoryInfo(repositoryUrl: String) {
         if (repositoryUrl.isBlank() || _repositoryCache.value.containsKey(repositoryUrl)) {
-            return // 已经缓存或URL为空
+            return // alreadyviacacheorURLfornull
         }
 
-        // 从URL中提取owner和repo名称
         val repoPath = repositoryUrl.removePrefix("https://github.com/")
         val parts = repoPath.split("/")
         if (parts.size < 2) {
@@ -1662,42 +1591,38 @@ class MCPMarketViewModel(
     }
 
     /**
-     * 获取Issue的reactions列表
      */
     fun getReactionsForIssue(issueNumber: Int): List<com.twent.data.api.GitHubReaction> {
         return _issueReactions.value[issueNumber] ?: emptyList()
     }
 
     /**
-     * 检查是否正在加载reactions
      */
     fun isLoadingReactionsForIssue(issueNumber: Int): Boolean {
         return issueNumber in _isLoadingReactions.value
     }
 
     /**
-     * 检查是否正在添加reaction
+     * checkyesnocurrentlyaddreaction
      */
     fun isReactingToIssue(issueNumber: Int): Boolean {
         return issueNumber in _isReacting.value
     }
 
     /**
-     * 获取仓库信息
+     * getrepositoryinformation
      */
     fun getRepositoryInfo(repositoryUrl: String): com.twent.data.api.GitHubRepository? {
         return _repositoryCache.value[repositoryUrl]
     }
 
     /**
-     * 统计特定类型的reaction数量
      */
     fun getReactionCount(issueNumber: Int, reactionType: String): Int {
         return getReactionsForIssue(issueNumber).count { it.content == reactionType }
     }
 
     /**
-     * 检查当前用户是否已经对issue添加了特定类型的reaction
      */
     suspend fun hasUserReacted(issueNumber: Int, reactionType: String): Boolean {
         val currentUser = githubAuth.getCurrentUserInfo() ?: return false

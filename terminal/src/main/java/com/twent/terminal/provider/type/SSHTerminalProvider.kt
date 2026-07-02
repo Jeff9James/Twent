@@ -15,9 +15,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * SSH 远程终端提供者
  * 
- * 通过启动一个本地终端，然后自动执行ssh命令来连接到远程服务器
  */
 class SSHTerminalProvider(
     private val context: Context,
@@ -27,10 +25,8 @@ class SSHTerminalProvider(
     
     private val activeSessions = ConcurrentHashMap<String, TerminalSession>()
     
-    // 使用独立的SSH文件连接管理器
     private val sshFileManager = SSHFileConnectionManager.getInstance(context)
     
-    // SSH连接ID
     private var sshConnectionId: String? = null
     
     companion object {
@@ -38,7 +34,6 @@ class SSHTerminalProvider(
     }
     
     override suspend fun isConnected(): Boolean {
-        // 检查SSH文件连接是否存在
         return sshConnectionId?.let { id ->
             sshFileManager.getFileSystemProvider(id) != null
         } ?: false
@@ -49,7 +44,6 @@ class SSHTerminalProvider(
             try {
                 Log.d(TAG, "Connecting to SSH via SSHFileConnectionManager")
                 
-                // 构建连接参数
                 val params = SSHFileConnectionManager.ConnectionParams(
                     host = sshConfig.host,
                     port = sshConfig.port,
@@ -70,7 +64,6 @@ class SSHTerminalProvider(
                     connectionId = "terminal_${sshConfig.host}_${sshConfig.port}"
                 )
                 
-                // 通过管理器建立连接
                 val result = sshFileManager.connect(params)
                 if (result.isSuccess) {
                     sshConnectionId = result.getOrThrow()
@@ -89,12 +82,10 @@ class SSHTerminalProvider(
     
     override suspend fun disconnect() {
         withContext(Dispatchers.IO) {
-            // 关闭所有终端会话
             activeSessions.keys.toList().forEach { sessionId ->
                 closeSession(sessionId)
             }
             
-            // 通过管理器断开SSH连接
             sshConnectionId?.let { id ->
                 sshFileManager.disconnect(id)
                 sshConnectionId = null
@@ -107,7 +98,6 @@ class SSHTerminalProvider(
     override suspend fun startSession(sessionId: String): Result<Pair<TerminalSession, Pty>> {
         return withContext<Result<Pair<TerminalSession, Pty>>>(Dispatchers.IO) {
             try {
-                // 确保SSH连接已建立
                 if (!isConnected()) {
                     connect().getOrThrow()
                 }
@@ -133,7 +123,6 @@ class SSHTerminalProvider(
                 
                 activeSessions[sessionId] = terminalSession
                 
-                // 如果启用了反向隧道，挂载存储（通过管理器）
                 if (sshConfig.enableReverseTunnel) {
                     sshConnectionId?.let { id ->
                         sshFileManager.mountStorage(id)
@@ -158,19 +147,17 @@ class SSHTerminalProvider(
     }
     
     override fun getFileSystemProvider(): FileSystemProvider {
-        // 从管理器获取文件系统提供者
+        // frommanagergetfilesystemprovider
         return sshConnectionId?.let { id ->
             sshFileManager.getFileSystemProvider(id)
         } ?: throw IllegalStateException("SSH connection not established")
     }
     
     override suspend fun getWorkingDirectory(): String {
-        // SSH默认工作目录通常是用户主目录
         return "~"
     }
     
     override fun getEnvironment(): Map<String, String> {
-        // SSH环境变量由远程服务器决定
         return mapOf(
             "TERM" to "xterm-256color",
             "LANG" to "en_US.UTF-8"
@@ -180,7 +167,7 @@ class SSHTerminalProvider(
     private fun buildSshCommand(): String {
         val cmd = StringBuilder()
         
-        // 如果是密码认证，使用sshpass自动输入密码
+        // ifyespasswordauthenticate，usingsshpassautoinputpassword
         if (sshConfig.authType == SSHAuthType.PASSWORD && sshConfig.password != null) {
             cmd.append("sshpass -p '${sshConfig.password}' ")
         }
@@ -188,18 +175,13 @@ class SSHTerminalProvider(
         cmd.append("ssh")
         cmd.append(" -p ${sshConfig.port}")
         
-        // 注意：反向隧道现在通过JSch Session API配置（setupReverseTunnel），不再需要ssh命令参数
         
         if (sshConfig.authType == SSHAuthType.PUBLIC_KEY && sshConfig.privateKeyPath != null) {
-            // 注意：这里的路径是Android文件系统中的路径。
-            // proot已将/storage/emulated/0挂载为/sdcard，因此如果密钥在外部存储中，路径需要相应调整。
-            // 为简单起见，我们假设用户提供的路径在proot环境中是可访问的。
             cmd.append(" -i \"${sshConfig.privateKeyPath}\"")
         }
         
-        cmd.append(" -o StrictHostKeyChecking=no") // 避免首次连接时的主机密钥检查提示
+        cmd.append(" -o StrictHostKeyChecking=no") // nextwhenkeycheck
         
-        // 配置心跳包（Keep-Alive）
         if (sshConfig.enableKeepAlive) {
             cmd.append(" -o ServerAliveInterval=${sshConfig.keepAliveInterval}")
             cmd.append(" -o ServerAliveCountMax=3")

@@ -54,17 +54,8 @@ private enum class CodeBlockPreviewType {
 }
 
 /**
- * 增强型代码块组件
  *
- * 具有以下功能：
- * 1. 代码语法高亮
- * 2. 复制按钮
- * 3. 行号显示
- * 4. 夜间模式风格
- * 5. 行渲染保护（使用key机制避免重复渲染）
- * 6. 记忆优化（减少不必要的重组）
- * 7. 高效处理流式更新
- * 8. Mermaid图表支持
+ * 8. Mermaidchartsupport
  */
 @Composable
 fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = Modifier) {
@@ -73,16 +64,12 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
     var showCopiedToast by remember { mutableStateOf(false) }
     var autoWrapEnabled by remember { mutableStateOf(true) }
 
-    // 检测是否为Mermaid代码
     val isMermaid = language.equals("mermaid", ignoreCase = true)
 
-    // 检测是否为HTML代码
     val isHtml = language.equals("html", ignoreCase = true) || language.equals("htm", ignoreCase = true)
 
-    // Mermaid渲染状态
     var showRenderedMermaid by remember { mutableStateOf(false) }
 
-    // HTML预览状态
     var showRenderedHtml by remember { mutableStateOf(false) }
 
     var showFullscreenPreview by remember { mutableStateOf(false) }
@@ -130,7 +117,7 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
         }
     }
 
-    // 处理复制事件
+    // processcopyevent
     val handleCopy: () -> Unit = {
         clipboardManager.setText(AnnotatedString(code))
         scope.launch {
@@ -140,29 +127,21 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
         }
     }
 
-    // 处理Mermaid渲染切换
     val handleToggleMermaid: () -> Unit = { showRenderedMermaid = !showRenderedMermaid }
 
-    // 处理HTML预览切换
     val handleToggleHtml: () -> Unit = { showRenderedHtml = !showRenderedHtml }
 
-    // 暗色代码块背景颜色
-    val codeBlockBackground = Color(0xFF1E1E1E) // VS Code 暗色主题背景色
-    val toolbarBackground = Color(0xFF252526) // 比背景稍亮一点的颜色
+    val codeBlockBackground = Color(0xFF1E1E1E) // VS Code dark
+    val toolbarBackground = Color(0xFF252526) // bright
 
-    // 直接从 `code` prop 派生行列表。
-    // 这种方法比使用 LaunchedEffect 和 mutableStateListOf 更稳定，
-    // 可以防止因状态更新时序问题而导致的双重渲染。
     val codeLines = remember(code) { code.lines() }
 
-    // 缓存已计算过的行，避免重复创建
     val lineCache = remember { mutableMapOf<String, AnnotatedString>() }
 
     val density = LocalDensity.current
     val codeLineHeightsPx = remember(code) { mutableStateMapOf<Int, Int>() }
     val defaultCodeLineHeightDp = with(density) { 16.sp.toDp() }
 
-    // 无障碍朗读描述：只朗读块类型
     val accessibilityDesc = if (language.isNotEmpty()) {
         "$language ${stringResource(R.string.code_block)}"
     } else {
@@ -178,7 +157,6 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
         shape = RoundedCornerShape(4.dp)
     ) {
         Column {
-            // 顶部工具栏
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -187,7 +165,6 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 语言标记（如果有）
                 if (language.isNotEmpty()) {
                     Text(
                         text = language,
@@ -197,12 +174,10 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                     )
                 }
 
-                // 工具栏按钮
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    // Mermaid渲染按钮（如果是Mermaid图表则显示）
                     if (isMermaid) {
                         IconButton(onClick = handleToggleMermaid, modifier = Modifier.size(28.dp)) {
                             Icon(
@@ -218,7 +193,6 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                         }
                     }
 
-                    // HTML预览按钮（如果是HTML则显示）
                     if (isHtml) {
                         IconButton(onClick = handleToggleHtml, modifier = Modifier.size(28.dp)) {
                             Icon(
@@ -272,7 +246,6 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                         )
                     }
 
-                    // 复制按钮
                     IconButton(onClick = handleCopy, modifier = Modifier.size(28.dp)) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
@@ -284,9 +257,8 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                 }
             }
 
-            // 代码内容
+            // codecontent
             if (isMermaid && showRenderedMermaid) {
-                // 渲染Mermaid图表
                 MermaidRenderer(code = code, modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp))
@@ -298,7 +270,7 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                         .height(360.dp)
                 )
             } else {
-                // 显示代码
+                // showcode
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -306,10 +278,8 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                         .heightIn(max = maxScrollableHeight)
                         .verticalScroll(verticalScrollState)
                 ) {
-                    // 行号列
-                    val digits = codeLines.size.toString().length.coerceAtLeast(2) // 至少2位数的宽度
+                    val digits = codeLines.size.toString().length.coerceAtLeast(2) // missing2wide
 
-                    // 行号栏
                     Column(
                         modifier =
                             Modifier
@@ -336,7 +306,6 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                                 )
                             }
 
-                            // 添加与代码内容相同的间距
                             if (index < codeLines.size - 1) {
                                 Spacer(modifier = Modifier.height(4.dp))
                             }
@@ -408,13 +377,12 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
                     }
                 }
 
-                // 显示复制成功提示
                 if (showCopiedToast) {
                     Surface(
                         modifier = Modifier
                             .align(Alignment.End)
                             .padding(4.dp),
-                        color = Color(0xFF0366D6), // GitHub 蓝色
+                        color = Color(0xFF0366D6), // GitHub blue
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
@@ -462,12 +430,11 @@ fun EnhancedCodeBlock(code: String, language: String = "", modifier: Modifier = 
     }
 }
 
-/** Mermaid图表渲染组件 */
 @Composable
 fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
-    // 创建HTML模板
+    // createHTMLtemplate
     val htmlContent =
         remember(code) {
             """
@@ -501,7 +468,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     font-size: 14px;
                 }
                 
-                /* 添加自定义缩放控件 */
                 .zoom-controls {
                     position: fixed;
                     bottom: 10px;
@@ -553,7 +519,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     flowchart: { htmlLabels: true }
                 });
                 
-                // 自定义缩放功能
                 let scale = 1.0;
                 const wrapper = document.getElementById('diagram-wrapper');
                 const diagram = document.getElementById('diagram');
@@ -621,7 +586,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     setTimeout(captureBaseSize, 0);
                 });
                 
-                // 添加触摸拖动支持
                 let isDragging = false;
                 let startX, startY, scrollLeft, scrollTop;
                 
@@ -651,7 +615,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     isDragging = false;
                 });
                 
-                // 触摸支持
                 document.addEventListener('touchstart', function(e) {
                     if (e.target.closest('.zoom-controls')) return;
                     if (e.touches.length === 1) {
@@ -680,7 +643,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     isDragging = false;
                 });
                 
-                // 双指捏合缩放支持
                 let initialDistance = 0;
                 let initialScale = 1.0;
                 
@@ -696,7 +658,7 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                 
                 document.addEventListener('touchmove', function(e) {
                     if (e.touches.length === 2) {
-                        e.preventDefault(); // 防止默认缩放
+                        e.preventDefault(); // default
                         
                         const distance = Math.hypot(
                             e.touches[0].pageX - e.touches[1].pageX,
@@ -714,40 +676,32 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
         """.trimIndent()
         }
 
-    // 记住WebView实例以便重用
     val webView = remember {
         WebView(context).apply {
-            // 基本设置
             settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true // 允许DOM存储
+            settings.domStorageEnabled = true // DOMstorage
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
 
-            // 禁用WebView内置缩放：Mermaid 使用页面内自定义缩放/拖拽，避免出现二级缩放
             settings.setSupportZoom(false)
             settings.builtInZoomControls = false
             settings.displayZoomControls = false
 
-            // 设置混合内容模式
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
 
-            // 设置WebViewClient来拦截事件
             webViewClient =
                 object : android.webkit.WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: android.webkit.WebView,
                         url: String
                     ): Boolean {
-                        // 拦截所有URL导航，保持在当前WebView内
                         return true
                     }
 
                     override fun onPageFinished(view: android.webkit.WebView, url: String) {
                         super.onPageFinished(view, url)
-                        // 页面加载完成后，可以在这里执行JavaScript
                         view.evaluateJavascript(
                             """
-                        // 防止长按文本选择
                         document.body.style.webkitUserSelect = 'none';
                         document.body.style.userSelect = 'none';
                     """.trimIndent(),
@@ -756,7 +710,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     }
                 }
 
-            // 处理触摸事件
             setOnTouchListener { v, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> v.parent.requestDisallowInterceptTouchEvent(true)
@@ -765,7 +718,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                 false
             }
 
-            // 设置背景颜色
             setBackgroundColor(android.graphics.Color.parseColor("#1E1E1E"))
         }
     }
@@ -783,7 +735,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
         }
     }
 
-    // 每次代码变化时更新内容
     LaunchedEffect(htmlContent) {
         webView.loadDataWithBaseURL(
             "https://mermaid.js.org/",
@@ -794,7 +745,6 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
         )
     }
 
-    // 渲染WebView
     val nestedScrollInterop = rememberNestedScrollInteropConnection()
     AndroidView(
         factory = { webView },
@@ -869,7 +819,6 @@ fun HtmlPreviewRenderer(code: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** 带缓存的单行代码组件，进一步减少重组和计算 */
 @Composable
 private fun CachedCodeLine(
     line: String,
@@ -879,13 +828,10 @@ private fun CachedCodeLine(
     autoWrapEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // 计算缓存key
     val cacheKey = "$language:$line"
 
-    // 使用缓存或重新计算高亮
     val highlightedLine =
         if (lineCache.containsKey(cacheKey)) {
-            // 删除缓存命中的日志，减少噪音
             lineCache[cacheKey]!!
         } else {
             val lineStart = if (line.length > 15) line.substring(0, 15) + "..." else line
@@ -907,21 +853,18 @@ private fun CachedCodeLine(
     )
 }
 
-/** 处理单行代码的语法高亮 */
 private fun highlightSyntaxLine(line: String, language: String): AnnotatedString {
-    // 夜间模式语法高亮颜色
-    val keywordColor = Color(0xFF569CD6) // 蓝色 - 关键字
-    val stringColor = Color(0xFFCE9178) // 橙红色 - 字符串
-    val commentColor = Color(0xFF6A9955) // 绿色 - 注释
-    val numberColor = Color(0xFFB5CEA8) // 淡绿色 - 数字
-    val typeColor = Color(0xFF4EC9B0) // 青色 - 类型
-    val functionColor = Color(0xFFDCDCAA) // 黄色 - 函数
-    val textColor = Color(0xFFD4D4D4) // 浅灰色 - 普通文本
+    val keywordColor = Color(0xFF569CD6) // blue - offkey
+    val stringColor = Color(0xFFCE9178) // orangered - string
+    val commentColor = Color(0xFF6A9955) // green - 
+    val numberColor = Color(0xFFB5CEA8) // green - 
+    val typeColor = Color(0xFF4EC9B0) //  - type
+    val functionColor = Color(0xFFDCDCAA) // yellow - function
+    val textColor = Color(0xFFD4D4D4) // shallowgray - normaltext
 
     return buildAnnotatedString {
         when (language.lowercase()) {
             "kotlin", "java", "swift", "typescript", "javascript", "dart" -> {
-                // 关键字列表
                 val keywords =
                     setOf(
                         "fun",
@@ -985,16 +928,13 @@ private fun highlightSyntaxLine(line: String, language: String): AnnotatedString
                         "never"
                     )
 
-                // 处理注释行
                 if (line.trim().startsWith("//")) {
                     withStyle(SpanStyle(color = commentColor)) { append(line) }
                     return@buildAnnotatedString
                 }
 
-                // 处理包含内联注释的行
                 val commentIndex = line.indexOf("//")
                 if (commentIndex > 0) {
-                    // 处理注释前的代码
                     processCodePart(
                         line.substring(0, commentIndex),
                         keywords,
@@ -1007,12 +947,10 @@ private fun highlightSyntaxLine(line: String, language: String): AnnotatedString
                         textColor
                     )
 
-                    // 处理注释部分
                     withStyle(SpanStyle(color = commentColor)) {
                         append(line.substring(commentIndex))
                     }
                 } else {
-                    // 处理完整行的代码
                     processCodePart(
                         line,
                         keywords,
@@ -1028,8 +966,6 @@ private fun highlightSyntaxLine(line: String, language: String): AnnotatedString
             }
 
             "mermaid" -> {
-                // Mermaid语法高亮
-                // 关键字列表
                 val mermaidKeywords =
                     setOf(
                         "graph",
@@ -1064,30 +1000,22 @@ private fun highlightSyntaxLine(line: String, language: String): AnnotatedString
                         "section"
                     )
 
-                // 特殊语法
                 val arrows = setOf("-->", "---", "===", "---|", "--o", "--x", "===>", "->", "=>")
                 val arrowPattern = arrows.joinToString("|") { Regex.escape(it) }
                 val arrowRegex = Regex("(\\s*)(${arrowPattern})(\\s*)")
 
-                // 是否有箭头
                 val arrowMatch = arrowRegex.find(line)
                 if (arrowMatch != null) {
-                    // 处理箭头前的部分
                     val beforeArrow = line.substring(0, arrowMatch.range.first)
                     val arrow = arrowMatch.groupValues[2]
                     val afterArrow = line.substring(arrowMatch.range.last + 1)
 
-                    // 正常文本颜色
                     withStyle(SpanStyle(color = textColor)) { append(beforeArrow) }
-                    // 箭头颜色（突出显示）
                     withStyle(SpanStyle(color = functionColor)) { append(arrow) }
-                    // 之后的文本
                     withStyle(SpanStyle(color = textColor)) { append(afterArrow) }
                 } else if (line.trim().startsWith("%")) {
-                    // 注释行
                     withStyle(SpanStyle(color = commentColor)) { append(line) }
                 } else {
-                    // 检查是否有关键字
                     var hasKeyword = false
                     for (keyword in mermaidKeywords) {
                         if (line.contains(keyword, ignoreCase = true)) {
@@ -1105,7 +1033,6 @@ private fun highlightSyntaxLine(line: String, language: String): AnnotatedString
                         }
                     }
 
-                    // 如果没有关键字，则使用默认颜色
                     if (!hasKeyword) {
                         withStyle(SpanStyle(color = textColor)) { append(line) }
                     }
@@ -1113,14 +1040,12 @@ private fun highlightSyntaxLine(line: String, language: String): AnnotatedString
             }
 
             else -> {
-                // 对于未知语言，使用默认颜色
                 withStyle(SpanStyle(color = textColor)) { append(line) }
             }
         }
     }
 }
 
-/** 处理代码段，保留空格和标点符号 */
 private fun AnnotatedString.Builder.processCodePart(
     code: String,
     keywords: Set<String>,
@@ -1162,15 +1087,14 @@ private fun AnnotatedString.Builder.processCodePart(
     for (i in code.indices) {
         val c = code[i]
 
-        // 处理字符串
+        // processstring
         if (c == '"' || c == '\'') {
             if (!inString) {
-                // 开始字符串
+                // startstring
                 appendWord()
                 inString = true
                 currentStringContent = c.toString()
             } else {
-                // 结束字符串
                 currentStringContent += c
                 withStyle(SpanStyle(color = stringColor)) { append(currentStringContent) }
                 currentStringContent = ""
@@ -1184,7 +1108,6 @@ private fun AnnotatedString.Builder.processCodePart(
             continue
         }
 
-        // 处理非字符串内容
         when {
             c.isLetterOrDigit() || c == '_' -> currentWord += c
             c.isWhitespace() -> {
@@ -1199,10 +1122,8 @@ private fun AnnotatedString.Builder.processCodePart(
         }
     }
 
-    // 处理最后一个单词
     appendWord()
 
-    // 如果有未闭合的字符串
     if (currentStringContent.isNotEmpty()) {
         withStyle(SpanStyle(color = stringColor)) { append(currentStringContent) }
     }

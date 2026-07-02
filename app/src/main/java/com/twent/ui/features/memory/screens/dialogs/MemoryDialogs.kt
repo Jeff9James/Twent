@@ -145,7 +145,7 @@ fun EditEdgeDialog(
 ) {
     var type by remember { mutableStateOf(edge.label ?: "related") }
     var weight by remember { mutableStateOf(edge.weight.toString()) }
-    var description by remember { mutableStateOf("") } // 假设需要编辑description
+    var description by remember { mutableStateOf("") } // falseneedwanteditdescription
 
     AlertDialog(
         onDismissRequest = onDismiss,

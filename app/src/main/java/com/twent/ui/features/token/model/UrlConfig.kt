@@ -28,14 +28,12 @@ data class UrlConfig(
     )
 )
 
-// 导航目标数据类
 data class NavDestination(
     val title: String, 
     val url: String, 
     val icon: ImageVector
 )
 
-// 获取导航目标的图标
 fun getIconForIndex(index: Int): ImageVector = when (index) {
     0 -> Icons.Default.Key
     1 -> Icons.Default.Dashboard

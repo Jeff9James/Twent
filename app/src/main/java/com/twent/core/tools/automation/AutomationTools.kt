@@ -20,7 +20,6 @@ class AutomationTools(private val context: Context) {
     /**
      * Start an automation task
      * Parameters:
-     * - task: The task description (e.g., "打开微信并给朋友发消息")
      * - max_steps: Maximum steps to take (default 150)
      */
     fun startAutomation(tool: AITool): ToolResult {

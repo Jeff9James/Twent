@@ -42,27 +42,11 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * JavaScript 引擎 - 通过 WebView 执行 JavaScript 脚本 提供与 Android 原生代码的交互机制
  *
- * 主要功能：
- * 1. 执行 JavaScript 脚本
- * 2. 为脚本提供工具调用能力
- * 3. 集成常用的第三方 JavaScript 库
  *
- * 工具调用使用方式:
- * - 标准模式: toolCall("toolType", "toolName", { param1: "value1" })
- * - 简化模式: toolCall("toolName", { param1: "value1" })
- * - 对象模式: toolCall({ type: "toolType", name: "toolName", params: { param1: "value1" } })
- * - 直接模式: toolCall("toolName")
+ * - objectmode: toolCall({ type: "toolType", name: "toolName", params: { param1: "value1" } })
  *
- * 便捷工具调用:
- * - 文件操作: Tools.Files.read("/path/to/file")
- * - 网络操作: Tools.Net.httpGet("https://example.com")
- * - 系统操作: Tools.System.sleep("1")
- * - 计算功能: Tools.calc("2 + 2 * 3")
  *
- * 完成脚本执行:
- * - complete(result) 函数传递最终结果返回给调用者
  */
 class JsEngine(private val context: Context) {
     companion object {
@@ -71,55 +55,45 @@ class JsEngine(private val context: Context) {
         private const val BINARY_HANDLE_PREFIX = "@binary_handle:"
     }
 
-    // 存储原生Bitmap对象的注册表
     private val bitmapRegistry = ConcurrentHashMap<String, Bitmap>()
-    // 存储大型二进制数据的注册表
     private val binaryDataRegistry = ConcurrentHashMap<String, ByteArray>()
 
-    // WebView 实例用于执行 JavaScript
     private var webView: WebView? = null
 
-    // 工具处理器
+    // toolhandler
     private val toolHandler = AIToolHandler.getInstance(context)
 
-    // 工具调用接口
     private val toolCallInterface = JsToolCallInterface()
 
-    // 结果回调
+    // resultcallback
     private var resultCallback: CompletableFuture<Any?>? = null
     private var intermediateResultCallback: ((Any?) -> Unit)? = null
 
-    // 用于生成唯一ID的计数器
     private var callbackCounter = 0
 
-    // 用于存储工具调用的回调
     private val toolCallbacks = mutableMapOf<String, CompletableFuture<String>>()
 
-    // 标记 JS 环境是否已初始化
     private var jsEnvironmentInitialized = false
 
     private var envOverrides: Map<String, String> = emptyMap()
 
-    // 初始化 WebView
+    // initialize WebView
     private fun initWebView() {
         if (webView == null) {
-            // 需要在主线程创建 WebView
             val latch = CountDownLatch(1)
             ContextCompat.getMainExecutor(context).execute {
                 try {
                     webView =
                             WebView(context).apply {
                                 settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true // 允许访问 sessionStorage 和 localStorage
+                                settings.domStorageEnabled = true //  sessionStorage and localStorage
 
-                                // 为了安全，禁用文件系统访问，除非显式通过工具提供
                                 settings.allowFileAccess = false
                                 settings.allowContentAccess = false
 
-                                // 设置User Agent
+                                // settingsUser Agent
                                 settings.userAgentString = "Operit-JsEngine/1.0"
                                 addJavascriptInterface(toolCallInterface, "NativeInterface")
-                                // 加载一个带有有效基地址的空HTML页面，以解决 about:blank 的源安全问题
                                 loadDataWithBaseURL("https://localhost", "<html></html>", "text/html", "UTF-8", null)
                             }
                     latch.countDown()
@@ -132,10 +106,9 @@ class JsEngine(private val context: Context) {
         }
     }
 
-    /** 初始化 JavaScript 环境 加载核心功能、工具库和辅助函数 这些代码只需要执行一次 */
     private fun initJavaScriptEnvironment() {
         if (jsEnvironmentInitialized) {
-            return // 如果已经初始化，直接返回
+            return // ifalreadyviainitialize，back
         }
 
         val operitDownloadDir = OperitPaths.operitRootPathSdcard()
@@ -143,10 +116,8 @@ class JsEngine(private val context: Context) {
 
         val initScript =
                 """
-            // 添加全局错误处理器，捕获所有未处理的错误
             window.onerror = function(message, source, lineno, colno, error) {
                 try {
-                    // 构建完整的错误信息
                     var errorInfo = {
                         message: message,
                         source: source,
@@ -155,10 +126,8 @@ class JsEngine(private val context: Context) {
                         stack: error && error.stack ? error.stack : "No stack trace available"
                     };
                     
-                    // 记录详细的错误信息到控制台
                     console.error("GLOBAL ERROR CAUGHT:", JSON.stringify(errorInfo));
                     
-                    // 如果尚未完成执行，报告错误
                     if (!window._hasCompleted) {
                         NativeInterface.setError("JavaScript Error: " + message + " at line " + lineno + 
                                                ", column " + colno + " in " + (source || "unknown") + 
@@ -166,21 +135,18 @@ class JsEngine(private val context: Context) {
                         window._hasCompleted = true;
                     }
                     
-                    // 返回true表示我们已经处理了错误
                     return true;
                 } catch(e) {
-                    // 确保错误处理器本身不会抛出错误
                     console.error("Error in error handler:", e);
                     return false;
                 }
             };
             
-            // 添加异常对象扩展方法，用于格式化错误信息
+            // addexceptionobjectextensionmethod，used forformaterrorinformation
             window.formatErrorDetails = function(error) {
                 if (!error) return "Unknown error";
                 
                 try {
-                    // 尝试提取完整的错误信息
                     var details = {
                         name: error.name || "Error",
                         message: error.message || String(error),
@@ -190,7 +156,6 @@ class JsEngine(private val context: Context) {
                         columnNumber: error.columnNumber || "Unknown column"
                     };
                     
-                    // 尝试从堆栈信息中提取更多信息
                     if (details.stack && (!details.fileName || details.fileName === "Unknown file")) {
                         var stackMatch = details.stack.match(/at\s+.*?\s+\((.+):(\d+):(\d+)\)/);
                         if (stackMatch) {
@@ -200,7 +165,6 @@ class JsEngine(private val context: Context) {
                         }
                     }
                     
-                    // 生成详细的错误消息
                     var formattedMessage = details.name + ": " + details.message + "\n" +
                                           "File: " + details.fileName + "\n" +
                                           "Line: " + details.lineNumber + ", Column: " + details.columnNumber + "\n" +
@@ -219,7 +183,6 @@ class JsEngine(private val context: Context) {
                 }
             };
             
-            // 添加一个专用的方法来报告详细错误
             window.reportDetailedError = function(error, context) {
                 var errorDetails = window.formatErrorDetails(error);
                 console.error("DETAILED ERROR (" + (context || "unknown context") + "):", errorDetails.formatted);
@@ -240,7 +203,6 @@ class JsEngine(private val context: Context) {
                 return errorDetails;
             };
             
-            // 增强console功能，将所有控制台输出发送到Android
             (function() {
                 var originalConsole = {
                     log: console.log,
@@ -249,7 +211,6 @@ class JsEngine(private val context: Context) {
                     info: console.info
                 };
                 
-                // 重写控制台方法
                 console.log = function() {
                     try {
                         var args = Array.prototype.slice.call(arguments);
@@ -257,10 +218,8 @@ class JsEngine(private val context: Context) {
                             return typeof arg === 'object' ? JSON.stringify(arg) : String(arg);
                         }).join(' ');
                         
-                        // 调用原始方法
                         originalConsole.log.apply(console, arguments);
                         
-                        // 向Android报告日志
                         if (typeof NativeInterface !== 'undefined' && NativeInterface.logInfo) {
                             NativeInterface.logInfo("LOG: " + message);
                         }
@@ -276,10 +235,8 @@ class JsEngine(private val context: Context) {
                             return typeof arg === 'object' ? JSON.stringify(arg) : String(arg);
                         }).join(' ');
                         
-                        // 调用原始方法
                         originalConsole.error.apply(console, arguments);
                         
-                        // 向Android报告错误
                         if (typeof NativeInterface !== 'undefined' && NativeInterface.logError) {
                             NativeInterface.logError("ERROR: " + message);
                         }
@@ -289,24 +246,20 @@ class JsEngine(private val context: Context) {
                 };
             })();
             
-            // 定义 toolCall 函数 - 支持多种参数传递方式，并且返回Promise
             function toolCall(toolType, toolName, toolParams) {
                 // Create a Promise wrapping the tool call
                 return new Promise((resolve, reject) => {
                     try {
-                        // 生成唯一回调ID
                         const callbackId = '_tc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                         
-                        // 处理不同的参数调用模式
                         let type, name, params;
                         
                         if (arguments.length === 1 && typeof toolType === 'object') {
-                            // 对象模式: toolCall({type: "...", name: "...", params: {...}})
+                            // objectmode: toolCall({type: "...", name: "...", params: {...}})
                             const config = toolType;
                             type = config.type || "default";
                             name = config.name || "";
                             
-                            // 安全地序列化参数对象
                             try {
                                 let paramsObj = {};
                                 if (config.params && typeof config.params === 'object') {
@@ -318,18 +271,15 @@ class JsEngine(private val context: Context) {
                                 params = "{}";
                             }
                         } else if (arguments.length === 1 && typeof toolType === 'string') {
-                            // 字符串模式: toolCall("toolName")
+                            // stringmode: toolCall("toolName")
                             type = "default";
                             name = toolType;
                             params = "{}";
                         } else if (arguments.length === 2 && typeof toolName === 'object') {
-                            // 工具名+参数模式: toolCall("toolName", {param1: "value1"})
                             type = "default";
                             name = toolType;
                             
-                            // 安全地序列化参数对象
                             try {
-                                // 使用深拷贝而非直接引用，避免修改原始对象
                                 const paramsCopy = Object.assign({}, toolName || {});
                                 params = JSON.stringify(paramsCopy);
                             } catch (e) {
@@ -337,11 +287,9 @@ class JsEngine(private val context: Context) {
                                 params = "{}";
                             }
                         } else {
-                            // 标准模式: toolCall("toolType", "toolName", {param1: "value1"})
                             type = toolType || "default";
                             name = toolName || "";
                             
-                            // 安全地序列化参数对象
                             try {
                                 const paramsCopy = Object.assign({}, toolParams || {});
                                 params = JSON.stringify(paramsCopy);
@@ -351,12 +299,11 @@ class JsEngine(private val context: Context) {
                             }
                         }
                         
-                        // 调用本地方法，并传递回调ID
                         NativeInterface.callToolAsync(callbackId, type, name, params);
                         
-                        // 注册回调处理
+                        // registercallbackprocess
                         window[callbackId] = function(result, isError) {
-                            // 清理回调
+                            // cleanupcallback
                             delete window[callbackId];
                             
                             // Handle the structured result
@@ -421,7 +368,6 @@ class JsEngine(private val context: Context) {
                 });
             }
 
-            // 环境变量访问助手
             function getEnv(key) {
                 try {
                     if (typeof NativeInterface !== 'undefined' && NativeInterface.getEnv) {
@@ -505,10 +451,8 @@ class JsEngine(private val context: Context) {
             var OPERIT_DOWNLOAD_DIR = ${JSONObject.quote(operitDownloadDir)};
             var OPERIT_CLEAN_ON_EXIT_DIR = ${JSONObject.quote(operitCleanOnExitDir)};
             
-            // 加载工具调用的便捷方法
             ${getJsToolsDefinition()}
             
-            // 定义完成回调
             function complete(result) {
                 try {
                     console.log("complete() called with result type: " + typeof result);
@@ -517,7 +461,6 @@ class JsEngine(private val context: Context) {
                         window._hasCompleted = true;
                         clearTimeout(window._safetyTimeout);
                         
-                        // 确保结果是可以序列化的
                         let serializedResult;
                         try {
                             serializedResult = JSON.stringify(result);
@@ -531,14 +474,13 @@ class JsEngine(private val context: Context) {
                             });
                         }
                         
-                        // 通过JavaScript接口发送结果
+                        // viaJavaScriptinterfacesendresult
                         try {
                             console.log("Calling NativeInterface.setResult...");
                             NativeInterface.setResult(serializedResult);
                             console.log("NativeInterface.setResult call completed");
                         } catch (nativeError) {
                             console.error("Error calling NativeInterface:", nativeError);
-                            // 尝试再次调用，以防是暂时性错误
                             setTimeout(() => {
                                 try {
                                     console.log("Retrying NativeInterface.setResult...");
@@ -584,41 +526,30 @@ class JsEngine(private val context: Context) {
                 }
             }
             
-            // 加载第三方库支持
             ${getJsThirdPartyLibraries()}
 
-            // 加载 CryptoJS 原生桥接
             ${loadCryptoJs(context)}
             
-            // 加载 Jimp 原生桥接
             ${loadJimpJs(context)}
             
-            // 加载 UINode 库
             ${loadUINodeJs(context)}
             
-            // 加载 AndroidUtils 库
             ${loadAndroidUtilsJs(context)}
             
-            // 加载 OkHttp3 库
             ${loadOkHttp3Js(context)}
             
-            // 加载 pako 库 (原生桥接)
             ${loadPakoJs(context)}
             
-            // 函数处理异步Promise的辅助函数
             function __handleAsync(possiblePromise) {
                 if (possiblePromise instanceof Promise) {
-                    // 更强大的异步处理
                     console.log("Detected async Promise, waiting for resolution...");
                     
-                    // 创建一个超时保护，确保非常长时间运行的Promise最终会被处理
                     const asyncTimeout = setTimeout(() => {
                         if (!window._hasCompleted) {
                             console.log("Async Promise timeout reached after ${JsTimeoutConfig.ASYNC_PROMISE_TIMEOUT_SECONDS} seconds");
-                            // 尝试安全地完成执行
                             try {
                                 window._hasCompleted = true;
-                                // 创建超时结果
+                                // createtimeoutresult
                                 const timeoutResult = {
                                     warning: "Operation timeout", 
                                     result: "Promise did not resolve within the time limit (${JsTimeoutConfig.ASYNC_PROMISE_TIMEOUT_SECONDS} seconds)"
@@ -630,7 +561,7 @@ class JsEngine(private val context: Context) {
                                 console.error("Error during timeout handling:", e);
                             }
                         }
-                    }, ${JsTimeoutConfig.ASYNC_PROMISE_TIMEOUT_SECONDS * 1000}); // 比主超时稍短
+                    }, ${JsTimeoutConfig.ASYNC_PROMISE_TIMEOUT_SECONDS * 1000}); // timeoutshort
                     
                     possiblePromise
                         .then(result => {
@@ -639,13 +570,11 @@ class JsEngine(private val context: Context) {
                             if (!window._hasCompleted) {
                                 try {
                                     window._hasCompleted = true;
-                                    // 安全地序列化结果
                                     let serializedResult;
                                     try {
                                         serializedResult = JSON.stringify(result);
                                     } catch (serializeError) {
                                         console.error("Failed to serialize Promise result:", serializeError);
-                                        // 创建一个简单的可以序列化的对象
                                         serializedResult = JSON.stringify({
                                             error: "Failed to serialize result",
                                             message: String(serializeError),
@@ -665,14 +594,12 @@ class JsEngine(private val context: Context) {
                         .catch(error => {
                             clearTimeout(asyncTimeout);
                             
-                            // 使用我们新的详细错误报告功能
                             const errorReport = window.reportDetailedError(error, "Async Promise Rejection");
                             
                             if (!window._hasCompleted) {
                                 try {
                                     window._hasCompleted = true;
                                     
-                                    // 使用格式化的错误信息
                                     NativeInterface.setError(JSON.stringify({
                                         error: "Promise rejection",
                                         details: errorReport.details,
@@ -683,7 +610,6 @@ class JsEngine(private val context: Context) {
                                 } catch (errorHandlingError) {
                                     console.error("Error during async error handling:", errorHandlingError);
                                     
-                                    // 尝试更简单的错误报告方式作为后备
                                     try {
                                         NativeInterface.setError("Error in Promise: " + String(error) + 
                                                                "\nError handling failed: " + String(errorHandlingError));
@@ -699,7 +625,6 @@ class JsEngine(private val context: Context) {
             }
         """.trimIndent()
 
-        // 在 WebView 中执行初始化脚本
         val initLatch = CountDownLatch(1)
         ContextCompat.getMainExecutor(context).execute {
             try {
@@ -729,7 +654,6 @@ class JsEngine(private val context: Context) {
             }
         }
 
-        // 等待初始化完成，使用超时避免无限等待
         try {
             if (!initLatch.await(10, TimeUnit.SECONDS)) {
                 AppLogger.w(TAG, "JS environment initialization timeout after 10 seconds")
@@ -741,11 +665,6 @@ class JsEngine(private val context: Context) {
     }
 
     /**
-     * 执行 JavaScript 脚本并调用其中的特定函数
-     * @param script 完整的JavaScript脚本内容
-     * @param functionName 要调用的函数名称
-     * @param params 要传递给函数的参数
-     * @return 函数执行结果
      */
     fun executeScriptFunction(
             script: String,
@@ -761,7 +680,6 @@ class JsEngine(private val context: Context) {
 
         initWebView()
 
-        // 确保JavaScript环境已初始化
         if (!jsEnvironmentInitialized) {
             initJavaScriptEnvironment()
         }
@@ -769,13 +687,10 @@ class JsEngine(private val context: Context) {
         val future = CompletableFuture<Any?>()
         resultCallback = future
 
-        // 将参数转换为 JSON 对象
         val paramsJson = JSONObject(params).toString()
 
-        // 优化后的脚本执行代码，只包含必要的执行逻辑
         val executionScript =
                 """
-            // 清理定时器以准备新的执行
             (function() {
                 try {
                     var highestTimeoutId = setTimeout(";");
@@ -786,7 +701,6 @@ class JsEngine(private val context: Context) {
                 } catch(e) {}
             })();
             
-            // 设置参数和执行状态
             var params = $paramsJson;
             window._hasCompleted = false;
             try {
@@ -825,34 +739,26 @@ class JsEngine(private val context: Context) {
             } catch (e) {
             }
             
-            // 设置安全超时机制
             window._safetyTimeout = setTimeout(function() {
                 if (!window._hasCompleted) {
                     console.log("Safety timeout warning at " + (${JsTimeoutConfig.PRE_TIMEOUT_SECONDS}) + " seconds");
-                    // 不立即结束，而是添加另一个最终超时
                     setTimeout(function() {
                         if (!window._hasCompleted) {
                             window._hasCompleted = true;
                             NativeInterface.setResult("Script execution timed out after ${JsTimeoutConfig.MAIN_TIMEOUT_SECONDS} seconds");
                         }
-                    }, 5000); // 再等5秒
+                    }, 5000); // againetc.5
                 }
             }, ${JsTimeoutConfig.PRE_TIMEOUT_SECONDS * 1000});
             
-            // 执行用户脚本
             try {
-                // 创建模块执行环境 - 使用一个闭包来避免重复声明变量
                 let moduleResult = (function() {
-                    // 创建一个自包含的模块环境
                     const module = {exports: {}};
                     const exports = module.exports;
                     
-                    // 模拟requireJS
                     const require = function(moduleName) {
                         console.log('Attempted to require: ' + moduleName);
-                        // 这里可以扩展，添加对常用模块的模拟
                         if (moduleName === 'lodash') return _;
-                        // 对其他常用模块的支持可以在这里添加
                         if (moduleName === 'uuid') {
                             return {
                                 v4: function() {
@@ -878,10 +784,9 @@ class JsEngine(private val context: Context) {
                         return {};
                     };
                     
-                    // 执行用户脚本，定义所有函数
                     ${script}
                     
-                    // 返回模块环境
+                    // backmoduleenvironment
                     return {
                         module: module,
                         exports: exports,
@@ -889,30 +794,26 @@ class JsEngine(private val context: Context) {
                     };
                 })();
                 
-                // 从模块环境中获取结果
+                // frommoduleenvironmentmediumgetresult
                 const module = moduleResult.module;
                 const moduleResultExports = moduleResult.exports;
                 
-                // 确保指定的函数存在 - 先查找exports，再查找module.exports，最后查找全局
                 let functionResult = null;
                 let functionFound = false;
                 
                 if (typeof moduleResultExports['${functionName}'] === 'function') {
-                    // 如果函数是作为exports导出的
                     functionFound = true;
                     functionResult = moduleResultExports['${functionName}'](params);
                 } else if (typeof module.exports['${functionName}'] === 'function') {
-                    // 尝试替代的导出模式
                     functionFound = true;
                     functionResult = module.exports['${functionName}'](params);
                 } else if (typeof window['${functionName}'] === 'function') {
-                    // 全局函数
+                    // globalfunction
                     functionFound = true;
                     functionResult = window['${functionName}'](params);
                 }
                 
                 if (functionFound) {
-                    // 处理函数返回结果，特别是异步Promise
                     var handledAsync = false;
                     try {
                         if (typeof __handleAsync === 'function') {
@@ -922,13 +823,11 @@ class JsEngine(private val context: Context) {
                         console.error("Error calling __handleAsync:", e);
                     }
                     if (!handledAsync) {
-                        // 如果是同步结果且没有调用complete()，使用该结果
                         if (!window._hasCompleted) {
                             NativeInterface.setResult(JSON.stringify(functionResult));
                         }
                     }
                 } else {
-                    // 如果没有找到函数，记录所有可用的函数
                     var availableFunctions = [];
                     for (var key in moduleResultExports) {
                         if (typeof moduleResultExports[key] === 'function') {
@@ -950,24 +849,20 @@ class JsEngine(private val context: Context) {
             }
         """.trimIndent()
 
-        // 在主线程中执行脚本
         ContextCompat.getMainExecutor(context).execute {
             webView?.evaluateJavascript(executionScript) { result ->
                 AppLogger.d(TAG, "Script execution dispatched. Sync result: $result (final async result is handled separately)")
             }
         }
 
-        // 等待结果或超时
+        // waitresultortimeout
         return try {
-            // 创建一个定时器，在超时前提醒JavaScript
             val preTimeoutTimer = java.util.Timer()
 
-            // 只在较长的脚本执行中使用超时预警
             preTimeoutTimer.schedule(
                     object : java.util.TimerTask() {
                         override fun run() {
                             try {
-                                // 如果还没完成，尝试提前触发完成
                                 if (!future.isDone) {
                                     AppLogger.d(TAG, "Pre-timeout warning triggered")
                                     ContextCompat.getMainExecutor(context).execute {
@@ -975,7 +870,6 @@ class JsEngine(private val context: Context) {
                                                 """
                                     if (typeof complete === 'function' && !window._hasCompleted) {
                                         console.log("Script execution approaching timeout");
-                                        // 不强制完成，只记录警告
                                     }
                                 """,
                                                 null
@@ -1000,7 +894,6 @@ class JsEngine(private val context: Context) {
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Script execution timed out or failed: ${e.message}", e)
-            // 确保WebView的JavaScript不再继续执行
             ContextCompat.getMainExecutor(context).execute {
                 webView?.evaluateJavascript(
                         "window._hasCompleted = true; clearTimeout(window._safetyTimeout);",
@@ -1011,9 +904,7 @@ class JsEngine(private val context: Context) {
         }
     }
 
-    /** 重置引擎状态，避免多次调用时的状态干扰 */
     private fun resetState() {
-        // 只有当之前的回调存在时才需要完成它
         if (resultCallback != null && !resultCallback!!.isDone) {
             try {
                 resultCallback?.complete("Execution canceled: new execution started")
@@ -1024,7 +915,6 @@ class JsEngine(private val context: Context) {
         resultCallback = null
         intermediateResultCallback = null
 
-        // 清理所有待处理的工具调用回调
         toolCallbacks.forEach { (_, future) ->
             if (!future.isDone) {
                 future.complete("Operation canceled: engine reset")
@@ -1034,21 +924,16 @@ class JsEngine(private val context: Context) {
 
         envOverrides = emptyMap()
 
-        // 清理Bitmap注册表
         bitmapRegistry.values.forEach { it.recycle() }
         bitmapRegistry.clear()
 
-        // 清理二进制数据注册表
         binaryDataRegistry.clear()
 
-        // 如果WebView已经存在，执行轻量级清理
         if (webView != null) {
             ContextCompat.getMainExecutor(context).execute {
                 try {
-                    // 使用更简单、更安全的清理代码
                     webView?.evaluateJavascript(
                             """
-                        // 清理所有定时器
                         (function() {
                             var highestTimeoutId = setTimeout(";");
                             for (var i = 0 ; i < highestTimeoutId ; i++) {
@@ -1066,7 +951,6 @@ class JsEngine(private val context: Context) {
         }
     }
 
-    /** JavaScript 接口，提供 Native 调用方法 */
     @Keep
     inner class JsToolCallInterface {
 
@@ -1090,7 +974,7 @@ class JsEngine(private val context: Context) {
                     return ""
                 }
 
-                val inflater = java.util.zip.Inflater(true) // 使用 nowrap=true 来处理没有 zlib头的原始 DEFLATE 数据
+                val inflater = java.util.zip.Inflater(true) // using nowrap=true process zliboriginal DEFLATE data
                 inflater.setInput(compressedData)
                 val outputStream = ByteArrayOutputStream()
                 val buffer = ByteArray(1024)
@@ -1356,31 +1240,28 @@ class JsEngine(private val context: Context) {
             }
         }
 
-        /** 同步工具调用（旧版本，保留兼容性） */
         @JavascriptInterface
         fun callTool(toolType: String, toolName: String, paramsJson: String): String {
             try {
-                // 解析参数
+                // parseparameters
                 val params = mutableMapOf<String, String>()
                 val jsonObject = JSONObject(paramsJson)
                 jsonObject.keys().forEach { key ->
                     params[key] = jsonObject.opt(key)?.toString() ?: ""
                 }
 
-                // 调用工具
                 AppLogger.d(TAG, "[Sync] JavaScript tool call: $toolType:$toolName with params: $params")
 
-                // 参数验证
+                // parametersverify
                 if (toolName.isEmpty()) {
                     AppLogger.e(TAG, "Tool name cannot be empty")
                     return "Error: Tool name cannot be empty"
                 }
 
-                // 构建工具参数
+                // buildtoolparameters
                 val toolParameters =
                         params.map { (name, value) -> ToolParameter(name = name, value = value) }
 
-                // 构建完整工具名称 (如果有类型则使用类型:名称格式，否则直接使用名称)
                 val fullToolName =
                         if (toolType.isNotEmpty() && toolType != "default") {
                             "$toolType:$toolName"
@@ -1388,15 +1269,12 @@ class JsEngine(private val context: Context) {
                             toolName
                         }
 
-                // 创建工具调用对象
                 val aiTool = AITool(name = fullToolName, parameters = toolParameters)
 
                 AppLogger.d(TAG, "Executing tool (sync): $fullToolName")
 
-                // 使用 AIToolHandler 执行工具
                 val result = toolHandler.executeTool(aiTool)
 
-                // 记录执行结果
                 if (result.success) {
                     val resultString = result.result.toString()
                     AppLogger.d(
@@ -1407,7 +1285,7 @@ class JsEngine(private val context: Context) {
                     AppLogger.e(TAG, "[Sync] Tool execution failed: ${result.error}")
                 }
 
-                // 返回结果
+                // backresult
                 return if (result.success) {
                     // Convert tool result to JSON for proper handling of structured data
                     val resultJson =
@@ -1425,9 +1303,8 @@ class JsEngine(private val context: Context) {
                                             is IntResultData ->
                                                     put("data", JsonPrimitive(resultData.value))
                                             else -> {
-                                                // 使用 toJson 方法获取 JSON 字符串
+                                                // using toJson methodget JSON string
                                                 val jsonString = resultData.toJson()
-                                                // 确保获取的是有效的 JSON
                                                 try {
                                                     put("data", Json.parseToJsonElement(jsonString))
                                                 } catch (e: Exception) {
@@ -1460,7 +1337,6 @@ class JsEngine(private val context: Context) {
             }
         }
 
-        /** 异步工具调用（新版本，使用Promise） */
         @JavascriptInterface
         fun callToolAsync(
                 callbackId: String,
@@ -1469,20 +1345,19 @@ class JsEngine(private val context: Context) {
                 paramsJson: String
         ) {
             try {
-                // 解析参数
+                // parseparameters
                 val params = mutableMapOf<String, String>()
                 val jsonObject = JSONObject(paramsJson)
                 jsonObject.keys().forEach { key ->
                     params[key] = jsonObject.opt(key)?.toString() ?: ""
                 }
 
-                // 调用工具
                 AppLogger.d(
                         TAG,
                         "[Async] JavaScript tool call: $toolType:$toolName with params: $params, callbackId: $callbackId"
                 )
 
-                // 参数验证
+                // parametersverify
                 if (toolName.isEmpty()) {
                     AppLogger.e(TAG, "Tool name cannot be empty")
                     val errorJson =
@@ -1497,11 +1372,10 @@ class JsEngine(private val context: Context) {
                     return
                 }
 
-                // 构建工具参数
+                // buildtoolparameters
                 val toolParameters =
                         params.map { (name, value) -> ToolParameter(name = name, value = value) }
 
-                // 构建完整工具名称 (如果有类型则使用类型:名称格式，否则直接使用名称)
                 val fullToolName =
                         if (toolType.isNotEmpty() && toolType != "default") {
                             "$toolType:$toolName"
@@ -1509,25 +1383,21 @@ class JsEngine(private val context: Context) {
                             toolName
                         }
 
-                // 创建工具调用对象
                 val aiTool = AITool(name = fullToolName, parameters = toolParameters)
 
                 AppLogger.d(TAG, "Executing tool (async): $fullToolName")
 
-                // 在后台线程中执行工具调用
                 Thread {
                             try {
-                                // 使用 AIToolHandler 执行工具
                                 val result = toolHandler.executeTool(aiTool)
 
-                                // 记录执行结果
                                 if (result.success) {
                                     val resultString = result.result.toString()
                                     AppLogger.d(
                                             TAG,
                                             "[Async] Tool execution succeeded: ${resultString.take(1000)}${if (resultString.length > 1000) "..." else ""}"
                                     )
-                                    // 发送成功结果回调
+                                    // sendsuccessresultcallback
                                     val resultJson =
                                             Json.encodeToString(
                                                     JsonElement.serializer(),
@@ -1569,9 +1439,8 @@ class JsEngine(private val context: Context) {
                                                                             )
                                                                     )
                                                             else -> {
-                                                                // 使用 toJson 方法获取 JSON 字符串
+                                                                // using toJson methodget JSON string
                                                                 val jsonString = resultData.toJson()
-                                                                // 确保获取的是有效的 JSON
                                                                 try {
                                                                     put(
                                                                             "data",
@@ -1594,7 +1463,7 @@ class JsEngine(private val context: Context) {
                                     sendToolResult(callbackId, resultJson, false)
                                 } else {
                                     AppLogger.e(TAG, "[Async] Tool execution failed: ${result.error}")
-                                    // 发送错误结果回调
+                                    // senderrorresultcallback
                                     val errorJson =
                                             Json.encodeToString(
                                                     JsonElement.serializer(),
@@ -1613,7 +1482,7 @@ class JsEngine(private val context: Context) {
                                 }
                             } catch (e: Exception) {
                                 AppLogger.e(TAG, "[Async] Error in async tool execution: ${e.message}", e)
-                                // 发送异常结果回调
+                                // sendexceptionresultcallback
                                 val errorJson =
                                         Json.encodeToString(
                                                 JsonElement.serializer(),
@@ -1643,7 +1512,6 @@ class JsEngine(private val context: Context) {
             }
         }
 
-        /** 向JavaScript发送工具调用结果 */
         private fun sendToolResult(callbackId: String, result: String, isError: Boolean) {
             ContextCompat.getMainExecutor(context).execute {
                 try {
@@ -1687,13 +1555,11 @@ class JsEngine(private val context: Context) {
         @JavascriptInterface
         fun setResult(result: String) {
             try {
-                // 加入更详细的日志，帮助排查异步问题
                 AppLogger.d(
                         TAG,
                         "Setting result from JavaScript: result=${result.take(500)}, length=${result.length}, callback=${resultCallback != null}, isDone=${resultCallback?.isDone}"
                 )
 
-                // 确保回调仍然有效
                 if (resultCallback == null) {
                     AppLogger.e(TAG, "Result callback is null when trying to complete")
                     return
@@ -1704,10 +1570,9 @@ class JsEngine(private val context: Context) {
                     return
                 }
 
-                // 使用主线程执行complete操作，避免可能的线程问题
                 ContextCompat.getMainExecutor(context).execute {
                     try {
-                        // 返回成功结果
+                        // backsuccessresult
                         if (!resultCallback!!.isDone) {
                             AppLogger.d(TAG, "Actually completing the result callback")
                             resultCallback!!.complete(result)
@@ -1730,27 +1595,22 @@ class JsEngine(private val context: Context) {
         @JavascriptInterface
         fun setError(error: String) {
             try {
-                // 加入更详细的日志
                 AppLogger.d(
                         TAG,
                         "Setting error from JavaScript: $error, callback=${resultCallback != null}, isDone=${resultCallback?.isDone}"
                 )
 
-                // 尝试解析错误信息，看是否是JSON格式
                 var logMessage = error
                 try {
                     if (error.startsWith("{") && error.endsWith("}")) {
                         val errorJson = JSONObject(error)
                         if (errorJson.has("formatted")) {
-                            // 如果是我们格式化的错误对象，使用formatted字段作为日志
                             logMessage = errorJson.getString("formatted")
                         } else if (errorJson.has("error") && errorJson.has("message")) {
-                            // 基本的错误对象
                             val errorType = errorJson.getString("error")
                             val errorMsg = errorJson.getString("message")
                             logMessage = "$errorType: $errorMsg"
 
-                            // 添加更多详情如果有的话
                             if (errorJson.has("details")) {
                                 val details = errorJson.getJSONObject("details")
                                 if (details.has("fileName") && details.has("lineNumber")) {
@@ -1764,14 +1624,11 @@ class JsEngine(private val context: Context) {
                         }
                     }
                 } catch (e: Exception) {
-                    // 不是有效的JSON或解析失败，使用原始错误字符串
                     AppLogger.d(TAG, "Error parsing error message as JSON: ${e.message}")
                 }
 
-                // 记录错误日志
                 AppLogger.e(TAG, "JS ERROR: $logMessage")
 
-                // 确保回调仍然有效
                 if (resultCallback == null) {
                     AppLogger.e(TAG, "Result callback is null when trying to complete with error")
                     return
@@ -1782,9 +1639,8 @@ class JsEngine(private val context: Context) {
                     return
                 }
 
-                // 使用主线程执行complete操作
                 ContextCompat.getMainExecutor(context).execute {
-                    // 返回错误结果
+                    // backerrorresult
                     if (!resultCallback!!.isDone) {
                         resultCallback!!.complete("Error: $error")
                     }
@@ -1824,15 +1680,12 @@ class JsEngine(private val context: Context) {
         }
     }
 
-    /** 销毁引擎资源 */
     fun destroy() {
         try {
-            // 确保任何挂起的回调被完成
             resultCallback?.complete("Engine destroyed")
             resultCallback = null
             intermediateResultCallback = null
 
-            // 清理所有待处理的工具调用回调
             toolCallbacks.forEach { (_, future) ->
                 if (!future.isDone) {
                     future.complete("Engine destroyed")
@@ -1840,14 +1693,11 @@ class JsEngine(private val context: Context) {
             }
             toolCallbacks.clear()
 
-            // 清理Bitmap注册表
             bitmapRegistry.values.forEach { it.recycle() }
             bitmapRegistry.clear()
 
-            // 清理二进制数据注册表
             binaryDataRegistry.clear()
 
-            // 在主线程中销毁 WebView
             ContextCompat.getMainExecutor(context).execute {
                 try {
                     webView?.apply {
@@ -1867,11 +1717,9 @@ class JsEngine(private val context: Context) {
         }
     }
 
-    /** 处理引擎异常 */
     private fun handleException(e: Exception): String {
         AppLogger.e(TAG, "JsEngine exception: ${e.message}", e)
 
-        // 尝试重置当前状态
         try {
             resetState()
         } catch (resetEx: Exception) {
@@ -1881,7 +1729,6 @@ class JsEngine(private val context: Context) {
         return "Error: ${e.message}"
     }
 
-    /** 诊断引擎状态 用于调试目的，记录当前状态信息 */
     fun diagnose() {
         try {
             AppLogger.d(TAG, "=== JsEngine Diagnostics ===")
@@ -1889,7 +1736,7 @@ class JsEngine(private val context: Context) {
             AppLogger.d(TAG, "Result callback: ${resultCallback?.isDone ?: "null"}")
             AppLogger.d(TAG, "Tool callbacks pending: ${toolCallbacks.size}")
 
-            // 检查WebView状态
+            // checkWebViewstate
             if (webView != null) {
                 ContextCompat.getMainExecutor(context).execute {
                     webView?.evaluateJavascript(
@@ -1906,7 +1753,6 @@ class JsEngine(private val context: Context) {
                                 timers: "Unable to count"
                             };
                             
-                            // 尝试估计定时器数量
                             try {
                                 var count = 0;
                                 var id = setTimeout(function(){}, 0);

@@ -122,7 +122,7 @@ object MediaPoolManager {
         set(value) {
             if (value > 0) {
                 field = value
-                AppLogger.d(TAG, "池子大小限制已更新为: $value")
+                AppLogger.d(TAG, "largesmallalreadyupdatefor: $value")
             }
         }
 
@@ -137,7 +137,7 @@ object MediaPoolManager {
         cacheDir = OperitPaths.mediaPoolDir(cacheDirPath)
         if (!cacheDir!!.exists()) {
             cacheDir!!.mkdirs()
-            AppLogger.d(TAG, "创建媒体缓存目录: ${cacheDir!!.absolutePath}")
+            AppLogger.d(TAG, "createcachedirectory: ${cacheDir!!.absolutePath}")
         }
         if (preloadNow) {
             loadAllFromDisk()
@@ -153,7 +153,7 @@ object MediaPoolManager {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaData>?): Boolean {
             val shouldRemove = size > maxPoolSize
             if (shouldRemove && eldest != null) {
-                AppLogger.d(TAG, "池子已满，移除最旧的媒体: ${eldest.key}")
+                AppLogger.d(TAG, "alreadyfull，oldest: ${eldest.key}")
                 deleteFromDisk(eldest.key)
             }
             return shouldRemove
@@ -165,7 +165,7 @@ object MediaPoolManager {
         return try {
             val file = File(filePath)
             if (!file.exists() || !file.isFile) {
-                AppLogger.e(TAG, "文件不存在或不是文件: $filePath")
+                AppLogger.e(TAG, "filenotinornotyesfile: $filePath")
                 return "error"
             }
 
@@ -175,7 +175,7 @@ object MediaPoolManager {
             if (fileSize > MAX_INPUT_BYTES) {
                 val transcoded = transcodeToFit(file, mimeType, MAX_INPUT_BYTES.toLong())
                 if (transcoded == null) {
-                    AppLogger.e(TAG, "媒体文件过大且压缩失败，拒绝加入池子: $filePath, bytes=$fileSize")
+                    AppLogger.e(TAG, "filethroughlargecompressfailed，: $filePath, bytes=$fileSize")
                     return "error"
                 }
                 effectiveFile = transcoded.file
@@ -185,7 +185,7 @@ object MediaPoolManager {
             val bytes = try {
                 FileInputStream(effectiveFile).use { it.readBytes() }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "读取文件失败", e)
+                AppLogger.e(TAG, "filefailed", e)
                 if (effectiveFile != file) {
                     runCatching { effectiveFile.delete() }
                 }
@@ -197,7 +197,7 @@ object MediaPoolManager {
             }
 
             if (bytes.size > MAX_INPUT_BYTES) {
-                AppLogger.e(TAG, "媒体文件过大，拒绝加入池子: $filePath, bytes=${bytes.size}")
+                AppLogger.e(TAG, "filethroughlarge，: $filePath, bytes=${bytes.size}")
                 return "error"
             }
 
@@ -206,10 +206,10 @@ object MediaPoolManager {
             val mediaData = MediaData(base64 = base64, mimeType = effectiveMimeType)
             mediaPool[id] = mediaData
             saveToDisk(id, mediaData)
-            AppLogger.d(TAG, "成功添加媒体到池子: $id, mimeType=$mimeType, sizeBytes=${bytes.size}")
+            AppLogger.d(TAG, "successaddto: $id, mimeType=$mimeType, sizeBytes=${bytes.size}")
             id
         } catch (e: Exception) {
-            AppLogger.e(TAG, "添加媒体时发生异常: $filePath", e)
+            AppLogger.e(TAG, "addwhenexception: $filePath", e)
             "error"
         }
     }
@@ -219,7 +219,7 @@ object MediaPoolManager {
         return try {
             val estimated = MediaBase64Limiter.estimateDecodedSizeBytes(base64)
             if (estimated == null) {
-                AppLogger.e(TAG, "媒体base64估算失败，拒绝加入池子: mimeType=$mimeType")
+                AppLogger.e(TAG, "base64failed，: mimeType=$mimeType")
                 return "error"
             }
 
@@ -227,12 +227,12 @@ object MediaPoolManager {
                 val bytes = try {
                     Base64.decode(base64, Base64.DEFAULT)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "媒体base64解码失败", e)
+                    AppLogger.e(TAG, "base64decodefailed", e)
                     return "error"
                 }
 
                 if (bytes.size > MAX_INPUT_BYTES) {
-                    AppLogger.e(TAG, "媒体base64解码后过大，拒绝加入池子: mimeType=$mimeType, bytes=${bytes.size}")
+                    AppLogger.e(TAG, "base64decodebackthroughlarge，: mimeType=$mimeType, bytes=${bytes.size}")
                     return "error"
                 }
 
@@ -241,13 +241,13 @@ object MediaPoolManager {
                 val mediaData = MediaData(base64 = normalizedBase64, mimeType = mimeType)
                 mediaPool[id] = mediaData
                 saveToDisk(id, mediaData)
-                AppLogger.d(TAG, "成功从base64添加媒体到池子: $id, mimeType=$mimeType, sizeChars=${base64.length}")
+                AppLogger.d(TAG, "successfrombase64addto: $id, mimeType=$mimeType, sizeChars=${base64.length}")
                 return id
             }
 
             val baseDir = cacheDir
             if (baseDir == null) {
-                AppLogger.e(TAG, "媒体base64过大且缓存目录未初始化，拒绝加入池子: mimeType=$mimeType, estimatedBytes=$estimated")
+                AppLogger.e(TAG, "base64throughlargecachedirectorynotinitialize，: mimeType=$mimeType, estimatedBytes=$estimated")
                 return "error"
             }
 
@@ -257,7 +257,7 @@ object MediaPoolManager {
             try {
                 decodeBase64ToFile(base64, inFile)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "媒体base64流式解码失败", e)
+                AppLogger.e(TAG, "base64streamdecodefailed", e)
                 runCatching { inFile.delete() }
                 return "error"
             }
@@ -265,14 +265,14 @@ object MediaPoolManager {
             val transcoded = transcodeToFit(inFile, mimeType, MAX_INPUT_BYTES.toLong())
             runCatching { inFile.delete() }
             if (transcoded == null) {
-                AppLogger.e(TAG, "媒体base64过大且压缩失败，拒绝加入池子: mimeType=$mimeType, estimatedBytes=$estimated")
+                AppLogger.e(TAG, "base64throughlargecompressfailed，: mimeType=$mimeType, estimatedBytes=$estimated")
                 return "error"
             }
 
             val bytes = try {
                 FileInputStream(transcoded.file).use { it.readBytes() }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "读取转码后的媒体失败", e)
+                AppLogger.e(TAG, "backfailed", e)
                 runCatching { transcoded.file.delete() }
                 return "error"
             }
@@ -280,7 +280,7 @@ object MediaPoolManager {
             runCatching { transcoded.file.delete() }
 
             if (bytes.size > MAX_INPUT_BYTES) {
-                AppLogger.e(TAG, "转码后的媒体仍然过大，拒绝加入池子: mimeType=${transcoded.mimeType}, bytes=${bytes.size}")
+                AppLogger.e(TAG, "backthroughlarge，: mimeType=${transcoded.mimeType}, bytes=${bytes.size}")
                 return "error"
             }
 
@@ -289,10 +289,10 @@ object MediaPoolManager {
             val mediaData = MediaData(base64 = normalizedBase64, mimeType = transcoded.mimeType)
             mediaPool[id] = mediaData
             saveToDisk(id, mediaData)
-            AppLogger.d(TAG, "成功从base64添加媒体到池子(已压缩): $id, mimeType=${transcoded.mimeType}, sizeChars=${base64.length}")
+            AppLogger.d(TAG, "successfrombase64addto(alreadycompress): $id, mimeType=${transcoded.mimeType}, sizeChars=${base64.length}")
             id
         } catch (e: Exception) {
-            AppLogger.e(TAG, "从base64添加媒体时发生异常", e)
+            AppLogger.e(TAG, "frombase64addwhenexception", e)
             "error"
         }
     }
@@ -322,7 +322,7 @@ object MediaPoolManager {
             }
             MediaData(base64 = base64, mimeType = mimeType)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "从磁盘加载媒体失败: $id", e)
+            AppLogger.e(TAG, "fromfailed: $id", e)
             null
         }
     }
@@ -341,7 +341,7 @@ object MediaPoolManager {
             metaFile.writeText(data.mimeType)
             b64File.writeText(data.base64)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "保存媒体到磁盘失败: $id", e)
+            AppLogger.e(TAG, "savetofailed: $id", e)
         }
     }
 
@@ -364,9 +364,9 @@ object MediaPoolManager {
                 val loaded = loadOneFromDisk(id) ?: return@forEach
                 mediaPool[id] = loaded
             }
-            AppLogger.d(TAG, "从磁盘加载媒体缓存完成: size=${mediaPool.size}")
+            AppLogger.d(TAG, "fromcachedone: size=${mediaPool.size}")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "从磁盘加载媒体缓存失败", e)
+            AppLogger.e(TAG, "fromcachefailed", e)
         }
     }
 }

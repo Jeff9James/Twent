@@ -73,15 +73,13 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
-/** 表示插件加载状态的枚举 */
 enum class PluginStatus {
-    WAITING, // 等待加载
-    LOADING, // 正在加载
-    SUCCESS, // 加载成功
-    FAILED // 加载失败
+    WAITING, // wait
+    LOADING, // currently
+    SUCCESS, // success
+    FAILED // failed
 }
 
-/** 表示单个插件的加载信息 */
 data class PluginInfo(
         val id: String,
         val displayName: String,
@@ -94,9 +92,7 @@ data class PluginInfo(
 }
 
 /**
- * 插件加载屏幕
  *
- * 在应用启动时显示插件加载进度的全屏界面
  */
 @Composable
 fun PluginLoadingScreen(
@@ -236,13 +232,11 @@ private fun ExpandedLoadingView(
         Box(modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)) {
-            // 折叠按钮
             IconButton(onClick = onCollapse, modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(0.dp)) {
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Collapse")
             }
-            // 跳过加载文本 - 放在右上角
             Text(
                     text = stringResource(id = R.string.plugin_skip),
                     style = MaterialTheme.typography.labelLarge,
@@ -256,7 +250,6 @@ private fun ExpandedLoadingView(
                                 }
             )
 
-            // 主要内容区域
             Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier =
@@ -264,7 +257,7 @@ private fun ExpandedLoadingView(
                                 .fillMaxWidth()
                                 .padding(16.dp)
             ) {
-                // 应用名称/Logo
+                // appname/Logo
                 Text(
                         text = stringResource(id = R.string.plugin_app_name),
                         style = MaterialTheme.typography.headlineLarge,
@@ -275,20 +268,18 @@ private fun ExpandedLoadingView(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 使用平滑过渡的进度条组件
                 SmoothLinearProgressIndicator(
                         progress = progress,
                         modifier = Modifier.fillMaxWidth(),
                         height = 8.dp,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         progressColor = MaterialTheme.colorScheme.primary,
-                        intermediateSteps = 20, // 增加中间步骤数量，使过渡更加平滑
-                        stepDuration = 50 // 减少每步时长，保持总体流畅感
+                        intermediateSteps = 20, // mediumbetweenstep，throughmore
+                        stepDuration = 50 // missingeachstepwhenlong，stream
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 简洁的状态消息
                 Text(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
@@ -298,7 +289,6 @@ private fun ExpandedLoadingView(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // 总插件统计
                 Text(
                         text =
                                 stringResource(
@@ -311,10 +301,9 @@ private fun ExpandedLoadingView(
                         textAlign = TextAlign.Center
                 )
 
-                // 移除此处的跳过按钮
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 插件列表
+                // pluginlist
                 if (pluginsList.isNotEmpty()) {
                     Text(
                             text = stringResource(id = R.string.plugin_loading_status_title),
@@ -325,7 +314,6 @@ private fun ExpandedLoadingView(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // 插件加载状态列表
                     LazyColumn(
                             modifier =
                                     Modifier
@@ -349,7 +337,6 @@ private fun ExpandedLoadingView(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 底部版权信息
                 Text(
                         text = stringResource(id = R.string.about_copyright),
                         style = MaterialTheme.typography.bodySmall,
@@ -360,7 +347,6 @@ private fun ExpandedLoadingView(
     }
 }
 
-/** 单个插件状态项 */
 @Composable
 fun PluginStatusItem(
     plugin: PluginInfo,
@@ -381,7 +367,6 @@ fun PluginStatusItem(
                 if (onClick != null) base.clickable(onClick = onClick) else base
             }
     ) {
-        // 状态图标或加载指示器
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(32.dp)) {
             when (plugin.status) {
                 PluginStatus.WAITING -> {
@@ -422,7 +407,6 @@ fun PluginStatusItem(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 插件名称和状态
         Column(modifier = Modifier.weight(1f)) {
             Text(
                     text = plugin.displayName,
@@ -449,67 +433,58 @@ fun PluginStatusItem(
     }
 }
 
-// 跳过加载的回调函数接口
 interface SkipLoadingCallback {
     fun onSkip()
 }
 
 /**
- * 插件加载状态管理器
  *
- * 用于管理插件加载过程中的各种状态
  */
 class PluginLoadingState {
-    // 进度值 (0.0f - 1.0f)
     private val _progress = MutableStateFlow(0f)
     val progress: StateFlow<Float> = _progress
 
-    // 当前状态消息
+    // currentstatemessage
     private val _message = MutableStateFlow("")
     val message: StateFlow<String> = _message
 
-    // 已启动的插件数量
     private val _pluginsStarted = MutableStateFlow(0)
     val pluginsStarted: StateFlow<Int> = _pluginsStarted
 
-    // 总插件数量
     private val _pluginsTotal = MutableStateFlow(0)
     val pluginsTotal: StateFlow<Int> = _pluginsTotal
 
-    // 是否显示加载屏幕
     private val _isVisible = MutableStateFlow(false)
     val isVisible: StateFlow<Boolean> = _isVisible
 
-    // 是否展开
+    // yesnoexpand
     private val _isExpanded = MutableStateFlow(false)
     val isExpanded: StateFlow<Boolean> = _isExpanded
 
-    // 插件列表及其状态
     private val _plugins = MutableStateFlow<List<PluginInfo>>(emptyList())
     val plugins: StateFlow<List<PluginInfo>> = _plugins
 
     private val _pluginLogs = MutableStateFlow<Map<String, String>>(emptyMap())
     val pluginLogs: StateFlow<Map<String, String>> = _pluginLogs
 
-    // 应用上下文，用于获取MCP相关服务
+    // appcontext，used forgetMCPrelatedservice
     private var appContext: Context? = null
 
-    // 是否已超时
+    // yesnoalreadytimeout
     private val _hasTimedOut = MutableStateFlow(false)
     val hasTimedOut: StateFlow<Boolean> = _hasTimedOut
 
-    // 用于取消超时计时器
+    // used forcanceltimeouttimer
     private var timeoutJob: kotlinx.coroutines.Job? = null
 
     private val mcpInitInProgress = AtomicBoolean(false)
     private var mcpInitJob: Job? = null
 
-    // 跳过加载事件回调
     private var onSkipCallback: (() -> Unit)? = null
 
 
 
-    // 设置应用上下文
+    // settingsappcontext
     fun setAppContext(context: Context) {
         this.appContext = context
     }
@@ -522,31 +497,27 @@ class PluginLoadingState {
         _isExpanded.value = true
     }
 
-    /** 更新进度信息 */
     fun updateProgress(progress: Float) {
         _progress.value = progress
     }
 
-    /** 更新状态消息 */
+    /** updatestatemessage */
     fun updateMessage(message: String) {
         _message.value = message
     }
 
-    /** 更新插件统计 */
     fun updatePluginStats(started: Int, total: Int) {
         _pluginsStarted.value = started
         _pluginsTotal.value = total
     }
 
-    /** 设置插件列表 */
+    /** settingspluginlist */
     fun setPlugins(pluginIds: List<String>) {
         val context = appContext
         val plugins =
                 pluginIds.map { id ->
-                    // 尝试从metadata获取插件名称
                     var displayName = id.split("/").lastOrNull() ?: id
 
-                    // 如果上下文可用，尝试从元数据获取名称
                     if (context != null) {
                         try {
                             val mcpLocalServer = MCPLocalServer.getInstance(context)
@@ -555,7 +526,6 @@ class PluginLoadingState {
                                 displayName = pluginInfo.name
                             }
                         } catch (e: Exception) {
-                            // 获取元数据失败，使用默认名称
                         }
                     }
 
@@ -565,7 +535,7 @@ class PluginLoadingState {
         _pluginsTotal.value = plugins.size
     }
 
-    /** 更新插件状态 */
+    /** updatepluginstate */
     fun updatePluginStatus(pluginId: String, status: PluginStatus, message: String = "") {
         val currentPlugins = _plugins.value.toMutableList()
         val pluginIndex = currentPlugins.indexOfFirst { it.id == pluginId }
@@ -575,7 +545,6 @@ class PluginLoadingState {
             currentPlugins[pluginIndex] = plugin
             _plugins.value = currentPlugins
 
-            // 更新已启动计数
             if (status == PluginStatus.SUCCESS) {
                 _pluginsStarted.value = _plugins.value.count { it.status == PluginStatus.SUCCESS }
             }
@@ -607,7 +576,7 @@ class PluginLoadingState {
         }
     }
 
-    /** 更新插件注册状态 */
+    /** updatepluginregisterstate */
     fun updatePluginRegistration(pluginId: String, serviceName: String, success: Boolean) {
         val currentPlugins = _plugins.value.toMutableList()
         val pluginIndex = currentPlugins.indexOfFirst { it.id == pluginId }
@@ -621,14 +590,12 @@ class PluginLoadingState {
             }
             currentPlugins[pluginIndex] = plugin.copy(
                 serviceName = serviceName,
-                // 不要改变主状态，只更新消息
                 message = message
             )
             _plugins.value = currentPlugins
         }
     }
 
-    /** 开始加载指定插件 */
     fun startLoadingPlugin(pluginId: String) {
         updatePluginStatus(
                 pluginId,
@@ -637,7 +604,6 @@ class PluginLoadingState {
         )
     }
 
-    /** 标记插件加载成功 */
     fun setPluginSuccess(pluginId: String, message: String = "") {
         updatePluginStatus(
                 pluginId,
@@ -646,7 +612,6 @@ class PluginLoadingState {
         )
     }
 
-    /** 标记插件加载失败 */
     fun setPluginFailed(pluginId: String, message: String = "") {
         updatePluginStatus(
                 pluginId,
@@ -655,21 +620,19 @@ class PluginLoadingState {
         )
     }
 
-    // 设置跳过回调
+    // settingsskipcallback
     fun setOnSkipCallback(callback: () -> Unit) {
         onSkipCallback = callback
     }
 
 
 
-    // 触发跳过操作
     fun skip() {
         timeoutJob?.cancel()
         hide()
         onSkipCallback?.invoke()
     }
 
-    // 启动超时检测
     fun startTimeoutCheck(timeoutMillis: Long = 30000L, scope: kotlinx.coroutines.CoroutineScope) {
         timeoutJob?.cancel()
         timeoutJob =
@@ -683,21 +646,17 @@ class PluginLoadingState {
                 }
     }
 
-    /** 显示加载屏幕 */
     fun show() {
         _isVisible.value = true
         _hasTimedOut.value = false
-        // _isExpanded.value = true // 默认展开
+        // _isExpanded.value = true // defaultexpand
     }
 
-    /** 隐藏加载屏幕 */
     fun hide() {
         timeoutJob?.cancel()
         _isVisible.value = false
-        // _isExpanded.value = false // 关闭时重置为折叠状态
     }
 
-    /** 重置所有状态 */
     fun reset() {
         timeoutJob?.cancel()
         mcpInitJob?.cancel()
@@ -713,7 +672,6 @@ class PluginLoadingState {
         _isExpanded.value = false
     }
 
-    // 添加方法来初始化MCP服务器并启动插件
     fun initializeMCPServer(context: Context, lifecycleScope: kotlinx.coroutines.CoroutineScope) {
         if (!mcpInitInProgress.compareAndSet(false, true)) {
             AppLogger.d("PluginLoadingState", "initializeMCPServer already running, skipping")
@@ -722,55 +680,45 @@ class PluginLoadingState {
 
         mcpInitJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
-                // 更新初始状态
                 updateMessage(context.getString(R.string.plugin_initializing))
                 updateProgress(0.05f)
 
-                // 获取MCPLocalServer实例
+                // getMCPLocalServerinstance
                 val mcpLocalServer = MCPLocalServer.getInstance(context)
 
-                // 更新状态
+                // updatestate
                 updateMessage(context.getString(R.string.plugin_starting_server))
                 updateProgress(0.1f)
 
-                // 服务器配置阶段
                 updateMessage(context.getString(R.string.plugin_configuring_server))
                 updateProgress(0.15f)
 
-                // 服务器启动成功，更新状态
                 updateMessage(context.getString(R.string.plugin_server_success))
                 updateProgress(0.2f)
 
-                // 服务器初始化中
                 updateMessage(context.getString(R.string.plugin_server_initializing))
                 updateProgress(0.25f)
 
                 try {
-                    // 获取MCPRepository实例
+                    // getMCPRepositoryinstance
                     val mcpRepository = MCPRepository(context)
 
-                    // 注意：工具注册现在在MCPStarter的验证阶段进行，确保插件真正就绪后才注册工具
 
-                    // 获取已安装的插件列表 (这是一个Set<String>)
                     updateMessage(context.getString(R.string.plugin_loading_list))
                     updateProgress(0.28f)
                     val installedPluginsSet = mcpRepository.installedPluginIds.first()
 
-                    // 显式转换为List<String>
                     val installedPluginsList = installedPluginsSet.toList()
 
                     if (installedPluginsSet.isEmpty()) {
-                        // 没有安装的插件，直接进入主界面
-                        AppLogger.d("PluginLoadingState", "没有检测到已安装的插件，直接进入主界面")
+                        AppLogger.d("PluginLoadingState", "toinstalledplugin，intomain interface")
                         updateMessage(context.getString(R.string.plugin_no_plugins))
                         updateProgress(1.0f)
 
-                        // 立即隐藏插件加载界面
                         hide()
                         return@launch
                     }
 
-                    // 筛选出将要启动的插件（已启用且满足条件的插件）
                     val pluginsToStart = installedPluginsList.filter { pluginId ->
                         val isEnabled = mcpLocalServer.isServerEnabled(pluginId)
                         if (!isEnabled) {
@@ -778,27 +726,24 @@ class PluginLoadingState {
                         } else {
                             val pluginInfo = mcpRepository.getInstalledPluginInfo(pluginId)
                             when (pluginInfo?.type) {
-                                "remote" -> true // 远程插件只需启用
-                                else -> true // 本地插件现在会自动部署，所以也包含在内
+                                "remote" -> true // remotepluginonlyneedenable
+                                else -> true // localpluginnowinwillautodeploy，soalsoincludingininner
                             }
                         }
                     }
 
-                    // 设置插件列表，只传入将要启动的插件
                     updateMessage(
                             context.getString(R.string.plugin_preparing, pluginsToStart.size)
                     )
                     updateProgress(0.32f)
                     setPlugins(pluginsToStart)
 
-                    // 有安装的插件，使用MCPStarter启动
                     updateMessage(context.getString(R.string.plugin_checking_env))
                     updateProgress(0.35f)
 
                     val mcpStarter = MCPStarter(context)
                     val mcpLocalServer = MCPLocalServer.getInstance(context)
 
-                    // 创建一个适配器匿名类实现插件启动监听器
                     updateMessage(context.getString(R.string.plugin_starting_plugins))
                     updateProgress(0.38f)
 
@@ -809,7 +754,6 @@ class PluginLoadingState {
                                     context
                             )
 
-                    // 启动所有插件 - MCPStarter会处理各种检查逻辑
                     mcpStarter.startAllDeployedPlugins(progressListener)
                 } catch (e: Exception) {
                     // Handle exceptions during plugin loading
@@ -847,7 +791,6 @@ class PluginLoadingState {
         }
     }
 
-    // 创建插件启动进度监听器
     private fun createPluginStartProgressListener(
             mcpLocalServer: MCPLocalServer,
             lifecycleScope: kotlinx.coroutines.CoroutineScope,
@@ -855,10 +798,8 @@ class PluginLoadingState {
     ): MCPStarter.PluginStartProgressListener {
         return object : MCPStarter.PluginStartProgressListener {
             override fun onPluginStarting(pluginId: String, index: Int, total: Int) {
-                // 在这里检查插件是否被启用
-                val isEnabled = mcpLocalServer.isServerEnabled(pluginId) // 从配置读取
+                val isEnabled = mcpLocalServer.isServerEnabled(pluginId) // fromconfiguration
 
-                // 更新总体状态
                 val disabledSuffix =
                         if (!isEnabled) context.getString(R.string.plugin_disabled_suffix) else ""
                 updateMessage(
@@ -869,9 +810,8 @@ class PluginLoadingState {
                                 disabledSuffix
                         )
                 )
-                updateProgress(0.4f + 0.1f * (index.toFloat() / total)) // 注册占10% (0.4 -> 0.5)
+                updateProgress(0.4f + 0.1f * (index.toFloat() / total)) // register10% (0.4 -> 0.5)
 
-                // 更新特定插件状态
                 startLoadingPlugin(pluginId)
                 appendPluginLog(pluginId, "START")
             }
@@ -909,8 +849,7 @@ class PluginLoadingState {
                     forceExpanded()
                 }
 
-                // 更新总体进度
-                updateProgress(0.5f + 0.5f * (index.toFloat() / total)) // 验证和处理占50% (0.5 -> 1.0)
+                updateProgress(0.5f + 0.5f * (index.toFloat() / total)) // verifyandprocess50% (0.5 -> 1.0)
             }
 
             override fun onPluginLog(pluginId: String, message: String) {
@@ -924,7 +863,6 @@ class PluginLoadingState {
                     totalCount: Int,
                     status: MCPStarter.PluginInitStatus
             ) {
-                // 根据初始化状态显示不同的消息
                 when (status) {
                     MCPStarter.PluginInitStatus.NODEJS_MISSING -> {
                         updateMessage(context.getString(R.string.plugin_nodejs_missing))
@@ -936,17 +874,14 @@ class PluginLoadingState {
                         updateMessage(context.getString(R.string.plugin_other_error))
                     }
                     else -> {
-                        // 所有插件加载完成
                         val successRate =
                                 if (totalCount > 0) {
                                     (successCount * 100) / totalCount
                                 } else {
-                                    0 // 当没有部署的插件时，成功率为0
+                                    0 // whendeploypluginwhen，successfor0
                                 }
 
-                        // 工具注册将在验证阶段自动进行，无需在此处触发
 
-                        // 如果有插件加载失败，则特别提示可以跳过
                         if (successCount < totalCount && totalCount > 0) {
                             updateMessage(
                                     context.getString(
@@ -989,13 +924,11 @@ class PluginLoadingState {
             override fun onAllPluginsVerified(
                     verificationResults: List<MCPStarter.VerificationResult>
             ) {
-                // 不需要修改这部分
             }
         }
     }
 }
 
-/** 插件加载屏幕的预览视图 */
 @Composable
 fun PluginLoadingScreenWithState(loadingState: PluginLoadingState, modifier: Modifier = Modifier) {
     val isVisible by loadingState.isVisible.collectAsState()

@@ -27,7 +27,6 @@ import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** HTTP网络请求工具 提供直接访问网页和发送HTTP请求的能力 */
 class StandardHttpTools(private val context: Context) {
 
     companion object {
@@ -36,10 +35,8 @@ class StandardHttpTools(private val context: Context) {
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
     }
 
-    // 内存中的Cookie存储
     private val cookieStore = mutableMapOf<String, List<Cookie>>()
 
-    // 自定义CookieJar实现
     private val cookieJar =
             object : CookieJar {
                 override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
@@ -51,7 +48,6 @@ class StandardHttpTools(private val context: Context) {
                 }
             }
 
-    // 默认OkHttpClient实例，配置基本超时和Cookie支持
     private val defaultClient =
             OkHttpClient.Builder()
                     .connectTimeout(15, TimeUnit.SECONDS)
@@ -60,7 +56,6 @@ class StandardHttpTools(private val context: Context) {
                     .cookieJar(cookieJar)
                     .build()
 
-    // 创建可配置的OkHttpClient
     private fun buildConfigurableClient(
             connectTimeout: Long = 15,
             readTimeout: Long = 20,
@@ -79,12 +74,11 @@ class StandardHttpTools(private val context: Context) {
                         .followRedirects(followRedirects)
                         .followSslRedirects(followSslRedirects)
 
-        // 配置Cookie支持
+        // configurationCookiesupport
         if (useCookies) {
             builder.cookieJar(cookieJar)
         }
 
-        // 配置代理
         if (!proxyHost.isNullOrBlank() && proxyPort > 0) {
             val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress(proxyHost, proxyPort))
             builder.proxy(proxy)
@@ -93,29 +87,26 @@ class StandardHttpTools(private val context: Context) {
         return builder.build()
     }
 
-    /** 读取响应体内容，处理编码问题 */
     private fun readResponseBody(responseBody: ResponseBody, contentType: String): String {
         return try {
-            AppLogger.d(TAG, "使用OkHttp内置string()方法读取响应内容")
+            AppLogger.d(TAG, "usingOkHttpbuilt-instring()methodresponsecontent")
             responseBody.string()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "读取响应体时发生错误", e)
+            AppLogger.e(TAG, "responsewhenerror", e)
             ""
         }
     }
 
-    /** 读取响应体为Base64 */
     private fun readResponseBodyAsBase64(responseBody: ResponseBody): String {
         return try {
             val bytes = responseBody.bytes()
             android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "读取响应体为Base64时发生错误", e)
+            AppLogger.e(TAG, "responseforBase64whenerror", e)
             ""
         }
     }
 
-    /** 发送HTTP请求 支持GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS方法，并可自定义请求头、请求体、超时、代理和Cookie设置 */
     suspend fun httpRequest(tool: AITool): ToolResult {
         val url = tool.parameters.find { it.name == "url" }?.value ?: ""
         val methodParam = tool.parameters.find { it.name == "method" }?.value
@@ -125,7 +116,6 @@ class StandardHttpTools(private val context: Context) {
         val bodyTypeParam = tool.parameters.find { it.name == "body_type" }?.value
         val bodyType = bodyTypeParam?.lowercase() ?: "json"
 
-        // 高级参数
         val connectTimeoutParam = tool.parameters.find { it.name == "connect_timeout" }?.value
         val readTimeoutParam = tool.parameters.find { it.name == "read_timeout" }?.value
         val writeTimeoutParam = tool.parameters.find { it.name == "write_timeout" }?.value
@@ -144,7 +134,7 @@ class StandardHttpTools(private val context: Context) {
             )
         }
 
-        // 验证URL格式
+        // verifyURLformat
         if (!isValidUrl(url)) {
             return ToolResult(
                     toolName = tool.name,
@@ -154,7 +144,7 @@ class StandardHttpTools(private val context: Context) {
             )
         }
 
-        // 验证HTTP方法
+        // verifyHTTPmethod
         if (method !in listOf("GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH", "TRACE")
         ) {
             return ToolResult(
@@ -166,16 +156,14 @@ class StandardHttpTools(private val context: Context) {
         }
 
         return try {
-            // 解析请求头
             val headers = parseHeaders(headersParam)
 
-            // 解析自定义Cookie
+            // parsecustomCookie
             val customCookies =
                     if (!customCookiesParam.isNullOrBlank()) {
                         parseCookies(customCookiesParam, url)
                     } else null
 
-            // 配置客户端
             val client =
                     buildConfigurableClient(
                             connectTimeout = connectTimeoutParam?.toLongOrNull() ?: 15,
@@ -188,7 +176,6 @@ class StandardHttpTools(private val context: Context) {
                             proxyPort = proxyPortParam?.toIntOrNull() ?: 0
                     )
 
-            // 如果有自定义Cookie，添加到cookieStore
             if (customCookies != null) {
                 val requestCookieUrl = url.toHttpUrlOrNull()
                 if (requestCookieUrl != null && useCookiesParam?.lowercase() != "false") {
@@ -196,13 +183,11 @@ class StandardHttpTools(private val context: Context) {
                 }
             }
 
-            // 构建请求
+            // buildrequest
             val requestBuilder = Request.Builder().url(url).header("User-Agent", USER_AGENT)
 
-            // 添加自定义请求头
             headers.forEach { (name, value) -> requestBuilder.header(name, value) }
 
-            // 如果是非GET请求，添加请求体
             if (method != "GET" && method != "HEAD" && bodyParam.isNotBlank()) {
                 val requestBody =
                         when (bodyType) {
@@ -239,7 +224,6 @@ class StandardHttpTools(private val context: Context) {
                                 bodyParam.toRequestBody(mediaType)
                             }
                             "multipart" -> {
-                                // 这里简化处理，实际使用multipart应该更复杂
                                 return ToolResult(
                                         toolName = tool.name,
                                         success = false,
@@ -262,10 +246,8 @@ class StandardHttpTools(private val context: Context) {
                 requestBuilder.method(method, null)
             }
 
-            // 执行请求
             val request = requestBuilder.build()
 
-            // 详细记录请求信息
             val logSB = StringBuilder("\n====== HTTP Request Details Start ======")
             logSB.append("\nURL: $url")
             logSB.append("\nMethod: $method")
@@ -278,7 +260,6 @@ class StandardHttpTools(private val context: Context) {
                 logSB.append("\nRequest body content: $bodyParam")
             }
 
-            // 记录Cookie存储情况
             val requestCookieUrl = url.toHttpUrlOrNull()
             if (requestCookieUrl != null && useCookiesParam?.lowercase() != "false") {
                 logSB.append("\nCookies:")
@@ -297,16 +278,15 @@ class StandardHttpTools(private val context: Context) {
 
             val response = client.newCall(request).execute()
 
-            // 检查响应类型
+            // checkresponsetype
             val contentType = response.header("Content-Type") ?: ""
 
-            // 处理响应
+            // processresponse
             val responseHeadersMap =
                     response.headers.names().associateWith { name ->
                         response.headers.get(name) ?: ""
                     }
 
-            // 提取响应的Cookie
             val responseCookieUrl =
                     url.toHttpUrlOrNull() ?: throw IllegalArgumentException("Invalid URL: $url")
             val responseCookies = cookieJar.loadForRequest(responseCookieUrl)
@@ -336,7 +316,7 @@ class StandardHttpTools(private val context: Context) {
             }
             AppLogger.i(TAG, "responseBodyString: $responseBodyString")
 
-            // 返回原始内容
+            // backoriginalcontent
             val httpResponseData =
                     HttpResponseData(
                             url = url,
@@ -352,7 +332,7 @@ class StandardHttpTools(private val context: Context) {
 
             ToolResult(toolName = tool.name, success = true, result = httpResponseData, error = "")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "执行HTTP请求时出错", e)
+            AppLogger.e(TAG, "HTTPrequestwhenoutwrong", e)
             ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -362,7 +342,7 @@ class StandardHttpTools(private val context: Context) {
         }
     }
 
-    /** 验证URL格式 */
+    /** verifyURLformat */
     private fun isValidUrl(urlString: String): Boolean {
         return try {
             val url = URL(urlString)
@@ -373,7 +353,6 @@ class StandardHttpTools(private val context: Context) {
         }
     }
 
-    /** 解析请求头 */
     private fun parseHeaders(headersJson: String): Map<String, String> {
         return try {
             val result = mutableMapOf<String, String>()
@@ -385,12 +364,12 @@ class StandardHttpTools(private val context: Context) {
             }
             result
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解析请求头时出错", e)
+            AppLogger.e(TAG, "parserequestwhenoutwrong", e)
             emptyMap()
         }
     }
 
-    /** 解析Cookie字符串 */
+    /** parseCookiestring */
     private fun parseCookies(cookiesJson: String, urlString: String): List<Cookie>? {
         return try {
             val cookieList = mutableListOf<Cookie>()
@@ -405,7 +384,6 @@ class StandardHttpTools(private val context: Context) {
                 val name = keys.next()
                 val value = jsonObj.get(name)
 
-                // 支持简单的name=value格式
                 if (value is String) {
                     val cookie =
                             Cookie.Builder()
@@ -415,12 +393,10 @@ class StandardHttpTools(private val context: Context) {
                                     .build()
                     cookieList.add(cookie)
                 }
-                // 支持复杂的Cookie对象格式
                 else if (value is JSONObject) {
                     val cookieBuilder =
                             Cookie.Builder().name(name).value(value.optString("value", ""))
 
-                    // 如果有设置domain，使用指定值，否则使用URL的host
                     val domain = value.optString("domain", "")
                     if (domain.isNotBlank()) {
                         cookieBuilder.domain(domain)
@@ -428,7 +404,7 @@ class StandardHttpTools(private val context: Context) {
                         cookieBuilder.domain(requestCookieUrl.host)
                     }
 
-                    // 其他可选属性
+                    // otheroptionalproperty
                     val path = value.optString("path", "")
                     if (path.isNotBlank()) cookieBuilder.path(path)
 
@@ -444,12 +420,11 @@ class StandardHttpTools(private val context: Context) {
 
             cookieList
         } catch (e: Exception) {
-            AppLogger.e(TAG, "解析Cookie时出错", e)
+            AppLogger.e(TAG, "parseCookiewhenoutwrong", e)
             null
         }
     }
 
-    /** 管理Cookie的方法 */
     suspend fun manageCookies(tool: AITool): ToolResult {
         val action = tool.parameters.find { it.name == "action" }?.value?.lowercase() ?: "get"
         val domain = tool.parameters.find { it.name == "domain" }?.value ?: ""
@@ -458,16 +433,13 @@ class StandardHttpTools(private val context: Context) {
         return try {
             when (action) {
                 "get" -> {
-                    // 获取指定域名的Cookie
                     val cookies =
                             if (domain.isNotBlank()) {
                                 cookieStore[domain] ?: emptyList()
                             } else {
-                                // 获取所有域名的Cookie
                                 cookieStore.values.flatten()
                             }
 
-                    // 转换为可读格式
                     val cookiesMap =
                             cookies.associate {
                                 it.name to
@@ -500,7 +472,7 @@ class StandardHttpTools(private val context: Context) {
                         )
                     }
 
-                    // 解析Cookie数据
+                    // parseCookiedata
                     val cookies = parseCookies(cookiesJson, "https://$domain")
                     if (cookies != null) {
                         cookieStore[domain] = cookies
@@ -520,7 +492,6 @@ class StandardHttpTools(private val context: Context) {
                 }
                 "clear" -> {
                     if (domain.isBlank()) {
-                        // 清除所有Cookie
                         cookieStore.clear()
                         ToolResult(
                                 toolName = tool.name,
@@ -528,7 +499,6 @@ class StandardHttpTools(private val context: Context) {
                                 result = StringResultData("Cleared all cookies")
                         )
                     } else {
-                        // 清除指定域名的Cookie
                         cookieStore.remove(domain)
                         ToolResult(
                                 toolName = tool.name,
@@ -547,7 +517,7 @@ class StandardHttpTools(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "管理Cookie时出错", e)
+            AppLogger.e(TAG, "Cookiewhenoutwrong", e)
             ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -557,7 +527,6 @@ class StandardHttpTools(private val context: Context) {
         }
     }
 
-    /** 发送包含文件的多部分表单请求 */
     suspend fun multipartRequest(tool: AITool): ToolResult {
         val url = tool.parameters.find { it.name == "url" }?.value ?: ""
         val methodParam = tool.parameters.find { it.name == "method" }?.value
@@ -566,7 +535,6 @@ class StandardHttpTools(private val context: Context) {
         val formDataParam = tool.parameters.find { it.name == "form_data" }?.value ?: "{}"
         val filesParam = tool.parameters.find { it.name == "files" }?.value ?: "[]"
 
-        // 高级参数
         val connectTimeoutParam = tool.parameters.find { it.name == "connect_timeout" }?.value
         val readTimeoutParam = tool.parameters.find { it.name == "read_timeout" }?.value
         val writeTimeoutParam = tool.parameters.find { it.name == "write_timeout" }?.value
@@ -585,7 +553,7 @@ class StandardHttpTools(private val context: Context) {
             )
         }
 
-        // 验证URL格式
+        // verifyURLformat
         if (!isValidUrl(url)) {
             return ToolResult(
                     toolName = tool.name,
@@ -595,7 +563,6 @@ class StandardHttpTools(private val context: Context) {
             )
         }
 
-        // 验证HTTP方法 (多部分表单主要用于POST和PUT)
         if (method !in listOf("POST", "PUT")) {
             return ToolResult(
                     toolName = tool.name,
@@ -606,16 +573,14 @@ class StandardHttpTools(private val context: Context) {
         }
 
         return try {
-            // 解析请求头
             val headers = parseHeaders(headersParam)
 
-            // 解析自定义Cookie
+            // parsecustomCookie
             val customCookies =
                     if (!customCookiesParam.isNullOrBlank()) {
                         parseCookies(customCookiesParam, url)
                     } else null
 
-            // 配置客户端
             val client =
                     buildConfigurableClient(
                             connectTimeout = connectTimeoutParam?.toLongOrNull() ?: 15,
@@ -628,7 +593,6 @@ class StandardHttpTools(private val context: Context) {
                             proxyPort = proxyPortParam?.toIntOrNull() ?: 0
                     )
 
-            // 如果有自定义Cookie，添加到cookieStore
             if (customCookies != null) {
                 val requestCookieUrl = url.toHttpUrlOrNull()
                 if (requestCookieUrl != null && useCookiesParam?.lowercase() != "false") {
@@ -636,10 +600,8 @@ class StandardHttpTools(private val context: Context) {
                 }
             }
 
-            // 构建多部分请求体
             val multipartBodyBuilder = MultipartBody.Builder().setType(MultipartBody.FORM)
 
-            // 解析并添加表单数据
             try {
                 val formData = JSONObject(formDataParam)
                 val formKeys = formData.keys()
@@ -657,7 +619,6 @@ class StandardHttpTools(private val context: Context) {
                 )
             }
 
-            // 解析并添加文件
             try {
                 val filesArray = JSONArray(filesParam)
                 for (i in 0 until filesArray.length()) {
@@ -677,7 +638,6 @@ class StandardHttpTools(private val context: Context) {
                         )
                     }
 
-                    // 添加文件到多部分表单中
                     val fileBody = file.asRequestBody(contentType.toMediaType())
                     multipartBodyBuilder.addFormDataPart(fieldName, fileName, fileBody)
                 }
@@ -690,30 +650,26 @@ class StandardHttpTools(private val context: Context) {
                 )
             }
 
-            // 构建请求
+            // buildrequest
             val requestBuilder = Request.Builder().url(url).header("User-Agent", USER_AGENT)
 
-            // 添加自定义请求头
             headers.forEach { (name, value) -> requestBuilder.header(name, value) }
 
-            // 构建multipart请求体
             val requestBody = multipartBodyBuilder.build()
             requestBuilder.method(method, requestBody)
 
-            // 执行请求
             val request = requestBuilder.build()
             val response = client.newCall(request).execute()
 
-            // 检查响应类型
+            // checkresponsetype
             val contentType = response.header("Content-Type") ?: ""
 
-            // 处理响应
+            // processresponse
             val responseHeadersMap =
                     response.headers.names().associateWith { name ->
                         response.headers.get(name) ?: ""
                     }
 
-            // 提取响应的Cookie
             val responseCookieUrl =
                     url.toHttpUrlOrNull() ?: throw IllegalArgumentException("Invalid URL: $url")
             val responseCookies = cookieJar.loadForRequest(responseCookieUrl)
@@ -741,7 +697,7 @@ class StandardHttpTools(private val context: Context) {
                 responseBodyString = "[Binary Content, decoding failed]"
             }
             
-            // 返回原始内容
+            // backoriginalcontent
             val httpResponseData =
                     HttpResponseData(
                             url = url,
@@ -757,7 +713,7 @@ class StandardHttpTools(private val context: Context) {
 
             ToolResult(toolName = tool.name, success = true, result = httpResponseData, error = "")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "执行多部分表单请求时出错", e)
+            AppLogger.e(TAG, "manypartialsimplerequestwhenoutwrong", e)
             ToolResult(
                     toolName = tool.name,
                     success = false,

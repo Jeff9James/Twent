@@ -8,13 +8,8 @@ import com.twent.data.model.ToolResult
 import com.twent.terminal.utils.SSHFileConnectionManager
 
 /**
- * SSH远程文件连接工具
  * 
- * 提供简单的SSH登录/退出功能
- * 登录后，所有文件系统工具将使用SSH连接
  * 
- * 1. ssh_login - 登录SSH远程服务器
- * 2. ssh_exit - 退出SSH连接
  */
 class SSHRemoteConnectionTools(private val context: Context) {
     
@@ -26,21 +21,17 @@ class SSHRemoteConnectionTools(private val context: Context) {
     private val sshFileManager = SSHFileConnectionManager.getInstance(context)
     
     /**
-     * 登录SSH远程服务器
      * 
-     * 参数:
-     * - host: SSH服务器地址 (必填)
-     * - port: SSH端口 (可选，默认22)
-     * - username: 用户名 (必填)
-     * - password: 密码 (必填)
-     * - enable_reverse_mount: 是否启用反向挂载 (可选，默认false)
+     * parameters:
+     * - port: SSHport (optional，default22)
+     * - username: username (required)
+     * - password: password (required)
      * 
-     * 登录后，所有文件工具的environment="linux"将使用此SSH连接
      */
     suspend fun sshLogin(tool: AITool): ToolResult {
         val params = tool.parameters.associate { it.name to it.value }
         
-        // 必填参数
+        // requiredparameters
         val host = params["host"]
         val username = params["username"]
         
@@ -62,7 +53,7 @@ class SSHRemoteConnectionTools(private val context: Context) {
             )
         }
         
-        // 可选参数
+        // optionalparameters
         val port = params["port"]?.toIntOrNull() ?: 22
         val enableReverseMount = params["enable_reverse_mount"]?.toBoolean() ?: false
         val password = params["password"]
@@ -79,22 +70,18 @@ class SSHRemoteConnectionTools(private val context: Context) {
         return try {
             AppLogger.d(TAG, "Connecting to SSH: $username@$host:$port")
             
-            // 先断开已有连接
             sshFileManager.disconnect(DEFAULT_CONNECTION_ID)
             
-            // 构建连接参数（使用固定ID）
             val connectionParams = SSHFileConnectionManager.ConnectionParams(
                 host = host,
                 port = port,
                 username = username,
                 password = password,
                 connectionId = DEFAULT_CONNECTION_ID,
-                // 纯文件操作，默认不启用额外功能
                 enablePortForwarding = false,
                 enableReverseTunnel = enableReverseMount
             )
             
-            // 建立连接
             val result = sshFileManager.connect(connectionParams)
             
             if (result.isSuccess) {
@@ -145,9 +132,7 @@ class SSHRemoteConnectionTools(private val context: Context) {
     }
     
     /**
-     * 退出SSH连接
      * 
-     * 退出后，文件工具将恢复使用本地文件系统
      */
     suspend fun sshExit(tool: AITool): ToolResult {
         return try {
@@ -169,7 +154,6 @@ class SSHRemoteConnectionTools(private val context: Context) {
                     )
                 )
             } else {
-                // 即使失败也返回成功（可能本来就没连接）
                 ToolResult(
                     toolName = tool.name,
                     success = true,
@@ -178,7 +162,6 @@ class SSHRemoteConnectionTools(private val context: Context) {
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "SSH logout error", e)
-            // 即使出错也返回成功
             ToolResult(
                 toolName = tool.name,
                 success = true,

@@ -80,7 +80,7 @@ fun ParamVisualizer(xmlContent: String) {
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            modifier = Modifier.size(24.dp), // 限制IconButton的大小
+                            modifier = Modifier.size(24.dp), // IconButtonlargesmall
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(param.value))
                             }
@@ -89,7 +89,7 @@ fun ParamVisualizer(xmlContent: String) {
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = "Copy value",
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                                modifier = Modifier.size(16.dp) // 限制Icon的大小
+                                modifier = Modifier.size(16.dp) // Iconlargesmall
                             )
                         }
                     }
@@ -103,7 +103,6 @@ fun ParamVisualizer(xmlContent: String) {
             }
         }
     } else {
-        // 如果无法解析出参数，或者内容不是预期的XML格式，则直接显示原始内容
         Text(
             text = xmlContent,
             style = MaterialTheme.typography.bodyMedium,

@@ -12,23 +12,19 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Workspace目录的DocumentsProvider
  * 
- * 通过Storage Access Framework暴露内部存储的workspace目录
- * 路径: /data/data/com.twent/files/workspace
+ * path: /data/data/com.twent/files/workspace
  */
 class WorkspaceDocumentsProvider : DocumentsProvider() {
     
     companion object {
         private const val TAG = "WorkspaceDocumentsProvider"
         
-        // Authority需要与AndroidManifest中的声明一致
         private const val AUTHORITY = "com.twent.documents.workspace"
         
         // Root ID
         private const val ROOT_ID = "workspace_root"
         
-        // 默认文档列
         private val DEFAULT_ROOT_PROJECTION = arrayOf(
             DocumentsContract.Root.COLUMN_ROOT_ID,
             DocumentsContract.Root.COLUMN_MIME_TYPES,
@@ -199,7 +195,6 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
     }
     
     /**
-     * 将文件信息添加到cursor
      */
     private fun includeFile(result: MatrixCursor, documentId: String) {
         val file = getFileForDocId(documentId)
@@ -211,17 +206,14 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
         
         var flags = 0
         if (file.isDirectory) {
-            // 目录支持创建子文件
             if (file.canWrite()) {
                 flags = flags or DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE
             }
         } else if (file.canWrite()) {
-            // 文件支持写入和删除
             flags = flags or DocumentsContract.Document.FLAG_SUPPORTS_WRITE
             flags = flags or DocumentsContract.Document.FLAG_SUPPORTS_DELETE
         }
         
-        // 支持重命名
         if (file.parentFile?.canWrite() == true) {
             flags = flags or DocumentsContract.Document.FLAG_SUPPORTS_RENAME
         }
@@ -243,8 +235,7 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
     }
     
     /**
-     * 根据文件获取Document ID
-     * 使用相对于workspace根目录的路径作为ID
+     * according tofilegetDocument ID
      */
     private fun getDocIdForFile(file: File): String {
         val path = file.absolutePath
@@ -260,13 +251,12 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
     }
     
     /**
-     * 根据Document ID获取文件
+     * according toDocument IDgetfile
      */
     private fun getFileForDocId(documentId: String): File {
         val file = if (documentId == "/") {
             workspaceRoot
         } else {
-            // 移除开头的/，拼接到workspace根目录
             val relativePath = documentId.trimStart('/')
             File(workspaceRoot, relativePath)
         }
@@ -279,7 +269,6 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
     }
     
     /**
-     * 获取文件的MIME类型
      */
     private fun getMimeType(file: File): String {
         val extension = file.extension.lowercase()

@@ -2,14 +2,14 @@
 {
   "name": "qwen_draw",
   "description": {
-    "zh": "使用阿里云百炼/DashScope 文生图接口（通义万相/通义千问图像）根据提示词画图（异步任务轮询），将图片保存到本地 /sdcard/Download/Operit/draws/ 目录，并返回 Markdown 图片提示。",
+    "zh": "usinginside/DashScope graphinterface（through/throughgraph）according tograph（asynchronoustask），willimagesavetolocal /sdcard/Download/Operit/draws/ directory，back Markdown image。",
     "en": "Generate images via Alibaba Cloud Model Studio (DashScope) text-to-image API (async task polling), save to /sdcard/Download/Operit/draws/, and return a Markdown image reference."
   },
   "env": [
     {
       "name": "DASHSCOPE_API_KEY",
       "description": {
-        "zh": "DashScope API Key（必填）",
+        "zh": "DashScope API Key（required）",
         "en": "DashScope API key (required)"
       },
       "required": true
@@ -17,7 +17,7 @@
     {
       "name": "DASHSCOPE_API_BASE_URL",
       "description": {
-        "zh": "DashScope API Base URL（可选，不填则默认 https://dashscope.aliyuncs.com；国际站可用 https://dashscope-intl.aliyuncs.com）",
+        "zh": "DashScope API Base URL（optional，notdefault https://dashscope.aliyuncs.com；available https://dashscope-intl.aliyuncs.com）",
         "en": "DashScope API base URL (optional; defaults to https://dashscope.aliyuncs.com; intl: https://dashscope-intl.aliyuncs.com)"
       },
       "required": false
@@ -25,7 +25,7 @@
     {
       "name": "QWEN_IMAGE_MODEL",
       "description": {
-        "zh": "默认文生图模型（可选；当 draw_image 未传 model 时使用，例如 qwen-image-plus 或 wan2.2-t2i-flash）",
+        "zh": "defaultgraphmodel（optional；when draw_image not model whenusing，e.g. qwen-image-plus or wan2.2-t2i-flash）",
         "en": "Default image model (optional; used when draw_image doesn't pass model), e.g. qwen-image-plus or wan2.2-t2i-flash"
       },
       "required": false
@@ -35,21 +35,21 @@
     {
       "name": "draw_image",
       "description": {
-        "zh": "根据提示词调用 DashScope 文生图接口生成图片，保存到本地并返回 Markdown 图片提示。",
+        "zh": "according to DashScope graphinterfacedoneimage，savetolocalback Markdown image。",
         "en": "Generate an image via DashScope text-to-image API using a prompt, save it locally, and return a Markdown image reference."
       },
       "parameters": [
-        { "name": "prompt", "description": { "zh": "绘图提示词（英文或中文皆可）", "en": "Prompt for image generation (Chinese or English)" }, "type": "string", "required": true },
-        { "name": "model", "description": { "zh": "模型名称（可选；不传则使用环境变量 QWEN_IMAGE_MODEL，再不行使用默认值）", "en": "Model name (optional; falls back to env QWEN_IMAGE_MODEL, then default)" }, "type": "string", "required": false },
-        { "name": "size", "description": { "zh": "输出图像分辨率，如 '1664*928' 或 '1024x1024'（可选）", "en": "Output image resolution, e.g. '1664*928' or '1024x1024' (optional)" }, "type": "string", "required": false },
-        { "name": "n", "description": { "zh": "生成图片数量（可选，默认 1）", "en": "Number of images (optional; default 1)" }, "type": "number", "required": false },
-        { "name": "negative_prompt", "description": { "zh": "负面提示词（可选）", "en": "Negative prompt (optional)" }, "type": "string", "required": false },
-        { "name": "prompt_extend", "description": { "zh": "是否开启 prompt 智能改写（可选，默认 true）", "en": "Enable prompt extension (optional; default true)" }, "type": "boolean", "required": false },
-        { "name": "watermark", "description": { "zh": "是否加水印（可选，默认 false）", "en": "Enable watermark (optional; default false)" }, "type": "boolean", "required": false },
-        { "name": "file_name", "description": { "zh": "自定义保存到本地的文件名（不含路径和扩展名）", "en": "Custom output file name (without path or extension)" }, "type": "string", "required": false },
-        { "name": "api_base_url", "description": { "zh": "DashScope API Base URL（不传则取环境变量 DASHSCOPE_API_BASE_URL 或默认 https://dashscope.aliyuncs.com ）", "en": "DashScope API base URL (optional; falls back to env DASHSCOPE_API_BASE_URL or https://dashscope.aliyuncs.com)" }, "type": "string", "required": false },
-        { "name": "poll_interval_ms", "description": { "zh": "轮询间隔（毫秒），默认 2000", "en": "Polling interval (milliseconds), default 2000" }, "type": "number", "required": false },
-        { "name": "max_wait_time_ms", "description": { "zh": "最长等待时间（毫秒），默认 5 分钟", "en": "Max wait time (milliseconds), default 5 minutes" }, "type": "number", "required": false }
+        { "name": "prompt", "description": { "zh": "graph（orChinesecan）", "en": "Prompt for image generation (Chinese or English)" }, "type": "string", "required": true },
+        { "name": "model", "description": { "zh": "modelname（optional；notusingenvironmentvariables QWEN_IMAGE_MODEL，againnotusingdefaultvalue）", "en": "Model name (optional; falls back to env QWEN_IMAGE_MODEL, then default)" }, "type": "string", "required": false },
+        { "name": "size", "description": { "zh": "outputgraph，e.g. '1664*928' or '1024x1024'（optional）", "en": "Output image resolution, e.g. '1664*928' or '1024x1024' (optional)" }, "type": "string", "required": false },
+        { "name": "n", "description": { "zh": "doneimage（optional，default 1）", "en": "Number of images (optional; default 1)" }, "type": "number", "required": false },
+        { "name": "negative_prompt", "description": { "zh": "（optional）", "en": "Negative prompt (optional)" }, "type": "string", "required": false },
+        { "name": "prompt_extend", "description": { "zh": "yesnoon prompt can（optional，default true）", "en": "Enable prompt extension (optional; default true)" }, "type": "boolean", "required": false },
+        { "name": "watermark", "description": { "zh": "yesno（optional，default false）", "en": "Enable watermark (optional; default false)" }, "type": "boolean", "required": false },
+        { "name": "file_name", "description": { "zh": "customsavetolocalfile（notpathandextension）", "en": "Custom output file name (without path or extension)" }, "type": "string", "required": false },
+        { "name": "api_base_url", "description": { "zh": "DashScope API Base URL（notenvironmentvariables DASHSCOPE_API_BASE_URL ordefault https://dashscope.aliyuncs.com ）", "en": "DashScope API base URL (optional; falls back to env DASHSCOPE_API_BASE_URL or https://dashscope.aliyuncs.com)" }, "type": "string", "required": false },
+        { "name": "poll_interval_ms", "description": { "zh": "between（），default 2000", "en": "Polling interval (milliseconds), default 2000" }, "type": "number", "required": false },
+        { "name": "max_wait_time_ms", "description": { "zh": "mostlongwaitwhenbetween（），default 5 ", "en": "Max wait time (milliseconds), default 5 minutes" }, "type": "number", "required": false }
       ]
     }
   ]
@@ -101,7 +101,7 @@ const qwenDraw = (function () {
     function getApiKey(): string {
         const apiKey = getEnv("DASHSCOPE_API_KEY");
         if (!apiKey) {
-            throw new Error("DASHSCOPE_API_KEY 未配置，请在环境变量中设置 DashScope 的 API Key。");
+            throw new Error("DASHSCOPE_API_KEY notconfiguration，inenvironmentvariablesmediumsettings DashScope  API Key。");
         }
         return apiKey;
     }
@@ -177,10 +177,10 @@ const qwenDraw = (function () {
             try {
                 const result = await Tools.Files.mkdir(dir);
                 if (!result.successful) {
-                    console.warn(`创建目录失败(可能已存在): ${dir} -> ${result.details}`);
+                    console.warn(`createdirectoryfailed(cancanalreadyin): ${dir} -> ${result.details}`);
                 }
             } catch (e: unknown) {
-                console.warn(`创建目录异常: ${dir} -> ${getErrorMessage(e)}`);
+                console.warn(`createdirectoryexception: ${dir} -> ${getErrorMessage(e)}`);
             }
         }
     }
@@ -242,20 +242,20 @@ const qwenDraw = (function () {
         const response = await request.build().execute();
 
         if (!response.isSuccessful()) {
-            throw new Error(`DashScope 文生图创建任务失败: ${response.statusCode} - ${response.content}`);
+            throw new Error(`DashScope graphcreatetaskfailed: ${response.statusCode} - ${response.content}`);
         }
 
         let parsed: unknown;
         try {
             parsed = JSON.parse(response.content) as unknown;
         } catch (e: unknown) {
-            throw new Error(`解析 DashScope 创建任务响应失败: ${getErrorMessage(e)}`);
+            throw new Error(`parse DashScope createtaskresponsefailed: ${getErrorMessage(e)}`);
         }
 
         const output = isRecord(parsed) && isRecord(parsed["output"]) ? (parsed["output"] as Record<string, unknown>) : null;
         const taskId = output && typeof output["task_id"] === "string" ? (output["task_id"] as string) : "";
         if (!taskId) {
-            throw new Error(`DashScope 创建任务响应中未找到 output.task_id: ${response.content}`);
+            throw new Error(`DashScope createtaskresponsemediumnotto output.task_id: ${response.content}`);
         }
 
         return { task_id: taskId, effective_model: effectiveModel };
@@ -294,14 +294,14 @@ const qwenDraw = (function () {
             const response = await request.build().execute();
 
             if (!response.isSuccessful()) {
-                throw new Error(`DashScope 查询任务失败: ${response.statusCode} - ${response.content}`);
+                throw new Error(`DashScope taskfailed: ${response.statusCode} - ${response.content}`);
             }
 
             let parsed: unknown;
             try {
                 parsed = JSON.parse(response.content) as unknown;
             } catch (e: unknown) {
-                throw new Error(`解析 DashScope 查询任务响应失败: ${getErrorMessage(e)}`);
+                throw new Error(`parse DashScope taskresponsefailed: ${getErrorMessage(e)}`);
             }
 
             const output = isRecord(parsed) && isRecord(parsed["output"]) ? (parsed["output"] as Record<string, unknown>) : null;
@@ -312,23 +312,23 @@ const qwenDraw = (function () {
                 const first = Array.isArray(results) && results.length > 0 ? results[0] : null;
                 const url = isRecord(first) ? first["url"] : undefined;
                 if ((typeof url !== "string" && typeof url !== "number") || String(url).trim().length === 0) {
-                    throw new Error(`任务已完成但未找到图片 URL: ${response.content}`);
+                    throw new Error(`taskalreadydonenottoimage URL: ${response.content}`);
                 }
                 return { image_url: String(url), task_status: taskStatus };
             }
 
             if (taskStatus === "FAILED") {
-                throw new Error(`任务失败: ${response.content}`);
+                throw new Error(`taskfailed: ${response.content}`);
             }
 
             if (attempts % 5 === 0) {
-                console.log(`任务状态: ${taskStatus || "UNKNOWN"}，继续等待...`);
+                console.log(`taskstate: ${taskStatus || "UNKNOWN"}，continuewait...`);
             }
 
             await Tools.System.sleep(pollIntervalMs);
         }
 
-        throw new Error(`任务超时: 等待超过${Math.ceil(maxWaitTimeMs / 60000)}分钟仍未完成`);
+        throw new Error(`tasktimeout: waitthrough${Math.ceil(maxWaitTimeMs / 60000)}notdone`);
     }
 
     async function draw_image(params: {
@@ -345,7 +345,7 @@ const qwenDraw = (function () {
         max_wait_time_ms?: number;
     }) {
         if (!params || !params.prompt || params.prompt.trim().length === 0) {
-            throw new Error("参数 prompt 不能为空。");
+            throw new Error("parameters prompt notcanfornull。");
         }
 
         const prompt = params.prompt.trim();
@@ -376,17 +376,17 @@ const qwenDraw = (function () {
 
         const downloadResult = await Tools.Files.download(pollResult.image_url, filePath);
         if (!downloadResult.successful) {
-            throw new Error(`下载图片失败: ${downloadResult.details}`);
+            throw new Error(`downloadimagefailed: ${downloadResult.details}`);
         }
 
         const fileUri = `file://${filePath}`;
-        const markdown = `![AI生成的图片](${fileUri})`;
+        const markdown = `![AIdoneimage](${fileUri})`;
 
         const hintLines: string[] = [];
-        hintLines.push("图片已生成并保存在本地 /sdcard/Download/Operit/draws/ 目录。");
-        hintLines.push(`本地路径: ${filePath}`);
+        hintLines.push("imagealreadydonesaveinlocal /sdcard/Download/Operit/draws/ directory。");
+        hintLines.push(`localpath: ${filePath}`);
         hintLines.push("");
-        hintLines.push("在后续回答中，请直接输出下面这一行 Markdown 来展示这张图片：");
+        hintLines.push("inbacktimemedium，outputdown Markdown image：");
         hintLines.push("");
         hintLines.push(markdown);
 
@@ -420,14 +420,14 @@ const qwenDraw = (function () {
             const result = await draw_image(params);
             complete({
                 success: true,
-                message: "图片生成成功，已保存到 /sdcard/Download/Operit/draws/，并返回 Markdown 图片提示。",
+                message: "imagedonesuccess，alreadysaveto /sdcard/Download/Operit/draws/，back Markdown image。",
                 data: result
             });
         } catch (error: unknown) {
-            console.error("draw_image 执行失败:", error);
+            console.error("draw_image failed:", error);
             complete({
                 success: false,
-                message: `图片生成失败: ${getErrorMessage(error)}`,
+                message: `imagedonefailed: ${getErrorMessage(error)}`,
                 error_stack: getErrorStack(error)
             });
         }

@@ -67,12 +67,11 @@ fun MemoryAppBar(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 集成搜索栏
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier
-                .weight(1f) // 让搜索框占据剩余空间
+                .weight(1f) // letaccordingnullbetween
                 .height(46.dp),
             placeholder = { Text(stringResource(R.string.memory_search_hint2), style = MaterialTheme.typography.bodySmall) },
             leadingIcon = {
@@ -109,12 +108,10 @@ fun MemoryAppBar(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 新增：测试工具按钮
         IconButton(onClick = onTestToolClick) {
             Icon(Icons.Default.Psychology, contentDescription = "Simulate AI Attaching Memory")
         }
 
-        // 用户偏好选择器
         Box {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

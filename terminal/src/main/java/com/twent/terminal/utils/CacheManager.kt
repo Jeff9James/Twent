@@ -320,7 +320,7 @@ class CacheManager(private val context: Context) {
 
                 true
             }.forEach { file ->
-                ensureActive() // 检查协程是否已被取消
+                ensureActive() // checkcoroutineyesnoalreadybycancel
                 if (file.isFile && !isSymbolicLink(file)) {
                     try {
                         val path = file.toPath()
@@ -361,11 +361,9 @@ class CacheManager(private val context: Context) {
 
     suspend fun clearCache(terminalManager: com.twent.terminal.TerminalManager? = null) = withContext(Dispatchers.IO) {
         Log.w(TAG, "Reset: start. filesDir=${filesDir.absolutePath}")
-        // 首先停止所有终端会话
         Log.d(TAG, "Reset: stopping terminal sessions...")
         terminalManager?.cleanup()
 
-        // 等待一下确保进程完全停止
         kotlinx.coroutines.delay(1000)
 
         val prootDistroPath = File(usrDir, "var/lib/proot-distro")
@@ -378,13 +376,13 @@ class CacheManager(private val context: Context) {
         deleteRecursivelyNoFollow(File(ubuntuPath.absolutePath + ".install.lock"))
         deleteRecursivelyNoFollow(File(ubuntuPath.absolutePath + ".install.tmp"))
 
-        // 清理文件系统
+        // cleanupfilesystem
         Log.d(TAG, "Reset: removing usr/tmp")
         deleteRecursivelyNoFollow(usrDir)
         deleteRecursivelyNoFollow(tmpDir)
         deleteBinLinks()
 
-        // 清理其他相关文件
+        // cleanupotherrelatedfile
         val filesToClean = listOf(
             "common.sh",
             "proot-distro.zip",

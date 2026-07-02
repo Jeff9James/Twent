@@ -10,8 +10,6 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * ChatGPT conversations.json 格式转换器
- * 支持 OpenAI 官方导出的格式
  */
 class ChatGPTConverter : ChatFormatConverter {
     
@@ -33,7 +31,6 @@ class ChatGPTConverter : ChatFormatConverter {
     
     private fun convertConversation(conv: ChatGPTConversation): ChatHistory? {
         try {
-            // 从 mapping 中提取消息
             val messages = extractMessagesFromMapping(conv.mapping, conv.current_node)
             
             if (messages.isEmpty()) {
@@ -65,13 +62,11 @@ class ChatGPTConverter : ChatFormatConverter {
                 group = "Imported from ChatGPT"
             )
         } catch (e: Exception) {
-            // 跳过无法转换的对话
             return null
         }
     }
     
     /**
-     * 从 ChatGPT 的 mapping 结构中提取消息链
      */
     private fun extractMessagesFromMapping(
         mapping: Map<String, ChatGPTNode>,
@@ -79,7 +74,6 @@ class ChatGPTConverter : ChatFormatConverter {
     ): List<ChatMessage> {
         val messages = mutableListOf<ChatMessage>()
         
-        // 从 current_node 开始回溯
         var nodeId = currentNodeId
         val visited = mutableSetOf<String>()
         
@@ -89,11 +83,10 @@ class ChatGPTConverter : ChatFormatConverter {
             val node = mapping[nodeId] ?: break
             val message = node.message
             
-            // 提取有效消息
             if (message != null && shouldIncludeMessage(message)) {
                 val chatMessage = convertMessage(message)
                 if (chatMessage != null) {
-                    messages.add(0, chatMessage) // 添加到开头以保持顺序
+                    messages.add(0, chatMessage) // addtoonwith
                 }
             }
             
@@ -104,20 +97,16 @@ class ChatGPTConverter : ChatFormatConverter {
     }
     
     /**
-     * 判断是否应该包含该消息
      */
     private fun shouldIncludeMessage(message: ChatGPTMessage): Boolean {
-        // 跳过系统消息（除非是用户自定义的系统消息）
         if (message.author.role == "system" && 
             message.metadata?.is_user_system_message != true) {
             return false
         }
         
-        // 必须有内容
         val content = message.content
         if (content == null) return false
         
-        // 必须是文本类型且有内容
         if (content.content_type != "text") return false
         
         val parts = content.parts
@@ -127,7 +116,6 @@ class ChatGPTConverter : ChatFormatConverter {
     }
     
     /**
-     * 转换单条消息
      */
     private fun convertMessage(message: ChatGPTMessage): ChatMessage? {
         try {
@@ -162,7 +150,6 @@ class ChatGPTConverter : ChatFormatConverter {
     }
 }
 
-// ChatGPT 数据结构定义
 @Serializable
 data class ChatGPTConversation(
     val id: String? = null,

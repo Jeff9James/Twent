@@ -31,11 +31,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * ANR监控器，用于跟踪和记录可能导致ANR的主线程阻塞
  * 
- * @param context 应用上下文
- * @param coroutineScope 用于启动监控协程的作用域
- * @param tag 日志标签
+ * @param context appcontext
+ * @param tag logtag
  */
 class AnrMonitor(
     private val context: Context, 
@@ -43,13 +41,11 @@ class AnrMonitor(
     private val tag: String = "AnrMonitor"
 ) {
     companion object {
-        // 默认阈值设置
-        private const val ANR_THRESHOLD_MS = 1000L     // 1秒，标准ANR阈值
-        private const val WARNING_THRESHOLD_MS = 500L // 0.5秒，警告阈值
-        private const val SAMPLING_INTERVAL_MS = 100L  // 100毫秒采样间隔
-        private const val MAX_STACK_TRACES = 10        // 最大堆栈跟踪数
+        private const val ANR_THRESHOLD_MS = 1000L     // 1，ANRvalue
+        private const val WARNING_THRESHOLD_MS = 500L // 0.5，warningvalue
+        private const val SAMPLING_INTERVAL_MS = 100L  // 100between
+        private const val MAX_STACK_TRACES = 10        // mostlargeheapstacktrace
         
-        // 主线程名称
         private const val MAIN_THREAD_NAME = "main"
     }
     
@@ -58,48 +54,40 @@ class AnrMonitor(
     private var monitoringJob: Job? = null
     private val mainThreadHandler = Handler(Looper.getMainLooper())
     
-    // 后备方案：如果协程有问题，使用ScheduledExecutorService
     private var scheduledExecutor: ScheduledExecutorService? = null
     
-    // 记录ANR次数和严重程度
     private val anrCount = AtomicInteger(0)
     private val warningCount = AtomicInteger(0)
     private val maxBlockDuration = AtomicLong(0)
     
-    // 堆栈跟踪历史
+    // heapstacktracehistory
     private val stackTraces = mutableListOf<Pair<Long, String>>()
     
-    // 跟踪调用者信息
     private val callerInfo = ConcurrentHashMap<String, String>()
     
-    // 最后一次获取到的主线程引用
     private var mainThread: Thread? = null
     
-    // 上次ANR的分析结果，用于去重
     private var lastAnrAnalysis: String? = null
     
     /**
-     * 开始ANR监控
      */
     fun start() {
         if (running.getAndSet(true)) {
-            AppLogger.w(tag, "ANR监控器已经在运行中")
+            AppLogger.w(tag, "ANRalreadyviainmedium")
             return
         }
         
-        AppLogger.d(tag, "启动ANR监控器")
+        AppLogger.d(tag, "startANR")
         lastResponseTime.set(System.currentTimeMillis())
         
-        // 尝试获取主线程引用
         try {
             mainThread = getMainThread()
-            AppLogger.d(tag, "已获取主线程引用: $mainThread")
+            AppLogger.d(tag, "alreadygetthreadreference: $mainThread")
         } catch (e: Exception) {
-            AppLogger.e(tag, "获取主线程引用失败", e)
+            AppLogger.e(tag, "getthreadreferencefailed", e)
         }
         
         try {
-            // 尝试启动协程监控
             monitoringJob = coroutineScope.launch(Dispatchers.Default) {
                 while (running.get()) {
                     checkMainThreadHealth()
@@ -107,14 +95,12 @@ class AnrMonitor(
                 }
             }
         } catch (e: Exception) {
-            // 如果协程启动失败，使用线程池作为备选方案
-            AppLogger.e(tag, "协程启动失败，使用备选线程池监控", e)
+            AppLogger.e(tag, "coroutinestartfailed，usingthread", e)
             startUsingExecutor()
         }
     }
     
     /**
-     * 使用ScheduledExecutorService开始监控（备选方案）
      */
     private fun startUsingExecutor() {
         if (scheduledExecutor == null || scheduledExecutor?.isShutdown == true) {
@@ -136,32 +122,28 @@ class AnrMonitor(
     }
     
     /**
-     * 停止ANR监控
      */
     fun stop() {
         if (!running.getAndSet(false)) {
             return
         }
         
-        AppLogger.d(tag, "停止ANR监控器，监控结果：ANR次数=${anrCount.get()}, 警告次数=${warningCount.get()}, 最长阻塞时间=${maxBlockDuration.get()}ms")
+        AppLogger.d(tag, "stopANR，result：ANRnext=${anrCount.get()}, warningnext=${warningCount.get()}, mostlongblockingwhenbetween=${maxBlockDuration.get()}ms")
         monitoringJob?.cancel()
         scheduledExecutor?.shutdown()
         
-        // 如果有记录到ANR，保存报告
         if (anrCount.get() > 0 || warningCount.get() > 0) {
             saveAnrReport()
         }
     }
     
     /**
-     * 报告主线程正常响应
      */
     fun reportThreadHealthy() {
         lastResponseTime.set(System.currentTimeMillis())
     }
     
     /**
-     * 报告主线程响应缓慢
      */
     fun reportSlowResponse(responseTime: Long) {
         if (responseTime > WARNING_THRESHOLD_MS) {
@@ -172,23 +154,21 @@ class AnrMonitor(
             
             if (responseTime > ANR_THRESHOLD_MS) {
                 val anrCount = anrCount.incrementAndGet()
-                AppLogger.e(tag, "检测到可能的ANR! 响应时间: ${responseTime}ms, 这是第${anrCount}次ANR")
+                AppLogger.e(tag, "tocancanANR! responsewhenbetween: ${responseTime}ms, yes${anrCount}nextANR")
                 captureFullThreadDump()
             } else {
-                AppLogger.w(tag, "主线程响应缓慢: ${responseTime}ms")
+                AppLogger.w(tag, "threadresponseslow: ${responseTime}ms")
             }
         }
     }
     
     /**
-     * 添加调用者信息，帮助跟踪ANR来源
      */
     fun addCallerInfo(key: String, info: String) {
         callerInfo[key] = "[$key] $info (${SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()).format(Date())})"
     }
     
     /**
-     * 检查主线程健康状态
      */
     private fun checkMainThreadHealth() {
         mainThreadHandler.post {
@@ -200,36 +180,31 @@ class AnrMonitor(
         val timeSinceLastResponse = now - lastResponse
         
         if (timeSinceLastResponse > WARNING_THRESHOLD_MS) {
-            // 主线程可能被阻塞
             val message = context.getString(R.string.anr_main_thread_not_responding, timeSinceLastResponse)
             
             if (timeSinceLastResponse > ANR_THRESHOLD_MS) {
-                // 已超过ANR阈值
-                AppLogger.e(tag, "$message - 可能发生ANR!")
+                AppLogger.e(tag, "$message - cancanANR!")
                 anrCount.incrementAndGet()
                 
-                // 记录堆栈跟踪 - 使用增强的堆栈捕获
                 captureFullThreadDump()
                 
                 if (timeSinceLastResponse > maxBlockDuration.get()) {
                     maxBlockDuration.set(timeSinceLastResponse)
                 }
             } else {
-                // 超过警告阈值但未到ANR阈值
-                AppLogger.w(tag, "$message - 警告")
+                AppLogger.w(tag, "$message - warning")
                 warningCount.incrementAndGet()
             }
         }
     }
     
     /**
-     * 捕获主线程堆栈
      */
     private fun captureMainThreadStack() {
         mainThreadHandler.post {
             try {
                 val stackTrace = Thread.currentThread().stackTrace
-                    .drop(3) // 跳过前三个元素（VM相关调用）
+                    .drop(3) // skipfront（VMrelated）
                     .joinToString("\n") { "    at $it" }
                     
                 val timeStamp = System.currentTimeMillis()
@@ -237,31 +212,26 @@ class AnrMonitor(
                 
                 synchronized(stackTraces) {
                     stackTraces.add(trace)
-                    // 限制堆栈历史数量
                     if (stackTraces.size > MAX_STACK_TRACES) {
                         stackTraces.removeAt(0)
                     }
                 }
                 
-                // 分析堆栈
                 val analysis = analyzeStackTrace(stackTrace)
                 
-                AppLogger.e(tag, "主线程堆栈跟踪:\n$stackTrace\n$analysis")
+                AppLogger.e(tag, "threadheapstacktrace:\n$stackTrace\n$analysis")
             } catch (e: Exception) {
-                AppLogger.e(tag, "捕获堆栈失败", e)
+                AppLogger.e(tag, "heapstackfailed", e)
             }
         }
     }
     
     /**
-     * 获取主线程实例的引用
      */
     private fun getMainThread(): Thread? {
         try {
-            // 尝试方法1：通过Looper的对应线程
             Looper.getMainLooper().thread?.let { return it }
             
-            // 尝试方法2：遍历所有线程查找main线程
             val threadGroup = Thread.currentThread().threadGroup ?: return null
             val threadCount = threadGroup.activeCount()
             val threads = arrayOfNulls<Thread>(threadCount)
@@ -269,13 +239,12 @@ class AnrMonitor(
             
             return threads.filterNotNull().find { it.name == MAIN_THREAD_NAME }
         } catch (e: Exception) {
-            AppLogger.e(tag, "获取主线程失败", e)
+            AppLogger.e(tag, "getthreadfailed", e)
             return null
         }
     }
     
     /**
-     * 捕获完整的线程转储信息，包括主线程和其他重要线程
      */
     private fun captureFullThreadDump() {
         try {
@@ -284,7 +253,6 @@ class AnrMonitor(
             
             sbDump.append(context.getString(R.string.anr_thread_dump_header, dateFormat.format(Date())))
             
-            // 首先获取主线程信息
             val mainThreadStack: String = mainThread?.let {
                 try {
                     val stackTraceElements = it.stackTrace
@@ -295,35 +263,29 @@ class AnrMonitor(
                 }
             } ?: context.getString(R.string.anr_cannot_get_main_thread_ref)
             
-            // 添加主线程信息
             sbDump.append(context.getString(R.string.anr_main_thread_section, mainThreadStack))
             
-            // 添加主线程分析
             val analysis = analyzeStackTrace(mainThreadStack)
             
-            // 检查是否和上次ANR相同，如果相同则不输出
             if (analysis == lastAnrAnalysis) {
-                AppLogger.w(tag, "检测到重复的ANR，跳过输出")
+                AppLogger.w(tag, "torepeatANR，skipoutput")
                 return
             }
             
-            // 更新上次ANR分析结果
             lastAnrAnalysis = analysis
 
             sbDump.append(context.getString(R.string.anr_analysis_section, analysis))
 
-            // 获取并添加调用者信息
             if (callerInfo.isNotEmpty()) {
                 sbDump.append(context.getString(R.string.anr_recent_call_info))
                 callerInfo.forEach { (_, info) -> sbDump.append("$info\n") }
                 sbDump.append("\n")
             }
             
-            // 保存线程转储
             val timestamp = System.currentTimeMillis()
             val trace = Pair(timestamp, sbDump.toString())
             
-            // 更新堆栈跟踪历史
+            // updateheapstacktracehistory
             synchronized(stackTraces) {
                 stackTraces.add(trace)
                 if (stackTraces.size > MAX_STACK_TRACES) {
@@ -331,18 +293,15 @@ class AnrMonitor(
                 }
             }
             
-            // 输出到日志
-            AppLogger.e(tag, "检测到ANR! 完整线程转储:\n${sbDump}")
+            AppLogger.e(tag, "toANR! completethread:\n${sbDump}")
             
         } catch (e: Exception) {
-            AppLogger.e(tag, "捕获线程转储失败", e)
-            // 失败时尝试旧方法
+            AppLogger.e(tag, "threadfailed", e)
             captureMainThreadStack()
         }
     }
     
     /**
-     * 分析堆栈跟踪，提取并列出堆栈中的包名（仅保留com.twent包）
      */
     private fun analyzeStackTrace(stackTrace: String): String {
         val analysis = StringBuilder()
@@ -350,18 +309,15 @@ class AnrMonitor(
         val lines = mutableListOf<String>()
         
         for (line in stackTrace.lines()) {
-            // 匹配堆栈行格式: at package.Class.method(File.java:line)
             val atIndex = line.indexOf("at ")
             if (atIndex >= 0) {
                 val stackPart = line.substring(atIndex + 3).trim()
-                // 只保留com.twent包的堆栈
                 if (stackPart.startsWith(targetPackage)) {
                     lines.add(line.trim())
                 }
             }
         }
         
-        // 输出捕捉到的堆栈行
         if (lines.isNotEmpty()) {
             analysis.append(context.getString(R.string.anr_package_calls, targetPackage, lines.size))
             lines.forEach { line ->
@@ -375,7 +331,6 @@ class AnrMonitor(
     }
     
     /**
-     * 保存ANR报告到文件
      */
     private fun saveAnrReport() {
         try {
@@ -419,9 +374,9 @@ class AnrMonitor(
                 }
             }
             
-            AppLogger.i(tag, "ANR报告已保存到: ${file.absolutePath}")
+            AppLogger.i(tag, "ANRalreadysaveto: ${file.absolutePath}")
         } catch (e: Exception) {
-            AppLogger.e(tag, "保存ANR报告失败", e)
+            AppLogger.e(tag, "saveANRfailed", e)
         }
     }
 } 

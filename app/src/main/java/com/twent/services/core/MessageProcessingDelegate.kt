@@ -42,7 +42,6 @@ import com.twent.core.tools.ToolProgressBus
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/** 委托类，负责处理消息处理相关功能 */
 class MessageProcessingDelegate(
         private val context: Context,
         private val coroutineScope: CoroutineScope,
@@ -53,8 +52,7 @@ class MessageProcessingDelegate(
         private val showErrorMessage: (String) -> Unit,
         private val updateChatTitle: (chatId: String, title: String) -> Unit,
         private val onTurnComplete: (chatId: String?, service: EnhancedAIService) -> Unit,
-        private val onTokenLimitExceeded: suspend (chatId: String?) -> Unit, // 新增：Token超限回调
-        // 添加自动朗读相关的回调
+        private val onTokenLimitExceeded: suspend (chatId: String?) -> Unit, // new：Tokencallback
         private val getIsAutoReadEnabled: () -> Boolean,
         private val speakMessage: (String, Boolean) -> Unit
 ) {
@@ -68,13 +66,11 @@ class MessageProcessingDelegate(
         private val activeChatIdsByInstance = ConcurrentHashMap<String, Set<String>>()
     }
 
-    // 角色卡管理器
     private val characterCardManager = CharacterCardManager.getInstance(context)
 
-    // 模型配置管理器
+    // modelconfigurationmanager
     private val modelConfigManager = ModelConfigManager(context)
 
-    // 功能配置管理器，用于获取正确的模型配置ID
     private val functionalConfigManager = FunctionalConfigManager(context)
 
     private val _userMessage = MutableStateFlow(TextFieldValue(""))
@@ -95,7 +91,6 @@ class MessageProcessingDelegate(
     private val _nonFatalErrorEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val nonFatalErrorEvent = _nonFatalErrorEvent.asSharedFlow()
 
-    // 当前活跃的AI响应流
     private data class ChatRuntime(
         var responseStream: SharedStream<String>? = null,
         var streamCollectionJob: Job? = null,
@@ -213,7 +208,7 @@ class MessageProcessingDelegate(
     }
 
     init {
-        AppLogger.d(TAG, "MessageProcessingDelegate初始化: 创建滚动事件流")
+        AppLogger.d(TAG, "MessageProcessingDelegateinitialize: createeventstream")
     }
 
     fun updateUserMessage(message: String) {
@@ -239,14 +234,14 @@ class MessageProcessingDelegate(
             roleCardId: String,
             enableThinking: Boolean = false,
             thinkingGuidance: Boolean = false,
-            enableMemoryQuery: Boolean = true, // 新增参数
-            enableWorkspaceAttachment: Boolean = false, // 新增工作区附着参数
+            enableMemoryQuery: Boolean = true, // newparameters
+            enableWorkspaceAttachment: Boolean = false, // newparameters
             maxTokens: Int,
             tokenUsageThreshold: Double,
-replyToMessage: ChatMessage? = null, // 新增回复消息参数
-            isAutoContinuation: Boolean = false, // 标识是否为自动续写
+replyToMessage: ChatMessage? = null, // newtimecomplexmessageparameters
+            isAutoContinuation: Boolean = false, // identifyyesnoforauto
             enableSummary: Boolean = true,
-            isTwentAgent: Boolean = false // 标识是否为Twent AI Chat agent（启用brain）
+            isTwentAgent: Boolean = false // identifyyesnoforTwent AI Chat agent（enablebrain）
     ) {
         val rawMessageText = messageTextOverride ?: _userMessage.value.text
         if (rawMessageText.isBlank() && attachments.isEmpty() && !isAutoContinuation) return
@@ -266,7 +261,6 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
         setChatInputProcessingState(chatId, EnhancedInputProcessingState.Processing(context.getString(R.string.message_processing)))
 
         coroutineScope.launch(Dispatchers.IO) {
-            // 检查这是否是聊天中的第一条用户消息（忽略AI的开场白）
             val isFirstMessage = getChatHistory(chatId).none { it.sender == "user" }
             if (isFirstMessage && chatId != null) {
                 val newTitle =
@@ -278,21 +272,19 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
                 updateChatTitle(chatId, newTitle)
             }
 
-            AppLogger.d(TAG, "开始处理用户消息：附件数量=${attachments.size}")
+            AppLogger.d(TAG, "startprocessusermessage：item=${attachments.size}")
 
             // Determine function type based on agent mode
             val effectiveFunctionType = FunctionType.CHAT
 
-            // 获取当前模型配置以检查是否启用直接图片处理
-            // 根据agent mode选择对应的配置
             val configId = functionalConfigManager.getConfigIdForFunction(effectiveFunctionType)
             val currentModelConfig = modelConfigManager.getModelConfigFlow(configId).first()
             val enableDirectImageProcessing = currentModelConfig.enableDirectImageProcessing
             val enableDirectAudioProcessing = currentModelConfig.enableDirectAudioProcessing
             val enableDirectVideoProcessing = currentModelConfig.enableDirectVideoProcessing
-            AppLogger.d(TAG, "直接图片处理状态: $enableDirectImageProcessing (配置ID: $configId)")
+            AppLogger.d(TAG, "imageprocessstate: $enableDirectImageProcessing (configurationID: $configId)")
 
-            // 1. 使用 AIMessageManager 构建最终消息
+            // 1. using AIMessageManager buildfinalmessage
             val finalMessageContent = AIMessageManager.buildUserMessageContent(
                 messageText,
                 proxySenderNameOverride,
@@ -307,7 +299,6 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
                 enableDirectVideoProcessing
             )
 
-            // 自动继续且原本消息为空时，不添加到聊天历史（虽然会发送"继续"给AI）
             val shouldAddUserMessageToChat =
                 !(isAutoContinuation &&
                         originalMessageText.isBlank() &&
@@ -316,10 +307,9 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
             val userMessage = ChatMessage(
                 sender = "user",
                 content = finalMessageContent,
-                roleName = context.getString(R.string.message_role_user) // 用户消息的角色名固定为"用户"
+                roleName = context.getString(R.string.message_role_user) // usermessagerolefor"user"
             )
 
-            // 在发送消息前，同步工作区状态
             if (!workspacePath.isNullOrBlank()) {
                 setChatInputProcessingState(
                     chatId,
@@ -330,7 +320,6 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
                     WorkspaceBackupManager.getInstance(context).syncState(workspacePath, userMessage.timestamp, workspaceEnv)
                 } catch (e: Exception) {
                     AppLogger.e(TAG, "Workspace sync failed", e)
-                    // 报告一个非致命错误，不会中断消息流程
                     _nonFatalErrorEvent.emit(context.getString(R.string.message_workspace_sync_failed, e.message))
                 } finally {
                     setChatInputProcessingState(
@@ -341,7 +330,6 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
             }
 
             if (shouldAddUserMessageToChat && chatId != null) {
-                // 等待消息添加到聊天历史完成，确保getChatHistory()包含新消息
                 addMessageToChat(chatId, userMessage)
                 userMessageAdded = true
             }
@@ -355,7 +343,6 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
             val effectiveRoleCardId = roleCardId
             try {
                 // if (!NetworkUtils.isNetworkAvailable(context)) {
-                //     withContext(Dispatchers.Main) { showErrorMessage("网络连接不可用") }
                 //     _isLoading.value = false
                 //     setChatInputProcessingState(activeChatId, EnhancedInputProcessingState.Idle)
                 //     return@launch
@@ -376,10 +363,8 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
                 val effectiveFunctionType = com.twent.data.model.FunctionType.CHAT
                 serviceForTurnComplete = service
 
-                // 清除上一次可能残留的 Error 状态，避免 StateFlow 重放导致新一轮发送立即再次触发弹窗
                 serviceForTurnComplete?.setInputProcessingState(EnhancedInputProcessingState.Processing(context.getString(R.string.message_processing)))
 
-                // 监听此 chat 对应的 EnhancedAIService 状态，映射到 per-chat state
                 chatRuntime.stateCollectionJob?.cancel()
                 chatRuntime.stateCollectionJob =
                     coroutineScope.launch {
@@ -406,20 +391,19 @@ replyToMessage: ChatMessage? = null, // 新增回复消息参数
 
                 val userPreferencesManager = UserPreferencesManager.getInstance(context)
 
-                // 获取角色信息用于通知
+                // getroleinformationused fornotify
                 val (characterName, avatarUri) = try {
                     val roleCard = characterCardManager.getCharacterCardFlow(effectiveRoleCardId).first()
                     val avatar =
                         userPreferencesManager.getAiAvatarForCharacterCardFlow(roleCard.id).first()
                     Pair(roleCard.name, avatar)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "获取角色信息失败: ${e.message}", e)
+                    AppLogger.e(TAG, "getroleinformationfailed: ${e.message}", e)
                     Pair(null, null)
                 }
 
                 val chatHistory = getChatHistory(activeChatId)
 
-                // 根据enableSummary控制Token阈值检查和Token超限回调
                 val effectiveMaxTokens = if (enableSummary) maxTokens else 0
                 val effectiveTokenUsageThreshold = if (enableSummary) tokenUsageThreshold else Double.POSITIVE_INFINITY
 val effectiveOnTokenLimitExceeded = if (enableSummary) {
@@ -451,19 +435,18 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                     }
                 } else null
 
-                // 2. 使用 AIMessageManager 发送消息
+                // 2. using AIMessageManager sendmessage
                 val responseStream = AIMessageManager.sendMessage(
                     enhancedAiService = serviceForTurnComplete ?: service,
                     chatId = activeChatId,
                     messageContent = finalMessageContent,
-                    //现在chatHistory 100%包含最新的用户输入，所以可以截掉
                     chatHistory = if (userMessageAdded && chatHistory.isNotEmpty()) {
                         chatHistory.subList(0, chatHistory.size - 1)
                     } else {
                         chatHistory
                     },
                     workspacePath = workspacePath,
-                    functionType = effectiveFunctionType, // 传递effectiveFunctionType以支持UI Agent模式
+                    functionType = effectiveFunctionType, // effectiveFunctionTypewithsupportUI Agentmode
                     promptFunctionType = promptFunctionType,
                     enableThinking = enableThinking,
                     thinkingGuidance = thinkingGuidance,
@@ -481,9 +464,6 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                     brainSystemPrompt = brainSystemPrompt
                 )
 
-                // 将字符串流共享，以便多个收集器可以使用
-                // 关键修改：设置 replay = Int.MAX_VALUE，确保 UI 重组（重新订阅）时能收到所有历史字符
-                // 文本数据占用内存极小，全量缓冲不会造成内存压力
                 val sharedCharStream =
                     responseStream.share(
                         scope = coroutineScope,
@@ -492,27 +472,24 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                             deferred.complete(Unit)
                             AppLogger.d(
                                 TAG,
-                                "共享流完成，耗时: ${System.currentTimeMillis() - startTime}ms"
+                                "streamdone，when: ${System.currentTimeMillis() - startTime}ms"
                             )
                             chatRuntime.responseStream = null
                         }
                     )
 
-                // 更新当前响应流，使其可以被其他组件（如悬浮窗）访问
                 chatRuntime.responseStream = sharedCharStream
 
-                // 获取当前激活角色卡的名称
                 val currentRoleName = try {
                     characterCardManager.getCharacterCardFlow(effectiveRoleCardId).first().name
                 } catch (e: Exception) {
-                    "Twent" // 默认角色名
+                    "Twent" // defaultrole
                 }
 
-                // 获取当前使用的provider和model信息
                 val (provider, modelName) = try {
                     service.getProviderAndModelForFunction(com.twent.data.model.FunctionType.CHAT)
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "获取provider和model信息失败: ${e.message}", e)
+                    AppLogger.e(TAG, "getproviderandmodelinformationfailed: ${e.message}", e)
                     Pair("", "")
                 }
 
@@ -526,14 +503,12 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                 )
                 AppLogger.d(
                     TAG,
-                    "创建带流的AI消息, stream is null: ${aiMessage.contentStream == null}, timestamp: ${aiMessage.timestamp}"
+                    "createstreamAImessage, stream is null: ${aiMessage.contentStream == null}, timestamp: ${aiMessage.timestamp}"
                 )
 
-                // 检查是否启用waifu模式来决定是否显示流式过程
                 val waifuPreferences = WaifuPreferences.getInstance(context)
                 isWaifuModeEnabled = waifuPreferences.enableWaifuModeFlow.first()
 
-                // 只有在非waifu模式下才添加初始的AI消息
                 if (!isWaifuModeEnabled) {
                     withContext(Dispatchers.Main) {
                         if (chatId != null) {
@@ -549,7 +524,6 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                 chatRuntime.streamCollectionJob?.cancel()
                 chatRuntime.currentAiMessage = aiMessage
 
-                // 启动一个独立的协程来收集流内容并持续更新数据库
                 chatRuntime.streamCollectionJob =
                     coroutineScope.launch(Dispatchers.IO) {
                         val contentBuilder = StringBuilder()
@@ -603,10 +577,8 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                             contentBuilder.append(chunk)
                             val content = contentBuilder.toString()
                             val updatedMessage = aiMessage.copy(content = content)
-                            // 防止后续读取不到
                             aiMessage.content = content
 
-                            // 只有在非waifu模式下才显示流式更新
                             if (!isWaifuModeEnabled) {
 
                                 if (chatId != null) {
@@ -624,7 +596,6 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                         }
                     }
 
-                // 等待流完成，以便finally块可以正确执行来更新UI状态
                 deferred.await()
 
                 val stateAfterStream =
@@ -642,15 +613,15 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                     )
                 }
 
-                AppLogger.d(TAG, "AI响应处理完成，总耗时: ${System.currentTimeMillis() - startTime}ms")
+                AppLogger.d(TAG, "AIresponseprocessdone，when: ${System.currentTimeMillis() - startTime}ms")
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) {
-                    AppLogger.d(TAG, "消息发送被取消")
+                    AppLogger.d(TAG, "messagesendbycancel")
                     setChatInputProcessingState(chatId, EnhancedInputProcessingState.Idle)
                     shouldNotifyTurnComplete = false
                     throw e
                 }
-                AppLogger.e(TAG, "发送消息时出错", e)
+                AppLogger.e(TAG, "sendmessagewhenoutwrong", e)
                 setChatInputProcessingState(
                     chatId,
                     EnhancedInputProcessingState.Error(context.getString(R.string.message_send_failed, e.message))
@@ -680,7 +651,6 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
         skipFinalAutoRead: Boolean,
         roleCardId: String
     ) {
-        // 修改为使用 try-catch 来检查变量是否已初始化，而不是使用 ::var.isInitialized
         try {
             val aiMessage = aiMessageProvider()
             val finalContent = aiMessage.content
@@ -692,59 +662,48 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
 
                 if (isWaifuModeEnabled && WaifuMessageProcessor.shouldSplitMessage(finalContent)) {
                     deferTurnCompleteToAsyncJob = true
-                    AppLogger.d(TAG, "Waifu模式已启用，开始创建独立消息，内容长度: ${finalContent.length}")
+                    AppLogger.d(TAG, "Waifumodeenabled，startcreateindependentmessage，contentlong: ${finalContent.length}")
 
-                    // 获取配置的字符延迟时间和标点符号设置
                     val charDelay = waifuPreferences.waifuCharDelayFlow.first().toLong()
                     val removePunctuation = waifuPreferences.waifuRemovePunctuationFlow.first()
 
-                    // 获取当前角色名
                     val currentRoleName = try {
                         characterCardManager.getCharacterCardFlow(roleCardId).first().name
                     } catch (e: Exception) {
-                        "Twent" // 默认角色名
+                        "Twent" // defaultrole
                     }
 
-                    // 获取当前使用的provider和model信息（在finally块内重新获取）
                     val (provider, modelName) = try {
                         getEnhancedAiService()?.getProviderAndModelForFunction(com.twent.data.model.FunctionType.CHAT)
                             ?: Pair("", "")
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "获取provider和model信息失败: ${e.message}", e)
+                        AppLogger.e(TAG, "getproviderandmodelinformationfailed: ${e.message}", e)
                         Pair("", "")
                     }
 
-                    // 删除原始的空消息（因为在waifu模式下我们没有显示流式过程）
-                    // 不需要显示空的AI消息
 
-                    // 启动一个协程来创建独立的句子消息
                     coroutineScope.launch(Dispatchers.IO) {
                         AppLogger.d(
                             TAG,
-                            "开始Waifu独立消息创建，字符延迟: ${charDelay}ms/字符，移除标点: $removePunctuation"
+                            "startWaifuindependentmessagecreate，: ${charDelay}ms/，: $removePunctuation"
                         )
 
-                        // 分割句子
                         val sentences =
                             WaifuMessageProcessor.splitMessageBySentences(finalContent, removePunctuation)
-                        AppLogger.d(TAG, "分割出${sentences.size}个句子")
+                        AppLogger.d(TAG, "out${sentences.size}")
 
-                        // 为每个句子创建独立的消息
                         for ((index, sentence) in sentences.withIndex()) {
-                            // 根据当前句子字符数计算延迟（模拟说话时间）
                             val characterCount = sentence.length
                             val calculatedDelay =
                                 WaifuMessageProcessor.calculateSentenceDelay(characterCount, charDelay)
 
                             if (index > 0) {
-                                // 如果不是第一句，先延迟再发送
-                                AppLogger.d(TAG, "当前句字符数: $characterCount, 计算延迟: ${calculatedDelay}ms")
+                                AppLogger.d(TAG, "current: $characterCount, : ${calculatedDelay}ms")
                                 delay(calculatedDelay)
                             }
 
-                            AppLogger.d(TAG, "创建第${index + 1}个独立消息: $sentence")
+                            AppLogger.d(TAG, "create${index + 1}independentmessage: $sentence")
 
-                            // 创建独立的AI消息（使用外层已获取的provider和modelName）
                             val sentenceMessage = ChatMessage(
                                 sender = "ai",
                                 content = sentence,
@@ -759,7 +718,6 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                                 if (chatId != null) {
                                     addMessageToChat(chatId, sentenceMessage)
                                 }
-                                // 如果启用了自动朗读，则朗读当前句子
                                 if (getIsAutoReadEnabled()) {
                                     speakMessage(sentence, true)
                                 }
@@ -771,7 +729,7 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                             }
                         }
 
-                        AppLogger.d(TAG, "Waifu独立消息创建完成")
+                        AppLogger.d(TAG, "Waifuindependentmessagecreatedone")
 
                         if (shouldNotifyTurnComplete) {
                             val service = serviceForTurnComplete
@@ -781,13 +739,11 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                         }
                     }
                 } else {
-                    // 普通模式，直接清理流
                     val finalMessage = aiMessage.copy(content = finalContent, contentStream = null)
                     withContext(Dispatchers.Main) {
                         if (chatId != null) {
                             addMessageToChat(chatId, finalMessage)
                         }
-                        // 如果启用了自动朗读，则朗读完整消息
                         if (getIsAutoReadEnabled() && !skipFinalAutoRead) {
                             speakMessage(finalContent, true)
                         }
@@ -803,9 +759,9 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                 }
             }
         } catch (e: UninitializedPropertyAccessException) {
-            AppLogger.d(TAG, "AI消息未初始化，跳过流清理步骤")
+            AppLogger.d(TAG, "AImessagenotinitialize，skipstreamcleanupstep")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "处理waifu模式时出错", e)
+            AppLogger.e(TAG, "processwaifumodewhenoutwrong", e)
             try {
                 val aiMessage = aiMessageProvider()
                 val finalContent = aiMessage.content
@@ -823,7 +779,7 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                     }
                 }
             } catch (ex: Exception) {
-                AppLogger.e(TAG, "回退到普通模式也失败", ex)
+                AppLogger.e(TAG, "timetonormalmodealsofailed", ex)
             }
         }
     }
@@ -838,8 +794,6 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
     }
 
     /**
-     * 强制重置加载状态，允许新的发送流程开始。
-     * 主要用于在执行内部流程（如历史总结）后确保状态不会阻塞后续操作。
      */
     fun resetLoadingState() {
         updateGlobalLoadingState()

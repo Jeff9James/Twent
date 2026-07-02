@@ -1,19 +1,19 @@
 /* METADATA
 {
   name: code_runner
-  description: { zh: "提供多语言代码执行能力，支持JavaScript、Python、Ruby、Go、Rust、C和C++脚本的运行。可直接执行代码字符串或运行外部文件，适用于快速测试、自动化脚本和教学演示。", en: "Multi-language code execution. Supports running JavaScript, Python, Ruby, Go, Rust, C and C++ scripts. You can execute code strings directly or run external files, useful for quick tests, automation, and demos." }
+  description: { zh: "manycodecapability，supportJavaScript、Python、Ruby、Go、Rust、CandC++script。cancodestringorexternalfile，used forfasttest、autoscriptand。", en: "Multi-language code execution. Supports running JavaScript, Python, Ruby, Go, Rust, C and C++ scripts. You can execute code strings directly or run external files, useful for quick tests, automation, and demos." }
   enabledByDefault: true
   
   // Multiple tools in this package
   tools: [
     {
       name: run_javascript_es5
-      description: { zh: "运行自定义 JavaScript (ES5) 脚本。会捕获 console.log 的输出以及最终的返回值。", en: "Run custom JavaScript (ES5). Captures console.log output and the final return value." }
+      description: { zh: "custom JavaScript (ES5) script。will console.log outputwithandfinalbackvalue。", en: "Run custom JavaScript (ES5). Captures console.log output and the final return value." }
       // This tool takes parameters
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 JavaScript 脚本内容", en: "JavaScript script content to execute." }
+          description: { zh: "want JavaScript scriptcontent", en: "JavaScript script content to execute." }
           type: string
           required: true
         }
@@ -21,11 +21,11 @@
     },
     {
       name: run_javascript_file
-      description: { zh: "运行 JavaScript (ES5) 文件。会捕获 console.log 的输出以及最终的返回值。", en: "Run a JavaScript (ES5) file. Captures console.log output and the final return value." }
+      description: { zh: " JavaScript (ES5) file。will console.log outputwithandfinalbackvalue。", en: "Run a JavaScript (ES5) file. Captures console.log output and the final return value." }
       parameters: [
         {
           name: file_path
-          description: { zh: "JavaScript 文件路径", en: "Path to the JavaScript file." }
+          description: { zh: "JavaScript file path", en: "Path to the JavaScript file." }
           type: string
           required: true
         }
@@ -33,17 +33,17 @@
     },
     {
       name: install_python_packages
-      description: { zh: "在持久虚拟环境(~/.code_runner/py)中安装 Python 包（使用 pip）", en: "Install Python packages in the persistent virtual environment (~/.code_runner/py) using pip." }
+      description: { zh: "inenvironment(~/.code_runner/py)mediuminstall Python （using pip）", en: "Install Python packages in the persistent virtual environment (~/.code_runner/py) using pip." }
       parameters: [
         {
           name: packages
-          description: { zh: "要安装的包名（用 | 分隔），例如 numpy|pydantic==2.*", en: "Package names to install, separated by | (e.g. numpy|pydantic==2.*)." }
+          description: { zh: "wantinstall（ | ），e.g. numpy|pydantic==2.*", en: "Package names to install, separated by | (e.g. numpy|pydantic==2.*)." }
           type: string
           required: true
         },
         {
           name: upgrade
-          description: { zh: "是否升级已安装的包，等价于 pip -U", en: "Whether to upgrade already installed packages (equivalent to pip -U)." }
+          description: { zh: "yesnoupgradeinstalled，etc.at pip -U", en: "Whether to upgrade already installed packages (equivalent to pip -U)." }
           type: boolean
           required: false
         }
@@ -51,17 +51,17 @@
     },
     {
       name: run_python
-      description: { zh: "运行自定义 Python 脚本。会捕获 print 函数的输出。", en: "Run custom Python scripts. Captures output from print()." }
+      description: { zh: "custom Python script。will print functionoutput。", en: "Run custom Python scripts. Captures output from print()." }
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 Python 脚本内容", en: "Python script content to execute." }
+          description: { zh: "want Python scriptcontent", en: "Python script content to execute." }
           type: string
           required: true
         },
         {
           name: python_flags
-          description: { zh: "Python 解释器选项，默认为空。可自定义如 -O（优化）、-u（无缓冲）等", en: "Python interpreter flags (default: empty). Examples: -O (optimize), -u (unbuffered)." }
+          description: { zh: "Python understandoptions，defaults tonull。cancustome.g. -O（）、-u（none）etc.", en: "Python interpreter flags (default: empty). Examples: -O (optimize), -u (unbuffered)." }
           type: string
           required: false
         }
@@ -69,17 +69,17 @@
     },
     {
       name: run_python_file
-      description: { zh: "运行 Python 文件。会捕获 print 函数的输出。", en: "Run a Python file. Captures output from print()." }
+      description: { zh: " Python file。will print functionoutput。", en: "Run a Python file. Captures output from print()." }
       parameters: [
         {
           name: file_path
-          description: { zh: "Python 文件路径", en: "Path to the Python file." }
+          description: { zh: "Python file path", en: "Path to the Python file." }
           type: string
           required: true
         },
         {
           name: python_flags
-          description: { zh: "Python 解释器选项，默认为空。可自定义如 -O（优化）、-u（无缓冲）等", en: "Python interpreter flags (default: empty). Examples: -O (optimize), -u (unbuffered)." }
+          description: { zh: "Python understandoptions，defaults tonull。cancustome.g. -O（）、-u（none）etc.", en: "Python interpreter flags (default: empty). Examples: -O (optimize), -u (unbuffered)." }
           type: string
           required: false
         }
@@ -87,17 +87,17 @@
     },
     {
       name: run_ruby
-      description: { zh: "运行自定义 Ruby 脚本", en: "Run custom Ruby scripts." }
+      description: { zh: "custom Ruby script", en: "Run custom Ruby scripts." }
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 Ruby 脚本内容", en: "Ruby script content to execute." }
+          description: { zh: "want Ruby scriptcontent", en: "Ruby script content to execute." }
           type: string
           required: true
         },
         {
           name: ruby_flags
-          description: { zh: "Ruby 解释器选项，默认为空。可自定义如 --jit（JIT 编译）等", en: "Ruby interpreter flags (default: empty). Example: --jit." }
+          description: { zh: "Ruby understandoptions，defaults tonull。cancustome.g. --jit（JIT compile）etc.", en: "Ruby interpreter flags (default: empty). Example: --jit." }
           type: string
           required: false
         }
@@ -105,17 +105,17 @@
     },
     {
       name: run_ruby_file
-      description: { zh: "运行 Ruby 文件", en: "Run a Ruby file." }
+      description: { zh: " Ruby file", en: "Run a Ruby file." }
       parameters: [
         {
           name: file_path
-          description: { zh: "Ruby 文件路径", en: "Path to the Ruby file." }
+          description: { zh: "Ruby file path", en: "Path to the Ruby file." }
           type: string
           required: true
         },
         {
           name: ruby_flags
-          description: { zh: "Ruby 解释器选项，默认为空。可自定义如 --jit（JIT 编译）等", en: "Ruby interpreter flags (default: empty). Example: --jit." }
+          description: { zh: "Ruby understandoptions，defaults tonull。cancustome.g. --jit（JIT compile）etc.", en: "Ruby interpreter flags (default: empty). Example: --jit." }
           type: string
           required: false
         }
@@ -123,17 +123,17 @@
     },
     {
       name: run_go
-      description: { zh: "运行自定义 Go 代码", en: "Run custom Go code." }
+      description: { zh: "custom Go code", en: "Run custom Go code." }
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 Go 代码内容", en: "Go source code to execute." }
+          description: { zh: "want Go codecontent", en: "Go source code to execute." }
           type: string
           required: true
         },
         {
           name: build_flags
-          description: { zh: "Go 编译选项，默认为空。可自定义如 -ldflags='-s -w'（减小二进制体积）等", en: "Go build flags (default: empty). Example: -ldflags='-s -w' (reduce binary size)." }
+          description: { zh: "Go compileoptions，defaults tonull。cancustome.g. -ldflags='-s -w'（smallinto）etc.", en: "Go build flags (default: empty). Example: -ldflags='-s -w' (reduce binary size)." }
           type: string
           required: false
         }
@@ -141,17 +141,17 @@
     },
     {
       name: run_go_file
-      description: { zh: "运行 Go 文件", en: "Run a Go file." }
+      description: { zh: " Go file", en: "Run a Go file." }
       parameters: [
         {
           name: file_path
-          description: { zh: "Go 文件路径", en: "Path to the Go file." }
+          description: { zh: "Go file path", en: "Path to the Go file." }
           type: string
           required: true
         },
         {
           name: build_flags
-          description: { zh: "Go 编译选项，默认为空。可自定义如 -ldflags='-s -w'（减小二进制体积）等", en: "Go build flags (default: empty). Example: -ldflags='-s -w' (reduce binary size)." }
+          description: { zh: "Go compileoptions，defaults tonull。cancustome.g. -ldflags='-s -w'（smallinto）etc.", en: "Go build flags (default: empty). Example: -ldflags='-s -w' (reduce binary size)." }
           type: string
           required: false
         }
@@ -159,17 +159,17 @@
     },
     {
       name: run_rust
-      description: { zh: "运行自定义 Rust 代码", en: "Run custom Rust code." }
+      description: { zh: "custom Rust code", en: "Run custom Rust code." }
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 Rust 代码内容", en: "Rust source code to execute." }
+          description: { zh: "want Rust codecontent", en: "Rust source code to execute." }
           type: string
           required: true
         },
         {
           name: cargo_flags
-          description: { zh: "Cargo 构建选项，默认为 --release。可自定义如 空字符串（调试模式）、--release --features xxx 等", en: "Cargo build flags (default: --release). Examples: empty string (debug), --release --features xxx." }
+          description: { zh: "Cargo buildoptions，defaults to --release。cancustome.g. nullstring（debugmode）、--release --features xxx etc.", en: "Cargo build flags (default: --release). Examples: empty string (debug), --release --features xxx." }
           type: string
           required: false
         }
@@ -177,17 +177,17 @@
     },
     {
       name: run_rust_file
-      description: { zh: "运行 Rust 文件", en: "Run a Rust file." }
+      description: { zh: " Rust file", en: "Run a Rust file." }
       parameters: [
         {
           name: file_path
-          description: { zh: "Rust 文件路径", en: "Path to the Rust file." }
+          description: { zh: "Rust file path", en: "Path to the Rust file." }
           type: string
           required: true
         },
         {
           name: cargo_flags
-          description: { zh: "Cargo 构建选项，默认为 --release。可自定义如 空字符串（调试模式）、--release --features xxx 等", en: "Cargo build flags (default: --release). Examples: empty string (debug), --release --features xxx." }
+          description: { zh: "Cargo buildoptions，defaults to --release。cancustome.g. nullstring（debugmode）、--release --features xxx etc.", en: "Cargo build flags (default: --release). Examples: empty string (debug), --release --features xxx." }
           type: string
           required: false
         }
@@ -195,17 +195,17 @@
     },
     {
       name: run_c
-      description: { zh: "运行自定义 C 代码", en: "Run custom C code." }
+      description: { zh: "custom C code", en: "Run custom C code." }
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 C 代码内容", en: "C source code to execute." }
+          description: { zh: "want C codecontent", en: "C source code to execute." }
           type: string
           required: true
         },
         {
           name: compile_flags
-          description: { zh: "编译选项，默认为 -O3 -march=native -fopenmp。可自定义如 -O2、-O0 -g 等", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
+          description: { zh: "compileoptions，defaults to -O3 -march=native -fopenmp。cancustome.g. -O2、-O0 -g etc.", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
           type: string
           required: false
         }
@@ -213,17 +213,17 @@
     },
     {
       name: run_c_file
-      description: { zh: "运行 C 文件", en: "Run a C file." }
+      description: { zh: " C file", en: "Run a C file." }
       parameters: [
         {
           name: file_path
-          description: { zh: "C 文件路径", en: "Path to the C file." }
+          description: { zh: "C file path", en: "Path to the C file." }
           type: string
           required: true
         },
         {
           name: compile_flags
-          description: { zh: "编译选项，默认为 -O3 -march=native -fopenmp。可自定义如 -O2、-O0 -g 等", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
+          description: { zh: "compileoptions，defaults to -O3 -march=native -fopenmp。cancustome.g. -O2、-O0 -g etc.", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
           type: string
           required: false
         }
@@ -231,17 +231,17 @@
     },
     {
       name: run_cpp
-      description: { zh: "运行自定义 C++ 代码", en: "Run custom C++ code." }
+      description: { zh: "custom C++ code", en: "Run custom C++ code." }
       parameters: [
         {
           name: script
-          description: { zh: "要执行的 C++ 代码内容", en: "C++ source code to execute." }
+          description: { zh: "want C++ codecontent", en: "C++ source code to execute." }
           type: string
           required: true
         },
         {
           name: compile_flags
-          description: { zh: "编译选项，默认为 -O3 -march=native -fopenmp。可自定义如 -O2、-O0 -g 等", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
+          description: { zh: "compileoptions，defaults to -O3 -march=native -fopenmp。cancustome.g. -O2、-O0 -g etc.", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
           type: string
           required: false
         }
@@ -249,17 +249,17 @@
     },
     {
       name: run_cpp_file
-      description: { zh: "运行 C++ 文件", en: "Run a C++ file." }
+      description: { zh: " C++ file", en: "Run a C++ file." }
       parameters: [
         {
           name: file_path
-          description: { zh: "C++ 文件路径", en: "Path to the C++ file." }
+          description: { zh: "C++ file path", en: "Path to the C++ file." }
           type: string
           required: true
         },
         {
           name: compile_flags
-          description: { zh: "编译选项，默认为 -O3 -march=native -fopenmp。可自定义如 -O2、-O0 -g 等", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
+          description: { zh: "compileoptions，defaults to -O3 -march=native -fopenmp。cancustome.g. -O2、-O0 -g etc.", en: "Compile flags (default: -O3 -march=native -fopenmp). Examples: -O2, -O0 -g." }
           type: string
           required: false
         }
@@ -293,7 +293,7 @@ const codeRunner = (function () {
 
     const setup = await executeTerminalCommand(`python3 -m venv ${venvDir}`);
     if (setup.exitCode !== 0 || hasError(setup.output)) {
-      throw new Error(`创建持久 venv 失败：\n${setup.output}`);
+      throw new Error(`create venv failed：\n${setup.output}`);
     }
     return { pythonBin, pipBin };
   }
@@ -305,7 +305,7 @@ const codeRunner = (function () {
       .split("|")
       .map(s => s.trim())
       .filter(s => s.length > 0);
-    if (!pkgs.length) throw new Error("请提供要安装的包列表（用 | 分隔）packages");
+    if (!pkgs.length) throw new Error("wantinstalllist（ | ）packages");
 
     const upgradeFlag = params.upgrade ? "-U" : "";
     const { pythonBin } = await ensurePersistentVenv();
@@ -313,7 +313,7 @@ const codeRunner = (function () {
     // Fallback: use python -m pip to avoid missing pip executable shims
     const r2 = await executeTerminalCommand(`${pythonBin} -m pip install ${upgradeFlag} ${pkgs.join(" ")}`.trim());
     if (r2.exitCode !== 0 || hasError(r2.output)) {
-      throw new Error(`安装依赖失败：\n${r2.output}`);
+      throw new Error(`installdependentfailed：\n${r2.output}`);
     }
     return `Installed with pip:\n${r2.output}`.trim();
   }
@@ -441,96 +441,88 @@ const codeRunner = (function () {
     };
 
     // Format results for display
-    let summary = "代码执行器功能测试结果：\n";
+    let summary = "codefeaturetestresult：\n";
     for (const [lang, result] of Object.entries(results)) {
-      summary += `${lang}: ${result.success ? '✅ 成功' : '❌ 失败'} - ${result.message}\n`;
+      summary += `${lang}: ${result.success ? '✅ success' : '❌ failed'} - ${result.message}\n`;
     }
 
     return summary;
   }
 
-  // 测试JavaScript执行功能
   async function testJavaScript() {
     try {
-      // 测试简单的JS代码
-      const script = "console.log('JavaScript 运行正常'); const testVar = 42; return '测试值: ' + testVar;";
+      const script = "console.log('JavaScript normal'); const testVar = 42; return 'testvalue: ' + testVar;";
       const result = await executeJavaScript(script);
-      const expectedOutput = `JavaScript 运行正常\nReturn value: "测试值: 42"`;
+      const expectedOutput = `JavaScript normal\nReturn value: "testvalue: 42"`;
 
       if (result !== expectedOutput) {
-        return { success: false, message: `JavaScript执行器测试失败: 期望 "${expectedOutput}", 实际 "${result}"` };
+        return { success: false, message: `JavaScripttestfailed:  "${expectedOutput}", actually "${result}"` };
       }
-      return { success: true, message: "JavaScript执行器测试成功" };
+      return { success: true, message: "JavaScripttestsuccess" };
     } catch (error) {
-      return { success: false, message: `JavaScript执行器测试失败: ${error.message}` };
+      return { success: false, message: `JavaScripttestfailed: ${error.message}` };
     }
   }
 
-  // 测试Python执行功能  
   async function testPython() {
     try {
-      // 检查Python是否可用
+      // checkPythonyesnoavailable
       const pythonCheckResult = await executeTerminalCommand("python3 --version");
       if (pythonCheckResult.exitCode !== 0 || hasError(pythonCheckResult.output)) {
-        return { success: false, message: "Python不可用，请确保已安装Python" };
+        return { success: false, message: "Pythonunavailable，correctinstalledPython" };
       }
 
-      // 测试简单的Python代码
-      const script = "print('Python运行正常')";
+      const script = "print('Pythonnormal')";
       const tempPyFile = "/tmp/test_python.py";
       await executeTerminalCommand(`cat <<'EOF' > ${tempPyFile}\n${script}\nEOF`);
       const runResult = await executeTerminalCommand(`python3 ${tempPyFile}`);
       await executeTerminalCommand(`rm -f ${tempPyFile}`);
 
-      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Python运行正常")) {
-        return { success: false, message: `Python执行器测试失败: ${runResult.output}` };
+      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Pythonnormal")) {
+        return { success: false, message: `Pythontestfailed: ${runResult.output}` };
       }
-      return { success: true, message: "Python执行器测试成功" };
+      return { success: true, message: "Pythontestsuccess" };
     } catch (error) {
-      return { success: false, message: `Python执行器测试失败: ${error.message}` };
+      return { success: false, message: `Pythontestfailed: ${error.message}` };
     }
   }
 
-  // 测试Ruby执行功能
   async function testRuby() {
     try {
-      // 检查Ruby是否可用
+      // checkRubyyesnoavailable
       const rubyCheckResult = await executeTerminalCommand("ruby --version");
       if (rubyCheckResult.exitCode !== 0 || hasError(rubyCheckResult.output)) {
-        return { success: false, message: "Ruby不可用，请确保已安装Ruby" };
+        return { success: false, message: "Rubyunavailable，correctinstalledRuby" };
       }
 
-      // 测试简单的Ruby代码
-      const script = "puts 'Ruby运行正常'";
+      const script = "puts 'Rubynormal'";
       const tempRbFile = "/tmp/test_ruby.rb";
       await executeTerminalCommand(`cat <<'EOF' > ${tempRbFile}\n${script}\nEOF`);
       const runResult = await executeTerminalCommand(`ruby ${tempRbFile}`);
       await executeTerminalCommand(`rm -f ${tempRbFile}`);
 
-      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Ruby运行正常")) {
-        return { success: false, message: `Ruby执行器测试失败: ${runResult.output}` };
+      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Rubynormal")) {
+        return { success: false, message: `Rubytestfailed: ${runResult.output}` };
       }
-      return { success: true, message: "Ruby执行器测试成功" };
+      return { success: true, message: "Rubytestsuccess" };
     } catch (error) {
-      return { success: false, message: `Ruby执行器测试失败: ${error.message}` };
+      return { success: false, message: `Rubytestfailed: ${error.message}` };
     }
   }
 
-  // 测试Go执行功能
   async function testGo() {
     try {
-      // 检查Go是否可用
+      // checkGoyesnoavailable
       const goCheckResult = await executeTerminalCommand("go version");
       if (goCheckResult.exitCode !== 0 || hasError(goCheckResult.output)) {
-        return { success: false, message: "Go不可用，请确保已安装Go" };
+        return { success: false, message: "Gounavailable，correctinstalledGo" };
       }
 
-      // 测试简单的Go代码
       const script = `
 package main
 import "fmt"
 func main() {
-  fmt.Println("Go运行正常")
+  fmt.Println("Gonormal")
 }`;
       const tempGoDir = "/tmp/test_go_project";
       const tempGoFile = `${tempGoDir}/main.go`;
@@ -541,49 +533,44 @@ func main() {
       const compileResult = await executeTerminalCommand(`cd ${tempGoDir} && go build -o main main.go`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
         await executeTerminalCommand(`rm -rf ${tempGoDir}`);
-        return { success: false, message: `Go 编译失败: ${compileResult.output}` };
+        return { success: false, message: `Go compilefailed: ${compileResult.output}` };
       }
 
       const runResult = await executeTerminalCommand(tempGoExec);
       await executeTerminalCommand(`rm -rf ${tempGoDir}`);
 
-      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Go运行正常")) {
-        return { success: false, message: `Go 执行失败: ${runResult.output}` };
+      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Gonormal")) {
+        return { success: false, message: `Go failed: ${runResult.output}` };
       }
 
-      return { success: true, message: "Go执行器测试成功" };
+      return { success: true, message: "Gotestsuccess" };
     } catch (error) {
-      return { success: false, message: `Go执行器测试失败: ${error.message}` };
+      return { success: false, message: `Gotestfailed: ${error.message}` };
     }
   }
 
-  // 检查并配置Rust环境
   async function ensureRustConfigured(): Promise<{ success: boolean; message: string }> {
-    // 在有效目录中运行，避免 "Could not locate working directory" 错误
     let rustCheckResult = await executeTerminalCommand("cd /tmp && rustc --version");
 
     if (rustCheckResult.exitCode === 0 && !hasError(rustCheckResult.output)) {
-      return { success: true, message: "Rust环境已配置" };
+      return { success: true, message: "Rustenvironmentalreadyconfiguration" };
     }
 
-    // 如果未配置默认工具链，则尝试设置
     if (rustCheckResult.output.includes("no default is configured")) {
       const setupResult = await executeTerminalCommand('rustup default stable');
       if (setupResult.exitCode !== 0 || hasError(setupResult.output)) {
-        return { success: false, message: `运行 'rustup default stable' 失败: ${setupResult.output}` };
+        return { success: false, message: ` 'rustup default stable' failed: ${setupResult.output}` };
       }
 
-      // 再次检查
       rustCheckResult = await executeTerminalCommand("cd /tmp && rustc --version");
       if (rustCheckResult.exitCode === 0 && !hasError(rustCheckResult.output)) {
-        return { success: true, message: "Rust环境已自动配置" };
+        return { success: true, message: "Rustenvironmentalreadyautoconfiguration" };
       }
     }
 
-    return { success: false, message: `Rust环境检查失败: ${rustCheckResult.output}` };
+    return { success: false, message: `Rustenvironmentcheckfailed: ${rustCheckResult.output}` };
   }
 
-  // 测试Rust执行功能
   async function testRust() {
     try {
       const rustConfig = await ensureRustConfigured();
@@ -591,10 +578,9 @@ func main() {
         return { success: false, message: rustConfig.message };
       }
 
-      // 测试简单的Rust代码
       const script = `
 fn main() {
-  println!("Rust运行正常");
+  println!("Rustnormal");
 }`;
       const tempRustDir = "/tmp/test_rust_project";
       const tempRustSrcDir = `${tempRustDir}/src`;
@@ -610,41 +596,38 @@ edition = "2021"
       await executeTerminalCommand(`cat <<'EOF' > ${tempRustDir}/Cargo.toml\n${cargoToml}\nEOF`);
       await executeTerminalCommand(`cat <<'EOF' > ${tempRustFile}\n${script}\nEOF`);
 
-      // 在有效目录中运行 cargo
       const compileResult = await executeTerminalCommand(`cd ${tempRustDir} && ${CARGO_MIRROR_ENV} && cargo build --release`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
         await executeTerminalCommand(`rm -rf ${tempRustDir}`);
-        return { success: false, message: `Rust 编译失败: ${compileResult.output}` };
+        return { success: false, message: `Rust compilefailed: ${compileResult.output}` };
       }
 
       const execPath = `${tempRustDir}/target/release/test_rust`;
       const runResult = await executeTerminalCommand(execPath);
       await executeTerminalCommand(`rm -rf ${tempRustDir}`);
 
-      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Rust运行正常")) {
-        return { success: false, message: `Rust 执行失败: ${runResult.output}` };
+      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Rustnormal")) {
+        return { success: false, message: `Rust failed: ${runResult.output}` };
       }
 
-      return { success: true, message: "Rust执行器测试成功" };
+      return { success: true, message: "Rusttestsuccess" };
     } catch (error) {
-      return { success: false, message: `Rust执行器测试失败: ${error.message}` };
+      return { success: false, message: `Rusttestfailed: ${error.message}` };
     }
   }
 
-  // 测试C执行功能
   async function testC() {
     try {
-      // 检查gcc是否可用
+      // checkgccyesnoavailable
       const gccCheckResult = await executeTerminalCommand("gcc --version");
       if (gccCheckResult.exitCode !== 0 || hasError(gccCheckResult.output)) {
-        return { success: false, message: "GCC不可用，请确保已安装gcc" };
+        return { success: false, message: "GCCunavailable，correctinstalledgcc" };
       }
 
-      // 测试简单的C代码
       const script = `
 #include <stdio.h>
 int main() {
-  printf("C运行正常\\n");
+  printf("Cnormal\\n");
   return 0;
 }`;
       const tempCFile = "/tmp/test_c.c";
@@ -654,36 +637,34 @@ int main() {
       const compileResult = await executeTerminalCommand(`gcc -O3 -march=native -fopenmp ${tempCFile} -o ${tempCExec}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
         await executeTerminalCommand(`rm -f ${tempCFile} ${tempCExec}`);
-        return { success: false, message: `C 编译失败: ${compileResult.output}` };
+        return { success: false, message: `C compilefailed: ${compileResult.output}` };
       }
 
       const runResult = await executeTerminalCommand(tempCExec);
       await executeTerminalCommand(`rm -f ${tempCFile} ${tempCExec}`);
 
-      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("C运行正常")) {
-        return { success: false, message: `C 执行失败: ${runResult.output}` };
+      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("Cnormal")) {
+        return { success: false, message: `C failed: ${runResult.output}` };
       }
 
-      return { success: true, message: "C执行器测试成功" };
+      return { success: true, message: "Ctestsuccess" };
     } catch (error) {
-      return { success: false, message: `C执行器测试失败: ${error.message}` };
+      return { success: false, message: `Ctestfailed: ${error.message}` };
     }
   }
 
-  // 测试C++执行功能
   async function testCpp() {
     try {
-      // 检查g++是否可用
+      // checkg++yesnoavailable
       const gppCheckResult = await executeTerminalCommand("g++ --version");
       if (gppCheckResult.exitCode !== 0 || hasError(gppCheckResult.output)) {
-        return { success: false, message: "G++不可用，请确保已安装g++" };
+        return { success: false, message: "G++unavailable，correctinstalledg++" };
       }
 
-      // 测试简单的C++代码
       const script = `
 #include <iostream>
 int main() {
-  std::cout << "C++运行正常" << std::endl;
+  std::cout << "C++normal" << std::endl;
   return 0;
 }`;
       const tempCppFile = "/tmp/test_cpp.cpp";
@@ -693,26 +674,26 @@ int main() {
       const compileResult = await executeTerminalCommand(`g++ -O3 -march=native -fopenmp ${tempCppFile} -o ${tempCppExec}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
         await executeTerminalCommand(`rm -f ${tempCppFile} ${tempCppExec}`);
-        return { success: false, message: `C++ 编译失败: ${compileResult.output}` };
+        return { success: false, message: `C++ compilefailed: ${compileResult.output}` };
       }
 
       const runResult = await executeTerminalCommand(tempCppExec);
       await executeTerminalCommand(`rm -f ${tempCppFile} ${tempCppExec}`);
 
-      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("C++运行正常")) {
-        return { success: false, message: `C++ 执行失败: ${runResult.output}` };
+      if (runResult.exitCode !== 0 || hasError(runResult.output) || !runResult.output.includes("C++normal")) {
+        return { success: false, message: `C++ failed: ${runResult.output}` };
       }
 
-      return { success: true, message: "C++执行器测试成功" };
+      return { success: true, message: "C++testsuccess" };
     } catch (error) {
-      return { success: false, message: `C++执行器测试失败: ${error.message}` };
+      return { success: false, message: `C++testfailed: ${error.message}` };
     }
   }
 
   async function run_javascript_es5(params: { script: string }) {
     const script = params.script;
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的脚本内容");
+      throw new Error("wantscriptcontent");
     }
     return executeJavaScript(script);
   }
@@ -721,13 +702,13 @@ int main() {
     const filePath = params.file_path;
 
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 JavaScript 文件路径");
+      throw new Error("want JavaScript file path");
     }
 
     const fileResult = await Tools.Files.read(filePath);
 
     if (!fileResult || !fileResult.content) {
-      throw new Error(`无法读取文件: ${filePath}`);
+      throw new Error(`nonefile: ${filePath}`);
     }
 
     return executeJavaScript(fileResult.content);
@@ -737,7 +718,7 @@ int main() {
     const script = params.script;
 
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的 Python 脚本内容");
+      throw new Error("want Python scriptcontent");
     }
 
     // Use persistent venv interpreter
@@ -750,10 +731,10 @@ int main() {
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`Python 脚本执行失败:\n${result.output}`);
+        throw new Error(`Python scriptfailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempFilePath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempFilePath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
@@ -761,12 +742,12 @@ int main() {
     const filePath = params.file_path;
 
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 Python 文件路径");
+      throw new Error("want Python file path");
     }
 
     const fileExistsResult = await executeTerminalCommand(`test -f ${filePath}`);
     if (fileExistsResult.exitCode !== 0 || hasError(fileExistsResult.output)) {
-      throw new Error(`Python 文件不存在或路径错误: ${filePath}`);
+      throw new Error(`Python filenotinorpatherror: ${filePath}`);
     }
 
     // Use persistent venv interpreter
@@ -776,14 +757,14 @@ int main() {
     if (result.exitCode === 0 && !hasError(result.output)) {
       return result.output.trim();
     } else {
-      throw new Error(`Python 文件执行失败:\n${result.output}`);
+      throw new Error(`Python filefailed:\n${result.output}`);
     }
   }
 
   async function run_ruby(params: { script: string; ruby_flags?: string }) {
     const script = params.script;
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的 Ruby 脚本内容");
+      throw new Error("want Ruby scriptcontent");
     }
 
     const rubyFlags = params.ruby_flags || "";
@@ -794,22 +775,22 @@ int main() {
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`Ruby 脚本执行失败:\n${result.output}`);
+        throw new Error(`Ruby scriptfailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempFilePath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempFilePath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
   async function run_ruby_file(params: { file_path: string; ruby_flags?: string }) {
     const filePath = params.file_path;
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 Ruby 文件路径");
+      throw new Error("want Ruby file path");
     }
 
     const fileExistsResult = await executeTerminalCommand(`test -f ${filePath}`);
     if (fileExistsResult.exitCode !== 0 || hasError(fileExistsResult.output)) {
-      throw new Error(`Ruby 文件不存在或路径错误: ${filePath}`);
+      throw new Error(`Ruby filenotinorpatherror: ${filePath}`);
     }
 
     const rubyFlags = params.ruby_flags || "";
@@ -817,7 +798,7 @@ int main() {
     if (result.exitCode === 0 && !hasError(result.output)) {
       return result.output.trim();
     } else {
-      throw new Error(`Ruby 文件执行失败:\n${result.output}`);
+      throw new Error(`Ruby filefailed:\n${result.output}`);
     }
   }
 
@@ -825,7 +806,7 @@ int main() {
     const script = params.script;
 
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的 Go 代码内容");
+      throw new Error("want Go codecontent");
     }
 
     const buildFlags = params.build_flags || "";
@@ -838,7 +819,7 @@ int main() {
 
       const compileResult = await executeTerminalCommand(`cd ${tempDirPath} && go build ${buildFlags} -o main main.go`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`Go 代码编译失败:\n${compileResult.output}`);
+        throw new Error(`Go codecompilefailed:\n${compileResult.output}`);
       }
 
       const result = await executeTerminalCommand(`${tempDirPath}/main`);
@@ -846,22 +827,22 @@ int main() {
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`Go 代码执行失败:\n${result.output}`);
+        throw new Error(`Go codefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -rf ${tempDirPath}`).catch(err => console.error(`删除临时目录失败: ${err.message}`));
+      await executeTerminalCommand(`rm -rf ${tempDirPath}`).catch(err => console.error(`deletetemporarydirectoryfailed: ${err.message}`));
     }
   }
 
   async function run_go_file(params: { file_path: string; build_flags?: string }) {
     const filePath = params.file_path;
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 Go 文件路径");
+      throw new Error("want Go file path");
     }
 
     const fileExistsResult = await executeTerminalCommand(`test -f ${filePath}`);
     if (fileExistsResult.exitCode !== 0 || hasError(fileExistsResult.output)) {
-      throw new Error(`Go 文件不存在或路径错误: ${filePath}`);
+      throw new Error(`Go filenotinorpatherror: ${filePath}`);
     }
 
     const buildFlags = params.build_flags || "";
@@ -869,7 +850,7 @@ int main() {
     try {
       const compileResult = await executeTerminalCommand(`go build ${buildFlags} -o ${tempExecPath} ${filePath}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`Go 文件编译失败:\n${compileResult.output}`);
+        throw new Error(`Go filecompilefailed:\n${compileResult.output}`);
       }
 
       const result = await executeTerminalCommand(tempExecPath);
@@ -877,17 +858,17 @@ int main() {
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`Go 文件执行失败:\n${result.output}`);
+        throw new Error(`Go filefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempExecPath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempExecPath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
   async function run_rust(params: { script: string; cargo_flags?: string }) {
     const script = params.script;
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的 Rust 代码内容");
+      throw new Error("want Rust codecontent");
     }
 
     const rustConfig = await ensureRustConfigured();
@@ -913,7 +894,7 @@ edition = "2021"
 
       const compileResult = await executeTerminalCommand(`cd ${tempDirPath} && ${CARGO_MIRROR_ENV} && cargo build ${cargoFlags}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`Rust 代码编译失败:\n${compileResult.output}`);
+        throw new Error(`Rust codecompilefailed:\n${compileResult.output}`);
       }
 
       const execPath = `${tempDirPath}/target/${buildMode}/temp_rust_script`;
@@ -921,21 +902,21 @@ edition = "2021"
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`Rust 代码执行失败:\n${result.output}`);
+        throw new Error(`Rust codefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -rf ${tempDirPath}`).catch(err => console.error(`删除临时目录失败: ${err.message}`));
+      await executeTerminalCommand(`rm -rf ${tempDirPath}`).catch(err => console.error(`deletetemporarydirectoryfailed: ${err.message}`));
     }
   }
 
   async function run_rust_file(params: { file_path: string; cargo_flags?: string }) {
     const filePath = params.file_path;
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 Rust 文件路径");
+      throw new Error("want Rust file path");
     }
     const fileExistsResult = await executeTerminalCommand(`test -f ${filePath}`);
     if (fileExistsResult.exitCode !== 0 || hasError(fileExistsResult.output)) {
-      throw new Error(`Rust 文件不存在或路径错误: ${filePath}`);
+      throw new Error(`Rust filenotinorpatherror: ${filePath}`);
     }
 
     const rustConfig = await ensureRustConfigured();
@@ -960,14 +941,14 @@ edition = "2021"
 
       const readResult = await executeTerminalCommand(`cat ${filePath}`);
       if (readResult.exitCode !== 0 || hasError(readResult.output)) {
-        throw new Error(`无法读取文件: ${filePath}`);
+        throw new Error(`nonefile: ${filePath}`);
       }
       const fileContent = readResult.output;
       await executeTerminalCommand(`cat <<'EOF' > ${tempDirPath}/src/main.rs\n${fileContent}\nEOF`);
 
       const compileResult = await executeTerminalCommand(`cd ${tempDirPath} && ${CARGO_MIRROR_ENV} && cargo build ${cargoFlags}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`Rust 文件编译失败:\n${compileResult.output}`);
+        throw new Error(`Rust filecompilefailed:\n${compileResult.output}`);
       }
 
       const execPath = `${tempDirPath}/target/${buildMode}/temp_rust_script`;
@@ -975,17 +956,17 @@ edition = "2021"
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`Rust 项目执行失败:\n${result.output}`);
+        throw new Error(`Rust itemfailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -rf ${tempDirPath}`).catch(err => console.error(`删除临时目录失败: ${err.message}`));
+      await executeTerminalCommand(`rm -rf ${tempDirPath}`).catch(err => console.error(`deletetemporarydirectoryfailed: ${err.message}`));
     }
   }
 
   async function run_c(params: { script: string; compile_flags?: string }) {
     const script = params.script;
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的 C 代码内容");
+      throw new Error("want C codecontent");
     }
 
     const compileFlags = params.compile_flags || "-O3 -march=native -fopenmp";
@@ -996,29 +977,29 @@ edition = "2021"
 
       const compileResult = await executeTerminalCommand(`gcc ${compileFlags} ${tempFilePath} -o ${tempExecPath}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`C 代码编译失败:\n${compileResult.output}`);
+        throw new Error(`C codecompilefailed:\n${compileResult.output}`);
       }
 
       const result = await executeTerminalCommand(tempExecPath);
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`C 代码执行失败:\n${result.output}`);
+        throw new Error(`C codefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempFilePath} ${tempExecPath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempFilePath} ${tempExecPath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
   async function run_c_file(params: { file_path: string; compile_flags?: string }) {
     const filePath = params.file_path;
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 C 文件路径");
+      throw new Error("want C file path");
     }
 
     const fileExistsResult = await executeTerminalCommand(`test -f ${filePath}`);
     if (fileExistsResult.exitCode !== 0 || hasError(fileExistsResult.output)) {
-      throw new Error(`C 文件不存在或路径错误: ${filePath}`);
+      throw new Error(`C filenotinorpatherror: ${filePath}`);
     }
 
     const compileFlags = params.compile_flags || "-O3 -march=native -fopenmp";
@@ -1026,24 +1007,24 @@ edition = "2021"
     try {
       const compileResult = await executeTerminalCommand(`gcc ${compileFlags} ${filePath} -o ${tempExecPath}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`C 文件编译失败:\n${compileResult.output}`);
+        throw new Error(`C filecompilefailed:\n${compileResult.output}`);
       }
 
       const result = await executeTerminalCommand(tempExecPath);
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`C 文件执行失败:\n${result.output}`);
+        throw new Error(`C filefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempExecPath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempExecPath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
   async function run_cpp(params: { script: string; compile_flags?: string }) {
     const script = params.script;
     if (!script || script.trim() === "") {
-      throw new Error("请提供要执行的 C++ 代码内容");
+      throw new Error("want C++ codecontent");
     }
 
     const compileFlags = params.compile_flags || "-O3 -march=native -fopenmp";
@@ -1054,29 +1035,29 @@ edition = "2021"
 
       const compileResult = await executeTerminalCommand(`g++ ${compileFlags} ${tempFilePath} -o ${tempExecPath}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`C++ 代码编译失败:\n${compileResult.output}`);
+        throw new Error(`C++ codecompilefailed:\n${compileResult.output}`);
       }
 
       const result = await executeTerminalCommand(tempExecPath);
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`C++ 代码执行失败:\n${result.output}`);
+        throw new Error(`C++ codefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempFilePath} ${tempExecPath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempFilePath} ${tempExecPath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
   async function run_cpp_file(params: { file_path: string; compile_flags?: string }) {
     const filePath = params.file_path;
     if (!filePath || filePath.trim() === "") {
-      throw new Error("请提供要执行的 C++ 文件路径");
+      throw new Error("want C++ file path");
     }
 
     const fileExistsResult = await executeTerminalCommand(`test -f ${filePath}`);
     if (fileExistsResult.exitCode !== 0 || hasError(fileExistsResult.output)) {
-      throw new Error(`C++ 文件不存在或路径错误: ${filePath}`);
+      throw new Error(`C++ filenotinorpatherror: ${filePath}`);
     }
 
     const compileFlags = params.compile_flags || "-O3 -march=native -fopenmp";
@@ -1084,17 +1065,17 @@ edition = "2021"
     try {
       const compileResult = await executeTerminalCommand(`g++ ${compileFlags} ${filePath} -o ${tempExecPath}`);
       if (compileResult.exitCode !== 0 || hasError(compileResult.output)) {
-        throw new Error(`C++ 文件编译失败:\n${compileResult.output}`);
+        throw new Error(`C++ filecompilefailed:\n${compileResult.output}`);
       }
 
       const result = await executeTerminalCommand(tempExecPath);
       if (result.exitCode === 0 && !hasError(result.output)) {
         return result.output.trim();
       } else {
-        throw new Error(`C++ 文件执行失败:\n${result.output}`);
+        throw new Error(`C++ filefailed:\n${result.output}`);
       }
     } finally {
-      await executeTerminalCommand(`rm -f ${tempExecPath}`).catch(err => console.error(`删除临时文件失败: ${err.message}`));
+      await executeTerminalCommand(`rm -f ${tempExecPath}`).catch(err => console.error(`deletetemporaryfilefailed: ${err.message}`));
     }
   }
 
@@ -1137,7 +1118,6 @@ edition = "2021"
   };
 })();
 
-// 逐个导出
 exports.main = codeRunner.wrap(codeRunner.main);
 exports.run_javascript_es5 = codeRunner.wrap(codeRunner.run_javascript_es5);
 exports.run_javascript_file = codeRunner.wrap(codeRunner.run_javascript_file);

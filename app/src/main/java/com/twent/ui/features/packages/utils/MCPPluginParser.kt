@@ -9,7 +9,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.json.JsonNames
 
 /**
- * MCP 插件信息解析工具类
+ * MCP plugininformationparsetoolclass
  */
 object MCPPluginParser {
     private const val TAG = "MCPPluginParser"
@@ -19,10 +19,10 @@ object MCPPluginParser {
         "desc",
         "summary",
         "introduction",
-        "简介",
-        "描述",
-        "介绍",
-        "说明"
+        "bio",
+        "description",
+        "introduction",
+        "description"
     )
 
     private fun isLabelOnlyLine(raw: String): Boolean {
@@ -76,7 +76,7 @@ object MCPPluginParser {
                 .replace(Regex("^\\*\\*[^*]+\\*\\*\\s*[:：]\\s*"), "")
                 .replace(
                     Regex(
-                        "^(描述|简介|介绍|说明|description|desc|summary|introduction)\\s*[:：]\\s*",
+                        "^(description|bio|introduction|description|description|desc|summary|introduction)\\s*[:：]\\s*",
                         RegexOption.IGNORE_CASE
                     ),
                     ""
@@ -108,8 +108,8 @@ object MCPPluginParser {
     data class MCPMetadata(
         val description: String = "",
         val repositoryUrl: String,
-        @JsonNames("installCommand") // 兼容旧的 installCommand
-        val installConfig: String, // 改为安装配置
+        @JsonNames("installCommand") // old installCommand
+        val installConfig: String, // forinstallconfiguration
         val category: String,
         val tags: String,
         val version: String
@@ -119,31 +119,30 @@ object MCPPluginParser {
         val title: String,
         val description: String,
         val repositoryUrl: String = "",
-        val installConfig: String = "", // 改为安装配置
+        val installConfig: String = "", // forinstallconfiguration
         val category: String = "",
         val tags: String = "",
         val version: String = "",
-        val repositoryOwner: String = "", // 仓库所有者（插件作者）
-        val repositoryOwnerAvatarUrl: String = "" // 仓库所有者头像URL
+        val repositoryOwner: String = "", // repository（plugin）
+        val repositoryOwnerAvatarUrl: String = "" // repositoryavatarURL
     )
 
     /**
-     * 从 GitHub Issue 解析插件信息
+     * from GitHub Issue parseplugininformation
      */
     fun parsePluginInfo(issue: GitHubIssue): ParsedPluginInfo {
         val body = issue.body ?: return ParsedPluginInfo(
             title = issue.title,
-            description = "无描述信息"
+            description = "no description available"
         )
 
-        // 尝试解析 JSON 元数据
         val metadata = parseMCPMetadata(body)
         val extractedDescription = extractHumanDescriptionFromBody(body)
 
         return if (metadata != null) {
             ParsedPluginInfo(
                 title = issue.title,
-                description = metadata.description.ifBlank { extractedDescription.ifBlank { "无描述信息" } },
+                description = metadata.description.ifBlank { extractedDescription.ifBlank { "no description available" } },
                 repositoryUrl = metadata.repositoryUrl,
                 installConfig = metadata.installConfig,
                 category = metadata.category,
@@ -154,7 +153,7 @@ object MCPPluginParser {
         } else {
             ParsedPluginInfo(
                 title = issue.title,
-                description = extractedDescription.ifBlank { "无描述信息" },
+                description = extractedDescription.ifBlank { "no description available" },
                 repositoryUrl = "",
                 repositoryOwner = ""
             )
@@ -162,7 +161,6 @@ object MCPPluginParser {
     }
 
     /**
-     * 解析隐藏在注释中的 JSON 元数据
      */
     private fun parseMCPMetadata(body: String): MCPMetadata? {
         val prefix = "<!-- operit-mcp-json: "
@@ -184,7 +182,6 @@ object MCPPluginParser {
     }
 
     /**
-     * 从GitHub URL中提取仓库所有者
      */
     private fun extractRepositoryOwner(repositoryUrl: String): String {
         if (repositoryUrl.isBlank()) return ""

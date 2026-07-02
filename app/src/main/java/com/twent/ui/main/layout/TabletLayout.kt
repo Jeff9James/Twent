@@ -49,7 +49,6 @@ fun TabletLayout(
         isNavigatingBack: Boolean = false,
         topBarActions: @Composable RowScope.() -> Unit = {}
 ) {
-        // 计算侧边栏的动画宽度，轻微调整动画时间为280ms，保持原有效果但稍快
         val animatedSidebarWidth by
                 animateDpAsState(
                         targetValue =
@@ -59,9 +58,7 @@ fun TabletLayout(
                         label = "sidebarWidth"
                 )
 
-        // 使用Box作为顶层容器，这样可以允许子元素重叠
         Box(modifier = Modifier.fillMaxSize()) {
-                // 计算主内容区域的宽度（屏幕宽度减去侧边栏宽度），轻微调整动画时间
                 val contentWidth by
                         animateDpAsState(
                                 targetValue =
@@ -69,26 +66,24 @@ fun TabletLayout(
                                                 androidx.compose.ui.platform.LocalConfiguration
                                                         .current
                                                         .screenWidthDp
-                                                        .dp - tabletSidebarWidth + 1.dp // 增加1dp解决右侧白线问题
+                                                        .dp - tabletSidebarWidth + 1.dp // 1dpresolverightwhiteissue
                                         else
                                                 androidx.compose.ui.platform.LocalConfiguration
                                                         .current
                                                         .screenWidthDp
-                                                        .dp - collapsedTabletSidebarWidth + 1.dp, // 增加1dp解决右侧白线问题
+                                                        .dp - collapsedTabletSidebarWidth + 1.dp, // 1dpresolverightwhiteissue
                                 animationSpec = tween(durationMillis = 280),
                                 label = "contentWidth"
                         )
 
-                // 侧边栏区域，使用动画宽度，无圆角以完全遮住背景
                 Surface(
                         modifier =
                                 Modifier.width(animatedSidebarWidth)
                                         .fillMaxHeight()
-                                        .zIndex(2f), // 确保侧边栏在主内容之上
+                                        .zIndex(2f), // correctedgeincontentup
                         shadowElevation = 4.dp,
                         color = MaterialTheme.colorScheme.surface
                 ) {
-                        // 根据展开状态显示不同内容，保持原有逻辑稳定性
                         if (isTabletSidebarExpanded) {
                                 DrawerContent(
                                         navGroups = navGroups,
@@ -116,7 +111,6 @@ fun TabletLayout(
                         }
                 }
 
-                // 主内容区域 - 使用width+offset方式，保留稳定的布局
                 Box(
                         modifier =
                                 Modifier.width(contentWidth)
@@ -139,8 +133,6 @@ fun TabletLayout(
                                 onToggleSidebar = onToggleSidebar,
                                 navigateToTokenConfig = navigateToTokenConfig,
                                 onGestureConsumed = { consumed ->
-                                        // 当聊天页面的手势被消费时，这里不需要特别处理
-                                        // 因为平板模式不像手机模式那样有侧滑抽屉
                                 },
                                 canGoBack = canGoBack,
                                 onGoBack = onGoBack,

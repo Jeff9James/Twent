@@ -21,7 +21,6 @@
 using namespace MNN;
 using namespace MNN::Express;
 
-// 辅助函数：Java String 转 C++ string vector
 std::vector<std::string> jstringArrayToVector(JNIEnv* env, jobjectArray jarray) {
     std::vector<std::string> result;
     if (jarray == nullptr) {
@@ -41,7 +40,7 @@ std::vector<std::string> jstringArrayToVector(JNIEnv* env, jobjectArray jarray) 
     return result;
 }
 
-// 创建Module从文件
+// createModulefromfile
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateModuleFromFile(
     JNIEnv* env, jclass clazz,
@@ -54,19 +53,19 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateModuleFromFile(
     jint memoryMode) {
     
     try {
-        // 获取文件路径
+        // getfile path
         const char* filePath = env->GetStringUTFChars(jfilePath, nullptr);
         std::string modelPath(filePath);
         env->ReleaseStringUTFChars(jfilePath, filePath);
         
-        // 获取输入输出名称
+        // getinputoutputname
         std::vector<std::string> inputNames = jstringArrayToVector(env, jinputs);
         std::vector<std::string> outputNames = jstringArrayToVector(env, joutputs);
         
         LOGD("Loading module from: %s", modelPath.c_str());
         LOGD("Input names: %zu, Output names: %zu", inputNames.size(), outputNames.size());
         
-        // 配置RuntimeManager
+        // configurationRuntimeManager
         ScheduleConfig config;
         config.type = (MNNForwardType)forwardType;
         config.numThread = numThread;
@@ -76,7 +75,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateModuleFromFile(
         backendConfig.memory = (BackendConfig::MemoryMode)memoryMode;
         config.backendConfig = &backendConfig;
         
-        // 创建RuntimeManager
+        // createRuntimeManager
         std::shared_ptr<Executor::RuntimeManager> rtmgr(
             Executor::RuntimeManager::createRuntimeManager(config)
         );
@@ -86,15 +85,13 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateModuleFromFile(
             return 0;
         }
         
-        // 设置为Module mode
         rtmgr->setMode(Interpreter::Session_Input_Inside);
         
-        // 配置Module
+        // configurationModule
         Module::Config moduleConfig;
         moduleConfig.shapeMutable = true;
         moduleConfig.rearrange = true;
         
-        // 加载Module
         Module* module = Module::load(
             inputNames,
             outputNames,
@@ -120,7 +117,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateModuleFromFile(
     }
 }
 
-// 释放Module
+// releaseModule
 extern "C" JNIEXPORT void JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeReleaseModule(
     JNIEnv* env, jclass clazz, jlong modulePtr) {
@@ -138,7 +135,6 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeReleaseModule(
     }
 }
 
-// 前向推理
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeForward(
     JNIEnv* env, jclass clazz,
@@ -153,11 +149,10 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeForward(
     try {
         Module* module = reinterpret_cast<Module*>(modulePtr);
         
-        // 获取输入VARP指针数组
+        // getinputVARPpointerarray
         jsize inputCount = env->GetArrayLength(jinputVarPtrs);
         jlong* inputPtrs = env->GetLongArrayElements(jinputVarPtrs, nullptr);
         
-        // 构造输入VARP向量
         std::vector<VARP> inputs;
         for (jsize i = 0; i < inputCount; i++) {
             VARP* varPtr = reinterpret_cast<VARP*>(inputPtrs[i]);
@@ -167,10 +162,9 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeForward(
         }
         env->ReleaseLongArrayElements(jinputVarPtrs, inputPtrs, JNI_ABORT);
         
-        // 执行推理
         std::vector<VARP> outputs = module->onForward(inputs);
         
-        // 返回输出VARP指针数组
+        // backoutputVARPpointerarray
         jlongArray joutputPtrs = env->NewLongArray(outputs.size());
         if (joutputPtrs) {
             std::vector<jlong> outputPtrs;
@@ -189,7 +183,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeForward(
     }
 }
 
-// 创建输入VARP
+// createinputVARP
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateInputVar(
     JNIEnv* env, jclass clazz,
@@ -198,20 +192,20 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateInputVar(
     jint dataType) {
     
     try {
-        // 获取shape
+        // getshape
         jsize shapeSize = env->GetArrayLength(jshape);
         jint* shapeData = env->GetIntArrayElements(jshape, nullptr);
         
         std::vector<int> shape(shapeData, shapeData + shapeSize);
         env->ReleaseIntArrayElements(jshape, shapeData, JNI_ABORT);
         
-        // 创建halide_type_t
+        // createhalide_type_t
         halide_type_t dtype;
         dtype.code = (halide_type_code_t)(dataType >> 8);
         dtype.bits = dataType & 0xFF;
         dtype.lanes = 1;
         
-        // 创建VARP
+        // createVARP
         VARP var = _Input(shape, (Dimensionformat)dataFormat, dtype);
         VARP* varPtr = new VARP(var);
         
@@ -223,7 +217,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeCreateInputVar(
     }
 }
 
-// 设置VARP数据（float）
+// settingsVARPdata（float）
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeSetVarFloatData(
     JNIEnv* env, jclass clazz,
@@ -240,7 +234,6 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeSetVarFloatData(
         jsize dataSize = env->GetArrayLength(jdata);
         jfloat* data = env->GetFloatArrayElements(jdata, nullptr);
         
-        // 写入数据
         auto ptr = (*var)->writeMap<float>();
         if (ptr) {
             memcpy(ptr, data, dataSize * sizeof(float));
@@ -255,7 +248,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeSetVarFloatData(
     }
 }
 
-// 设置VARP数据（int）
+// settingsVARPdata（int）
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeSetVarIntData(
     JNIEnv* env, jclass clazz,
@@ -272,7 +265,6 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeSetVarIntData(
         jsize dataSize = env->GetArrayLength(jdata);
         jint* data = env->GetIntArrayElements(jdata, nullptr);
         
-        // 写入数据
         auto ptr = (*var)->writeMap<int>();
         if (ptr) {
             memcpy(ptr, data, dataSize * sizeof(int));
@@ -287,7 +279,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeSetVarIntData(
     }
 }
 
-// 获取VARP数据（float）
+// getVARPdata（float）
 extern "C" JNIEXPORT jfloatArray JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeGetVarFloatData(
     JNIEnv* env, jclass clazz, jlong varPtr) {
@@ -326,7 +318,6 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeGetVarFloatData(
     }
 }
 
-// 获取VARP形状
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeGetVarShape(
     JNIEnv* env, jclass clazz, jlong varPtr) {
@@ -356,7 +347,7 @@ Java_com_ai_assistance_mnn_MNNModuleNative_nativeGetVarShape(
     }
 }
 
-// 释放VARP
+// releaseVARP
 extern "C" JNIEXPORT void JNICALL
 Java_com_ai_assistance_mnn_MNNModuleNative_nativeReleaseVar(
     JNIEnv* env, jclass clazz, jlong varPtr) {

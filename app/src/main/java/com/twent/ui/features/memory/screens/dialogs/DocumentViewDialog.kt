@@ -47,7 +47,7 @@ fun DocumentViewDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
-    folderPath: String = "" // 添加文件夹路径参数
+    folderPath: String = "" // addfilepathparameters
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 

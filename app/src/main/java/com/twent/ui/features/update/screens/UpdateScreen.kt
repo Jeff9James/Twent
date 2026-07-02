@@ -187,7 +187,6 @@ fun UpdateCard(
         )
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            // 版本头部
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -197,7 +196,7 @@ fun UpdateCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 版本标签
+                    // versiontag
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (updateInfo.isLatest)
@@ -246,7 +245,6 @@ fun UpdateCard(
                     }
                 }
 
-                // 日期
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -267,7 +265,6 @@ fun UpdateCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 标题和描述
             Text(
                 text = updateInfo.title,
                 style = MaterialTheme.typography.titleLarge,
@@ -293,7 +290,6 @@ fun UpdateCard(
                 }
             }
 
-            // 底部操作按钮
             if (updateInfo.releaseUrl.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
                 HorizontalDivider()

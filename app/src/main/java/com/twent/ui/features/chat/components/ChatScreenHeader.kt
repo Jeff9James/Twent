@@ -86,7 +86,7 @@ fun ChatScreenHeader(
         ) { isGranted ->
             if (isGranted) {
                 actualViewModel.launchFloatingModeIn(FloatingMode.WINDOW, colorScheme, typography)
-                // WINDOW模式启动后最小化应用
+                // WINDOWmodestartbackminimizeapp
                 (context as? android.app.Activity)?.moveTaskToBack(true)
             } else {
                 actualViewModel.showToast(context.getString(R.string.microphone_permission_denied))
@@ -104,7 +104,6 @@ fun ChatScreenHeader(
                             )
                             .padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
-        // 左侧：聊天历史按钮
         Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -122,13 +121,11 @@ fun ChatScreenHeader(
             )
         }
 
-        // 右侧：统计信息，水平排列
         Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.align(Alignment.CenterEnd)
         ) {
-            // 统计信息
             val currentWindowSize = actualViewModel.currentWindowSize.value
             val maxWindowSizeInK = actualViewModel.maxWindowSizeInK.value
             val maxWindowSize = (maxWindowSizeInK * 1024).toInt()
@@ -143,11 +140,9 @@ fun ChatScreenHeader(
                         0f
                     }
 
-            // 使用一个状态来跟踪是否显示详细信息
             val (showDetailedStats, setShowDetailedStats) = remember { mutableStateOf(false) }
 
             Box {
-                // 主要显示（圆环进度）
                 val progress = contextUsagePercentage / 100f
                 val animatedProgress by animateFloatAsState(targetValue = progress, label = "TokenProgressAnimation")
                 val progressColor = when {
@@ -179,7 +174,6 @@ fun ChatScreenHeader(
                     )
                 }
 
-                // 简化的下拉框
                 DropdownMenu(
                         expanded = showDetailedStats,
                         onDismissRequest = { setShowDetailedStats(false) },

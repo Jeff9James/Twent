@@ -59,7 +59,7 @@ app/src/main/AndroidManifest.xml (workflow label)
   - Line 480: Default character name in error handling
   - Line 669: Default character name in finally block
   ```kotlin
-  "Twent" // 默认角色名
+"Twent" // defaultrole
   ```
 
 ---
@@ -127,7 +127,7 @@ app/src/main/AndroidManifest.xml (workflow label)
   ```
 - ✅ `UpdateManager.kt`
   ```kotlin
-  Pair("AAswordman", "Twent") // 默认值
+  Pair("AAswordman", "Twent") // defaultvalue
   ```
 - ✅ `UpdateViewModel.kt`
   ```kotlin

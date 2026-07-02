@@ -36,7 +36,6 @@ import java.io.File
 import com.twent.services.notification.OperitNotificationStore
 import com.twent.R
 
-/** 提供系统级操作的工具类 包括系统设置修改、应用安装和卸载等 这些操作需要用户明确授权 */
 open class StandardSystemOperationTools(private val context: Context) {
 
     companion object {
@@ -150,7 +149,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 修改系统设置 支持修改各种系统设置，如音量、亮度等 */
     open suspend fun modifySystemSetting(tool: AITool): ToolResult {
         val setting = tool.parameters.find { it.name == "setting" }?.value ?: ""
         val value = tool.parameters.find { it.name == "value" }?.value ?: ""
@@ -176,7 +174,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.System.canWrite(context)) {
-            // 自动打开系统设置页面引导用户授权
             try {
                 val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
                     data = Uri.parse("package:${context.packageName}")
@@ -191,7 +188,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                     error = "No permission to modify system settings. Settings page opened for you, please grant WRITE_SETTINGS permission and retry."
                 )
             } catch (e: Exception) {
-                AppLogger.e(TAG, "打开设置页面失败", e)
+                AppLogger.e(TAG, "opensettingsfailed", e)
                 return ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -210,7 +207,7 @@ open class StandardSystemOperationTools(private val context: Context) {
             val resultData = SystemSettingData(namespace = namespace, setting = setting, value = value)
             ToolResult(toolName = tool.name, success = true, result = resultData, error = "")
         } catch (e: SecurityException) {
-            AppLogger.e(TAG, "修改系统设置时出错", e)
+            AppLogger.e(TAG, "systemsettingswhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -218,7 +215,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                 error = "Security exception when modifying system settings: ${e.message}. This may require higher permissions."
             )
         } catch (e: Exception) {
-            AppLogger.e(TAG, "修改系统设置时出错", e)
+            AppLogger.e(TAG, "systemsettingswhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -228,7 +225,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 获取系统设置的当前值 */
     open suspend fun getSystemSetting(tool: AITool): ToolResult {
         val setting = tool.parameters.find { it.name == "setting" }?.value ?: ""
         val namespace = tool.parameters.find { it.name == "namespace" }?.value ?: "system"
@@ -272,7 +268,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                 )
             }
         } catch (e: SecurityException) {
-            AppLogger.e(TAG, "获取系统设置时出错", e)
+            AppLogger.e(TAG, "getsystemsettingswhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -280,7 +276,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                 error = "Security exception when getting system settings: ${e.message}. This may require higher permissions."
             )
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取系统设置时出错", e)
+            AppLogger.e(TAG, "getsystemsettingswhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -290,7 +286,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 安装应用程序 需要APK文件的路径 */
     open suspend fun installApp(tool: AITool): ToolResult {
         val apkPath = tool.parameters.find { it.name == "path" }?.value ?: ""
 
@@ -329,7 +324,7 @@ open class StandardSystemOperationTools(private val context: Context) {
             )
             ToolResult(toolName = tool.name, success = true, result = resultData, error = "")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "请求安装应用时出错", e)
+            AppLogger.e(TAG, "requestinstallappwhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -339,7 +334,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 卸载应用程序 需要提供包名 */
     open suspend fun uninstallApp(tool: AITool): ToolResult {
         val packageName = tool.parameters.find { it.name == "package_name" }?.value ?: ""
 
@@ -377,7 +371,7 @@ open class StandardSystemOperationTools(private val context: Context) {
             )
             ToolResult(toolName = tool.name, success = true, result = resultData, error = "")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "请求卸载应用时出错", e)
+            AppLogger.e(TAG, "requestuninstallappwhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -387,7 +381,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 获取已安装的应用列表 */
     suspend fun listInstalledApps(tool: AITool): ToolResult {
         val includeSystemApps =
                 tool.parameters.find { it.name == "include_system_apps" }?.value?.toBoolean()
@@ -424,7 +417,7 @@ open class StandardSystemOperationTools(private val context: Context) {
             
             ToolResult(toolName = tool.name, success = true, result = resultData)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取已安装应用列表时出错", e)
+            AppLogger.e(TAG, "getinstalledapplistwhenoutwrong", e)
             ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -434,7 +427,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 启动应用程序 如果提供了activity参数，将启动指定的活动 否则使用默认启动器启动应用 */
     open suspend fun startApp(tool: AITool): ToolResult {
         val packageName = tool.parameters.find { it.name == "package_name" }?.value ?: ""
         val activityName = tool.parameters.find { it.name == "activity" }?.value ?: ""
@@ -478,7 +470,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                 )
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "启动应用时出错", e)
+            AppLogger.e(TAG, "startappwhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -488,7 +480,7 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 停止应用程序 */
+    /** stopappprogram */
     open suspend fun stopApp(tool: AITool): ToolResult {
         val packageName = tool.parameters.find { it.name == "package_name" }?.value ?: ""
 
@@ -512,7 +504,7 @@ open class StandardSystemOperationTools(private val context: Context) {
             )
             ToolResult(toolName = tool.name, success = true, result = resultData, error = "")
         } catch (e: SecurityException) {
-            AppLogger.e(TAG, "停止应用时出现安全异常", e)
+            AppLogger.e(TAG, "stopappwhenoutnowsafeexception", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -520,7 +512,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                 error = "Failed to stop app: ${e.message}. Requires KILL_BACKGROUND_PROCESSES permission."
             )
         } catch (e: Exception) {
-            AppLogger.e(TAG, "停止应用时出错", e)
+            AppLogger.e(TAG, "stopappwhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -530,7 +522,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 读取设备通知内容 获取当前设备上的通知信息 */
     open suspend fun getNotifications(tool: AITool): ToolResult {
         val limit = tool.parameters.find { it.name == "limit" }?.value?.toIntOrNull() ?: 10
         val includeOngoing =
@@ -554,7 +545,7 @@ open class StandardSystemOperationTools(private val context: Context) {
                 }
                 context.startActivity(intent)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "打开通知使用权设置页面失败", e)
+                AppLogger.e(TAG, "opennotifyusingsettingsfailed", e)
             }
 
             return ToolResult(
@@ -576,7 +567,7 @@ open class StandardSystemOperationTools(private val context: Context) {
             )
             ToolResult(toolName = tool.name, success = true, result = resultData, error = "")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取通知时出错", e)
+            AppLogger.e(TAG, "getnotifywhenoutwrong", e)
             ToolResult(
                 toolName = tool.name,
                 success = false,
@@ -586,7 +577,6 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
     }
 
-    /** 获取设备位置信息 通过系统API获取当前设备位置 */
     suspend fun getDeviceLocation(tool: AITool): ToolResult {
         val timeout = tool.parameters.find { it.name == "timeout" }?.value?.toIntOrNull() ?: 10
         val highAccuracy =
@@ -595,7 +585,6 @@ open class StandardSystemOperationTools(private val context: Context) {
                 tool.parameters.find { it.name == "include_address" }?.value?.toBoolean() ?: true
 
         return try {
-            // 检查位置权限
             val hasFineLocationPermission =
                     context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
                             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -605,7 +594,6 @@ open class StandardSystemOperationTools(private val context: Context) {
                             android.Manifest.permission.ACCESS_COARSE_LOCATION
                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-            // 如果没有任何位置权限，返回错误
             if (!hasFineLocationPermission && !hasCoarseLocationPermission) {
                 return ToolResult(
                         toolName = tool.name,
@@ -615,10 +603,8 @@ open class StandardSystemOperationTools(private val context: Context) {
                 )
             }
 
-            // 根据精度要求和权限情况决定使用哪种精度
             val actualHighAccuracy = highAccuracy && hasFineLocationPermission
 
-            // 使用Dispatchers.Main确保在主线程上执行位置操作
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             val locationResult =
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
@@ -627,7 +613,6 @@ open class StandardSystemOperationTools(private val context: Context) {
                                     context.getSystemService(Context.LOCATION_SERVICE) as
                                             LocationManager
 
-                            // 选择合适的位置提供者
                             val provider =
                                     when {
                                         actualHighAccuracy &&
@@ -644,11 +629,10 @@ open class StandardSystemOperationTools(private val context: Context) {
                                     }
 
                             if (provider == null) {
-                                continuation.resume(null) { AppLogger.e(TAG, "位置请求取消", it) }
+                                continuation.resume(null) { AppLogger.e(TAG, "requestcancel", it) }
                                 return@suspendCancellableCoroutine
                             }
 
-                            // 尝试获取最后已知位置
                             val lastKnownLocation =
                                     try {
                                         if (actualHighAccuracy && hasFineLocationPermission) {
@@ -669,46 +653,42 @@ open class StandardSystemOperationTools(private val context: Context) {
                                             null
                                         }
                                     } catch (e: SecurityException) {
-                                        AppLogger.e(TAG, "获取最后已知位置失败", e)
+                                        AppLogger.e(TAG, "getfinallyalreadyknowfailed", e)
                                         null
                                     }
 
-                            // 如果有最后已知位置且足够新（10分钟内），直接返回
                             if (lastKnownLocation != null &&
                                             System.currentTimeMillis() - lastKnownLocation.time <
                                                     10 * 60 * 1000
                             ) {
-                                continuation.resume(lastKnownLocation) { AppLogger.e(TAG, "位置请求取消", it) }
+                                continuation.resume(lastKnownLocation) { AppLogger.e(TAG, "requestcancel", it) }
                                 return@suspendCancellableCoroutine
                             }
 
-                            // 否则请求位置更新
                             val locationListener =
                                     object : android.location.LocationListener {
                                         override fun onLocationChanged(location: Location) {
                                             locationManager.removeUpdates(this)
                                             continuation.resume(location) {
-                                                AppLogger.e(TAG, "位置请求取消", it)
+                                                AppLogger.e(TAG, "requestcancel", it)
                                             }
                                         }
 
                                         override fun onProviderDisabled(provider: String) {
-                                            // 如果提供者被禁用，尝试使用最后已知位置
                                             if (!continuation.isCompleted) {
                                                 if (lastKnownLocation != null) {
                                                     continuation.resume(lastKnownLocation) {
-                                                        AppLogger.e(TAG, "位置请求取消", it)
+                                                        AppLogger.e(TAG, "requestcancel", it)
                                                     }
                                                 } else {
                                                     continuation.resume(null) {
-                                                        AppLogger.e(TAG, "位置请求取消", it)
+                                                        AppLogger.e(TAG, "requestcancel", it)
                                                     }
                                                 }
                                             }
                                         }
 
                                         override fun onProviderEnabled(provider: String) {
-                                            // 不需要处理
                                         }
 
                                         @Deprecated("Deprecated in Java")
@@ -717,55 +697,48 @@ open class StandardSystemOperationTools(private val context: Context) {
                                                 status: Int,
                                                 extras: android.os.Bundle
                                         ) {
-                                            // 不需要处理
                                         }
                                     }
 
                             try {
-                                // 设置位置请求参数
                                 locationManager.requestLocationUpdates(
                                         provider,
-                                        0, // 最小时间间隔
-                                        0f, // 最小距离变化
+                                        0, // mostsmallwhenbetweenbetween
+                                        0f, // mostsmall
                                         locationListener
                                 )
 
-                                // 设置超时
+                                // settingstimeout
                                 kotlinx.coroutines.GlobalScope.launch {
                                     delay(timeout * 1000L)
-                                    // 在主线程上移除更新和恢复协程
                                     kotlinx.coroutines.withContext(
                                             kotlinx.coroutines.Dispatchers.Main
                                     ) {
                                         if (!continuation.isCompleted) {
                                             locationManager.removeUpdates(locationListener)
-                                            // 如果超时，尝试使用最后已知位置
                                             continuation.resume(lastKnownLocation) {
-                                                AppLogger.e(TAG, "位置请求取消", it)
+                                                AppLogger.e(TAG, "requestcancel", it)
                                             }
                                         }
                                     }
                                 }
 
-                                // 如果协程被取消，移除位置更新
                                 continuation.invokeOnCancellation {
                                     try {
-                                        // 确保在主线程上移除位置更新
                                         kotlinx.coroutines.runBlocking(
                                                 kotlinx.coroutines.Dispatchers.Main
                                         ) { locationManager.removeUpdates(locationListener) }
                                     } catch (e: Exception) {
-                                        AppLogger.e(TAG, "移除位置更新失败", e)
+                                        AppLogger.e(TAG, "updatefailed", e)
                                     }
                                 }
                             } catch (e: SecurityException) {
-                                continuation.resume(lastKnownLocation) { AppLogger.e(TAG, "位置请求取消", it) }
-                                AppLogger.e(TAG, "请求位置更新失败", e)
+                                continuation.resume(lastKnownLocation) { AppLogger.e(TAG, "requestcancel", it) }
+                                AppLogger.e(TAG, "requestupdatefailed", e)
                             }
                         }
                     }
 
-            // 处理位置结果
             if (locationResult == null) {
                 return ToolResult(
                         toolName = tool.name,
@@ -777,7 +750,7 @@ open class StandardSystemOperationTools(private val context: Context) {
 
             val resultData =
                     if (includeAddress) {
-                        // 获取地址信息
+                        // getaddressinformation
                         val addressInfo =
                                 getAddressFromLocation(
                                         locationResult.latitude,
@@ -809,7 +782,7 @@ open class StandardSystemOperationTools(private val context: Context) {
 
             return ToolResult(toolName = tool.name, success = true, result = resultData, error = "")
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取位置信息时出错", e)
+            AppLogger.e(TAG, "getinformationwhenoutwrong", e)
             return ToolResult(
                     toolName = tool.name,
                     success = false,
@@ -820,16 +793,11 @@ open class StandardSystemOperationTools(private val context: Context) {
     }
 
     /**
-     * 从经纬度获取地址信息
-     * @param latitude 纬度
-     * @param longitude 经度
-     * @return 包含地址信息的数据类
      */
     private fun getAddressFromLocation(latitude: Double, longitude: Double): AddressInfo {
         try {
             val geocoder = Geocoder(context, Locale.getDefault())
 
-            // 尝试获取地址
             val addresses = geocoder.getFromLocation(latitude, longitude, 1)
 
             if (addresses != null && addresses.isNotEmpty()) {
@@ -844,19 +812,18 @@ open class StandardSystemOperationTools(private val context: Context) {
                 )
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取地址信息时出错", e)
+            AppLogger.e(TAG, "getaddressinformationwhenoutwrong", e)
         }
 
-        // 如果无法获取地址信息，返回空对象
         return AddressInfo("", "", "", "", "")
     }
 
-    /** 地址信息数据类 */
+    /** addressinformationdataclass */
     data class AddressInfo(
-            val address: String, // 完整地址
-            val city: String, // 城市
-            val province: String, // 省/州
-            val country: String, // 国家
-            val postalCode: String // 邮政编码
+            val address: String, // completeaddress
+            val city: String, // 
+            val province: String, // /
+            val country: String, // 
+            val postalCode: String // encode
     )
 }

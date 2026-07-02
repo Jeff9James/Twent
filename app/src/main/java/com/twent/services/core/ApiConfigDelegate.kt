@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 委托类，负责管理用户偏好配置和API密钥 */
 class ApiConfigDelegate(
         private val context: Context,
         private val coroutineScope: CoroutineScope,
@@ -38,7 +37,7 @@ class ApiConfigDelegate(
     private val functionalConfigManager = FunctionalConfigManager(context)
 
     // State flows
-    private val _isConfigured = MutableStateFlow(true) // 默认已配置
+    private val _isConfigured = MutableStateFlow(true) // defaultalreadyconfiguration
     val isConfigured: StateFlow<Boolean> = _isConfigured.asStateFlow()
 
     private val _enableAiPlanning = MutableStateFlow(ApiPreferences.DEFAULT_ENABLE_AI_PLANNING)
@@ -108,7 +107,6 @@ class ApiConfigDelegate(
     private val _disableStreamOutput = MutableStateFlow(ApiPreferences.DEFAULT_DISABLE_STREAM_OUTPUT)
     val disableStreamOutput: StateFlow<Boolean> = _disableStreamOutput.asStateFlow()
 
-    // 为了兼容现有代码，添加API密钥状态流
     private val _apiKey = MutableStateFlow("")
     val apiKey: StateFlow<String> = _apiKey.asStateFlow()
 
@@ -140,7 +138,7 @@ class ApiConfigDelegate(
                     _activeConfigId.value = chatConfigId
                 }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "初始化功能配置映射时出错", e)
+                AppLogger.e(TAG, "initializefeatureconfigurationmapwhenoutwrong", e)
             }
         }
 
@@ -158,19 +156,17 @@ class ApiConfigDelegate(
                             _isInitialized.value = true
                         }
             } catch (e: Exception) {
-                AppLogger.e(TAG, "收集模型配置时出错", e)
+                AppLogger.e(TAG, "modelconfigurationwhenoutwrong", e)
                 _isInitialized.value = true
             }
         }
 
-        // 加载用户偏好设置
         initializeSettingsCollection()
 
-        // 异步创建AI服务实例，避免在主线程上执行阻塞操作
         coroutineScope.launch(Dispatchers.IO) {
-            AppLogger.d(TAG, "开始在后台线程创建EnhancedAIService")
+            AppLogger.d(TAG, "startinbackthreadcreateEnhancedAIService")
             val enhancedAiService = EnhancedAIService.getInstance(context)
-            AppLogger.d(TAG, "EnhancedAIService创建完成")
+            AppLogger.d(TAG, "EnhancedAIServicecreatedone")
             withContext(Dispatchers.Main) {
                 onConfigChanged(enhancedAiService)
             }
@@ -256,49 +252,44 @@ class ApiConfigDelegate(
     }
 
     /**
-     * 使用默认配置继续
-     * @return 总是返回true，因为无需特定配置
+     * usingdefaultconfigurationcontinue
      */
     fun useDefaultConfig(): Boolean {
-        // 异步创建服务，避免阻塞
         coroutineScope.launch(Dispatchers.IO) {
-            AppLogger.d(TAG, "使用默认配置初始化服务")
+            AppLogger.d(TAG, "usingdefaultconfigurationinitializeservice")
             val enhancedAiService = EnhancedAIService.getInstance(context)
             withContext(Dispatchers.Main) {
-                // 通知ViewModel配置已更改
                 onConfigChanged(enhancedAiService)
             }
         }
         return true
     }
 
-    /** 更新API密钥 */
+    /** updateAPIkey */
     fun updateApiKey(key: String) {
         _apiKey.value = key
     }
 
-    /** 更新API端点 */
+    /** updateAPIendpoint */
     fun updateApiEndpoint(endpoint: String) {
         _apiEndpoint.value = endpoint
     }
 
-    /** 更新模型名称 */
+    /** updatemodelname */
     fun updateModelName(modelName: String) {
         _modelName.value = modelName
     }
 
-    /** 更新API提供商类型 */
     fun updateApiProviderType(providerType: ApiProviderType) {
         _apiProviderType.value = providerType
     }
 
-    /** 保存API设置 */
+    /** saveAPIsettings */
     fun saveApiSettings() {
         coroutineScope.launch {
             try {
                 val configId = _activeConfigId.value
 
-                // 更新所有API相关配置
                 modelConfigManager.updateModelConfig(
                         configId,
                         _apiKey.value,
@@ -307,25 +298,22 @@ class ApiConfigDelegate(
                         _apiProviderType.value
                 )
 
-                AppLogger.d(TAG, "API配置已保存到ModelConfigManager")
+                AppLogger.d(TAG, "APIconfigurationalreadysavetoModelConfigManager")
 
-                // 在IO线程上创建服务，避免阻塞
                 val enhancedAiService = withContext(Dispatchers.IO) {
                     EnhancedAIService.getInstance(context)
                 }
 
-                // 通知ViewModel配置已更改
                 onConfigChanged(enhancedAiService)
 
-                // 更新已配置状态
+                // updatealreadyconfigurationstate
                 _isConfigured.value = true
             } catch (e: Exception) {
-                AppLogger.e(TAG, "保存API密钥失败: ${e.message}", e)
+                AppLogger.e(TAG, "saveAPIkeyfailed: ${e.message}", e)
             }
         }
     }
 
-    /** 切换AI计划功能 */
     fun toggleAiPlanning() {
         coroutineScope.launch {
             val newValue = !_enableAiPlanning.value
@@ -334,7 +322,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换思考模式 */
     fun toggleThinkingMode() {
         coroutineScope.launch {
             val newValue = !_enableThinkingMode.value
@@ -345,7 +332,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换思考引导 */
     fun toggleThinkingGuidance() {
         coroutineScope.launch {
             val newValue = !_enableThinkingGuidance.value
@@ -363,7 +349,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换记忆附着 */
     fun toggleMemoryQuery() {
         coroutineScope.launch {
             val newValue = !_enableMemoryQuery.value
@@ -372,7 +357,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换自动朗读 */
     fun toggleAutoRead() {
         coroutineScope.launch {
             val newValue = !_enableAutoRead.value
@@ -381,7 +365,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换禁用流式输出 */
     fun toggleDisableStreamOutput() {
         coroutineScope.launch {
             val newValue = !_disableStreamOutput.value
@@ -390,7 +373,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 更新上下文长度 */
     fun updateContextLength(length: Float) {
         coroutineScope.launch {
             _contextLength.value = length
@@ -447,7 +429,6 @@ class ApiConfigDelegate(
             )
         }
     }
-    /** 切换启用总结功能 */
     fun toggleEnableSummary() {
         coroutineScope.launch {
             val newValue = !_enableSummary.value
@@ -464,7 +445,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换按消息数量启用总结 */
     fun toggleEnableSummaryByMessageCount() {
         coroutineScope.launch {
             val newValue = !_enableSummaryByMessageCount.value
@@ -481,7 +461,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 更新总结消息数量阈值 */
     fun updateSummaryMessageCountThreshold(threshold: Int) {
         coroutineScope.launch {
             _summaryMessageCountThreshold.value = threshold
@@ -497,7 +476,6 @@ class ApiConfigDelegate(
         }
     }
 
-    /** 切换工具启用/禁用 */
     fun toggleTools() {
         coroutineScope.launch {
             val newValue = !_enableTools.value

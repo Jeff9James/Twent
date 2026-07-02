@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-/** 接收通过ADB发送的广播命令，用于执行JavaScript文件 */
 class ScriptExecutionReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "ScriptExecutionReceiver"
@@ -63,14 +62,13 @@ class ScriptExecutionReceiver : BroadcastReceiver() {
                     return@launch
                 }
 
-                // 读取文件内容
                 val scriptContent = file.readText()
                 AppLogger.d(TAG, "Loaded JavaScript file, size: ${scriptContent.length} bytes")
 
-                // 获取JsEngine实例
+                // getJsEngineinstance
                 val jsEngine = JsEngine(context)
 
-                // 解析参数
+                // parseparameters
                 val params =
                         try {
                             val jsonObject = JSONObject(paramsJson)
@@ -119,7 +117,6 @@ class ScriptExecutionReceiver : BroadcastReceiver() {
                             emptyMap()
                         }
 
-                // 执行JavaScript
                 val result =
                         jsEngine.executeScriptFunction(
                                 scriptContent,
@@ -130,7 +127,6 @@ class ScriptExecutionReceiver : BroadcastReceiver() {
 
                 AppLogger.d(TAG, "JavaScript execution result: $result")
 
-                // 如果是临时文件，执行完成后删除
                 if (isTempFile) {
                     try {
                         file.delete()

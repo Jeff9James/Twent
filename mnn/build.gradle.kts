@@ -18,7 +18,7 @@ android {
         consumerProguardFiles("consumer-rules.pro")
 
         ndk {
-            // 支持的 ABI（与主 app 保持一致）
+            // support ABI（and app ）
             abiFilters.addAll(listOf("arm64-v8a"))
         }
 
@@ -42,7 +42,7 @@ android {
                     "-DMNN_OPENGL=OFF",
                     "-DMNN_VULKAN=OFF",
                     "-DMNN_ARM82=ON",
-                    // 启用 LLM 支持
+                    // enable LLM support
                     "-DMNN_BUILD_LLM=ON",
                     "-DMNN_SUPPORT_TRANSFORMER_FUSE=ON",
                     "-DMNN_LOW_MEMORY=ON",

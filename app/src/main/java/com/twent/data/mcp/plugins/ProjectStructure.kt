@@ -2,7 +2,6 @@ package com.twent.data.mcp.plugins
 
 import org.json.JSONObject
 
-/** 项目类型枚举 */
 enum class ProjectType {
     PYTHON,
     NODEJS,
@@ -10,7 +9,6 @@ enum class ProjectType {
     UNKNOWN
 }
 
-/** 项目结构信息数据类 */
 data class ProjectStructure(
         val type: ProjectType,
         val hasRequirementsTxt: Boolean = false,
@@ -30,5 +28,5 @@ data class ProjectStructure(
         val tsConfigOutDir: String? = null,
         val tsConfigRootDir: String? = null,
         val tsConfigContent: String? = null,
-        val pythonPackageName: String? = null  // 从 pyproject.toml 解析的包名
+        val pythonPackageName: String? = null  // from pyproject.toml parse
 )

@@ -61,28 +61,25 @@ fun MCPMarketScreen(
         factory = MCPMarketViewModel.Factory(context.applicationContext, mcpRepository)
     )
 
-    // GitHub认证状态
+    // GitHubauthenticatestate
     val githubAuth = remember { GitHubAuthPreferences.getInstance(context) }
     val isLoggedIn by githubAuth.isLoggedInFlow.collectAsState(initial = false)
     val currentUser by githubAuth.userInfoFlow.collectAsState(initial = null)
 
-    // 市场数据状态
     val mcpIssues by viewModel.mcpIssues.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     
-    // 安装状态
+    // installstate
     val installingPlugins by viewModel.installingPlugins.collectAsState()
     val installProgress by viewModel.installProgress.collectAsState()
     val installedPluginIds by viewModel.installedPluginIds.collectAsState()
 
-    // 搜索状态
     val searchQuery by viewModel.searchQuery.collectAsState()
 
-    // UI状态
+    // UIstate
     var selectedTab by remember { mutableStateOf(0) }
 
-    // 在组件启动时加载数据
     LaunchedEffect(Unit) {
         viewModel.loadMCPMarketData()
     }
@@ -92,7 +89,7 @@ fun MCPMarketScreen(
         viewModel.loadMCPMarketData()
     }
 
-    // 错误处理
+    // errorprocess
     errorMessage?.let { error ->
         LaunchedEffect(error) {
             Toast.makeText(context, error, Toast.LENGTH_LONG).show()
@@ -103,7 +100,6 @@ fun MCPMarketScreen(
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
-        // 标签栏
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 4.dp
@@ -125,7 +121,6 @@ fun MCPMarketScreen(
             }
         }
 
-        // 内容区域
         Box(modifier = Modifier.weight(1f)) {
             when (selectedTab) {
                 0 -> MCPBrowseTab(
@@ -190,7 +185,6 @@ private fun MCPBrowseTab(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // 搜索框
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onSearchQueryChanged,
@@ -222,7 +216,6 @@ private fun MCPBrowseTab(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 仅当没有搜索时显示标题
                     if (searchQuery.isBlank()) {
                         item {
                             Row(
@@ -246,7 +239,6 @@ private fun MCPBrowseTab(
                         val pluginInfo = remember(issue) {
                             MCPPluginParser.parsePluginInfo(issue)
                         }
-                        // 使用issue的title作为插件ID，过滤非法字符
                         val pluginId = remember(issue) {
                             pluginInfo.title.replace("[^a-zA-Z0-9_]".toRegex(), "_")
                         }
@@ -259,7 +251,6 @@ private fun MCPBrowseTab(
                             pluginInfo = pluginInfo,
                             onInstall = { onInstallMCP(issue) },
                             onViewDetails = {
-                                // 优先使用内部详情页面，如果没有则在浏览器中打开
                                 if (onNavigateToDetail != null) {
                                     onNavigateToDetail(issue)
                                 } else {
@@ -532,7 +523,6 @@ private fun MCPIssueCard(
                     }
                 }
 
-                // Reactions（合并到同一行，避免额外高度）
                 val thumbsUpCount = issue.reactions?.thumbs_up ?: 0
                 val heartCount = issue.reactions?.heart ?: 0
 

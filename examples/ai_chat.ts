@@ -2,22 +2,22 @@
 {
   "name": "ai_chat",
   "description": {
-    "zh": "调用AI模型API实现AI之间智能对话互动。",
+    "zh": "AImodelAPIactuallynowAIbetweencanchat。",
     "en": "Call an AI model API to enable interactive conversations between AIs."
   },
   "env": ["AI_API_BASE_URL", "AI_API_KEY", "AI_MODEL_NAME"],
   "tools": [{
     "name": "chat_completion",
     "description": {
-      "zh": "发送消息给AI模型并获取回复。支持超时保护（默认30秒）。从根源上禁止分点列表输出。",
+      "zh": "sendmessageAImodelgettimecomplex。supporttimeoutprotected（default30）。fromuplistoutput。",
       "en": "Send messages to an AI model and get responses. Includes timeout protection (default: 30s). Enforces non-bulleted output from the source."
     },
     "parameters": [
-      {"name": "messages", "description": {"zh": "消息数组或字符串", "en": "Message array or a string"}, "type": "any", "required": true},
-      {"name": "system_prompt", "description": {"zh": "系统提示词（会自动追加禁止分点指令）", "en": "System prompt (the system will automatically append non-bulleted instructions)"}, "type": "string", "required": false},
-      {"name": "temperature", "description": {"zh": "温度参数(0.0-2.0)", "en": "Temperature (0.0-2.0)"}, "type": "number", "required": false, "default": 0.7},
-      {"name": "max_tokens", "description": {"zh": "最大生成长度", "en": "Maximum generation length"}, "type": "number", "required": false},
-      {"name": "timeout", "description": {"zh": "超时时间（毫秒）", "en": "Timeout (milliseconds)"}, "type": "number", "required": false, "default": 30000}
+      {"name": "messages", "description": {"zh": "messagearrayorstring", "en": "Message array or a string"}, "type": "any", "required": true},
+      {"name": "system_prompt", "description": {"zh": "system（willauto）", "en": "System prompt (the system will automatically append non-bulleted instructions)"}, "type": "string", "required": false},
+      {"name": "temperature", "description": {"zh": "warmparameters(0.0-2.0)", "en": "Temperature (0.0-2.0)"}, "type": "number", "required": false, "default": 0.7},
+      {"name": "max_tokens", "description": {"zh": "mostlargedonelong", "en": "Maximum generation length"}, "type": "number", "required": false},
+      {"name": "timeout", "description": {"zh": "timeoutwhenbetween（）", "en": "Timeout (milliseconds)"}, "type": "number", "required": false, "default": 30000}
     ]
   }]
  } */
@@ -63,12 +63,12 @@ const aiModelInteraction = (function () {
         timeout: number = 30000
     ): Promise<UniversalHttpResponse> {
         const timeoutPromise: Promise<never> = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error(`请求超时：${timeout}ms`)), timeout)
+            setTimeout(() => reject(new Error(`requesttimeout：${timeout}ms`)), timeout)
         );
 
         const requestPromise: Promise<UniversalHttpResponse> = (async () => {
             if (typeof OkHttp === 'undefined') {
-                throw new Error('OkHttp 不可用');
+                throw new Error('OkHttp unavailable');
             }
 
             const client = OkHttp.newBuilder()
@@ -112,19 +112,15 @@ const aiModelInteraction = (function () {
 
         let cleaned: string = text;
 
-        // 处理转义与实体
         cleaned = cleaned.replace(/\|["\\]?n/g, '\n');
         cleaned = cleaned.replace(/\\\\([\\nrt"'&])/g, (m, c) => ({ n: '\n', r: '\r', t: '\t', '"': '"', "'": "'", "&": "&" }[c] || m));
         cleaned = cleaned.replace(/\\u([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 
-        // 一次性替换HTML实体
         const entities = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ', '#39': "'", apos: "'" };
         cleaned = cleaned.replace(/&(\w+|#\d+);/g, (m, e) => entities[e] || m);
 
-        // 清理代码块
         cleaned = cleaned.replace(/```[\w-]*\s*\n([\s\S]*?)```/g, '$1').replace(/```/g, '').replace(/`([^`]+)`/g, '$1');
 
-        // 格式化空白与分点
         cleaned = cleaned.replace(/[ \t]{2,}/g, ' ');
         cleaned = cleaned.split('\n').map(l => l.replace(/^[\s\uFEFF\xA0\u3000\u200B-\u200D]+/g, '')).join('\n');
         cleaned = cleaned.replace(/\n{3,}/g, '\n\n').trim();
@@ -138,12 +134,12 @@ const aiModelInteraction = (function () {
             const value = getEnv(varName);
             if (!value || value === `YOUR_${varName}`) {
                 if (defaultValue !== null) return defaultValue;
-                throw new Error(`${varName} 未配置`);
+                throw new Error(`${varName} notconfiguration`);
             }
             return value.trim();
         } catch (e) {
             if (defaultValue !== null) return defaultValue;
-            throw new Error(`${varName} 未配置`);
+            throw new Error(`${varName} notconfiguration`);
         }
     }
 
@@ -199,18 +195,18 @@ const aiModelInteraction = (function () {
                     timeout
                 );
                 if (response.status === 200) return response;
-                lastError = new Error(`端点 ${endpoint} 返回 ${response.status}`);
+                lastError = new Error(`endpoint ${endpoint} back ${response.status}`);
             } catch (error) {
                 lastError = error;
             }
         }
 
-        throw lastError || new Error('所有端点尝试失败');
+        throw lastError || new Error('endpointfailed');
     }
 
     async function chat_completion_logic(rawInput: ChatCompletionToolParams | string, timeout: number) {
         if (rawInput === null || rawInput === undefined) {
-            throw new Error('参数错误: 输入参数不能为空');
+            throw new Error('parameterserror: inputparametersnotcanfornull');
         }
 
         const internalParams: {
@@ -227,7 +223,7 @@ const aiModelInteraction = (function () {
             functions: undefined,
         };
 
-        // 处理输入参数
+        // processinputparameters
         if (typeof rawInput === 'string') {
             internalParams.messages = [{ role: 'user', content: rawInput }];
         } else if (typeof rawInput === 'object') {
@@ -241,16 +237,16 @@ const aiModelInteraction = (function () {
                 } else if (typeof messagesValue === 'string') {
                     internalParams.messages = [{ role: 'user', content: messagesValue }];
                 } else {
-                    throw new Error(`'messages' 必须是数组或字符串`);
+                    throw new Error(`'messages' yesarrayorstring`);
                 }
             } else if (hasMessageField) {
                 const messageValue = (rawInput as ChatCompletionToolParams).message;
                 if (typeof messageValue !== 'string') {
-                    throw new Error(`'message' 必须是字符串`);
+                    throw new Error(`'message' yesstring`);
                 }
                 internalParams.messages = [{ role: 'user', content: messageValue }];
             } else {
-                throw new Error(`对象必须包含 'message' 或 'messages' 字段`);
+                throw new Error(`objectincluding 'message' or 'messages' field`);
             }
 
             internalParams.system_prompt = (rawInput as ChatCompletionToolParams).system_prompt ? String((rawInput as ChatCompletionToolParams).system_prompt) : undefined;
@@ -264,28 +260,28 @@ const aiModelInteraction = (function () {
 
             internalParams.functions = Array.isArray((rawInput as ChatCompletionToolParams).functions) ? (rawInput as ChatCompletionToolParams).functions : undefined;
         } else {
-            throw new Error(`不支持的参数类型 '${typeof rawInput}'`);
+            throw new Error(`notsupportparameterstype '${typeof rawInput}'`);
         }
 
-        // 验证messages
+        // verifymessages
         if (!Array.isArray(internalParams.messages) || internalParams.messages.length === 0) {
-            throw new Error('messages必须是有效数组且不为空');
+            throw new Error('messagesyesvalidarraynotfornull');
         }
 
         internalParams.messages.forEach((msg, idx) => {
             if (!msg || typeof msg !== 'object' || !msg.role || typeof msg.content !== 'string') {
-                throw new Error(`消息 #${idx} 格式无效`);
+                throw new Error(`message #${idx} formatinvalid`);
             }
         });
 
-        // 获取配置
+        // getconfiguration
         const config = getFullConfig();
         if (!config.apiBaseUrl || !config.apiKey) {
-            throw new Error('AI_API_BASE_URL 和 AI_API_KEY 必须配置');
+            throw new Error('AI_API_BASE_URL and AI_API_KEY configuration');
         }
 
-        // 构建消息数组
-        const antiListInstruction = "【重要指令】你必须以连续段落的方式回答，严禁使用任何分点、列表、编号或项目符号格式。";
+        // buildmessagearray
+        const antiListInstruction = "【important】youwithsegmenttime，using、list、oritemformat。";
         const finalMessages = [
             {
                 role: 'system',
@@ -296,7 +292,7 @@ const aiModelInteraction = (function () {
             ...internalParams.messages
         ];
 
-        // 构建请求
+        // buildrequest
         const payload: Record<string, any> = {
             model: String(config.modelName || 'gpt-3.5-turbo'),
             messages: finalMessages,
@@ -310,7 +306,7 @@ const aiModelInteraction = (function () {
 
         Object.keys(payload).forEach(key => payload[key] === undefined && delete payload[key]);
 
-        // 发送请求
+        // sendrequest
         let response;
         try {
             response = await tryEndpoints(config.apiBaseUrl, payload, config, timeout);
@@ -329,7 +325,7 @@ const aiModelInteraction = (function () {
         }
 
         if (response.status !== 200) {
-            let errorMsg = `API请求失败: ${response.status}`;
+            let errorMsg = `APIrequest failed: ${response.status}`;
             try {
                 const errorData = typeof response.body === 'string' ? JSON.parse(response.body) : response.body;
                 errorMsg += ` - ${errorData.error?.message || JSON.stringify(errorData)}`;
@@ -341,7 +337,7 @@ const aiModelInteraction = (function () {
 
         const result = typeof response.body === 'string' ? JSON.parse(response.body) : response.body;
         if (!result.choices?.[0]) {
-            throw new Error('API返回格式异常');
+            throw new Error('APIbackformatexception');
         }
 
         const choice = result.choices[0];
@@ -373,7 +369,7 @@ const aiModelInteraction = (function () {
         const result = await Promise.race([
             chat_completion_logic(normalizedParams, timeout),
             new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error(`操作超时：${timeout}ms`)), timeout)
+                setTimeout(() => reject(new Error(`timeout：${timeout}ms`)), timeout)
             )
         ]);
 
@@ -382,7 +378,7 @@ const aiModelInteraction = (function () {
 
         return {
             success: true,
-            message: "AI回复获取成功！",
+            message: "AItimecomplexgetsuccess！",
             data: result,
             reply: cleanedReply,
             raw_reply: rawReply,
@@ -399,7 +395,7 @@ const aiModelInteraction = (function () {
             console.error(`Tool ${func.name} failed unexpectedly`, error);
             complete({
                 success: false,
-                message: `AI对话失败: ${String(error && error.message ? error.message : error)}`,
+                message: `AIchatfailed: ${String(error && error.message ? error.message : error)}`,
                 error_stack: error && error.stack
             });
         }
@@ -414,7 +410,7 @@ const aiModelInteraction = (function () {
         if (!config.apiBaseUrl || !config.apiKey) {
             return {
                 success: false,
-                message: 'AI_API_BASE_URL 和 AI_API_KEY 必须配置',
+                message: 'AI_API_BASE_URL and AI_API_KEY configuration',
                 config
             };
         }
@@ -444,7 +440,7 @@ const aiModelInteraction = (function () {
     };
 })();
 
-// 导出工具函数（CommonJS）
+// exporttoolfunction（CommonJS）
 exports.chat_completion = aiModelInteraction.chat_completion;
 exports.single_message = aiModelInteraction.single_message;
 exports.test_connection = aiModelInteraction.test_connection;

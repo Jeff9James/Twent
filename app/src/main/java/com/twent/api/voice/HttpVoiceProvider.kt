@@ -40,9 +40,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /**
- * 基于HTTP请求的TTS语音服务实现
  *
- * 此实现通过HTTP请求获取TTS音频数据，支持配置不同的TTS服务端点
  */
 class HttpVoiceProvider(
     private val context: Context
@@ -52,10 +50,10 @@ class HttpVoiceProvider(
 
     companion object {
         private const val TAG = "HttpVoiceProvider"
-        private const val DEFAULT_TIMEOUT = 10 // 10秒超时
+        private const val DEFAULT_TIMEOUT = 10 // 10timeout
     }
 
-    // OkHttpClient实例
+    // OkHttpClientinstance
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(DEFAULT_TIMEOUT.toLong(), TimeUnit.SECONDS)
@@ -64,34 +62,29 @@ class HttpVoiceProvider(
             .build()
     }
 
-    // 初始化状态
+    // initializestate
     private val _isInitialized = MutableStateFlow(false)
     override val isInitialized: Boolean
         get() = _isInitialized.value
 
-    // 播放状态
     private val _isSpeaking = MutableStateFlow(false)
     override val isSpeaking: Boolean
         get() = _isSpeaking.value
 
-    // 播放状态Flow
     override val speakingStateFlow: Flow<Boolean> = _isSpeaking.asStateFlow()
 
-    // 媒体播放器实例
     private var mediaPlayer: MediaPlayer? = null
 
     private val speakScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val speakQueue = Channel<SpeakRequest>(Channel.UNLIMITED)
 
-    // 缓存的音频文件映射表
     private val audioCache = ConcurrentHashMap<String, File>()
 
-    // 当前语音参数
     private var currentRate: Float = 1.0f
     private var currentPitch: Float = 1.0f
     private var currentVoiceId: String? = null
 
-    // 临时文件目录
+    // temporaryfiledirectory
     private val cacheDir by lazy { context.cacheDir }
 
     private data class SpeakRequest(
@@ -117,15 +110,13 @@ class HttpVoiceProvider(
     }
 
     /**
-     * 设置HTTP TTS服务的配置
-     * @param config TTS HTTP配置
+     * @param config TTS HTTPconfiguration
      */
     fun setConfiguration(config: SpeechServicesPreferences.TtsHttpConfig) {
         this.httpConfig = config
-        this._isInitialized.value = false // 强制重新初始化
+        this._isInitialized.value = false // newinitialize
     }
 
-    /** 初始化TTS引擎 */
     override suspend fun initialize(): Boolean = withContext(Dispatchers.IO) {
         if (_isInitialized.value) {
             return@withContext true
@@ -159,7 +150,6 @@ class HttpVoiceProvider(
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to initialize HTTP TTS provider due to invalid configuration", e)
             _isInitialized.value = false
-            // 重新抛出异常，以便UI层可以捕获并显示
             if (e is TtsException) throw e
             else throw TtsException(context.getString(R.string.http_tts_init_failed), cause = e)
         }
@@ -168,14 +158,7 @@ class HttpVoiceProvider(
     }
 
     /**
-     * 将文本转换为语音并播放
      *
-     * @param text 要转换为语音的文本
-     * @param interrupt 是否中断当前正在播放的语音
-     * @param rate 语速
-     * @param pitch 音调
-     * @param extraParams 额外的请求参数
-     * @return 操作是否成功
      */
     override suspend fun speak(
         text: String,
@@ -198,7 +181,7 @@ class HttpVoiceProvider(
     }
 
     private suspend fun performSpeak(request: SpeakRequest): Boolean {
-        // 检查初始化状态
+        // checkinitializestate
         if (!isInitialized) {
             val initResult = initialize()
             if (!initResult) {
@@ -206,7 +189,6 @@ class HttpVoiceProvider(
             }
         }
 
-        // 如果需要中断当前播放，则停止
         if (request.interrupt && isSpeaking) {
             stopPlaybackOnly()
         }
@@ -216,7 +198,6 @@ class HttpVoiceProvider(
         val effectivePitch = request.pitch ?: prefs.ttsPitchFlow.first()
 
         try {
-            // 生成缓存键
             val cacheKey = generateCacheKey(
                 request.text,
                 effectiveRate,
@@ -226,7 +207,6 @@ class HttpVoiceProvider(
             )
             var audioFile = audioCache[cacheKey]
 
-            // 如果缓存中没有，则请求新的音频
             if (audioFile == null || !audioFile.exists()) {
                 audioFile = fetchAudioFromServer(
                     request.text,
@@ -242,11 +222,10 @@ class HttpVoiceProvider(
                 }
             }
 
-            // 播放音频文件
             playAudioFile(audioFile)
             return true
         } catch (e: Exception) {
-            AppLogger.e(TAG, "HTTP TTS播放失败", e)
+            AppLogger.e(TAG, "HTTP TTSfailed", e)
             throw e
         }
     }
@@ -269,19 +248,17 @@ class HttpVoiceProvider(
                 true
             } ?: false
         } catch (e: Exception) {
-            AppLogger.e(TAG, "停止HTTP TTS播放失败", e)
+            AppLogger.e(TAG, "stopHTTP TTSfailed", e)
             false
         }
     }
 
-    /** 停止当前正在播放的语音 */
     override suspend fun stop(): Boolean = withContext(Dispatchers.IO) {
         clearPendingRequests()
         if (!isInitialized) return@withContext false
         stopPlaybackOnly()
     }
 
-    /** 暂停当前正在播放的语音 */
     override suspend fun pause(): Boolean = withContext(Dispatchers.IO) {
         if (!isInitialized) return@withContext false
 
@@ -295,12 +272,11 @@ class HttpVoiceProvider(
             }
             return@withContext false
         } catch (e: Exception) {
-            AppLogger.e(TAG, "暂停HTTP TTS播放失败", e)
+            AppLogger.e(TAG, "pauseHTTP TTSfailed", e)
             return@withContext false
         }
     }
 
-    /** 继续播放暂停的语音 */
     override suspend fun resume(): Boolean = withContext(Dispatchers.IO) {
         if (!isInitialized) return@withContext false
 
@@ -314,12 +290,11 @@ class HttpVoiceProvider(
             }
             return@withContext false
         } catch (e: Exception) {
-            AppLogger.e(TAG, "恢复HTTP TTS播放失败", e)
+            AppLogger.e(TAG, "resumeHTTP TTSfailed", e)
             return@withContext false
         }
     }
 
-    /** 释放TTS引擎资源 */
     override suspend fun shutdown() {
         try {
             speakScope.cancel()
@@ -331,7 +306,7 @@ class HttpVoiceProvider(
                     }
                     it.release()
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "释放MediaPlayer失败", e)
+                    AppLogger.e(TAG, "releaseMediaPlayerfailed", e)
                 } finally {
                     mediaPlayer = null
                     _isInitialized.value = false
@@ -339,33 +314,24 @@ class HttpVoiceProvider(
                 }
             }
 
-            // 清除缓存文件
             clearCache()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "关闭HTTP TTS引擎失败", e)
+            AppLogger.e(TAG, "offHTTP TTSfailed", e)
         }
     }
 
-    /** 获取可用的语音列表 */
     override suspend fun getAvailableVoices(): List<VoiceService.Voice> {
         AppLogger.w(TAG, "Listing available voices via HTTP is not supported by this generic provider. Returning an empty list. Set voice directly using setVoice().")
         return emptyList()
     }
 
-    /** 设置当前使用的语音 */
     override suspend fun setVoice(voiceId: String): Boolean = withContext(Dispatchers.IO) {
         currentVoiceId = voiceId
         return@withContext true
     }
 
     /**
-     * 从服务器获取音频数据
      *
-     * @param text 要转换的文本
-     * @param rate 语速
-     * @param pitch 音调
-     * @param voiceId 语音ID
-     * @return 音频文件，如果失败则返回null
      */
     private suspend fun fetchAudioFromServer(
         text: String,
@@ -474,10 +440,9 @@ class HttpVoiceProvider(
             }
 
             if (response.isSuccessful) {
-                // 创建临时文件
+                // createtemporaryfile
                 val tempFile = File(cacheDir, "tts_${UUID.randomUUID()}.mp3")
 
-                // 写入音频数据
                 response.body?.let { responseBody ->
                     FileOutputStream(tempFile).use { output ->
                         responseBody.byteStream().use { input ->
@@ -500,17 +465,14 @@ class HttpVoiceProvider(
                 )
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取HTTP TTS音频失败", e)
+            AppLogger.e(TAG, "getHTTP TTSaudiofailed", e)
             if (e is TtsException) throw e
             throw TtsException(context.getString(R.string.http_tts_fetch_failed), cause = e)
         }
     }
 
     /**
-     * 播放音频文件
      *
-     * @param audioFile 要播放的音频文件
-     * @return 是否成功开始播放
      */
     private suspend fun playAudioFile(audioFile: File) {
         if (!audioFile.exists() || audioFile.length() == 0L) {
@@ -546,7 +508,7 @@ class HttpVoiceProvider(
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e(TAG, "播放HTTP TTS音频失败", e)
+            AppLogger.e(TAG, "HTTP TTSaudiofailed", e)
         } finally {
             _isSpeaking.value = false
             this@HttpVoiceProvider.mediaPlayer?.apply {
@@ -566,13 +528,9 @@ class HttpVoiceProvider(
     }
 
     /**
-     * 生成缓存键
      *
-     * @param text 文本内容
-     * @param rate 语速
-     * @param pitch 音调
-     * @param voiceId 语音ID
-     * @return 缓存键
+     * @param text textcontent
+     * @return cachekey
      */
     private fun generateCacheKey(
         text: String,
@@ -586,7 +544,6 @@ class HttpVoiceProvider(
     }
     
     /**
-     * 清除缓存文件
      */
     private fun clearCache() {
         try {
@@ -597,7 +554,7 @@ class HttpVoiceProvider(
             }
             audioCache.clear()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "清除HTTP TTS缓存失败", e)
+            AppLogger.e(TAG, "clearHTTP TTScachefailed", e)
         }
     }
 } 

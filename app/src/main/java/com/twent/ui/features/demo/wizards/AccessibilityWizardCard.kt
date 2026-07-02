@@ -20,12 +20,7 @@ import com.twent.R
 import com.twent.ui.features.demo.components.AccessibilityHelpDialog
 
 /**
- * 无障碍服务设置向导卡片
  *
- * @param isServiceEnabled 无障碍服务是否已启用
- * @param showWizard 是否显示向导详情
- * @param onToggleWizard 切换向导显示状态的回调
- * @param onOpenAccessibilitySettings 打开无障碍设置页面的回调
  */
 @Composable
 fun AccessibilityWizardCard(
@@ -50,7 +45,6 @@ fun AccessibilityWizardCard(
         shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // 标题栏
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -87,7 +81,6 @@ fun AccessibilityWizardCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 进度和状态
             val isComplete = isServiceEnabled
             val progress = if (isServiceEnabled) 1f else 0f
 
@@ -97,7 +90,6 @@ fun AccessibilityWizardCard(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    // 进度指示器
                     LinearProgressIndicator(
                         progress = progress,
                         modifier = Modifier.fillMaxWidth(),
@@ -107,7 +99,7 @@ fun AccessibilityWizardCard(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // 当前状态
+                    // currentstate
                     val statusText = if (isServiceEnabled) {
                         stringResource(R.string.accessibility_wizard_completed)
                     } else {
@@ -137,12 +129,11 @@ fun AccessibilityWizardCard(
                 }
             }
 
-            // 详细设置内容，仅在展开时显示
             if (showWizard) {
                 Spacer(modifier = Modifier.height(16.dp))
 
                 when {
-                    // 启用服务
+                    // enableservice
                     !isServiceEnabled -> {
                         Column {
                             Text(
@@ -212,7 +203,7 @@ fun AccessibilityWizardCard(
                         }
                     }
 
-                    // 全部完成
+                    // alldone
                     else -> {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,

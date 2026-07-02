@@ -94,34 +94,29 @@ fun ModelPromptsSettingsScreen(
     var showSaveSuccessMessage by remember { mutableStateOf(false) }
     var showDuplicateSuccessMessage by remember { mutableStateOf(false) }
 
-    // 管理器
+    // manager
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val promptTagManager = remember { PromptTagManager.getInstance(context) }
     val userPreferencesManager = remember { UserPreferencesManager.getInstance(context) }
 
-    // 获取当前活跃角色卡ID
     val activeCharacterCardId by characterCardManager.activeCharacterCardIdFlow.collectAsState(initial = "")
 
-    // 状态
-    var currentTab by remember { mutableStateOf(0) } // 0: 角色卡, 1: 标签
+    // state
+    var currentTab by remember { mutableStateOf(0) } // 0: role, 1: tag
     var refreshTrigger by remember { mutableStateOf(0) }
 
-    // 角色卡相关状态
     val characterCardList by characterCardManager.characterCardListFlow.collectAsState(initial = emptyList())
     var showAddCharacterCardDialog by remember { mutableStateOf(false) }
     var showEditCharacterCardDialog by remember { mutableStateOf(false) }
     var editingCharacterCard by remember { mutableStateOf<CharacterCard?>(null) }
     var editingOriginalName by remember { mutableStateOf<String?>(null) }
 
-    // 删除确认对话框状态
     var showDeleteCharacterCardConfirm by remember { mutableStateOf(false) }
     var deletingCharacterCardId by remember { mutableStateOf("") }
     var deletingCharacterCardName by remember { mutableStateOf("") }
 
-    // 重置确认对话框状态
     var showResetDefaultConfirm by remember { mutableStateOf(false) }
 
-    // 酒馆角色卡导入相关状态
     var showImportSuccessMessage by remember { mutableStateOf(false) }
     var showImportErrorMessage by remember { mutableStateOf(false) }
     var importErrorMessage by remember { mutableStateOf("") }
@@ -191,7 +186,6 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 文件选择器
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -376,23 +370,21 @@ fun ModelPromptsSettingsScreen(
         return FileProvider.getUriForFile(context, authority, tmpFile)
     }
 
-    // 标签相关状态
+    // tagrelatedstate
     val allTags by promptTagManager.allTagsFlow.collectAsState(initial = emptyList())
     var showAddTagDialog by remember { mutableStateOf(false) }
     var showEditTagDialog by remember { mutableStateOf(false) }
     var editingTag by remember { mutableStateOf<PromptTag?>(null) }
 
-    // 标签删除确认对话框状态
     var showDeleteTagConfirm by remember { mutableStateOf(false) }
     var deletingTagId by remember { mutableStateOf("") }
     var deletingTagName by remember { mutableStateOf("") }
 
-    // 初始化
+    // initialize
     LaunchedEffect(Unit) {
         characterCardManager.initializeIfNeeded()
     }
 
-    // 获取所有角色卡
     var allCharacterCards by remember { mutableStateOf(emptyList<CharacterCard>()) }
     LaunchedEffect(characterCardList, refreshTrigger) {
         scope.launch {
@@ -401,7 +393,6 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 保存角色卡
     fun saveCharacterCard() {
         editingCharacterCard?.let { card ->
             val originalNameSnapshot = editingOriginalName
@@ -431,12 +422,11 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 保存标签
+    // savetag
     fun saveTag() {
         editingTag?.let { tag ->
             scope.launch {
                 if (tag.id.isEmpty()) {
-                    // 新建
                     promptTagManager.createPromptTag(
                         name = tag.name,
                         description = tag.description,
@@ -447,7 +437,7 @@ fun ModelPromptsSettingsScreen(
                     editingTag = null
                     showTagSavedHighlight = true
                 } else {
-                    // 更新
+                    // update
                     promptTagManager.updatePromptTag(
                         id = tag.id,
                         name = tag.name,
@@ -462,7 +452,6 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 删除角色卡
     fun deleteCharacterCard(id: String) {
         scope.launch {
             characterCardManager.deleteCharacterCard(id)
@@ -470,14 +459,12 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 显示删除角色卡确认对话框
     fun showDeleteCharacterCardConfirm(id: String, name: String) {
         deletingCharacterCardId = id
         deletingCharacterCardName = name
         showDeleteCharacterCardConfirm = true
     }
 
-    // 确认删除角色卡
     fun confirmDeleteCharacterCard() {
         scope.launch {
             characterCardManager.deleteCharacterCard(deletingCharacterCardId)
@@ -489,7 +476,6 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 确认重置默认角色卡
     fun confirmResetDefaultCharacterCard() {
         scope.launch {
             characterCardManager.resetDefaultCharacterCard()
@@ -499,11 +485,10 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 复制角色卡
     fun duplicateCharacterCard(card: CharacterCard) {
         scope.launch {
             val duplicatedCard = card.copy(
-                id = "", // 将由createCharacterCard生成新ID
+                id = "", // willbycreateCharacterCarddonenewID
                 name = "${card.name}" + context.getString(R.string.card_copy_suffix),
                 isDefault = false
             )
@@ -515,21 +500,20 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 删除标签
+    // deletetag
     fun deleteTag(id: String) {
         scope.launch {
             promptTagManager.deletePromptTag(id)
             }
         }
 
-    // 显示删除标签确认对话框
     fun showDeleteTagConfirm(id: String, name: String) {
         deletingTagId = id
         deletingTagName = name
         showDeleteTagConfirm = true
     }
 
-    // 确认删除标签
+    // confirmdeletetag
     fun confirmDeleteTag() {
         scope.launch {
             promptTagManager.deletePromptTag(deletingTagId)
@@ -548,7 +532,6 @@ fun ModelPromptsSettingsScreen(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
-                // 标签栏（移除旧配置选项）
                 TabRow(selectedTabIndex = currentTab) {
                     Tab(
                         selected = currentTab == 0,
@@ -584,10 +567,8 @@ fun ModelPromptsSettingsScreen(
                             Text(stringResource(R.string.tags), fontSize = 12.sp)
                         }
                     }
-                    // 旧配置选项已废弃，删除对应标签
                 }
 
-                // 内容区域（仅保留角色卡和标签两页）
                 when (currentTab) {
                     0 -> CharacterCardTab(
                         characterCards = allCharacterCards,
@@ -667,7 +648,7 @@ fun ModelPromptsSettingsScreen(
                 }
             }
 
-            // 成功保存消息
+            // successsavemessage
             if (showSaveSuccessMessage) {
                 LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay(1500)
@@ -705,7 +686,6 @@ fun ModelPromptsSettingsScreen(
                             }
                         }
 
-            // 创建副本成功消息
             if (showDuplicateSuccessMessage) {
                 LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay(1500)
@@ -743,7 +723,7 @@ fun ModelPromptsSettingsScreen(
                 }
             }
 
-            // 导入成功消息
+            // importsuccessmessage
             if (showImportSuccessMessage) {
                 LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay(2000)
@@ -781,7 +761,7 @@ fun ModelPromptsSettingsScreen(
                 }
             }
 
-            // 导入失败消息
+            // importfailedmessage
             if (showImportErrorMessage) {
                 LaunchedEffect(Unit) {
                     kotlinx.coroutines.delay(3000)
@@ -830,7 +810,6 @@ fun ModelPromptsSettingsScreen(
         }
     }
 
-    // 新建角色卡对话框
     if (showAddCharacterCardDialog) {
         CharacterCardDialog(
             characterCard = editingCharacterCard ?: CharacterCard(
@@ -866,7 +845,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 编辑角色卡对话框
     if (showEditCharacterCardDialog) {
         CharacterCardDialog(
             characterCard = editingCharacterCard ?: CharacterCard(
@@ -903,7 +881,6 @@ fun ModelPromptsSettingsScreen(
         )
                         }
 
-    // 新建标签对话框
     if (showAddTagDialog) {
         TagDialog(
             tag = editingTag ?: PromptTag(
@@ -924,7 +901,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 编辑标签对话框
     if (showEditTagDialog) {
         TagDialog(
             tag = editingTag ?: PromptTag(
@@ -945,7 +921,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 删除角色卡确认对话框
     if (showDeleteCharacterCardConfirm) {
         AlertDialog(
             onDismissRequest = {
@@ -976,7 +951,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 角色卡变更提示
     if (showChatManagementPrompt) {
         AlertDialog(
             onDismissRequest = { showChatManagementPrompt = false },
@@ -1000,7 +974,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 重置默认角色卡确认对话框
     if (showResetDefaultConfirm) {
         AlertDialog(
             onDismissRequest = { showResetDefaultConfirm = false },
@@ -1024,7 +997,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 删除标签确认对话框
     if (showDeleteTagConfirm) {
         AlertDialog(
             onDismissRequest = {
@@ -1394,7 +1366,6 @@ fun ModelPromptsSettingsScreen(
         )
     }
 
-    // 手动添加标签成功的高亮提示（底部显著提示，1.5s 自动消失）
     if (showTagSavedHighlight) {
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(1500)
@@ -1439,7 +1410,6 @@ enum class ExportMode {
     COLOR_QR
 }
 
-// 角色卡标签页
 @Composable
 fun CharacterCardTab(
     characterCards: List<CharacterCard>,
@@ -1482,11 +1452,9 @@ fun CharacterCardTab(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            // 标题和按钮区域
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // 第一行：标题和新建按钮
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1501,7 +1469,6 @@ fun CharacterCardTab(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 第二行：功能按钮 + 排序图标
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1625,7 +1592,6 @@ fun CharacterCardTab(
             }
         }
 
-        // 角色卡列表
         items(sortedCharacterCards) { characterCard ->
             CharacterCardItem(
                 characterCard = characterCard,
@@ -1642,7 +1608,6 @@ fun CharacterCardTab(
     }
 }
 
-// 角色卡项目
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CharacterCardItem(
@@ -1670,7 +1635,6 @@ fun CharacterCardItem(
         Column(
             modifier = Modifier.padding(12.dp)
         ) {
-            // 标题和操作按钮
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1699,7 +1663,6 @@ fun CharacterCardItem(
                 }
             }
 
-            // 三点菜单
             var showMenu by remember { mutableStateOf(false) }
             Box {
                 IconButton(
@@ -1820,7 +1783,6 @@ fun CharacterCardItem(
             }
         }
 
-        // 角色设定预览
         if (characterCard.characterSetting.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
                                 Text(
@@ -1831,7 +1793,6 @@ fun CharacterCardItem(
                 )
             }
 
-            // 其他内容预览
             if (characterCard.otherContent.isNotBlank()) {
                                     Text(
                     text = stringResource(R.string.other_content_preview, characterCard.otherContent.take(40)),
@@ -1841,7 +1802,6 @@ fun CharacterCardItem(
                 )
             }
 
-            // 附着的标签
             if (characterCard.attachedTagIds.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(
@@ -1872,7 +1832,6 @@ fun CharacterCardItem(
                 }
             }
 
-            // 高级自定义提示词预览
             if (characterCard.advancedCustomPrompt.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                                         Text(
@@ -1886,7 +1845,6 @@ fun CharacterCardItem(
     }
 }
 
-// 标签标签页
 @Composable
 fun TagTab(
     tags: List<PromptTag>,
@@ -1900,11 +1858,9 @@ fun TagTab(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            // 标题和按钮区域
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // 第一行：标题和新建按钮
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1928,7 +1884,6 @@ fun TagTab(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 第二行：标签市场按钮
                 OutlinedButton(
                     onClick = onNavigateToMarket,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -1940,7 +1895,7 @@ fun TagTab(
             }
         }
 
-        // 系统标签
+        // systemtag
         val systemTags = tags.filter { it.isSystemTag }
         if (systemTags.isNotEmpty()) {
             item {
@@ -1961,7 +1916,7 @@ fun TagTab(
             }
         }
 
-        // 自定义标签
+        // customtag
         val customTags = tags.filter { !it.isSystemTag }
         if (customTags.isNotEmpty()) {
             item {
@@ -1984,7 +1939,6 @@ fun TagTab(
     }
 }
 
-// 标签项目
 @Composable
 fun TagItem(
     tag: PromptTag,
@@ -2054,7 +2008,6 @@ fun TagItem(
     }
 }
 
-// 标签对话框
 @Composable
 fun TagDialog(
     tag: PromptTag,
@@ -2277,4 +2230,3 @@ private fun centerCropSquare(src: Bitmap, size: Int): Bitmap {
     }
 }
 
-// 旧配置查看对话框已废弃

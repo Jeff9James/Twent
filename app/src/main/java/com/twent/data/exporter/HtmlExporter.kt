@@ -7,14 +7,12 @@ import com.twent.data.model.ChatMessage
 import java.time.format.DateTimeFormatter
 
 /**
- * HTML 格式导出器
  */
 object HtmlExporter {
 
     private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     /**
-     * 导出单个对话为 HTML
      */
     fun exportSingle(context: Context, chatHistory: ChatHistory): String {
         val sb = StringBuilder()
@@ -27,7 +25,6 @@ object HtmlExporter {
     }
 
     /**
-     * 导出多个对话为 HTML
      */
     fun exportMultiple(context: Context, chatHistories: List<ChatHistory>): String {
         val sb = StringBuilder()
@@ -55,7 +52,6 @@ object HtmlExporter {
     }
     
     /**
-     * 添加 HTML 头部
      */
     private fun appendHtmlHeader(sb: StringBuilder, title: String) {
         sb.appendLine("<!DOCTYPE html>")
@@ -73,7 +69,7 @@ object HtmlExporter {
     }
     
     /**
-     * 添加对话内容
+     * addchatcontent
      */
     private fun appendChatContent(context: Context, sb: StringBuilder, chatHistory: ChatHistory) {
         sb.appendLine("<div class=\"conversation\">")
@@ -99,7 +95,6 @@ object HtmlExporter {
     }
     
     /**
-     * 添加单条消息
      */
     private fun appendMessageHtml(sb: StringBuilder, message: ChatMessage) {
         val messageClass = if (message.sender == "user") "user" else "assistant"
@@ -120,7 +115,6 @@ object HtmlExporter {
     }
     
     /**
-     * 添加 HTML 尾部
      */
     private fun appendHtmlFooter(context: Context, sb: StringBuilder) {
         sb.appendLine("</div>")
@@ -132,7 +126,6 @@ object HtmlExporter {
     }
     
     /**
-     * 获取 CSS 样式
      */
     private fun getCss(): String {
         return """
@@ -260,7 +253,6 @@ object HtmlExporter {
     }
     
     /**
-     * 转义 HTML 特殊字符
      */
     private fun escapeHtml(text: String): String {
         return text
@@ -272,10 +264,8 @@ object HtmlExporter {
     }
     
     /**
-     * 格式化内容（保留换行，转义HTML）
      */
     private fun formatContent(content: String): String {
-        // 简单的代码块检测和格式化
         val lines = content.lines()
         val sb = StringBuilder()
         var inCodeBlock = false

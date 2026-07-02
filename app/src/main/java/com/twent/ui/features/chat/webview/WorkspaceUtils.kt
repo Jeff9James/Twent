@@ -11,13 +11,11 @@ fun createAndGetDefaultWorkspace(context: Context, chatId: String): File {
 }
 
 fun createAndGetDefaultWorkspace(context: Context, chatId: String, projectType: String?): File {
-    // 创建内部存储工作区
     val workspacePath = getWorkspacePath(context, chatId)
     ensureWorkspaceDirExists(workspacePath)
 
     val webContentDir = File(workspacePath)
 
-    // 根据项目类型复制模板文件并创建配置
     when (projectType) {
         "android" -> {
             copyTemplateFiles(context, webContentDir, "android")
@@ -60,16 +58,14 @@ fun createAndGetDefaultWorkspace(context: Context, chatId: String, projectType: 
 }
 
 /**
- * 获取工作区路径（新位置：内部存储）
- * 路径: /data/data/com.twent/files/workspace/{chatId}
+ * path: /data/data/com.twent/files/workspace/{chatId}
  */
 fun getWorkspacePath(context: Context, chatId: String): String {
     return File(context.filesDir, "workspace/$chatId").absolutePath
 }
 
 /**
- * 获取旧的工作区路径（外部存储）
- * 路径: /sdcard/Download/Twent/workspace/{chatId}
+ * path: /sdcard/Download/Twent/workspace/{chatId}
  */
 fun getLegacyWorkspacePath(chatId: String): String {
     return OperitPaths.workspacePathSdcard(chatId)
@@ -88,7 +84,6 @@ private enum class ProjectType {
 }
 
 /**
- * 生成空白项目配置JSON
  */
 private fun generateBlankProjectConfig(context: Context): String {
     return """
@@ -116,7 +111,6 @@ private fun generateBlankProjectConfig(context: Context): String {
 }
 
 /**
- * 生成Android项目配置JSON
  */
 private fun generateAndroidProjectConfig(context: Context): String {
     return """
@@ -180,7 +174,6 @@ private fun generateAndroidProjectConfig(context: Context): String {
 }
 
 /**
- * 生成Web项目配置JSON
  */
 private fun generateWebProjectConfig(context: Context): String {
     return """
@@ -206,7 +199,6 @@ private fun generateWebProjectConfig(context: Context): String {
 }
 
 /**
- * 生成Node.js项目配置JSON
  */
 private fun generateNodeProjectConfig(context: Context): String {
     return """
@@ -265,7 +257,6 @@ private fun generateNodeProjectConfig(context: Context): String {
 }
 
 /**
- * 生成TypeScript项目配置JSON
  */
 private fun generateTypeScriptProjectConfig(context: Context): String {
     return """
@@ -332,7 +323,6 @@ private fun generateTypeScriptProjectConfig(context: Context): String {
 }
 
 /**
- * 生成Python项目配置JSON
  */
 private fun generatePythonProjectConfig(context: Context): String {
     return """
@@ -395,7 +385,6 @@ private fun generatePythonProjectConfig(context: Context): String {
 }
 
 /**
- * 生成Java项目配置JSON
  */
 private fun generateJavaProjectConfig(context: Context): String {
     return """
@@ -472,7 +461,6 @@ private fun generateJavaProjectConfig(context: Context): String {
 }
 
 /**
- * 生成Go项目配置JSON
  */
 private fun generateGoProjectConfig(context: Context): String {
     return """
@@ -528,7 +516,6 @@ private fun generateGoProjectConfig(context: Context): String {
 }
 
 /**
- * 生成办公文档项目配置JSON
  */
 private fun generateOfficeProjectConfig(context: Context): String {
     return """
@@ -556,7 +543,6 @@ private fun generateOfficeProjectConfig(context: Context): String {
 }
 
 /**
- * 从 assets 复制项目模板文件到工作区
  */
 private fun copyTemplateFiles(context: Context, workspaceDir: File, templateName: String) {
     val assetManager = context.assets
@@ -567,12 +553,10 @@ private fun copyTemplateFiles(context: Context, workspaceDir: File, templateName
 
         for (filename in files) {
             val sourcePath = "$templatePath/$filename"
-            // 特殊处理：gitignore (无点) -> .gitignore (有点)
-            // 因为 Android 构建工具会排除 assets 中的 .gitignore 文件
             val destFileName = if (filename == "gitignore") ".gitignore" else filename
             val destFile = File(workspaceDir, destFileName)
 
-            // 检查是否是目录
+            // checkyesnoyesdirectory
             val isDirectory = try {
                 assetManager.list(sourcePath)?.isNotEmpty() == true
             } catch (e: IOException) {
@@ -580,11 +564,10 @@ private fun copyTemplateFiles(context: Context, workspaceDir: File, templateName
             }
 
             if (isDirectory) {
-                // 递归复制子目录
                 destFile.mkdirs()
                 copyTemplateFilesRecursive(assetManager, sourcePath, destFile)
             } else {
-                // 复制文件
+                // copyfile
                 assetManager.open(sourcePath).use { inputStream ->
                     destFile.outputStream().use { outputStream ->
                         inputStream.copyTo(outputStream)
@@ -598,7 +581,6 @@ private fun copyTemplateFiles(context: Context, workspaceDir: File, templateName
 }
 
 /**
- * 递归复制模板文件
  */
 private fun copyTemplateFilesRecursive(assetManager: android.content.res.AssetManager, sourcePath: String, destDir: File) {
     try {
@@ -631,7 +613,6 @@ private fun copyTemplateFilesRecursive(assetManager: android.content.res.AssetMa
 }
 
 private fun createProjectConfigIfNeeded(context: Context, workspaceDir: File, projectType: ProjectType) {
-    // 创建 .operit 目录和 config.json
     val operitDir = File(workspaceDir, ".operit")
     if (!operitDir.exists()) {
         operitDir.mkdirs()

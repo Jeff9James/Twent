@@ -71,9 +71,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         private val FOREGROUND_REF_COUNT = AtomicInteger(0)
 
         /**
-         * 获取EnhancedAIService实例
-         * @param context 应用上下文
-         * @return EnhancedAIService实.
+         * getEnhancedAIServiceinstance
+         * @param context appcontext
          */
         fun getInstance(context: Context): EnhancedAIService {
             return INSTANCE
@@ -99,15 +98,14 @@ class EnhancedAIService private constructor(private val context: Context) {
             runCatching {
                 instance.cancelConversation()
             }.onFailure { e ->
-                AppLogger.e(TAG, "释放chat实例资源失败: chatId=$chatId", e)
+                AppLogger.e(TAG, "releasechatinstancefailed: chatId=$chatId", e)
             }
         }
 
         /**
-         * 获取指定功能类型的 AIService 实例（非实例化方式）
-         * @param context 应用上下文
-         * @param functionType 功能类型
-         * @return AIService 实例
+         * @param context appcontext
+         * @param functionType featuretype
+         * @return AIService instance
          */
         suspend fun getAIServiceForFunction(
                 context: Context,
@@ -124,9 +122,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         /**
-         * 刷新指定功能类型的 AIService 实例（非实例化方式）
-         * @param context 应用上下文
-         * @param functionType 功能类型
+         * @param context appcontext
+         * @param functionType featuretype
          */
         suspend fun refreshServiceForFunction(context: Context, functionType: FunctionType) {
             val allInstances = buildList {
@@ -137,8 +134,7 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         /**
-         * 刷新所有 AIService 实例（非实例化方式）
-         * @param context 应用上下文
+         * @param context appcontext
          */
         suspend fun refreshAllServices(context: Context) {
             val allInstances = buildList {
@@ -149,10 +145,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         /**
-         * 获取指定功能类型的当前输入token计数（非实例化方式）
-         * @param context 应用上下文
-         * @param functionType 功能类型
-         * @return 输入token计数
+         * @param context appcontext
+         * @param functionType featuretype
          */
         suspend fun getCurrentInputTokenCountForFunction(
                 context: Context,
@@ -165,10 +159,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         /**
-         * 获取指定功能类型的当前输出token计数（非实例化方式）
-         * @param context 应用上下文
-         * @param functionType 功能类型
-         * @return 输出token计数
+         * @param context appcontext
+         * @param functionType featuretype
          */
         suspend fun getCurrentOutputTokenCountForFunction(
                 context: Context,
@@ -181,9 +173,7 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         /**
-         * 重置指定功能类型或所有功能类型的token计数器（非实例化方式）
-         * @param context 应用上下文
-         * @param functionType 功能类型，如果为null则重置所有功能类型
+         * @param context appcontext
          */
         suspend fun resetTokenCountersForFunction(
                 context: Context,
@@ -214,18 +204,15 @@ class EnhancedAIService private constructor(private val context: Context) {
                     runCatching {
                         instance.multiServiceManager.resetAllTokenCounters()
                     }.onFailure { e ->
-                        AppLogger.e(TAG, "重置token计数器失败", e)
+                        AppLogger.e(TAG, "tokenfailed", e)
                     }
                 }
             }
         }
 
         /**
-         * 处理文件绑定操作（非实例化方式）
-         * @param context 应用上下文
-         * @param originalContent 原始文件内容
-         * @param aiGeneratedCode AI生成的代码（包含"//existing code"标记）
-         * @return 混合后的文件内容
+         * @param context appcontext
+         * @param originalContent originalfilecontent
          */
         suspend fun applyFileBinding(
                 context: Context,
@@ -233,10 +220,9 @@ class EnhancedAIService private constructor(private val context: Context) {
                 aiGeneratedCode: String,
                 onProgress: ((Float, String) -> Unit)? = null
         ): Pair<String, String> {
-            // 获取EnhancedAIService实例
+            // getEnhancedAIServiceinstance
             val instance = getInstance(context)
 
-            // 委托给FileBindingService处理
             return instance.fileBindingService.processFileBinding(
                     originalContent,
                     aiGeneratedCode,
@@ -259,11 +245,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         /**
-         * 自动生成工具包描述（非实例化方式）
-         * @param context 应用上下文
-         * @param pluginName 工具包名称
-         * @param toolDescriptions 工具描述列表
-         * @return 生成的工具包描述
+         * @param context appcontext
+         * @param toolDescriptions tooldescriptionlist
          */
         suspend fun generatePackageDescription(
             context: Context,
@@ -274,17 +257,16 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
     }
 
-    // MultiServiceManager 管理不同功能的 AIService 实例
     private val multiServiceManager = MultiServiceManager(context)
 
     private val initScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val initMutex = Mutex()
     @Volatile private var isServiceManagerInitialized = false
 
-    // 添加ConversationService实例
+    // addConversationServiceinstance
     private val conversationService = ConversationService(context, CustomEmojiRepository.getInstance(context))
 
-    // 添加FileBindingService实例
+    // addFileBindingServiceinstance
     private val fileBindingService = FileBindingService(context)
 
     // Tool handler for executing tools
@@ -315,8 +297,6 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
-     * 设置当前的输入处理状态
-     * @param newState 新的状态
      */
     fun setInputProcessingState(newState: com.twent.data.model.InputProcessingState) {
         _inputProcessingState.value = newState
@@ -358,7 +338,6 @@ class EnhancedAIService private constructor(private val context: Context) {
     // Package manager for handling tool packages
     private val packageManager = PackageManager.getInstance(context, toolHandler)
 
-    // 存储最后的回复内容，用于通知
     private var lastReplyContent: String? = null
 
     init {
@@ -367,22 +346,21 @@ class EnhancedAIService private constructor(private val context: Context) {
             runCatching {
                 ensureInitialized()
             }.onFailure { e ->
-                AppLogger.e(TAG, "MultiServiceManager初始化失败", e)
+                AppLogger.e(TAG, "MultiServiceManagerinitializefailed", e)
             }
         }
         initScope.launch {
             runCatching {
                 toolHandler.registerDefaultTools()
             }.onFailure { e ->
-                AppLogger.e(TAG, "注册默认工具失败", e)
+                AppLogger.e(TAG, "registerdefaulttoolfailed", e)
             }
         }
     }
 
     /**
-     * 获取指定功能类型的 AIService 实例
-     * @param functionType 功能类型
-     * @return AIService 实例
+     * @param functionType featuretype
+     * @return AIService instance
      */
     suspend fun getAIServiceForFunction(functionType: FunctionType): AIService {
         ensureInitialized()
@@ -390,35 +368,30 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
-     * 获取指定功能类型的provider和model信息
-     * @param functionType 功能类型
-     * @return Pair<provider, modelName>，例如 Pair("DEEPSEEK", "deepseek-chat")
+     * @param functionType featuretype
+     * @return Pair<provider, modelName>，e.g. Pair("DEEPSEEK", "deepseek-chat")
      */
     suspend fun getProviderAndModelForFunction(functionType: FunctionType): Pair<String, String> {
         val service = getAIServiceForFunction(functionType)
         val providerModel = service.providerModel
-        // providerModel格式为"PROVIDER:modelName"，使用第一个冒号分割
         val colonIndex = providerModel.indexOf(":")
         return if (colonIndex > 0) {
             val provider = providerModel.substring(0, colonIndex)
             val modelName = providerModel.substring(colonIndex + 1)
             Pair(provider, modelName)
         } else {
-            // 如果没有冒号，整个字符串作为provider，modelName为空
             Pair(providerModel, "")
         }
     }
 
     /**
-     * 刷新指定功能类型的 AIService 实例 当配置发生更改时调用
-     * @param functionType 功能类型
+     * @param functionType featuretype
      */
     suspend fun refreshServiceForFunction(functionType: FunctionType) {
         ensureInitialized()
         multiServiceManager.refreshServiceForFunction(functionType)
     }
 
-    /** 刷新所有 AIService 实例 当全局配置发生更改时调用 */
     suspend fun refreshAllServices() {
         ensureInitialized()
         multiServiceManager.refreshAllServices()
@@ -465,7 +438,7 @@ class EnhancedAIService private constructor(private val context: Context) {
     ): Stream<String> {
         AppLogger.d(
                 TAG,
-                "sendMessage调用开始: 功能类型=$functionType, 提示词类型=$promptFunctionType, 思考引导=$thinkingGuidance"
+                "sendMessagestart: featuretype=$functionType, type=$promptFunctionType, =$thinkingGuidance"
         )
         accumulatedInputTokenCount = 0
         accumulatedOutputTokenCount = 0
@@ -474,9 +447,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             val execContext = MessageExecutionContext(conversationHistory = chatHistory.toMutableList())
             var hadFatalError = false
             try {
-                // 确保所有操作都在IO线程上执行
                 withContext(Dispatchers.IO) {
-                    // 仅当会话首次启动时开启服务，并更新前台通知为“运行中”
                     if (!isSubTask) {
                         startAiService(characterName, avatarUri)
                     }
@@ -485,7 +456,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                     val startTime = System.currentTimeMillis()
                     val processedInput = InputProcessor.processUserInput(message)
                     val tAfterProcessInput = System.currentTimeMillis()
-                    AppLogger.d(TAG, "sendMessage本地耗时: processUserInput=${tAfterProcessInput - startTime}ms")
+                    AppLogger.d(TAG, "sendMessagelocalwhen: processUserInput=${tAfterProcessInput - startTime}ms")
 
 
                     // Update state to show we're processing
@@ -498,7 +469,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                     // Prepare conversation history with system prompt
                     val preparedHistory =
                             prepareConversationHistory(
-                                    execContext.conversationHistory, // 始终使用内部历史记录
+                                    execContext.conversationHistory, // startusinginternalhistory
                                     processedInput,
                                     workspacePath,
                                     workspaceEnv,
@@ -512,7 +483,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                                     functionType
                             )
                     val tAfterPrepareHistory = System.currentTimeMillis()
-                    AppLogger.d(TAG, "sendMessage本地耗时: prepareConversationHistory=${tAfterPrepareHistory - tAfterProcessInput}ms")
+                    AppLogger.d(TAG, "sendMessagelocalwhen: prepareConversationHistory=${tAfterPrepareHistory - tAfterProcessInput}ms")
 
                     // Inject brain system prompt as a system message if provided
                     // (Twent AI Agent Brain enhanced prompt with memory, persona, bios, toggles)
@@ -524,7 +495,6 @@ class EnhancedAIService private constructor(private val context: Context) {
                         preparedHistory
                     }
 
-                    // 关键修复：用准备好的历史记录（包含了系统提示）去同步更新内部的 conversationHistory 状态
                     execContext.conversationHistory.clear()
                     execContext.conversationHistory.addAll(finalHistory)
 
@@ -538,23 +508,20 @@ class EnhancedAIService private constructor(private val context: Context) {
                     // Get all model parameters from preferences (with enabled state)
                     val modelParameters = multiServiceManager.getModelParametersForFunction(functionType)
                     val tAfterModelParams = System.currentTimeMillis()
-                    AppLogger.d(TAG, "sendMessage本地耗时: getModelParametersForFunction=${tAfterModelParams - tAfterPrepareHistory}ms")
+                    AppLogger.d(TAG, "sendMessagelocalwhen: getModelParametersForFunction=${tAfterModelParams - tAfterPrepareHistory}ms")
 
-                    // 获取对应功能类型的AIService实例
                     val serviceForFunction = getAIServiceForFunction(functionType)
                     val tAfterGetService = System.currentTimeMillis()
-                    AppLogger.d(TAG, "sendMessage本地耗时: getAIServiceForFunction=${tAfterGetService - tAfterModelParams}ms")
+                    AppLogger.d(TAG, "sendMessagelocalwhen: getAIServiceForFunction=${tAfterGetService - tAfterModelParams}ms")
 
-                    // 清空之前的单次请求token计数
                     _perRequestTokenCounts.value = null
 
-                    // 获取工具列表（如果启用Tool Call）
+                    // gettoollist（ifenableTool Call）
                     val availableTools = getAvailableToolsForFunction(functionType)
                     val tAfterGetTools = System.currentTimeMillis()
-                    AppLogger.d(TAG, "sendMessage本地耗时: getAvailableToolsForFunction=${tAfterGetTools - tAfterGetService}ms")
+                    AppLogger.d(TAG, "sendMessagelocalwhen: getAvailableToolsForFunction=${tAfterGetTools - tAfterGetService}ms")
 
-                    // 使用新的Stream API
-                    AppLogger.d(TAG, "调用AI服务，处理时间: ${tAfterGetTools - startTime}ms, 流式输出: $stream")
+                    AppLogger.d(TAG, "AIservice，processwhenbetween: ${tAfterGetTools - startTime}ms, streamoutput: $stream")
                     val responseStream =
                             serviceForFunction.sendMessage(
                                     context = this@EnhancedAIService.context,
@@ -570,21 +537,17 @@ class EnhancedAIService private constructor(private val context: Context) {
                                     onNonFatalError = onNonFatalError
                             )
 
-                    // 收到第一个响应，更新状态
                     var isFirstChunk = true
 
-                    // 创建一个新的轮次来管理内容
                     execContext.roundManager.startNewRound()
                     execContext.streamBuffer.clear()
 
-                    // 从原始stream收集内容并处理
                     var chunkCount = 0
                     var totalChars = 0
 
                     val streamStartTime = System.currentTimeMillis()
 
                     responseStream.collect { content ->
-                        // 第一次收到响应，更新状态
                         if (isFirstChunk) {
                             if (!isSubTask) {
                             withContext(Dispatchers.Main) {
@@ -595,27 +558,21 @@ class EnhancedAIService private constructor(private val context: Context) {
                             }
                             }
                             isFirstChunk = false
-                            AppLogger.d(TAG, "首次响应耗时: ${System.currentTimeMillis() - streamStartTime}ms")
+                            AppLogger.d(TAG, "nextresponsewhen: ${System.currentTimeMillis() - streamStartTime}ms")
                         }
 
-                        // 累计统计
                         chunkCount++
                         totalChars += content.length
 
                         // Periodic logging removed for performance (bloat)
 
-                        // 更新streamBuffer，保持与原有逻辑一致
                         execContext.streamBuffer.append(content)
 
-                        // 更新内容到轮次管理器
                         execContext.roundManager.updateContent(execContext.streamBuffer.toString())
 
-                        // 发射当前内容片段
                         emit(content)
                     }
 
-                    // 流收集完成后，添加用户消息到对话历史
-                    // 只有在成功收到响应后，才将用户消息添加到历史记录中
                     execContext.conversationHistory.add(Pair("user", processedInput))
 
                     // Update accumulated token counts and persist them
@@ -635,35 +592,31 @@ class EnhancedAIService private constructor(private val context: Context) {
                     )
                     AppLogger.d(
                             TAG,
-                            "流收集完成，总计 $totalChars 字符，耗时: ${System.currentTimeMillis() - streamStartTime}ms"
+                            "streamdone， $totalChars ，when: ${System.currentTimeMillis() - streamStartTime}ms"
                     )
                 }
             } catch (e: Exception) {
-                // 对于协程取消异常，这是正常流程，应当向上抛出以停止流
                 if (e is kotlinx.coroutines.CancellationException) {
-                    AppLogger.d(TAG, "sendMessage流被取消")
+                    AppLogger.d(TAG, "sendMessagestreambycancel")
                     throw e
                 }
 
-                // 用户取消导致的 Socket closed 是预期行为，不应作为错误处理
                 if (e.message?.contains("Socket closed", ignoreCase = true) == true) {
                     AppLogger.d(TAG, "Stream was cancelled by the user (Socket closed).")
                 } else {
                     hadFatalError = true
                     // Handle any exceptions
-                    AppLogger.e(TAG, "发送消息时发生错误: ${e.message}", e)
+                    AppLogger.e(TAG, "sendmessagewhenerror: ${e.message}", e)
                     withContext(Dispatchers.Main) {
                         _inputProcessingState.value =
                                 InputProcessingState.Error(message = context.getString(R.string.enhanced_error_with_message, e.message ?: ""))
                     }
                 }
 
-                // 发生无法处理的错误时，也应停止服务，但用户取消除外
                 if (e.message?.contains("Socket closed", ignoreCase = true) != true) {
                     if (!isSubTask) stopAiService()
                 }
             } finally {
-                // 确保流处理完成后调用
                 if (!hadFatalError) {
                     val collector = this
                     withContext(Dispatchers.IO) {
@@ -708,9 +661,6 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
-     * 使用流处理技术增强工具调用检测能力 这个方法通过流式XML解析来辅助识别工具调用，比单纯依赖正则表达式更可靠
-     * @param content 需要检测工具调用的内容
-     * @return 经过增强检测的内容，可能会修复格式问题
      */
     private suspend fun enhanceToolDetection(content: String): String {
         // Quick check: if no tool tags, return as-is
@@ -725,7 +675,7 @@ class EnhancedAIService private constructor(private val context: Context) {
 
         // If we made changes, log it (debug only)
         if (result != content) {
-            AppLogger.d(TAG, "工具调用XML已标准化")
+            AppLogger.d(TAG, "toolXMLalready")
         }
 
         return result
@@ -733,7 +683,6 @@ class EnhancedAIService private constructor(private val context: Context) {
 
     // normalizeToolXml removed - dead code after simplify enhanceToolDetection
 
-    /** 在处理完流后调用，使用增强的工具检测功能 */
     private suspend fun processStreamCompletion(
             context: MessageExecutionContext,
             functionType: FunctionType = FunctionType.CHAT,
@@ -777,21 +726,16 @@ class EnhancedAIService private constructor(private val context: Context) {
                 return
             }
 
-            // 使用增强的工具检测功能处理内容
             val enhancedContent = enhanceToolDetection(content)
-            // 如果内容被增强修改了，更新到streamBuffer
             if (enhancedContent != content) {
                 context.streamBuffer.setLength(0)
                 context.streamBuffer.append(enhancedContent)
-                // 更新轮次管理器显示内容
                 context.roundManager.updateContent(enhancedContent)
             }
 
-            // 预先提取工具调用信息和完成标记，避免重复解析
             val extractedToolInvocations = ToolExecutionManager.extractToolInvocations(enhancedContent)
             val hasTaskCompletion = ConversationMarkupManager.containsTaskCompletion(enhancedContent)
 
-            // 如果只有任务完成标记且没有工具调用，立即处理完成逻辑
             if (hasTaskCompletion && extractedToolInvocations.isEmpty()) {
                 handleTaskCompletion(context, enhancedContent, enableMemoryQuery, isSubTask, characterName, avatarUri)
                 return
@@ -806,7 +750,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             try {
                 context.conversationHistory.add(Pair("assistant", context.roundManager.getCurrentRoundContent()))
             } catch (e: Exception) {
-                AppLogger.e(TAG, "添加助手消息到历史记录失败", e)
+                AppLogger.e(TAG, "addassistantmessagetohistoryfailed", e)
                 return
             }
 
@@ -828,7 +772,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                     try {
                         context.conversationHistory.add(Pair("tool", warning))
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "添加任务完成跳过工具警告到历史记录失败", e)
+                        AppLogger.e(TAG, "addtaskdoneskiptoolwarningtohistoryfailed", e)
                     }
                 }
 
@@ -843,7 +787,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                     try {
                         context.conversationHistory.add(Pair("tool", userNeedContent))
                     } catch (e: Exception) {
-                        AppLogger.e(TAG, "添加工具调用警告到历史记录失败", e)
+                        AppLogger.e(TAG, "addtoolwarningtohistoryfailed", e)
                     }
                 }
 
@@ -851,7 +795,7 @@ class EnhancedAIService private constructor(private val context: Context) {
 
                 AppLogger.d(
                         TAG,
-                        "检测到 ${extractedToolInvocations.size} 个工具调用，处理时间: ${System.currentTimeMillis() - startTime}ms"
+                        "to ${extractedToolInvocations.size} tool，processwhenbetween: ${System.currentTimeMillis() - startTime}ms"
                 )
                 handleToolInvocation(
                         extractedToolInvocations,
@@ -875,21 +819,17 @@ class EnhancedAIService private constructor(private val context: Context) {
                 return
             }
 
-            // 修改默认行为：如果没有特殊标记或工具调用，默认等待用户输入
-            // 而不是直接标记为完成
 
-            // 创建等待用户输入的内容
             val userNeedContent =
                     ConversationMarkupManager.createWaitForUserNeedContent(
                             context.roundManager.getDisplayContent()
                     )
 
-            // 处理为等待用户输入模式
             handleWaitForUserNeed(context, userNeedContent, isSubTask, characterName, avatarUri)
-            AppLogger.d(TAG, "流完成处理耗时: ${System.currentTimeMillis() - startTime}ms")
+            AppLogger.d(TAG, "streamdoneprocesswhen: ${System.currentTimeMillis() - startTime}ms")
         } catch (e: Exception) {
             // Catch any exceptions in the processing flow
-            AppLogger.e(TAG, "处理流完成时发生错误", e)
+            AppLogger.e(TAG, "processstreamdonewhenerror", e)
             withContext(Dispatchers.Main) {
                 _inputProcessingState.value = InputProcessingState.Idle
             }
@@ -901,10 +841,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         // Mark conversation as complete
         context.isConversationActive.set(false)
 
-        // 清除内容池
         // roundManager.clearContent()
 
-        // 保存最后的回复内容用于通知
         lastReplyContent = context.roundManager.getDisplayContent()
 
         // Ensure input processing state is updated to completed
@@ -916,7 +854,6 @@ class EnhancedAIService private constructor(private val context: Context) {
 
         // REMOVED FOR PERFORMANCE: Problem library save (bloat)
         // if (enableMemoryQuery) {
-        //     // 保存问题记录到库
         //     toolProcessingScope.launch {
         //         com.twent.api.chat.library.ProblemLibrary.saveProblemAsync(
         //                 this@EnhancedAIService.context,
@@ -929,7 +866,6 @@ class EnhancedAIService private constructor(private val context: Context) {
         // }
 
         if (!isSubTask) {
-        // 在会话结束后停止服务（服务销毁时会自动发送通知）
         stopAiService(characterName, avatarUri)
         }
     }
@@ -939,10 +875,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         // Mark conversation as complete
         context.isConversationActive.set(false)
 
-        // 清除内容池
         // roundManager.clearContent()
 
-        // 保存最后的回复内容用于通知
         lastReplyContent = context.roundManager.getDisplayContent()
 
         // Ensure input processing state is updated to completed
@@ -954,7 +888,6 @@ class EnhancedAIService private constructor(private val context: Context) {
 
         AppLogger.d(TAG, "Wait for user need - skipping problem library analysis")
         if (!isSubTask) {
-        // 在会话结束后停止服务（服务销毁时会自动发送通知）
         stopAiService(characterName, avatarUri)
         }
     }
@@ -1004,7 +937,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             )
 
             if (allToolResults.isNotEmpty()) {
-                AppLogger.d(TAG, "所有工具结果收集完毕，准备最终处理。")
+                AppLogger.d(TAG, "toolresultfinish，finalprocess。")
                 processToolResults(
                     allToolResults, context, functionType, collector, enableThinking,
                     enableMemoryQuery, onNonFatalError, onTokenLimitExceeded, maxTokens, tokenUsageThreshold, isSubTask,
@@ -1046,7 +979,7 @@ class EnhancedAIService private constructor(private val context: Context) {
     ) {
         val startTime = System.currentTimeMillis()
         val toolNames = results.joinToString(", ") { it.toolName }
-        AppLogger.d(TAG, "开始处理工具结果: $toolNames, 成功: ${results.all { it.success }}")
+        AppLogger.d(TAG, "startprocesstoolresult: $toolNames, success: ${results.all { it.success }}")
 
         // Add transition state
         if (!isSubTask) {
@@ -1071,7 +1004,6 @@ class EnhancedAIService private constructor(private val context: Context) {
         // Get current conversation history is now just the context's history
         val currentChatHistory = context.conversationHistory
 
-        // 不再需要，因为结果在调用时已实时输出
         // context.roundManager.appendContent(toolResultMessage)
         // try { collector.emit(toolResultMessage) } catch (_: Exception) {}
 
@@ -1092,10 +1024,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         // Get all model parameters from preferences (with enabled state)
         val modelParameters = multiServiceManager.getModelParametersForFunction(functionType)
 
-        // 获取对应功能类型的AIService实例
         val serviceForFunction = getAIServiceForFunction(functionType)
 
-        // 获取工具列表（如果启用Tool Call）- 提前获取，以便在token计算中使用
         val availableTools = getAvailableToolsForFunction(functionType)
 
         // After a tool call, check if token usage exceeds the threshold
@@ -1110,18 +1040,14 @@ class EnhancedAIService private constructor(private val context: Context) {
                 if (!isSubTask) {
                     stopAiService(characterName, avatarUri)
                 }
-                // 关键修复：在触发总结后，直接返回，因为后续流程将由回调处理
                 return
             }
         }
 
-        // 清空之前的单次请求token计数
         _perRequestTokenCounts.value = null
 
-        // 使用新的Stream API处理工具执行结果
         withContext(Dispatchers.IO) {
             try {
-                // 发送消息并获取响应流
                 val aiStartTime = System.currentTimeMillis()
                 val responseStream =
                         serviceForFunction.sendMessage(
@@ -1138,7 +1064,6 @@ class EnhancedAIService private constructor(private val context: Context) {
                                 onNonFatalError = onNonFatalError
                         )
 
-                // 更新状态为接收中
                 if (!isSubTask) {
                 withContext(Dispatchers.Main) {
                     _inputProcessingState.value =
@@ -1146,25 +1071,22 @@ class EnhancedAIService private constructor(private val context: Context) {
                     }
                 }
 
-                // 处理流
+                // processstream
                 var chunkCount = 0
                 var totalChars = 0
 
 
                 responseStream.collect { content ->
-                    // 更新streamBuffer
+                    // updatestreamBuffer
                     context.streamBuffer.append(content)
 
-                    // 更新内容到轮次管理器
                     context.roundManager.updateContent(context.streamBuffer.toString())
 
-                    // 累计统计
                     chunkCount++
                     totalChars += content.length
 
 
 
-                    // 通过收集器将内容发射出去，让UI可以接收到
                     collector.emit(content)
                 }
 
@@ -1185,9 +1107,8 @@ class EnhancedAIService private constructor(private val context: Context) {
                 )
 
                 val processingTime = System.currentTimeMillis() - aiStartTime
-                AppLogger.d(TAG, "工具结果AI处理完成，收到 $totalChars 字符，耗时: ${processingTime}ms")
+                AppLogger.d(TAG, "toolresultAIprocessdone，to $totalChars ，when: ${processingTime}ms")
 
-                // 流处理完成，处理完成逻辑
                 processStreamCompletion(
                     context,
                     functionType,
@@ -1207,7 +1128,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                     stream
                 )
             } catch (e: Exception) {
-                AppLogger.e(TAG, "处理工具执行结果时出错", e)
+                AppLogger.e(TAG, "processtoolresultwhenoutwrong", e)
                 withContext(Dispatchers.Main) {
                     _inputProcessingState.value =
                             InputProcessingState.Error(this@EnhancedAIService.context.getString(R.string.enhanced_process_tool_result_failed, e.message ?: ""))
@@ -1237,49 +1158,35 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
-     * 重置指定功能类型或所有功能类型的token计数器
-     * @param functionType 功能类型，如果为null则重置所有功能类型
      */
     suspend fun resetTokenCountersForFunction(functionType: FunctionType? = null) {
         Companion.resetTokenCountersForFunction(context, functionType)
     }
 
     /**
-     * 生成对话总结
-     * @param messages 要总结的消息列表
-     * @return 生成的总结文本
      */
     suspend fun generateSummary(messages: List<Pair<String, String>>): String {
         return generateSummary(messages, null)
     }
 
     /**
-     * 生成对话总结，并且包含上一次的总结内容
-     * @param messages 要总结的消息列表
-     * @param previousSummary 上一次的总结内容，可以为null
-     * @return 生成的总结文本
      */
     suspend fun generateSummary(
             messages: List<Pair<String, String>>,
             previousSummary: String?
     ): String {
-        // 调用ConversationService中的方法
         return conversationService.generateSummary(messages, previousSummary, multiServiceManager)
     }
 
     /**
-     * 获取指定功能类型的当前输入token计数
-     * @param functionType 功能类型
-     * @return 输入token计数
+     * @param functionType featuretype
      */
     suspend fun getCurrentInputTokenCountForFunction(functionType: FunctionType): Int {
         return Companion.getCurrentInputTokenCountForFunction(context, functionType)
     }
 
     /**
-     * 获取指定功能类型的当前输出token计数
-     * @param functionType 功能类型
-     * @return 输出token计数
+     * @param functionType featuretype
      */
     suspend fun getCurrentOutputTokenCountForFunction(functionType: FunctionType): Int {
         return Companion.getCurrentOutputTokenCountForFunction(context, functionType)
@@ -1306,7 +1213,6 @@ class EnhancedAIService private constructor(private val context: Context) {
         val hasAudioRecognition = if (isSubTask) false else multiServiceManager.hasAudioRecognitionConfigured()
         val hasVideoRecognition = if (isSubTask) false else multiServiceManager.hasVideoRecognitionConfigured()
 
-        // 获取当前功能类型（通常是聊天模型）的模型配置，用于判断聊天模型是否自带识图能力
         val config = multiServiceManager.getModelConfigForFunction(functionType)
         val useToolCallApi = config.enableToolCall
         val chatModelHasDirectImage = config.enableDirectImageProcessing
@@ -1346,7 +1252,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             runCatching {
                 multiServiceManager.cancelAllStreaming()
             }.onFailure { e ->
-                AppLogger.e(TAG, "取消AIService流式输出失败", e)
+                AppLogger.e(TAG, "cancelAIServicestreamoutputfailed", e)
             }
         }
 
@@ -1367,7 +1273,6 @@ class EnhancedAIService private constructor(private val context: Context) {
         currentResponseCallback = null
         currentCompleteCallback = null
 
-        // 停止AI服务并关闭屏幕常亮
         stopAiService()
 
         AppLogger.d(TAG, "Conversation cancellation complete")
@@ -1379,33 +1284,27 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
-     * 获取可用工具列表（用于Tool Call API）
-     * 如果模型配置启用了Tool Call，返回工具列表；否则返回null
+     * getavailabletoollist（used forTool Call API）
      */
     private suspend fun getAvailableToolsForFunction(functionType: FunctionType): List<ToolPrompt>? {
         return try {
-            // 先读取全局工具和记忆开关
             val enableTools = apiPreferences.enableToolsFlow.first()
             val enableMemoryQuery = apiPreferences.enableMemoryQueryFlow.first()
 
-            // 如果同时关闭了普通工具和记忆相关工具，则完全不提供Tool Call工具
             if (!enableTools && !enableMemoryQuery) {
-                AppLogger.d(TAG, "全局设置已禁用工具和记忆，本次调用不提供任何Tool Call工具")
+                AppLogger.d(TAG, "globalsettingsdisabledtooland，nextnotTool Calltool")
                 return null
             }
 
-            // 获取对应功能类型的模型配置
             val config = multiServiceManager.getModelConfigForFunction(functionType)
 
-            // 检查是否启用Tool Call
+            // checkyesnoenableTool Call
             if (!config.enableToolCall) {
                 return null
             }
 
-            // 获取所有工具分类
             val isEnglish = LocaleUtils.getCurrentLanguage(context) == "en"
 
-            // 后端识图服务是否可用（IMAGE_RECOGNITION 功能），用于 intent-based 视觉模型
             val hasBackendImageRecognition = multiServiceManager.hasImageRecognitionConfigured()
 
             val hasBackendAudioRecognition = multiServiceManager.hasAudioRecognitionConfigured()
@@ -1415,7 +1314,6 @@ class EnhancedAIService private constructor(private val context: Context) {
                 apiPreferences.safBookmarksFlow.first().map { it.name }
             }.getOrElse { emptyList() }
 
-            // 当前功能模型（通常是聊天模型）是否支持直接看图
             val chatModelHasDirectImage = config.enableDirectImageProcessing
 
             val chatModelHasDirectAudio = config.enableDirectAudioProcessing
@@ -1443,7 +1341,6 @@ class EnhancedAIService private constructor(private val context: Context) {
                 )
             }
 
-            // 按类别拆分记忆工具和非记忆工具，以与 SystemPromptConfig 中的语义保持一致
             val memoryCategoryName = context.getString(R.string.enhanced_memory_tools_category)
 
             val memoryTools = categories
@@ -1455,10 +1352,6 @@ class EnhancedAIService private constructor(private val context: Context) {
                 .filter { it.categoryName != memoryCategoryName }
                 .flatMap { it.tools }
 
-            // 根据开关组合最终可用工具：
-            // - enableTools && enableMemoryQuery      -> 所有工具
-            // - enableTools && !enableMemoryQuery     -> 仅非记忆工具
-            // - !enableTools && enableMemoryQuery     -> 仅记忆工具
             val selectedTools = mutableListOf<ToolPrompt>()
             if (enableTools) {
                 selectedTools.addAll(nonMemoryTools)
@@ -1468,24 +1361,23 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
 
             if (selectedTools.isEmpty()) {
-                AppLogger.d(TAG, "根据当前工具/记忆开关，未选择任何Tool Call工具")
+                AppLogger.d(TAG, "according tocurrenttool/onoff，notselectTool Calltool")
                 return null
             }
 
             AppLogger.d(
                 TAG,
-                "Tool Call已启用，提供 ${selectedTools.size} 个工具 (enableTools=$enableTools, enableMemoryQuery=$enableMemoryQuery)"
+                "Tool Callenabled， ${selectedTools.size} tool (enableTools=$enableTools, enableMemoryQuery=$enableMemoryQuery)"
             )
             selectedTools
         } catch (e: Exception) {
-            AppLogger.e(TAG, "获取工具列表失败", e)
+            AppLogger.e(TAG, "gettoollistfailed", e)
             null
         }
     }
 
     // --- Service Lifecycle Management ---
 
-    /** 启动或更新前台服务为“AI 正在运行”状态，以保持应用活跃 */
     private fun startAiService(characterName: String? = null, avatarUri: String? = null) {
         val refCount = FOREGROUND_REF_COUNT.incrementAndGet()
         try {
@@ -1500,7 +1392,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
             context.startService(updateIntent)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "更新AI前台服务为运行中状态失败: ${e.message}", e)
+            AppLogger.e(TAG, "updateAIfrontserviceformediumstatefailed: ${e.message}", e)
         }
 
         if (refCount == 1) {
@@ -1508,7 +1400,6 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
     }
 
-    /** 将前台服务更新为“空闲/已完成”状态，但不真正停止服务 */
     private fun stopAiService(characterName: String? = null, avatarUri: String? = null) {
         val remaining = run {
             var remainingValue = -1
@@ -1529,9 +1420,8 @@ class EnhancedAIService private constructor(private val context: Context) {
         if (remaining < 0) return
         if (remaining > 0) return
          if (AIForegroundService.isRunning.get()) {
-             AppLogger.d(TAG, "更新AI前台服务为闲置状态...")
+             AppLogger.d(TAG, "updateAIfrontserviceforstate...")
 
-             // 准备通知数据并切换为 IDLE 状态
             try {
                 val stopIntent = Intent(context, AIForegroundService::class.java).apply {
                     putExtra(AIForegroundService.EXTRA_CHARACTER_NAME, characterName)
@@ -1540,26 +1430,21 @@ class EnhancedAIService private constructor(private val context: Context) {
                     putExtra(AIForegroundService.EXTRA_STATE, AIForegroundService.STATE_IDLE)
                 }
 
-                AppLogger.d(TAG, "传递通知数据(空闲) - 角色: $characterName, 内容长度: ${lastReplyContent?.length}, 头像: $avatarUri")
+                AppLogger.d(TAG, "notifydata(idle) - role: $characterName, contentlong: ${lastReplyContent?.length}, avatar: $avatarUri")
 
-                // 仅发送更新，不再真正停止前台服务
                 context.startService(stopIntent)
             } catch (e: Exception) {
-                AppLogger.e(TAG, "更新AI前台服务为闲置状态失败: ${e.message}", e)
+                AppLogger.e(TAG, "updateAIfrontserviceforstatefailed: ${e.message}", e)
             }
         } else {
-            AppLogger.d(TAG, "AI前台服务未在运行，无需更新闲置状态。")
+            AppLogger.d(TAG, "AIfrontservicenotin，noneneedupdatestate。")
         }
 
-        // 使用管理器来恢复屏幕常亮设置
         ActivityLifecycleManager.checkAndApplyKeepScreenOn(false)
     }
 
     /**
-     * 处理文件绑定操作（实例方法）
-     * @param originalContent 原始文件内容
-     * @param aiGeneratedCode AI生成的代码（包含"//existing code"标记）
-     * @return 混合后的文件内容
+     * @param originalContent originalfilecontent
      */
     suspend fun applyFileBinding(
             originalContent: String,
@@ -1572,19 +1457,13 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
-     * 翻译文本功能
-     * @param text 要翻译的文本
-     * @return 翻译后的文本
      */
     suspend fun translateText(text: String): String {
         return conversationService.translateText(text, multiServiceManager)
     }
 
     /**
-     * 自动生成工具包描述
-     * @param pluginName 工具包名称
-     * @param toolDescriptions 工具描述列表
-     * @return 生成的工具包描述
+     * @param toolDescriptions tooldescriptionlist
      */
     suspend fun generatePackageDescription(
         pluginName: String,
@@ -1603,7 +1482,7 @@ class EnhancedAIService private constructor(private val context: Context) {
         conversationHistory: List<Pair<String, String>>,
         lastContent: String
     ) {
-            AppLogger.d(TAG, "手动触发记忆更新...")
+            AppLogger.d(TAG, "manualtriggerupdate...")
             withContext(Dispatchers.IO) { // Use withContext to wait for completion
                 try {
                     com.twent.api.chat.library.ProblemLibrary.saveProblemAsync(
@@ -1613,19 +1492,16 @@ class EnhancedAIService private constructor(private val context: Context) {
                         lastContent,
                         multiServiceManager.getServiceForFunction(FunctionType.PROBLEM_LIBRARY)
                     )
-                    AppLogger.d(TAG, "手动记忆更新成功")
+                    AppLogger.d(TAG, "manualupdatesuccess")
                 } catch (e: Exception) {
-                    AppLogger.e(TAG, "手动记忆更新失败", e)
+                    AppLogger.e(TAG, "manualupdatefailed", e)
                     throw e
                 }
         }
     }
 
     /**
-     * 使用识图模型分析图片
-     * @param imagePath 图片路径
-     * @param userIntent 用户意图，例如"这个图片里面有什么"、"图片的题目公式是什么"等
-     * @return AI分析结果
+     * @param imagePath imagepath
      */
     suspend fun analyzeImageWithIntent(imagePath: String, userIntent: String?): String {
         return conversationService.analyzeImageWithIntent(imagePath, userIntent, multiServiceManager)

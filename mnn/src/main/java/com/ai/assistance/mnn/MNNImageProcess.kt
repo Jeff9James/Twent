@@ -5,12 +5,10 @@ import android.graphics.Matrix
 
 /**
  * MNN Image Process
- * MNN 图像处理工具类
  */
 object MNNImageProcess {
 
     /**
-     * 图像格式
      */
     enum class Format(val type: Int) {
         /** RGBA */
@@ -30,31 +28,23 @@ object MNNImageProcess {
     }
 
     /**
-     * 滤波器类型
      */
     enum class Filter(val type: Int) {
-        /** 最近邻 */
         NEAREST(0),
-        /** 双线性 */
         BILINEAL(1),
-        /** 双三次 */
         BICUBIC(2)
     }
 
     /**
-     * 边界处理方式
      */
     enum class Wrap(val type: Int) {
-        /** 边缘拉伸 */
         CLAMP_TO_EDGE(0),
-        /** 填充零 */
         ZERO(1),
-        /** 重复 */
+        /** repeat */
         REPEAT(2)
     }
 
     /**
-     * 图像处理配置
      */
     data class Config(
         var mean: FloatArray = floatArrayOf(0f, 0f, 0f, 0f),
@@ -92,14 +82,8 @@ object MNNImageProcess {
     }
 
     /**
-     * 设置输入 buffer
-     * @param buffer 输入的 buffer
-     * @param width 图像宽度
-     * @param height 图像高度
-     * @param tensor 输入的 Tensor
-     * @param config 配置 mean、normal、图片目标格式
-     * @param matrix 定义裁剪、缩放、旋转等
-     * @return 是否成功
+     * settingsinput buffer
+     * @return yesnosuccess
      */
     @JvmStatic
     fun convertBuffer(
@@ -122,12 +106,9 @@ object MNNImageProcess {
     }
 
     /**
-     * 设置 bitmap 输入
+     * settings bitmap input
      * @param sourceBitmap bitmap
-     * @param tensor 输入的 Tensor
-     * @param config 配置 mean、normal、图片目标格式
-     * @param matrix 定义裁剪、缩放、旋转等
-     * @return 是否成功
+     * @return yesnosuccess
      */
     @JvmStatic
     fun convertBitmap(

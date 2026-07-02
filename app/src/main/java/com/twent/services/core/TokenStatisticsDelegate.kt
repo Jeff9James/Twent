@@ -11,7 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import java.util.concurrent.ConcurrentHashMap
 
-/** 委托类，负责管理token统计相关功能 */
 class TokenStatisticsDelegate(
     private val coroutineScope: CoroutineScope,
     private val getEnhancedAiService: () -> EnhancedAIService?
@@ -125,7 +124,6 @@ class TokenStatisticsDelegate(
         }
     }
 
-    /** 重置token统计 */
     fun resetTokenStatistics() {
         _cumulativeInputTokens.value = 0
         _cumulativeOutputTokens.value = 0
@@ -138,26 +136,22 @@ class TokenStatisticsDelegate(
         lastWindowSizeByChatKey.clear()
         perRequestTokenCountByChatKey.clear()
 
-        // 同时重置服务中的token计数
         val services = buildSet {
             getEnhancedAiService()?.let { add(it) }
             addAll(boundServicesByChatKey.values)
         }
         services.forEach { it.resetTokenCounters() }
-        AppLogger.d(TAG, "token统计已重置")
+        AppLogger.d(TAG, "tokenalready")
     }
 
-    /** 更新累计的token统计信息 */
     fun updateCumulativeStatistics(chatId: String? = activeChatId, serviceOverride: EnhancedAIService? = null) {
         val key = chatKey(chatId)
         val service = serviceOverride ?: boundServicesByChatKey[key] ?: getEnhancedAiService()
         service?.let {
             try {
-                // 从AI服务获取最新的token统计
                 val currentInputTokens = it.getCurrentInputTokenCount()
                 val currentOutputTokens = it.getCurrentOutputTokenCount()
 
-                // 更新累计token数
                 val newInput = (cumulativeInputTokensByChatKey[key] ?: 0) + currentInputTokens
                 val newOutput = (cumulativeOutputTokensByChatKey[key] ?: 0) + currentOutputTokens
                 cumulativeInputTokensByChatKey[key] = newInput
@@ -174,12 +168,11 @@ class TokenStatisticsDelegate(
                             "Input: $newInput, Output: $newOutput"
                 )
             } catch (e: Exception) {
-                AppLogger.e(TAG, "获取累计token计数时出错: ${e.message}", e)
+                AppLogger.e(TAG, "gettokenwhenoutwrong: ${e.message}", e)
             }
         }
     }
 
-    /** 设置累计token计数 */
     fun setTokenCounts(chatId: String?, inputTokens: Int, outputTokens: Int, windowSize: Int) {
         val key = chatKey(chatId)
         cumulativeInputTokensByChatKey[key] = inputTokens
@@ -198,7 +191,6 @@ class TokenStatisticsDelegate(
         setTokenCounts(activeChatId, inputTokens, outputTokens, windowSize)
     }
 
-    /** 获取当前累计token计数 */
     fun getCumulativeTokenCounts(chatId: String? = activeChatId): Pair<Int, Int> {
         val key = chatKey(chatId)
         return Pair(
@@ -207,7 +199,6 @@ class TokenStatisticsDelegate(
         )
     }
 
-    /** 获取最近一次的实际上下文窗口大小 */
     fun getLastCurrentWindowSize(chatId: String? = activeChatId): Int {
         val key = chatKey(chatId)
         return lastWindowSizeByChatKey[key] ?: 0

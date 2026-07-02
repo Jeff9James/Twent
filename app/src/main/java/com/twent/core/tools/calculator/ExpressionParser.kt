@@ -1,16 +1,13 @@
 package com.twent.core.tools.calculator
 
 /**
- * 表达式解析器
  *
- * 将表达式字符串解析为语法树
  */
 class ExpressionParser(private val expression: String) {
     private var position = 0
     private var currentToken = ""
     private var currentTokenType = TokenType.NONE
 
-    /** 词法单元类型 */
     enum class TokenType {
         NONE,
         NUMBER,
@@ -28,7 +25,6 @@ class ExpressionParser(private val expression: String) {
         EOF
     }
 
-    /** 解析表达式 */
     fun parse(): ExpressionNode {
         nextToken()
         val result = parseExpression()
@@ -40,12 +36,10 @@ class ExpressionParser(private val expression: String) {
         return result
     }
 
-    /** 解析表达式 */
     private fun parseExpression(): ExpressionNode {
         return parseTernary()
     }
 
-    /** 解析三元运算符 */
     private fun parseTernary(): ExpressionNode {
         val condition = parseAssignment()
 
@@ -65,7 +59,6 @@ class ExpressionParser(private val expression: String) {
         return condition
     }
 
-    /** 解析赋值表达式 */
     private fun parseAssignment(): ExpressionNode {
         if (currentTokenType == TokenType.IDENTIFIER) {
             val variableName = currentToken
@@ -77,21 +70,18 @@ class ExpressionParser(private val expression: String) {
                         if (position + 1 < expression.length) expression[position + 1] else ' '
 
                 if (followingChar == '=') {
-                    // 这是==运算符，不是赋值
                     return parseLogicalOr()
                 }
 
-                // 简单赋值: x = expr
-                nextToken() // 跳过=
-                nextToken() // 获取下一个token
+                nextToken() // skip=
+                nextToken() // getdowntoken
 
-                val valueExpr = parseAssignment() // 递归解析右侧表达式
+                val valueExpr = parseAssignment() // parseright
                 return AssignmentNode(variableName, valueExpr)
             } else if (nextChar == '+' || nextChar == '-' || nextChar == '*' || nextChar == '/') {
                 if (position + 1 < expression.length && expression[position + 1] == '=') {
-                    // 复合赋值: x += expr, x -= expr, etc.
                     val operator = nextChar.toString() + "="
-                    position += 2 // 跳过操作符
+                    position += 2 // skip
                     nextToken()
 
                     val valueExpr = parseAssignment()
@@ -103,7 +93,6 @@ class ExpressionParser(private val expression: String) {
         return parseLogicalOr()
     }
 
-    /** 解析逻辑OR表达式 */
     private fun parseLogicalOr(): ExpressionNode {
         var left = parseLogicalAnd()
 
@@ -117,7 +106,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析逻辑AND表达式 */
     private fun parseLogicalAnd(): ExpressionNode {
         var left = parseEquality()
 
@@ -131,7 +119,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析相等性表达式 */
     private fun parseEquality(): ExpressionNode {
         var left = parseComparison()
 
@@ -145,7 +132,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析比较表达式 */
     private fun parseComparison(): ExpressionNode {
         var left = parseAdditive()
 
@@ -162,7 +148,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析加法和减法 */
     private fun parseAdditive(): ExpressionNode {
         var left = parseMultiplicative()
 
@@ -176,7 +161,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析乘法和除法 */
     private fun parseMultiplicative(): ExpressionNode {
         var left = parseExponential()
 
@@ -190,7 +174,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析指数运算 */
     private fun parseExponential(): ExpressionNode {
         var left = parseUnary()
 
@@ -204,7 +187,6 @@ class ExpressionParser(private val expression: String) {
         return left
     }
 
-    /** 解析一元操作符 */
     private fun parseUnary(): ExpressionNode {
         if (currentToken == "+" || currentToken == "-" || currentToken == "!") {
             val operator = currentToken
@@ -216,25 +198,23 @@ class ExpressionParser(private val expression: String) {
         return parseArrayAccess()
     }
 
-    /** 解析数组访问 */
     private fun parseArrayAccess(): ExpressionNode {
         var expr = parsePrimary()
 
         while (true) {
             if (currentToken == "[") {
-                nextToken() // 跳过[
+                nextToken() // skip[
                 val index = parseExpression()
 
                 if (currentToken != "]") {
                     throw IllegalArgumentException("Expected ']' in array access")
                 }
-                nextToken() // 跳过]
+                nextToken() // skip]
 
                 expr = ArrayAccessNode(expr, index)
             } else if (currentToken == "." && peekNextToken() == "length") {
-                // 特殊处理 .length 属性访问
-                nextToken() // 跳过.
-                nextToken() // 跳过length
+                nextToken() // skip.
+                nextToken() // skiplength
 
                 expr = FunctionCallNode("length", listOf(expr))
             } else {
@@ -245,7 +225,6 @@ class ExpressionParser(private val expression: String) {
         return expr
     }
 
-    /** 解析基本表达式 */
     private fun parsePrimary(): ExpressionNode {
         when (currentTokenType) {
             TokenType.NUMBER -> {
@@ -257,16 +236,15 @@ class ExpressionParser(private val expression: String) {
                 val identifier = currentToken
                 nextToken()
 
-                // 函数调用
                 if (currentToken == "(") {
-                    nextToken() // 跳过(
+                    nextToken() // skip(
                     val args = mutableListOf<ExpressionNode>()
 
                     if (currentToken != ")") {
                         args.add(parseExpression())
 
                         while (currentToken == ",") {
-                            nextToken() // 跳过,
+                            nextToken() // skip,
                             args.add(parseExpression())
                         }
                     }
@@ -274,18 +252,16 @@ class ExpressionParser(private val expression: String) {
                     if (currentToken != ")") {
                         throw IllegalArgumentException("Expected ')' in function call")
                     }
-                    nextToken() // 跳过)
+                    nextToken() // skip)
 
-                    // 特殊处理 convert 函数，它需要三个参数，但第2和第3个是字符串
                     if (identifier.equals("convert", ignoreCase = true) && args.size >= 3) {
                         val fromUnit =
                                 (args[1] as? VariableNode)?.name ?: args[1].evaluate().toString()
                         val toUnit =
                                 (args[2] as? VariableNode)?.name ?: args[2].evaluate().toString()
 
-                        // 将单位存储为临时变量供函数使用
-                        ExpressionContext.setVariable("_convert_from", 0.0) // 会被类型转换为字符串
-                        ExpressionContext.setVariable("_convert_to", 0.0) // 同上
+                        ExpressionContext.setVariable("_convert_from", 0.0) // willbytypeconvertforstring
+                        ExpressionContext.setVariable("_convert_to", 0.0) // up
 
                         return FunctionCallNode(identifier, listOf(args[0]))
                     }
@@ -293,23 +269,22 @@ class ExpressionParser(private val expression: String) {
                     return FunctionCallNode(identifier, args)
                 }
 
-                // 数学对象方法调用
                 if (identifier == "Math" && currentToken == ".") {
-                    nextToken() // 跳过.
+                    nextToken() // skip.
                     val methodName = currentToken
                     nextToken()
 
                     if (currentToken != "(") {
                         throw IllegalArgumentException("Expected '(' after Math.$methodName")
                     }
-                    nextToken() // 跳过(
+                    nextToken() // skip(
 
                     val args = mutableListOf<ExpressionNode>()
                     if (currentToken != ")") {
                         args.add(parseExpression())
 
                         while (currentToken == ",") {
-                            nextToken() // 跳过,
+                            nextToken() // skip,
                             args.add(parseExpression())
                         }
                     }
@@ -317,34 +292,34 @@ class ExpressionParser(private val expression: String) {
                     if (currentToken != ")") {
                         throw IllegalArgumentException("Expected ')' in Math.$methodName call")
                     }
-                    nextToken() // 跳过)
+                    nextToken() // skip)
 
                     return FunctionCallNode("Math.$methodName", args)
                 }
 
-                // 变量引用
+                // variablesreference
                 return VariableNode(identifier)
             }
             TokenType.LEFT_PAREN -> {
-                nextToken() // 跳过(
+                nextToken() // skip(
                 val expr = parseExpression()
 
                 if (currentToken != ")") {
                     throw IllegalArgumentException("Expected ')'")
                 }
-                nextToken() // 跳过)
+                nextToken() // skip)
 
                 return expr
             }
             TokenType.LEFT_BRACKET -> {
-                nextToken() // 跳过[
+                nextToken() // skip[
                 val elements = mutableListOf<ExpressionNode>()
 
                 if (currentToken != "]") {
                     elements.add(parseExpression())
 
                     while (currentToken == ",") {
-                        nextToken() // 跳过,
+                        nextToken() // skip,
                         elements.add(parseExpression())
                     }
                 }
@@ -352,15 +327,13 @@ class ExpressionParser(private val expression: String) {
                 if (currentToken != "]") {
                     throw IllegalArgumentException("Expected ']'")
                 }
-                nextToken() // 跳过]
+                nextToken() // skip]
 
-                // 创建一个代表数组的节点
                 return FunctionCallNode("array", elements)
             }
             TokenType.STRING -> {
                 val value = currentToken
                 nextToken()
-                // 字符串节点处理为一个变量节点
                 return VariableNode(value)
             }
             TokenType.TEMPLATE_START -> {
@@ -372,12 +345,11 @@ class ExpressionParser(private val expression: String) {
         }
     }
 
-    /** 解析模板字符串 */
+    /** parsetemplatestring */
     private fun parseTemplate(): ExpressionNode {
         val parts = mutableListOf<Any>()
 
-        // 添加模板起始部分
-        parts.add(currentToken.substring(1)) // 去掉开始的"
+        parts.add(currentToken.substring(1)) // start"
         nextToken()
 
         while (currentTokenType == TokenType.TEMPLATE_MIDDLE ||
@@ -386,7 +358,7 @@ class ExpressionParser(private val expression: String) {
                 val expr = parseExpression()
                 parts.add(expr)
             } else { // TEMPLATE_END
-                parts.add(currentToken.substring(0, currentToken.length - 1)) // 去掉结束的"
+                parts.add(currentToken.substring(0, currentToken.length - 1)) // endend"
                 nextToken()
                 break
             }
@@ -395,9 +367,7 @@ class ExpressionParser(private val expression: String) {
         return TemplateStringNode(parts)
     }
 
-    /** 获取下一个词法单元 */
     private fun nextToken() {
-        // 跳过空白字符
         while (position < expression.length && Character.isWhitespace(expression[position])) {
             position++
         }
@@ -474,7 +444,6 @@ class ExpressionParser(private val expression: String) {
         }
     }
 
-    /** 扫描数字 */
     private fun scanNumber() {
         val start = position
         var hasDot = false
@@ -495,7 +464,6 @@ class ExpressionParser(private val expression: String) {
         currentTokenType = TokenType.NUMBER
     }
 
-    /** 扫描标识符 */
     private fun scanIdentifier() {
         val start = position
 
@@ -512,10 +480,9 @@ class ExpressionParser(private val expression: String) {
         currentTokenType = TokenType.IDENTIFIER
     }
 
-    /** 扫描字符串字面量 */
     private fun scanString(quoteChar: Char) {
         val start = position
-        position++ // 跳过开始的引号
+        position++ // skipstart
 
         while (position < expression.length) {
             val c = expression[position]
@@ -524,7 +491,6 @@ class ExpressionParser(private val expression: String) {
             if (c == quoteChar) {
                 break
             } else if (c == '\\' && position < expression.length) {
-                // 处理转义字符
                 position++
             }
         }
@@ -533,12 +499,10 @@ class ExpressionParser(private val expression: String) {
         currentTokenType = TokenType.STRING
     }
 
-    /** 扫描模板字符串 */
     private fun scanTemplateString() {
         val start = position
-        position++ // 跳过开始的 `
+        position++ // skipstart `
 
-        // 查找${或者结束的`
         while (position < expression.length) {
             if (position + 1 < expression.length &&
                             expression[position] == '$' &&
@@ -546,12 +510,12 @@ class ExpressionParser(private val expression: String) {
             ) {
                 currentToken = expression.substring(start, position)
                 currentTokenType = TokenType.TEMPLATE_START
-                position += 2 // 跳过 ${
+                position += 2 // skip ${
                 return
             } else if (expression[position] == '`') {
                 currentToken = expression.substring(start, position + 1)
                 currentTokenType = TokenType.TEMPLATE_END
-                position++ // 跳过结束的 `
+                position++ // skipendend `
                 return
             }
             position++
@@ -560,13 +524,11 @@ class ExpressionParser(private val expression: String) {
         throw IllegalArgumentException("Unclosed template string")
     }
 
-    /** 扫描操作符 */
     private fun scanOperator() {
         val start = position
         val c = expression[position]
         position++
 
-        // 处理多字符操作符
         if (position < expression.length) {
             val nextChar = expression[position]
 
@@ -593,7 +555,6 @@ class ExpressionParser(private val expression: String) {
         currentTokenType = TokenType.OPERATOR
     }
 
-    /** 查看下一个词法单元但不消费它 */
     private fun peekNextToken(): String {
         val savedPosition = position
         val savedToken = currentToken
@@ -602,7 +563,7 @@ class ExpressionParser(private val expression: String) {
         nextToken()
         val nextToken = currentToken
 
-        // 恢复状态
+        // resumestate
         position = savedPosition
         currentToken = savedToken
         currentTokenType = savedType

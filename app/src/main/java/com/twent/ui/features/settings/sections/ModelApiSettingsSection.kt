@@ -87,10 +87,8 @@ fun ModelApiSettingsSection(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
-    // 区域告警可见性
     var showRegionWarning by remember { mutableStateOf(false) }
 
-    // 获取每个提供商的默认模型名称
     fun getDefaultModelName(providerType: ApiProviderType): String {
         return when (providerType) {
             ApiProviderType.OPENAI -> "gpt-4o"
@@ -139,36 +137,32 @@ fun ModelApiSettingsSection(
         }
     }
 
-    // 检查当前模型名称是否是某个提供商的默认值
     fun isDefaultModelName(modelName: String): Boolean {
         return ApiProviderType.values().any { getDefaultModelName(it) == modelName }
     }
 
-    // API编辑状态
+    // APIeditstate
     var apiEndpointInput by remember(config.id) { mutableStateOf(config.apiEndpoint) }
     var apiKeyInput by remember(config.id) { mutableStateOf(config.apiKey) }
     var modelNameInput by remember(config.id) { mutableStateOf(config.modelName) }
     var selectedApiProvider by remember(config.id) { mutableStateOf(config.apiProviderType) }
     
-    // MNN特定配置状态
     var mnnForwardTypeInput by remember(config.id) { mutableStateOf(config.mnnForwardType) }
     var mnnThreadCountInput by remember(config.id) { mutableStateOf(config.mnnThreadCount.toString()) }
 
-    // llama.cpp 特定配置状态
     var llamaThreadCountInput by remember(config.id) { mutableStateOf(config.llamaThreadCount.toString()) }
     var llamaContextSizeInput by remember(config.id) { mutableStateOf(config.llamaContextSize.toString()) }
     
-    // 图片处理配置状态
+    // imageprocessconfigurationstate
     var enableDirectImageProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectImageProcessing) }
 
     var enableDirectAudioProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectAudioProcessing) }
 
     var enableDirectVideoProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectVideoProcessing) }
     
-    // Google Search Grounding 配置状态 (仅Gemini)
     var enableGoogleSearchInput by remember(config.id) { mutableStateOf(config.enableGoogleSearch) }
     
-    // Tool Call配置状态
+    // Tool Callconfigurationstate
     var enableToolCallInput by remember(config.id) { mutableStateOf(config.enableToolCall) }
 
     LaunchedEffect(config.id, selectedApiProvider) {
@@ -193,7 +187,6 @@ fun ModelApiSettingsSection(
         val enableToolCall: Boolean,
     )
 
-    // 保存设置的通用函数
     suspend fun persist(state: ApiAutoSaveState) {
         modelApiSettingsSaveMutex.withLock {
             withContext(Dispatchers.IO) {
@@ -242,10 +235,10 @@ fun ModelApiSettingsSection(
             try {
                 AppLogger.d(
                     TAG,
-                    "保存API设置: apiKey=${state.apiKey.take(5)}..., endpoint=${state.apiEndpoint}, model=${state.modelName}, providerType=${state.provider.name}"
+                    "saveAPIsettings: apiKey=${state.apiKey.take(5)}..., endpoint=${state.apiEndpoint}, model=${state.modelName}, providerType=${state.provider.name}"
                 )
                 persist(state)
-                AppLogger.d(TAG, "API设置保存完成并刷新服务")
+                AppLogger.d(TAG, "APIsettingssavedonerefreshservice")
                 if (showSuccess) {
                     withContext(Dispatchers.Main) {
                         showNotification(context.getString(R.string.api_settings_saved))
@@ -257,7 +250,7 @@ fun ModelApiSettingsSection(
                         showNotification((e.message ?: context.getString(R.string.save_failed)))
                     }
                 } else {
-                    AppLogger.e(TAG, "API设置自动保存失败: ${e.message}", e)
+                    AppLogger.e(TAG, "APIsettingsautosavefailed: ${e.message}", e)
                 }
             }
         }
@@ -267,7 +260,6 @@ fun ModelApiSettingsSection(
         flushSettings(showSuccess = true)
     }
 
-    // 将保存函数暴露给父组件
     LaunchedEffect(Unit) {
         onSaveRequested(saveSettings)
     }
@@ -318,7 +310,6 @@ fun ModelApiSettingsSection(
         }
     }
 
-    // 根据API提供商获取默认的API端点URL
     fun getDefaultApiEndpoint(providerType: ApiProviderType): String {
         return when (providerType) {
             ApiProviderType.OPENAI -> "https://api.openai.com/v1/chat/completions"
@@ -326,7 +317,6 @@ fun ModelApiSettingsSection(
             ApiProviderType.ANTHROPIC -> "https://api.anthropic.com/v1/messages"
             ApiProviderType.ANTHROPIC_GENERIC -> ""
             ApiProviderType.GOOGLE -> "https://generativelanguage.googleapis.com/v1beta/models"
-            // Gemini通用交给用户自定义端点
             ApiProviderType.GEMINI_GENERIC -> ""
             ApiProviderType.DEEPSEEK -> "https://api.deepseek.com/v1/chat/completions"
             ApiProviderType.BAIDU ->
@@ -345,8 +335,8 @@ fun ModelApiSettingsSection(
             ApiProviderType.ALIPAY_BAILING -> "https://api.tbox.cn/api/llm/v1/chat/completions"
             ApiProviderType.DOUBAO -> "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
             ApiProviderType.LMSTUDIO -> "http://localhost:1234/v1/chat/completions"
-            ApiProviderType.MNN -> "" // MNN本地推理不需要endpoint
-            ApiProviderType.LLAMA_CPP -> "" // llama.cpp本地推理不需要endpoint
+            ApiProviderType.MNN -> "" // MNNlocalnotneedwantendpoint
+            ApiProviderType.LLAMA_CPP -> "" // llama.cpplocalnotneedwantendpoint
             ApiProviderType.PPINFRA -> "https://api.ppinfra.com/openai/v1/chat/completions"
             ApiProviderType.KILO_GATEWAY -> "https://api.kilo.ai/api/gateway/chat/completions"
             ApiProviderType.NVIDIA_NIMS_GATEWAY -> "https://integrate.api.nvidia.com/v1/chat/completions"
@@ -355,30 +345,27 @@ fun ModelApiSettingsSection(
         }
     }
 
-    // 添加一个函数检查当前API端点是否为某个提供商的默认端点
     fun isDefaultApiEndpoint(endpoint: String): Boolean {
         return ApiProviderType.values().any { getDefaultApiEndpoint(it) == endpoint }
     }
 
-    // 当API提供商改变时更新端点
     LaunchedEffect(selectedApiProvider) {
-        AppLogger.d("ModelApiSettingsSection", "API提供商改变")
+        AppLogger.d("ModelApiSettingsSection", "API")
         if (selectedApiProvider == ApiProviderType.OPENAI || selectedApiProvider == ApiProviderType.OPENAI_RESPONSES || selectedApiProvider == ApiProviderType.OPENAI_GENERIC || selectedApiProvider == ApiProviderType.GOOGLE
             || selectedApiProvider == ApiProviderType.GEMINI_GENERIC
             || selectedApiProvider == ApiProviderType.ANTHROPIC || selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC || selectedApiProvider == ApiProviderType.MISTRAL) {
             val inChina = LocationUtils.isDeviceInMainlandChina(context)
             showRegionWarning = inChina
             if (inChina) {
-                AppLogger.d("ModelApiSettingsSection", "检测到位于中国大陆")
+                AppLogger.d("ModelApiSettingsSection", "toatmediumlarge")
                 showNotification(context.getString(R.string.overseas_provider_warning))
             } else {
-                AppLogger.d("ModelApiSettingsSection", "检测到位于海外")
+                AppLogger.d("ModelApiSettingsSection", "toatouter")
             }
         } else {
             showRegionWarning = false
         }
 
-        // 非通用供应商（有强制端点的）切换时，强制重置为该供应商默认端点，避免从“其他供应商”等通用配置带入自定义值
         val isGenericProviderForEndpoint =
             selectedApiProvider == ApiProviderType.OPENAI_GENERIC ||
             selectedApiProvider == ApiProviderType.OTHER ||
@@ -386,26 +373,22 @@ fun ModelApiSettingsSection(
             selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC
 
         if (isGenericProviderForEndpoint) {
-            // 通用供应商仍保留原逻辑：只有在为空或当前就是某个默认端点时才写入默认值
             if (apiEndpointInput.isEmpty() || isDefaultApiEndpoint(apiEndpointInput)) {
                 apiEndpointInput = getDefaultApiEndpoint(selectedApiProvider)
             }
         } else {
-            // 有强制内容的供应商：直接覆盖为该供应商默认端点，实现清空+填充+锁定的效果
             apiEndpointInput = getDefaultApiEndpoint(selectedApiProvider)
         }
     }
 
-    // 模型列表状态
+    // modelliststate
     var isLoadingModels by remember { mutableStateOf(false) }
     var showModelsDialog by remember { mutableStateOf(false) }
     var modelsList by remember { mutableStateOf<List<ModelOption>>(emptyList()) }
     var modelLoadError by remember { mutableStateOf<String?>(null) }
 
-    // 检查是否使用默认API密钥（仅用于UI显示）
     val isUsingDefaultApiKey = apiKeyInput == ApiPreferences.DEFAULT_API_KEY
 
-    // 移除了强制锁定模型名称的逻辑，允许用户自由修改
 
     Card(
             modifier = Modifier
@@ -439,12 +422,10 @@ fun ModelApiSettingsSection(
                         onProviderSelected = { provider ->
                             selectedApiProvider = provider
 
-                            // 对有默认模型名的供应商，视为“有强制内容”：切换时总是重置为该供应商默认模型名
                             val hasForcedModelName = getDefaultModelName(provider).isNotEmpty()
                             if (hasForcedModelName) {
                                 modelNameInput = getDefaultModelName(provider)
                             } else if (modelNameInput.isEmpty() || isDefaultModelName(modelNameInput)) {
-                                // 通用/无默认模型名的供应商仍沿用旧逻辑
                                 modelNameInput = getDefaultModelName(provider)
                             }
 
@@ -457,7 +438,6 @@ fun ModelApiSettingsSection(
                 SettingsInfoBanner(text = stringResource(R.string.overseas_provider_warning))
             }
 
-            // 仅 OpenAI通用(OPENAI_GENERIC)、其他供应商(OTHER) 和 Gemini通用(GEMINI_GENERIC) 允许自定义端点
             val isGenericProvider =
                 selectedApiProvider == ApiProviderType.OPENAI_GENERIC ||
                 selectedApiProvider == ApiProviderType.OTHER ||
@@ -623,7 +603,7 @@ fun ModelApiSettingsSection(
                 IconButton(
                         onClick = {
                                     if (isMnnProvider || isLlamaProvider) {
-                                        AppLogger.d(TAG, "获取本地模型列表")
+                                        AppLogger.d(TAG, "getlocalmodellist")
                                         val gettingModelsText =
                                                 context.getString(R.string.getting_models_list)
                                         val modelsListSuccessText =
@@ -642,7 +622,7 @@ fun ModelApiSettingsSection(
                                                 }
                                                 if (result.isSuccess) {
                                                     val models = result.getOrThrow()
-                                                    AppLogger.d(TAG, "本地模型列表获取成功，共 ${models.size} 个模型")
+                                                    AppLogger.d(TAG, "localmodellistgetsuccess， ${models.size} model")
                                                     modelsList = models
                                                     showModelsDialog = true
                                                     showNotification(modelsListSuccessText.format(models.size))
@@ -650,7 +630,7 @@ fun ModelApiSettingsSection(
                                                     val errorMsg =
                                                             result.exceptionOrNull()?.message
                                                                     ?: context.getString(R.string.unknown_error)
-                                                    AppLogger.e(TAG, "本地模型列表获取失败: $errorMsg")
+                                                    AppLogger.e(TAG, "localmodellistgetfailed: $errorMsg")
                                                     modelLoadError =
                                                             context.getString(
                                                                     R.string.get_models_list_failed,
@@ -659,7 +639,7 @@ fun ModelApiSettingsSection(
                                                     showNotification(modelLoadError!!)
                                                 }
                                             } catch (e: Exception) {
-                                                AppLogger.e(TAG, "获取本地模型列表发生异常", e)
+                                                AppLogger.e(TAG, "getlocalmodellistexception", e)
                                                 modelLoadError =
                                                         context.getString(
                                                                 R.string.get_models_list_failed,
@@ -673,7 +653,7 @@ fun ModelApiSettingsSection(
                                     } else {
                             AppLogger.d(
                                     TAG,
-                                    "模型列表按钮被点击 - API端点: $apiEndpointInput, API类型: ${selectedApiProvider.name}"
+                                    "modellistperby - APIendpoint: $apiEndpointInput, APItype: ${selectedApiProvider.name}"
                             )
                             val gettingModelsText = context.getString(R.string.getting_models_list)
                             val unknownErrorText = context.getString(R.string.unknown_error)
@@ -694,7 +674,7 @@ fun ModelApiSettingsSection(
                                     modelLoadError = null
                                     AppLogger.d(
                                             TAG,
-                                            "开始获取模型列表: 端点=$apiEndpointInput, API类型=${selectedApiProvider.name}"
+                                            "startgetmodellist: endpoint=$apiEndpointInput, APItype=${selectedApiProvider.name}"
                                     )
 
                                     try {
@@ -707,30 +687,30 @@ fun ModelApiSettingsSection(
                                                 )
                                         if (result.isSuccess) {
                                             val models = result.getOrThrow()
-                                            AppLogger.d(TAG, "模型列表获取成功，共 ${models.size} 个模型")
+                                            AppLogger.d(TAG, "modellistgetsuccess， ${models.size} model")
                                             modelsList = models
                                             showModelsDialog = true
                                             showNotification(modelsListSuccessText.format(models.size))
                                         } else {
                                             val errorMsg =
                                                     result.exceptionOrNull()?.message ?: unknownErrorText
-                                            AppLogger.e(TAG, "模型列表获取失败: $errorMsg")
+                                            AppLogger.e(TAG, "modellistgetfailed: $errorMsg")
                                             modelLoadError = getModelsFailedText.format(errorMsg)
                                             showNotification(modelLoadError ?: getModelsFailedText.format(""))
                                         }
                                     } catch (e: Exception) {
-                                        AppLogger.e(TAG, "获取模型列表发生异常", e)
+                                        AppLogger.e(TAG, "getmodellistexception", e)
                                         modelLoadError = getModelsFailedText.format(e.message ?: "")
                                         showNotification(modelLoadError ?: getModelsFailedText.format(""))
                                     } finally {
                                         isLoadingModels = false
-                                        AppLogger.d(TAG, "模型列表获取流程完成")
+                                        AppLogger.d(TAG, "modellistgetstreamdone")
                                     }
                                 } else if (isUsingDefaultApiKey) {
-                                    AppLogger.d(TAG, "使用默认配置，不获取模型列表")
+                                    AppLogger.d(TAG, "usingdefaultconfiguration，notgetmodellist")
                                     showNotification(defaultConfigNoModelsText)
                                 } else {
-                                    AppLogger.d(TAG, "API端点或密钥为空")
+                                    AppLogger.d(TAG, "APIendpointorkeyfornull")
                                     showNotification(fillEndpointKeyText)
                                 }
                                 }
@@ -783,7 +763,6 @@ fun ModelApiSettingsSection(
                 onCheckedChange = { enableDirectVideoProcessingInput = it }
             )
             
-            // Google Search Grounding 开关 (仅Gemini支持)
             if (selectedApiProvider == ApiProviderType.GOOGLE ||
                 selectedApiProvider == ApiProviderType.GEMINI_GENERIC) {
                 SettingsSwitchRow(
@@ -794,7 +773,7 @@ fun ModelApiSettingsSection(
                     )
             }
             
-            // Tool Call 开关
+            // Tool Call onoff
             SettingsSwitchRow(
                 title = stringResource(R.string.enable_tool_call),
                 subtitle = stringResource(R.string.enable_tool_call_desc),
@@ -806,10 +785,8 @@ fun ModelApiSettingsSection(
         }
     }
 
-    // 模型列表对话框
     if (showModelsDialog) {
         var searchQuery by remember { mutableStateOf("") }
-        // 维护已选中的模型集合
         val selectedModels = remember {
             mutableStateOf(
                 modelNameInput.split(",")
@@ -832,7 +809,6 @@ fun ModelApiSettingsSection(
                     shadowElevation = 8.dp
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // 标题栏
                     Row(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -902,7 +878,6 @@ fun ModelApiSettingsSection(
                         }
                     }
 
-                    // 搜索框 - 用普通的OutlinedTextField替代实验性的SearchBar
                     OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
@@ -944,7 +919,7 @@ fun ModelApiSettingsSection(
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp)
                     )
 
-                    // 模型列表
+                    // modellist
                     if (modelsList.isEmpty()) {
                         Box(
                                 modifier = Modifier.fillMaxWidth().height(200.dp),
@@ -979,12 +954,10 @@ fun ModelApiSettingsSection(
                                 val model = filteredModelsList[index]
                                 val isSelected = selectedModels.value.contains(model.id)
                                 
-                                // 使用带Checkbox的Row实现多选
                                 Row(
                                         modifier =
                                                 Modifier.fillMaxWidth()
                                                         .clickable {
-                                                            // 切换选中状态
                                                             val newSelection = selectedModels.value.toMutableSet()
                                                             if (isSelected) {
                                                                 newSelection.remove(model.id)
@@ -1041,7 +1014,6 @@ fun ModelApiSettingsSection(
                         }
                     }
 
-                    // 底部信息
                     if (filteredModelsList.isNotEmpty()) {
                         Text(
                                 text =
@@ -1055,7 +1027,6 @@ fun ModelApiSettingsSection(
                         )
                     }
 
-                    // 底部按钮
                     Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
@@ -1067,12 +1038,11 @@ fun ModelApiSettingsSection(
                         
                         Button(
                                 onClick = {
-                                    // 将选中的模型用逗号连接
                                     val orderedSelection = modelsList.map { it.id }
                                         .filter { selectedModels.value.contains(it) }
                                     modelNameInput = orderedSelection.joinToString(",")
                                     if (selectedApiProvider == ApiProviderType.MNN) {
-                                        AppLogger.d(TAG, "选择MNN模型: $modelNameInput")
+                                        AppLogger.d(TAG, "selectMNNmodel: $modelNameInput")
                                     }
                                     showModelsDialog = false
                                 },
@@ -1580,7 +1550,6 @@ private fun ApiProviderDialog(
                 shadowElevation = 8.dp
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // 标题和搜索框
                 Text(
                         stringResource(R.string.select_api_provider_title),
                         style = MaterialTheme.typography.titleMedium,
@@ -1588,7 +1557,6 @@ private fun ApiProviderDialog(
                         modifier = Modifier.padding(bottom = 12.dp)
                 )
                 
-                // 搜索框
                 OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
@@ -1619,13 +1587,11 @@ private fun ApiProviderDialog(
                         shape = RoundedCornerShape(8.dp)
                 )
 
-                // 提供商列表
                 androidx.compose.foundation.lazy.LazyColumn(
                         modifier = Modifier.weight(1f)
                 ) {
                     items(filteredProviders.size) { index ->
                         val provider = filteredProviders[index]
-                        // 美化的提供商选项
                         Surface(
                                 modifier = Modifier
                                         .fillMaxWidth()
@@ -1638,7 +1604,6 @@ private fun ApiProviderDialog(
                                     modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // 提供商图标（使用圆形背景色）
                                 Box(
                                         modifier = Modifier
                                                 .size(32.dp)
@@ -1667,7 +1632,6 @@ private fun ApiProviderDialog(
                     }
                 }
                 
-                // 底部按钮
                 Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         horizontalArrangement = Arrangement.End
@@ -1681,7 +1645,6 @@ private fun ApiProviderDialog(
     }
 }
 
-// 为不同提供商生成不同的颜色
 @Composable
 private fun getProviderColor(provider: ApiProviderType): androidx.compose.ui.graphics.Color {
     return when (provider) {

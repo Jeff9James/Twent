@@ -412,17 +412,15 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
         return getServiceInfo()?.active ?: false
     }
 
-    /** Call a tool on the MCP service - 返回完整的响应（包括 success, result, error） */
     suspend fun callTool(method: String, params: JSONObject): JSONObject? =
             withContext(Dispatchers.IO) {
                 try {
                     // Connect if not connected
                     if (!isConnected.get()) {
-                        AppLogger.d(TAG, "尝试重新连接 $serviceName 服务")
+                        AppLogger.d(TAG, "new $serviceName service")
                         val connectSuccess = connect()
                         if (!connectSuccess) {
-                            AppLogger.e(TAG, "无法连接到 $serviceName 服务")
-                            // 返回一个包含错误信息的响应
+                            AppLogger.e(TAG, "noneto $serviceName service")
                             return@withContext JSONObject().apply {
                                 put("success", false)
                                 put("error", JSONObject().apply {
@@ -449,7 +447,6 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                     val response = MCPBridge.sendCommand(context, command)
 
                     if (response == null) {
-                        // 如果响应为空，返回一个包含错误信息的对象
                         return@withContext JSONObject().apply {
                             put("success", false)
                             put("error", JSONObject().apply {
@@ -459,7 +456,6 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                         }
                     }
 
-                    // 返回完整的响应（包括 success, result, error）
                     if (response.optBoolean("success", false)) {
                         return@withContext response
                     } else {
@@ -473,14 +469,14 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                                         errorMsg.contains("connection closed") ||
                                         errorMsg.contains("timeout")
                         ) {
-                            AppLogger.w(TAG, "检测到连接错误: $errorMsg, 标记为已断开")
+                            AppLogger.w(TAG, "toerror: $errorMsg, fordisconnected")
                             isConnected.set(false)
 
                             // Try to reconnect once
-                            AppLogger.d(TAG, "尝试立即重新连接")
+                            AppLogger.d(TAG, "i.e.new")
                             if (connect()) {
                                 // If reconnect succeeds, try the call again (one retry)
-                                AppLogger.d(TAG, "重新连接成功，重试工具调用")
+                                AppLogger.d(TAG, "newsuccess，retrytool")
                                 val retryCommand = JSONObject(command.toString())
                                 val retryResponse = MCPBridge.sendCommand(context, retryCommand)
 
@@ -490,14 +486,13 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                             }
                         }
 
-                        AppLogger.e(TAG, "工具调用错误: $errorMsg")
+                        AppLogger.e(TAG, "toolerror: $errorMsg")
                         return@withContext response
                     }
                 } catch (e: Exception) {
                     AppLogger.e(TAG, "Error calling tool $method: ${e.message}", e)
                     // Mark as disconnected on exception
                     isConnected.set(false)
-                    // 返回包含异常信息的响应
                     return@withContext JSONObject().apply {
                         put("success", false)
                         put("error", JSONObject().apply {
@@ -516,7 +511,6 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
     fun callToolSync(method: String, params: Map<String, Any>): JSONObject? {
         val paramsJson = JSONObject()
         params.forEach { (key, value) -> 
-            // 将值转换为正确的 JSON 类型
             val jsonValue = convertToJsonType(value)
             paramsJson.put(key, jsonValue)
         }
@@ -524,10 +518,8 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
     }
 
     /**
-     * 将 Kotlin 类型转换为 JSON 类型
      * - List -> JSONArray
      * - Map -> JSONObject
-     * - 其他 -> 保持原样
      */
     private fun convertToJsonType(value: Any?): Any? {
         return when (value) {
@@ -548,7 +540,6 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                 }
                 jsonObject
             }
-            // 基本类型和 JSONObject/JSONArray 保持原样
             else -> value
         }
     }
@@ -559,10 +550,10 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                 try {
                     // Connect if not connected
                     if (!isConnected.get()) {
-                        AppLogger.d(TAG, "尝试重新连接 $serviceName 服务以获取工具列表")
+                        AppLogger.d(TAG, "new $serviceName servicewithgettoollist")
                         val connectSuccess = connect()
                         if (!connectSuccess) {
-                            AppLogger.e(TAG, "无法连接到 $serviceName 服务")
+                            AppLogger.e(TAG, "noneto $serviceName service")
                             return@withContext emptyList()
                         }
                     }
@@ -583,9 +574,9 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                         }
 
                         if (tools.isNotEmpty()) {
-                            AppLogger.d(TAG, "成功获取 ${tools.size} 个工具")
+                            AppLogger.d(TAG, "successget ${tools.size} tool")
                         } else {
-                            AppLogger.w(TAG, "服务 $serviceName 未返回任何工具")
+                            AppLogger.w(TAG, "service $serviceName notbacktool")
                         }
 
                         return@withContext tools
@@ -600,11 +591,11 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                                         errorMsg.contains("timeout") ||
                                         response == null
                         ) {
-                            AppLogger.w(TAG, "获取工具列表时检测到连接错误，标记为已断开")
+                            AppLogger.w(TAG, "gettoollistwhentoerror，fordisconnected")
                             isConnected.set(false)
                         }
 
-                        AppLogger.e(TAG, "获取工具列表失败: $errorMsg")
+                        AppLogger.e(TAG, "gettoollistfailed: $errorMsg")
                         return@withContext emptyList()
                     }
                 } catch (e: Exception) {
@@ -634,7 +625,6 @@ class MCPBridgeClient(private val context: Context, private val serviceName: Str
                                     val ready = service.optBoolean("ready", false)
                                     val toolCount = service.optInt("toolCount", 0)
                                     
-                                    // 从响应中提取工具名称列表
                                     val toolNames = mutableListOf<String>()
                                     val toolsArray = service.optJSONArray("tools")
                                     if (toolsArray != null) {

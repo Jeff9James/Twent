@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.Terminal
 @Composable
 fun MCPPublishScreen(
     onNavigateBack: () -> Unit,
-    editingIssue: GitHubIssue? = null, // 如果不为null，则为编辑模式
+    editingIssue: GitHubIssue? = null, // ifnotfornull，foreditmode
     viewModel: MCPMarketViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -32,7 +32,6 @@ fun MCPPublishScreen(
     
     val isEditMode = editingIssue != null
     
-    // 表单状态 - 根据模式初始化
     val initialDraft = if (isEditMode && editingIssue != null) {
         viewModel.parsePluginInfoFromIssue(editingIssue)
     } else {
@@ -43,16 +42,14 @@ fun MCPPublishScreen(
     var description by remember { mutableStateOf(initialDraft.description) }
     var repositoryUrl by remember { mutableStateOf(initialDraft.repositoryUrl) }
     var installConfig by remember { mutableStateOf(initialDraft.installConfig) }
-    // 版本固定为 v1（系统管理）
     val version = "v1"
     
-    // UI 状态
+    // UI state
     var isPublishing by remember { mutableStateOf(false) }
     var showSuccessDialog by remember { mutableStateOf(false) }
     var showConfirmationDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     
-    // 实时保存草稿（仅新建模式）
     if (!isEditMode) {
         LaunchedEffect(title, description, repositoryUrl, installConfig) {
             viewModel.saveDraft(
@@ -72,7 +69,6 @@ fun MCPPublishScreen(
             .padding(16.dp)
             .verticalScroll(scrollState)
     ) {
-        // 信息提示卡片
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -111,11 +107,10 @@ fun MCPPublishScreen(
             }
         }
         
-        // 插件名称
+        // pluginname
         OutlinedTextField(
             value = title,
             onValueChange = { newValue ->
-                // 只允许英文字母、数字和下划线
                 val filtered = newValue.filter { it.isLetterOrDigit() || it == '_' }
                 title = filtered
             },
@@ -133,7 +128,7 @@ fun MCPPublishScreen(
             }
         )
         
-        // 插件描述
+        // plugindescription
         OutlinedTextField(
             value = description,
             onValueChange = { description = it },
@@ -146,7 +141,7 @@ fun MCPPublishScreen(
             isError = description.isBlank()
         )
         
-        // 仓库地址
+        // repositoryaddress
         OutlinedTextField(
             value = repositoryUrl,
             onValueChange = { repositoryUrl = it },
@@ -159,7 +154,7 @@ fun MCPPublishScreen(
             isError = repositoryUrl.isBlank()
         )
         
-        // 安装配置
+        // installconfiguration
         OutlinedTextField(
             value = installConfig,
             onValueChange = { installConfig = it },
@@ -174,7 +169,7 @@ fun MCPPublishScreen(
             supportingText = { Text(stringResource(R.string.install_config_optional_description)) }
         )
         
-        // 错误信息
+        // errorinformation
         errorMessage?.let { error ->
             Card(
                 modifier = Modifier
@@ -193,7 +188,6 @@ fun MCPPublishScreen(
             }
         }
         
-        // 发布/更新按钮
         Button(
             onClick = {
                 if (title.isBlank() || description.isBlank() || repositoryUrl.isBlank()) {
@@ -223,7 +217,6 @@ fun MCPPublishScreen(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // 取消按钮
         OutlinedButton(
             onClick = onNavigateBack,
             modifier = Modifier.fillMaxWidth()
@@ -232,7 +225,6 @@ fun MCPPublishScreen(
         }
     }
     
-    // 确认发布对话框
     if (showConfirmationDialog) {
         AlertDialog(
             onDismissRequest = { showConfirmationDialog = false },
@@ -265,7 +257,6 @@ fun MCPPublishScreen(
                             
                             try {
                                 val success = if (isEditMode && editingIssue != null) {
-                                    // 编辑模式：更新现有插件
                                     viewModel.updatePublishedPlugin(
                                         issueNumber = editingIssue.number,
                                         title = title,
@@ -278,7 +269,6 @@ fun MCPPublishScreen(
                                     )
                                     true
                                 } else {
-                                    // 新建模式：发布新插件
                                     viewModel.publishMCP(
                                         title = title,
                                         description = description,
@@ -292,7 +282,6 @@ fun MCPPublishScreen(
                                 
                                 if (success) {
                                     if (!isEditMode) {
-                                        // 只在新建模式下清空草稿
                                         viewModel.clearDraft()
                                     }
                                     showSuccessDialog = true
@@ -318,7 +307,6 @@ fun MCPPublishScreen(
         )
     }
 
-    // 成功对话框
     if (showSuccessDialog) {
         AlertDialog(
             onDismissRequest = { },

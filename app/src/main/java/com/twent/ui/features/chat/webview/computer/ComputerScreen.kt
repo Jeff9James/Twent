@@ -28,16 +28,13 @@ fun ComputerScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // 移除背景色，避免遮挡 SurfaceView
             // .background(Color.Black) 
-            // 使用 pointerInput 拦截触摸事件，防止穿透到下层聊天界面
-            // 相比 clickable，这种方式对无障碍服务更友好，不会阻止内部组件的无障碍访问
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { /* 消费点击事件 */ },
-                    onDoubleTap = { /* 消费双击事件 */ },
-                    onLongPress = { /* 消费长按事件 */ },
-                    onPress = { /* 消费按压事件 */ }
+                    onTap = { /* event */ },
+                    onDoubleTap = { /* event */ },
+                    onLongPress = { /* longperevent */ },
+                    onPress = { /* perevent */ }
                 )
             }
     ) {

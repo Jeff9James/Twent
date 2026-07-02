@@ -72,10 +72,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.platform.LocalDensity
 import com.twent.api.chat.AIForegroundService
 
-// 定义一个 CompositionLocal，用于向下传递当前屏幕是否可见的状态
 val LocalIsCurrentScreen = compositionLocalOf { true }
 
-// 用于屏幕切换动画的状态
 private enum class ScreenVisibility {
     VISIBLE,
     HIDDEN
@@ -145,7 +143,7 @@ fun AppContent(
                 MaterialTheme.colorScheme.onPrimary
             }
 
-    // 获取聊天历史管理器
+    // getchathistorymanager
     val chatHistoryManager = ChatHistoryManager.getInstance(context)
     val currentChatId = chatHistoryManager.currentChatIdFlow.collectAsState(initial = null).value
     val chatHistories =
@@ -155,7 +153,7 @@ fun AppContent(
     val customChatTitle by preferencesManager.customChatTitle.collectAsState(initial = null)
 
 
-    // 当前聊天标题
+    // currentchattitle
     val currentChatTitle =
             if (currentChatId != null) {
                 chatHistories.find { it.id == currentChatId }?.title ?: ""
@@ -163,57 +161,39 @@ fun AppContent(
                 ""
             }
 
-    // 屏幕缓存 Map - 保存已访问过的屏幕，使其状态得以保留
     val screenCache = remember { mutableStateMapOf<String, @Composable () -> Unit>() }
-    // 使用 Screen 对象的 toString() 作为 key，这对于 data class 和 data object 都能生成一个唯一的、
-    // 包含其内部状态的字符串，从而实现通用且可靠的状态缓存。
     val currentScreenKey = currentScreen.toString()
 
-    // 这是一个对前一个屏幕的引用。我们用它来识别当向后导航时要从缓存中删除哪个屏幕。
-    // 在没有 `by` 委托的情况下使用 `mutableStateOf`，可以让我们在 `LaunchedEffect` 内部读写它，而不会导致父 Composable 重组。
     val previousScreenState = remember { mutableStateOf<Screen?>(null) }
 
     LaunchedEffect(currentScreen, isNavigatingBack) {
         val previousScreen = previousScreenState.value
-        // 当 `isNavigatingBack` 为 true 时，表示 `currentScreen` 变为活动状态是因为用户向后导航了。
-        // 他们导航 *来自* 的屏幕是 `previousScreen`。我们应该从缓存中删除这个现在被丢弃的屏幕。
         if (isNavigatingBack && previousScreen != null) {
             val keyToRemove = previousScreen.toString()
-            // 作为保障，确保我们不会意外地删除当前屏幕。
             if (keyToRemove != currentScreenKey) {
                 screenCache.remove(keyToRemove)
             }
         }
-        // 为下一次导航事件更新我们对前一个屏幕的引用。
         previousScreenState.value = currentScreen
     }
 
     CompositionLocalProvider(LocalAppBarContentColor provides appBarContentColor) {
-        // 使用Scaffold来正确处理顶部栏和内容的布局
-        // contentWindowInsets = WindowInsets(0) 让内容可以延伸到系统栏下方，使背景能够完全填充
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                // 单一工具栏 - 使用小型化的设计
-                // 使用 windowInsets 参数让 TopAppBar 自己处理状态栏的 insets
                 SmallTopAppBar(
                     windowInsets = WindowInsets.statusBars,
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            // 使用Screen的标题或导航项的标题
                             Text(
                                 text =
                                 when {
-                                    // 如果是AI对话界面且有自定义标题，则优先显示
                                     currentScreen is Screen.AiChat && !customChatTitle.isNullOrEmpty() ->
                                         customChatTitle!!
-                                    // 优先使用Screen的标题
                                     currentScreen.getTitle().isNotBlank() ->
                                         currentScreen.getTitle()
-                                    // 回退到导航项的标题资源
                                     selectedItem.titleResId != 0 ->
                                         stringResource(id = selectedItem.titleResId)
-                                    // 最后的默认值
                                     else -> ""
                                 },
                                 fontWeight = FontWeight.SemiBold,
@@ -221,7 +201,6 @@ fun AppContent(
                                 color = appBarContentColor
                             )
 
-                            // 显示当前聊天标题（仅在AI对话页面)
                             if (currentScreen is Screen.AiChat && currentChatTitle.isNotBlank()) {
                                 Text(
                                     text = "- $currentChatTitle",
@@ -234,17 +213,14 @@ fun AppContent(
                         }
                     },
                     navigationIcon = {
-                        // 导航按钮逻辑
                         IconButton(
                             onClick = {
                                 if (canGoBack) {
                                     onGoBack()
                                 } else {
-                                    // 平板模式下切换侧边栏展开/收起状态
                                     if (useTabletLayout) {
                                         onToggleSidebar()
                                     } else {
-                                        // 手机模式下打开抽屉
                                         scope.launch { drawerState.open() }
                                     }
                                 }
@@ -253,7 +229,6 @@ fun AppContent(
                             Icon(
                                 if (canGoBack) Icons.Default.ArrowBack
                                 else if (useTabletLayout)
-                                // 平板模式下使用开关图标表示收起/展开
                                     if (isTabletSidebarExpanded) Icons.Filled.ChevronLeft
                                     else Icons.Default.Menu
                                 else Icons.Default.Menu,
@@ -282,13 +257,10 @@ fun AppContent(
                         navigationIconContentColor = appBarContentColor,
                         actionIconContentColor = appBarContentColor
                     ),
-                    // Scaffold会处理 insets, 这里不再需要手动添加 modifier
                 )
             },
             containerColor = Color.Transparent
         ) { innerPadding ->
-            // 主内容区域
-            // 添加底部导航栏的 padding，确保内容不会被导航栏遮挡
             Surface(
                 modifier = Modifier
                     .padding(innerPadding)
@@ -299,7 +271,7 @@ fun AppContent(
                 else MaterialTheme.colorScheme.background
             ) {
                 if (isLoading) {
-                    // 加载中状态
+                    // loadingstate
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Surface(
@@ -329,9 +301,7 @@ fun AppContent(
                         }
                     }
                 } else {
-                    // 主要内容 - 使用 Box 堆叠所有访问过的屏幕，保留状态
                     Box(modifier = Modifier.fillMaxSize()) {
-                        // 将当前屏幕的 Composable 缓存起来
                         if (!screenCache.containsKey(currentScreenKey)) {
                             screenCache[currentScreenKey] = {
                                 currentScreen.Content(
@@ -347,16 +317,13 @@ fun AppContent(
                             }
                         }
 
-                        // 优化渲染：只渲染当前屏幕和正在过渡的屏幕
-                        // 记录上一个屏幕用于过渡动画
                         var previousScreenKey by remember { mutableStateOf<String?>(null) }
                         var isTransitioning by remember { mutableStateOf(false) }
                         
                         LaunchedEffect(currentScreenKey) {
                             if (previousScreenKey != null && previousScreenKey != currentScreenKey) {
                                 isTransitioning = true
-                                // 等待动画完成后停止过渡状态
-                                kotlinx.coroutines.delay(400) // 与动画时长一致
+                                kotlinx.coroutines.delay(400) // andwhenlong
                                 isTransitioning = false
                             }
                             previousScreenKey = currentScreenKey
@@ -366,18 +333,14 @@ fun AppContent(
                             val isCurrentScreen = screenKey == currentScreenKey
                             val isPreviousScreen = screenKey == previousScreenKey && isTransitioning
                             
-                            // 只渲染当前屏幕或正在过渡的上一个屏幕
                             if (isCurrentScreen || isPreviousScreen) {
                                 key(screenKey) {
-                                    // 为每个屏幕维护一个独立的可见性状态
                                     var visibility by remember { mutableStateOf(ScreenVisibility.HIDDEN) }
 
-                                    // 使用 LaunchedEffect 在 isCurrentScreen 状态变化后更新可见性
                                     LaunchedEffect(isCurrentScreen) {
                                         visibility = if (isCurrentScreen) ScreenVisibility.VISIBLE else ScreenVisibility.HIDDEN
                                     }
 
-                                    // 使用 updateTransition 来处理动画状态
                                     val transition = updateTransition(
                                         targetState = visibility,
                                         label = "ScreenVisibilityTransition"
@@ -408,7 +371,6 @@ fun AppContent(
                             }
                         }
 
-                        // 帧率计数器 - 放在所有屏幕之上
                         if (showFpsCounter) {
                             FpsCounter(
                                 modifier = Modifier

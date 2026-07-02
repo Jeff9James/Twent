@@ -1,14 +1,12 @@
 package com.twent.util
 
 /**
- * 流式 JSON 到 XML 的转换器
- * 专门用于将 Tool Call 的 arguments JSON 流增量转换为 XML 格式
- * 例如: {"arg1": "val"} -> <param name="arg1">val</param>
+ * e.g.: {"arg1": "val"} -> <param name="arg1">val</param>
  */
 class StreamingJsonXmlConverter {
 
     /**
-     * XML 流事件
+     * XML streamevent
      */
     sealed class Event {
         data class Tag(val text: String) : Event()
@@ -16,16 +14,16 @@ class StreamingJsonXmlConverter {
     }
 
     private enum class State {
-        WAIT_BRACE,      // 等待起始 {
-        WAIT_KEY_QUOTE,  // 等待 Key 的起始 "
-        READ_KEY,        // 读取 Key 内容
-        WAIT_COLON,      // 等待 :
-        WAIT_VALUE,      // 等待 Value
-        READ_STRING,     // 读取 String Value
-        READ_PRIMITIVE,  // 读取 Primitive Value
-        ESCAPE,          // 转义字符处理
-        UNICODE_ESCAPE,  // Unicode 转义
-        WAIT_COMMA       // 等待 , 或 }
+        WAIT_BRACE,      // waitstartstart {
+        WAIT_KEY_QUOTE,  // wait Key startstart "
+        READ_KEY,        //  Key content
+        WAIT_COLON,      // wait :
+        WAIT_VALUE,      // wait Value
+        READ_STRING,     //  String Value
+        READ_PRIMITIVE,  //  Primitive Value
+        ESCAPE,          // process
+        UNICODE_ESCAPE,  // Unicode 
+        WAIT_COMMA       // wait , or }
     }
 
     private var state = State.WAIT_BRACE
@@ -51,7 +49,6 @@ class StreamingJsonXmlConverter {
     }
 
     /**
-     * 处理 JSON 块并返回 XML 事件列表
      */
     fun feed(chunk: String): List<Event> {
         val events = mutableListOf<Event>()
@@ -64,7 +61,6 @@ class StreamingJsonXmlConverter {
                         state = State.READ_KEY
                         buffer.setLength(0)
                     } else if (c == '}') {
-                        // 对象结束
                     }
                 }
                 State.READ_KEY -> {
@@ -191,7 +187,6 @@ class StreamingJsonXmlConverter {
     }
 
     /**
-     * 刷新缓冲区，处理剩余的原始值
      */
     fun flush(): List<Event> {
         val events = mutableListOf<Event>()
@@ -202,7 +197,6 @@ class StreamingJsonXmlConverter {
     }
 
     /**
-     * XML 转义辅助函数
      */
     private fun escapeXml(text: String): String {
         return text.replace("&", "&amp;")

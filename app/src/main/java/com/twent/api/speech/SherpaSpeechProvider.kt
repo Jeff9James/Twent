@@ -32,7 +32,6 @@ import kotlin.math.log10
 import kotlin.math.max
 
 /**
- * 基于sherpa-ncnn的本地语音识别实现 sherpa-ncnn是一个轻量级、高性能的语音识别引擎，比Whisper更适合移动端 参考:
  * https://github.com/k2-fsa/sherpa-ncnn
  */
 @SuppressLint("MissingPermission")
@@ -135,15 +134,13 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
     private val _isInitialized = MutableStateFlow(false)
     override val isInitialized: StateFlow<Boolean> = _isInitialized.asStateFlow()
     
-    // 添加音量级别Flow实现
     private val _volumeLevelFlow = MutableStateFlow(0f)
     override val volumeLevelFlow: StateFlow<Float> = _volumeLevelFlow.asStateFlow()
 
     override val isRecognizing: Boolean
         get() = currentState == SpeechService.RecognitionState.RECOGNIZING
 
-    // 音量计算相关常量
-    private val VOLUME_SMOOTHING_FACTOR = 0.1f // 平滑因子
+    private val VOLUME_SMOOTHING_FACTOR = 0.1f // because
     private var currentVolume = 0f
 
     private val initializeMutex = Mutex()
@@ -246,10 +243,8 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
     }
 
     /**
-     * 计算音频缓冲区的音量级别
      * 
-     * @param buffer 音频数据缓冲区
-     * @return 音量级别，范围在0.0-1.0之间
+     * @param buffer audiodatabuffer
      */
     private fun calculateVolumeLevel(buffer: ShortArray, size: Int): Float {
         if (size <= 0) return 0f
@@ -259,18 +254,14 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
             sum += abs(buffer[i].toDouble())
         }
         
-        // 计算平均振幅
         val average = sum / size
         
-        // 转换为分贝值 (相对于最大振幅)
         val maxAmplitude = 32768.0
         val db = if (average > 0) 20 * log10(average / maxAmplitude) else -160.0
         
-        // 将分贝值映射到0-1范围 (典型语音范围约为-60dB到0dB)
         val normalizedDb = (db + 60.0) / 60.0
         val volume = normalizedDb.coerceIn(0.0, 1.0).toFloat()
         
-        // 应用平滑处理
         currentVolume = currentVolume * (1 - VOLUME_SMOOTHING_FACTOR) + volume * VOLUME_SMOOTHING_FACTOR
         
         return currentVolume
@@ -294,13 +285,11 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
                 return@withLock false
             }
 
-            // 防御性清理：避免上一次异常/竞态导致 AudioRecord 遗留
             clearAndReleaseAudioRecord()
 
             _recognitionState.value = SpeechService.RecognitionState.PREPARING
-            // 清空上一轮的识别结果，避免新的订阅者立刻收到旧的 StateFlow 值
             _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
-            recognizer?.reset(false) // 使用SherpaNcnn中的reset方法，参数为false不重新创建识别器
+            recognizer?.reset(false) // usingSherpaNcnnmediumresetmethod，parametersforfalsenotnewcreateidentify
 
             val pendingPcm = SpeechPrerollStore.consumePending()
             if (pendingPcm != null && pendingPcm.isNotEmpty()) {
@@ -356,7 +345,6 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
                 return@withLock false
             }
             _recognitionState.value = SpeechService.RecognitionState.RECOGNIZING
-            // 重置音量
             currentVolume = 0f
             _volumeLevelFlow.value = 0f
             AppLogger.d(TAG, "Started recording")
@@ -533,7 +521,7 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
 
                 clearAndReleaseAudioRecord()
                 _recognitionState.value = SpeechService.RecognitionState.IDLE
-                _volumeLevelFlow.value = 0f // 重置音量
+                _volumeLevelFlow.value = 0f // 
                 return@withLock true
             }
             return@withLock false
@@ -552,8 +540,7 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
             recordingJob = null
             clearAndReleaseAudioRecord()
             _recognitionState.value = SpeechService.RecognitionState.IDLE
-            _volumeLevelFlow.value = 0f // 重置音量
-            // 同步清空识别文本，避免下次订阅拿到旧文本
+            _volumeLevelFlow.value = 0f // 
             _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
             try {
                 vad?.reset()
@@ -582,7 +569,7 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
             }
             _isInitialized.value = false
             _recognitionState.value = SpeechService.RecognitionState.UNINITIALIZED
-            _volumeLevelFlow.value = 0f // 重置音量
+            _volumeLevelFlow.value = 0f // 
             _recognitionResult.value = SpeechService.RecognitionResult(text = "", isFinal = false, confidence = 0f)
         }
 

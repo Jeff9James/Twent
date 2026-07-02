@@ -31,21 +31,21 @@ class WaifuPreferences private constructor(private val context: Context) {
 
         // Keys for Waifu Mode
         val ENABLE_WAIFU_MODE = booleanPreferencesKey("enable_waifu_mode")
-        val WAIFU_CHAR_DELAY = intPreferencesKey("waifu_char_delay") // 每字符延迟（毫秒）
-        val WAIFU_REMOVE_PUNCTUATION = booleanPreferencesKey("waifu_remove_punctuation") // 是否移除标点符号
-        val WAIFU_DISABLE_ACTIONS = booleanPreferencesKey("waifu_disable_actions") // 是否禁止动作表情
-        val WAIFU_ENABLE_EMOTICONS = booleanPreferencesKey("waifu_enable_emoticons") // 是否启用表情包
-        val WAIFU_ENABLE_SELFIE = booleanPreferencesKey("waifu_enable_selfie") // 是否启用自拍功能
-        val WAIFU_SELFIE_PROMPT = stringPreferencesKey("waifu_selfie_prompt") // 自拍功能的外貌提示词
+        val WAIFU_CHAR_DELAY = intPreferencesKey("waifu_char_delay") // each（）
+        val WAIFU_REMOVE_PUNCTUATION = booleanPreferencesKey("waifu_remove_punctuation") // yesno
+        val WAIFU_DISABLE_ACTIONS = booleanPreferencesKey("waifu_disable_actions") // yesnoaction
+        val WAIFU_ENABLE_EMOTICONS = booleanPreferencesKey("waifu_enable_emoticons") // yesnoenable
+        val WAIFU_ENABLE_SELFIE = booleanPreferencesKey("waifu_enable_selfie") // yesnoenablefeature
+        val WAIFU_SELFIE_PROMPT = stringPreferencesKey("waifu_selfie_prompt") // featureouter
 
         // Default value for Waifu Mode
         const val DEFAULT_ENABLE_WAIFU_MODE = false
         const val DEFAULT_WAIFU_CHAR_DELAY = 500 // 500ms per character (2 chars per second)
-        const val DEFAULT_WAIFU_REMOVE_PUNCTUATION = false // 默认保留标点符号
-        const val DEFAULT_WAIFU_DISABLE_ACTIONS = false // 默认允许动作表情
-        const val DEFAULT_WAIFU_ENABLE_EMOTICONS = false // 默认不启用表情包
-        const val DEFAULT_WAIFU_ENABLE_SELFIE = false // 默认不启用自拍功能
-        const val DEFAULT_WAIFU_SELFIE_PROMPT = "kipfel vrchat, long hair, Matcha color hair, purple eyes, sweater vest, black skirt, black necktie, collared shirt, long sleeves, black headwear, beanie, pleated skirt, hair bun, white shirt, hair ribbon, hairclip, hair between eyes, black footwear, blush, hair ornament, cat hat, very long hair, sweater, animal ear headwear, bag, bandaid on leg, socks" // 默认外貌提示词
+        const val DEFAULT_WAIFU_REMOVE_PUNCTUATION = false // default
+        const val DEFAULT_WAIFU_DISABLE_ACTIONS = false // defaultaction
+        const val DEFAULT_WAIFU_ENABLE_EMOTICONS = false // defaultnotenable
+        const val DEFAULT_WAIFU_ENABLE_SELFIE = false // defaultnotenablefeature
+        const val DEFAULT_WAIFU_SELFIE_PROMPT = "kipfel vrchat, long hair, Matcha color hair, purple eyes, sweater vest, black skirt, black necktie, collared shirt, long sleeves, black headwear, beanie, pleated skirt, hair bun, white shirt, hair ribbon, hairclip, hair between eyes, black footwear, blush, hair ornament, cat hat, very long hair, sweater, animal ear headwear, bag, bandaid on leg, socks" // defaultouter
     }
 
     // Flow for Waifu Mode
@@ -127,7 +127,6 @@ class WaifuPreferences private constructor(private val context: Context) {
         }
     }
 
-    // ========== Waifu模式角色卡绑定功能 ==========
 
     private fun getCharacterCardWaifuPrefix(characterCardId: String): String {
         return "character_card_waifu_${characterCardId}_"
@@ -156,7 +155,6 @@ class WaifuPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 将当前Waifu模式配置复制到指定角色卡
      */
     suspend fun copyCurrentWaifuSettingsToCharacterCard(characterCardId: String) {
         context.waifuDataStore.edit { preferences ->
@@ -212,7 +210,6 @@ class WaifuPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 切换到指定角色卡的Waifu模式配置
      */
     suspend fun switchToCharacterCardWaifuSettings(characterCardId: String) {
         context.waifuDataStore.edit { preferences ->
@@ -246,14 +243,12 @@ class WaifuPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 保存当前Waifu配置到指定角色卡
      */
     suspend fun saveCurrentWaifuSettingsToCharacterCard(characterCardId: String) {
         copyCurrentWaifuSettingsToCharacterCard(characterCardId)
     }
 
     /**
-     * 删除指定角色卡的Waifu配置
      */
     suspend fun deleteCharacterCardWaifuSettings(characterCardId: String) {
         context.waifuDataStore.edit { preferences ->
@@ -272,7 +267,6 @@ class WaifuPreferences private constructor(private val context: Context) {
     }
 
     /**
-     * 检查指定角色卡是否有Waifu配置
      */
     suspend fun hasCharacterCardWaifuSettings(characterCardId: String): Boolean {
         val preferences = context.waifuDataStore.data.first()

@@ -12,9 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * GitHub Release 工具类
- * 使用统一的 GitHubApiService 来获取 Release 信息
- * 支持自动添加认证头以提高 API 配额
+ * GitHub Release toolclass
  */
 class GithubReleaseUtil(private val context: Context) {
     private val TAG = "GithubReleaseUtil"
@@ -37,8 +35,6 @@ class GithubReleaseUtil(private val context: Context) {
         private val GITHUB_MIRRORS = mapOf<String, String>()
 
         /**
-         * 获取镜像加速 URL
-         * 用于加速 GitHub 下载
          */
         fun getMirroredUrls(originalUrl: String): Map<String, String> {
             if (!originalUrl.contains("github.com") || !originalUrl.contains("/releases/download/")) {
@@ -116,8 +112,6 @@ class GithubReleaseUtil(private val context: Context) {
     }
 
     /**
-     * 获取最新的 Release 信息
-     * 如果用户已登录，会自动带上认证头以提高 API 配额
      */
     suspend fun fetchLatestReleaseInfo(repoOwner: String, repoName: String): ReleaseInfo? = withContext(Dispatchers.IO) {
         try {
@@ -139,7 +133,6 @@ class GithubReleaseUtil(private val context: Context) {
                     val tagName = latestRelease.tag_name
                     val version = tagName.removePrefix("v")
 
-                    // 查找 APK 资源
                     val apkAsset = latestRelease.assets.find { it.name.endsWith(".apk") }
                     val downloadUrl = apkAsset?.browser_download_url ?: latestRelease.html_url
 

@@ -11,39 +11,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 
-/** 共享Stream接口，类似于SharedFlow */
 interface SharedStream<T> : Stream<T> {
-    /** 当前订阅者数量 */
     val subscriptionCount: Int
 
-    /** 重放缓存大小 */
     val replayCache: List<T>
 }
 
-/** 可变共享Stream接口，类似于MutableSharedFlow */
 interface MutableSharedStream<T> : SharedStream<T> {
-    /** 发射一个值到Stream */
     suspend fun emit(value: T)
 
-    /** 尝试发射一个值，如果缓冲区已满返回false */
     fun tryEmit(value: T): Boolean
 
-    /** 重置重放缓存 */
     fun resetReplayCache()
 }
 
-/** 状态Stream接口，类似于StateFlow */
 interface StateStream<T> : SharedStream<T> {
-    /** 当前值 */
+    /** currentvalue */
     val value: T
 }
 
-/** 可变状态Stream接口，类似于MutableStateFlow */
 interface MutableStateStream<T> : StateStream<T>, MutableSharedStream<T> {
-    /** 设置当前值 */
+    /** settingscurrentvalue */
     override var value: T
 
-    /** 比较并设置值 */
     fun compareAndSet(expect: T, update: T): Boolean
 }
 
@@ -60,7 +50,6 @@ internal fun <T> SharedStream<T>.getInternalSubscriptionCountFlow():
     }
 }
 
-/** MutableSharedFlow的包装器，实现MutableSharedStream */
 class MutableSharedStreamImpl<T>(
         replay: Int = 0,
         extraBufferCapacity: Int = 0,
@@ -69,23 +58,19 @@ class MutableSharedStreamImpl<T>(
     internal val internalFlow = MutableSharedFlow<T>(replay, extraBufferCapacity, onBufferOverflow)
     private val completion = CompletableDeferred<Throwable?>()
 
-    // 热流不需要锁定机制，所以这里提供默认实现
     override val isLocked: Boolean = false
     override val bufferedCount: Int = 0
 
     override suspend fun lock() {
-        // 热流不支持锁定，此处不执行任何操作
-        StreamLogger.d("HotStream", "热流不支持锁定操作")
+        StreamLogger.d("HotStream", "hotstreamnotsupportlock")
     }
 
     override suspend fun unlock() {
-        // 热流不支持锁定，此处不执行任何操作
-        StreamLogger.d("HotStream", "热流不支持解锁操作")
+        StreamLogger.d("HotStream", "hotstreamnotsupportunlock")
     }
 
     override fun clearBuffer() {
-        // 热流有自己的缓冲管理，此方法不适用
-        StreamLogger.d("HotStream", "热流不支持清空缓冲区操作")
+        StreamLogger.d("HotStream", "hotstreamnotsupportclearnullbuffer")
     }
 
     override val subscriptionCount: Int
@@ -126,27 +111,22 @@ class MutableSharedStreamImpl<T>(
     }
 }
 
-/** MutableStateFlow的包装器，实现MutableStateStream */
 class MutableStateStreamImpl<T>(initialValue: T) : MutableStateStream<T> {
     internal val internalFlow = MutableStateFlow(initialValue)
 
-    // 热流不需要锁定机制，所以这里提供默认实现
     override val isLocked: Boolean = false
     override val bufferedCount: Int = 0
 
     override suspend fun lock() {
-        // 热流不支持锁定，此处不执行任何操作
-        StreamLogger.d("HotStream", "状态流不支持锁定操作")
+        StreamLogger.d("HotStream", "statestreamnotsupportlock")
     }
 
     override suspend fun unlock() {
-        // 热流不支持锁定，此处不执行任何操作
-        StreamLogger.d("HotStream", "状态流不支持解锁操作")
+        StreamLogger.d("HotStream", "statestreamnotsupportunlock")
     }
 
     override fun clearBuffer() {
-        // 热流有自己的缓冲管理，此方法不适用
-        StreamLogger.d("HotStream", "状态流不支持清空缓冲区操作")
+        StreamLogger.d("HotStream", "statestreamnotsupportclearnullbuffer")
     }
 
     override var value: T
@@ -182,7 +162,6 @@ class MutableStateStreamImpl<T>(initialValue: T) : MutableStateStream<T> {
     }
 }
 
-/** 创建一个MutableSharedStream */
 fun <T> MutableSharedStream(
         replay: Int = 0,
         extraBufferCapacity: Int = 0,
@@ -192,12 +171,10 @@ fun <T> MutableSharedStream(
     return MutableSharedStreamImpl<T>(replay, extraBufferCapacity, onBufferOverflow)
 }
 
-/** 创建一个MutableStateStream */
 fun <T> MutableStateStream(initialValue: T): MutableStateStream<T> {
     return MutableStateStreamImpl(initialValue)
 }
 
-/** 将Stream转变为热流，类似于Flow的shareIn */
 fun <T> Stream<T>.share(
         scope: CoroutineScope,
         replay: Int = 0,
@@ -209,17 +186,13 @@ fun <T> Stream<T>.share(
 
     when (started) {
         StreamStart.EAGERLY -> {
-            // 这个Job现在是scope的直接子Job
             upstreamJob =
                     scope.launch {
                         try {
                             this@share.collect { value -> sharedStream.emit(value) }
                         } finally {
-                            // 当上游流完成或被取消时，我们不再需要这个共享流。
-                            // 但由于SharedFlow本身不会"关闭"，依赖协程的结构化并发来清理是最好的方式。
-                            // 此处的finally确保了协程在任何情况下（完成、取消、异常）都能结束。
-                            StreamLogger.d("Stream.share", "上游流收集完成或取消，共享流协程结束。")
-                            sharedStream.close() // 关闭流以允许收集器完成
+                            StreamLogger.d("Stream.share", "upstreamdoneorcancel，streamcoroutineendend。")
+                            sharedStream.close() // offstreamwithdone
                             onComplete()
                         }
                     }
@@ -237,16 +210,15 @@ fun <T> Stream<T>.share(
                                                 sharedStream.emit(emittedValue)
                                             }
                                         } finally {
-                                            StreamLogger.d("Stream.share", "上游流(LAZILY)收集完成或取消。")
-                                            sharedStream.close() // 关闭流以允许收集器完成
+                                            StreamLogger.d("Stream.share", "upstream(LAZILY)doneorcancel。")
+                                            sharedStream.close() // offstreamwithdone
                                             onComplete()
                                         }
                                     }
                         } else if (count == 0) {
-                            // 当没有订阅者时，取消上游流的收集
                             upstreamJob?.cancel()
                             upstreamJob = null
-                            StreamLogger.d("Stream.share", "没有订阅者，已取消上游流(LAZILY)的收集。")
+                            StreamLogger.d("Stream.share", "，cancelledupstream(LAZILY)。")
                         }
                     }
                 } else {
@@ -258,7 +230,7 @@ fun <T> Stream<T>.share(
                         try {
                             this@share.collect { value -> sharedStream.emit(value) }
                         } finally {
-                            sharedStream.close() // 关闭流以允许收集器完成
+                            sharedStream.close() // offstreamwithdone
                             onComplete()
                         }
                     }
@@ -270,7 +242,6 @@ fun <T> Stream<T>.share(
     return sharedStream
 }
 
-/** 将Stream转变为StateStream，类似于Flow的stateIn */
 fun <T> Stream<T>.state(
         scope: CoroutineScope,
         initialValue: T,
@@ -313,11 +284,9 @@ fun <T> Stream<T>.state(
     return stateStream
 }
 
-/** 流启动模式 */
+/** streamstartmode */
 enum class StreamStart {
-    /** 立即启动 */
     EAGERLY,
 
-    /** 有订阅者时启动 */
     LAZILY
 }

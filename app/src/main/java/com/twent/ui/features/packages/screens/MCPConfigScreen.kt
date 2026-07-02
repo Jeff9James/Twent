@@ -73,7 +73,6 @@ import android.content.Intent
 import android.net.Uri
 import com.twent.ui.features.packages.screens.mcp.viewmodel.MCPMarketViewModel
 
-/** MCP配置屏幕 - 极简风格界面，专注于插件快速部署 */
 @SuppressLint("StateFlowValueCalledInComposition")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +88,6 @@ fun MCPConfigScreen(
 
     val pluginLoadingState = LocalPluginLoadingState.current
 
-    // 实例化ViewModel
     val viewModel = remember {
         MCPViewModel.Factory(mcpRepository, context).create(MCPViewModel::class.java)
     }
@@ -98,7 +96,6 @@ fun MCPConfigScreen(
     }
 
 
-    // 状态收集
     val serverStatusMap = mcpLocalServer.serverStatus.collectAsState().value
     val installProgress by viewModel.installProgress.collectAsState()
     val installResult by viewModel.installResult.collectAsState()
@@ -108,7 +105,7 @@ fun MCPConfigScreen(
 
     val mcpConfigSnapshot = mcpLocalServer.mcpConfig.collectAsState().value
 
-    // 部署状态
+    // deploystate
     val deploymentStatus by deployViewModel.deploymentStatus.collectAsState()
     val outputMessages by deployViewModel.outputMessages.collectAsState()
     val currentDeployingPlugin by deployViewModel.currentDeployingPlugin.collectAsState()
@@ -116,7 +113,6 @@ fun MCPConfigScreen(
     
 
 
-    // 标记是否已经执行过初始化时的自动启动
     var initialAutoStartPerformed = remember { mutableStateOf(false) }
 
     var isRefreshing by remember { mutableStateOf(false) }
@@ -170,30 +166,26 @@ fun MCPConfigScreen(
         }
     }
 
-    // 在应用启动时检查自动启动设置，而不是等待UI完全加载
     LaunchedEffect(Unit) {
-        // 仅在首次加载时执行一次
         if (!initialAutoStartPerformed.value) {
-            com.twent.util.AppLogger.d("MCPConfigScreen", "初始化 - 检查服务器状态")
+            com.twent.util.AppLogger.d("MCPConfigScreen", "initialize - checkservicestate")
 
             refreshMcpScreen()
 
-            // 只记录服务器状态，不再重复启动服务器(已由 Application 中的 initAndAutoStartPlugins 控制)
             val anyServerRunning = serverStatusMap.values.any { it.active }
             if (anyServerRunning) {
-                com.twent.util.AppLogger.d("MCPConfigScreen", "MCP服务器已在运行")
+                com.twent.util.AppLogger.d("MCPConfigScreen", "MCPservicealreadyin")
             } else {
-                com.twent.util.AppLogger.d("MCPConfigScreen", "MCP服务器未运行")
+                com.twent.util.AppLogger.d("MCPConfigScreen", "MCPservicenot")
             }
 
-            // 读取并记录已安装的MCP插件列表，但不执行任何操作
-            com.twent.util.AppLogger.d("MCPConfigScreen", "已安装的MCP插件列表:")
+            com.twent.util.AppLogger.d("MCPConfigScreen", "installedMCPpluginlist:")
             installedPlugins.forEach { pluginId ->
                 try {
-                    val isEnabled = mcpLocalServer.isServerEnabled(pluginId) // 从配置读取
-                    com.twent.util.AppLogger.d("MCPConfigScreen", "插件ID: $pluginId, 已启用: $isEnabled")
+                    val isEnabled = mcpLocalServer.isServerEnabled(pluginId) // fromconfiguration
+                    com.twent.util.AppLogger.d("MCPConfigScreen", "pluginID: $pluginId, enabled: $isEnabled")
                 } catch (e: Exception) {
-                    com.twent.util.AppLogger.e("MCPConfigScreen", "无法读取插件 $pluginId 的启用状态: ${e.message}")
+                    com.twent.util.AppLogger.e("MCPConfigScreen", "noneplugin $pluginId enablestate: ${e.message}")
                 }
             }
 
@@ -201,7 +193,6 @@ fun MCPConfigScreen(
         }
     }
 
-    // 界面状态
     var selectedPluginId by remember { mutableStateOf<String?>(null) }
     var pluginConfigJson by remember { mutableStateOf("") }
     var selectedPluginForDetails by remember {
@@ -211,21 +202,18 @@ fun MCPConfigScreen(
     }
     var pluginToDeploy by remember { mutableStateOf<String?>(null) }
 
-    // 添加新的状态变量来跟踪对话框展示
     var showConfirmDialog by remember { mutableStateOf(false) }
     var showCustomCommandsDialog by remember { mutableStateOf(false) }
 
-    // 添加导入对话框状态
     var showImportDialog by remember { mutableStateOf(false) }
     var repoUrlInput by remember { mutableStateOf("") }
     var pluginNameInput by remember { mutableStateOf("") }
     var isImporting by remember { mutableStateOf(false) }
-    // 新增：导入方式选择和压缩包路径
-    var importTabIndex by remember { mutableStateOf(3) } // 0: 仓库导入, 1: 压缩包导入, 2: 远程服务, 3: 配置导入
+    var importTabIndex by remember { mutableStateOf(3) } // 0: repositoryimport, 1: compressimport, 2: remoteservice, 3: configurationimport
     var zipFilePath by remember { mutableStateOf("") }
     var showFilePickerDialog by remember { mutableStateOf(false) }
 
-    // 新增：远程服务相关状态
+    // new：remoteservicerelatedstate
     var remoteEndpointInput by remember { mutableStateOf("") }
     var remoteConnectionType by remember { mutableStateOf("httpStream") }
     var remoteConnectionTypeExpanded by remember { mutableStateOf(false) }
@@ -235,10 +223,9 @@ fun MCPConfigScreen(
     var showRemoteEnvDialog by remember { mutableStateOf(false) }
     var showRemoteHeadersDialog by remember { mutableStateOf(false) }
     
-    // 新增：配置导入相关状态
+    // new：configurationimportrelatedstate
     var configJsonInput by remember { mutableStateOf("") }
 
-    // 新增：远程服务编辑对话框状态
     var showRemoteEditDialog by remember { mutableStateOf(false) }
     var editingRemoteServer by remember { mutableStateOf<MCPLocalServer.PluginMetadata?>(null) }
 
@@ -258,16 +245,13 @@ fun MCPConfigScreen(
         wasPluginLoading.value = isPluginLoading
     }
     
-    // 存储每个插件的工具信息
     var pluginToolsMap by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
 
-    // 计算插件启动统计 - 只统计已启用的插件
     val totalEnabledPlugins = remember(installedPlugins) {
         installedPlugins.count { pluginId -> mcpLocalServer.isServerEnabled(pluginId) }
     }
     val successfulToolRequests = remember { mutableStateOf(0) }
     
-    // 更新成功请求工具的插件数量
     LaunchedEffect(pluginToolsMap) {
         successfulToolRequests.value = pluginToolsMap.filter { it.value.isNotEmpty() }.size
     }
@@ -318,7 +302,6 @@ fun MCPConfigScreen(
 
     LaunchedEffect(installedPlugins, toolRefreshTrigger) {
         isToolsLoading = true
-        // 只有在安装了插件后才运行
         if (installedPlugins.isEmpty()) {
             AppLogger.d("MCPConfigScreen", "No installed plugins, clearing tool list.")
             pluginToolsMap = emptyMap()
@@ -334,7 +317,6 @@ fun MCPConfigScreen(
         val toolsMap = mutableMapOf<String, List<String>>()
 
         try {
-            // 遍历已安装的插件，获取每个插件的工具信息
             for (pluginId in installedPlugins) {
                 try {
                     val client = MCPBridgeClient(context, pluginId)
@@ -351,7 +333,7 @@ fun MCPConfigScreen(
                 }
             }
 
-            // 更新工具映射
+            // updatetoolmap
             pluginToolsMap = toolsMap
 
             if (toolsMap.isNotEmpty()) {
@@ -369,12 +351,10 @@ fun MCPConfigScreen(
     }
 
 
-    // 获取选中插件的配置
     LaunchedEffect(selectedPluginId) {
         selectedPluginId?.let { pluginConfigJson = mcpLocalServer.getPluginConfig(it) }
     }
 
-    // 监听部署状态变化，当成功时显示提示
     LaunchedEffect(deploymentStatus) {
         if (deploymentStatus is MCPDeployer.DeploymentStatus.Success) {
             currentDeployingPlugin?.let { pluginId ->
@@ -395,13 +375,12 @@ fun MCPConfigScreen(
     }
     
 
-    // 插件详情对话框
     if (selectedPluginForDetails != null) {
         val installedPath = viewModel.getInstalledPath(selectedPluginForDetails!!.id)
         MCPServerDetailsDialog(
                 server = selectedPluginForDetails!!,
                 onDismiss = { selectedPluginForDetails = null },
-                onInstall = { /* 不需要安装功能 */},
+                onInstall = { /* notneedwantinstallfeature */},
                 onUninstall = { server ->
                     viewModel.uninstallServer(server)
                     selectedPluginForDetails = null
@@ -420,7 +399,6 @@ fun MCPConfigScreen(
         )
     }
 
-    // 部署确认对话框 - 新增
     if (showConfirmDialog && pluginToDeploy != null) {
         com.twent.ui.features.packages.screens.mcp.components.MCPDeployConfirmDialog(
                 pluginName = getPluginDisplayName(pluginToDeploy!!, mcpRepository),
@@ -429,22 +407,17 @@ fun MCPConfigScreen(
                     pluginToDeploy = null
                 },
                 onConfirm = {
-                    // 在协程内部复制当前的pluginId避免外部状态变化导致空指针异常
                     val pluginId = pluginToDeploy!!
                     
-                    // 使用默认命令部署（会自动获取命令）
                     deployViewModel.deployPlugin(pluginId)
 
-                    // 重置状态
                     showConfirmDialog = false
                     pluginToDeploy = null
                 },
                 onCustomize = {
-                    // 先关闭确认对话框，然后显示命令编辑对话框
                     showConfirmDialog = false
                     showCustomCommandsDialog = true
 
-                    // 立即尝试获取命令，不要等到命令编辑对话框渲染后再获取
                     scope.launch {
                         val pluginId = pluginToDeploy
                         if (pluginId != null && deployViewModel.generatedCommands.value.isEmpty()) {
@@ -455,34 +428,27 @@ fun MCPConfigScreen(
         )
     }
 
-    // 命令编辑对话框 - 修改为只在选择自定义后显示
     if (showCustomCommandsDialog && pluginToDeploy != null) {
-        // 检查命令是否已生成
         val commandsAvailable =
                 deployViewModel.generatedCommands.collectAsState().value.isNotEmpty()
 
-        // 显示命令编辑对话框，暂时移除isLoading参数
         com.twent.ui.features.packages.screens.mcp.components.MCPCommandsEditDialog(
                 pluginName = getPluginDisplayName(pluginToDeploy!!, mcpRepository),
                 commands = deployViewModel.generatedCommands.value,
-                // 注释掉isLoading参数直到MCPCommandsEditDialog.kt的修改生效
                 // isLoading = !commandsAvailable,
                 onDismissRequest = {
                     showCustomCommandsDialog = false
                     pluginToDeploy = null
                 },
                 onConfirm = { customCommands ->
-                    // 在协程内部复制插件ID以避免空指针异常
                     val pluginId = pluginToDeploy!!
                     deployViewModel.deployPluginWithCommands(pluginId, customCommands)
 
-                    // 重置状态
                     showCustomCommandsDialog = false
                     pluginToDeploy = null
                 }
         )
 
-        // 如果还没有获取命令，异步获取
         LaunchedEffect(pluginToDeploy) {
             if (!commandsAvailable) {
                 deployViewModel.getDeployCommands(pluginToDeploy!!)
@@ -490,7 +456,6 @@ fun MCPConfigScreen(
         }
     }
 
-    // 新增：远程服务编辑对话框
     if (showRemoteEditDialog && editingRemoteServer != null) {
         RemoteServerEditDialog(
             server = editingRemoteServer!!,
@@ -508,7 +473,6 @@ fun MCPConfigScreen(
     }
 
 
-    // 部署进度对话框
     if (currentDeployingPlugin != null) {
         MCPDeployProgressDialog(
                 deploymentStatus = deploymentStatus,
@@ -527,11 +491,8 @@ fun MCPConfigScreen(
         )
     }
 
-    // 安装进度对话框
     if (installProgress != null && currentInstallingPlugin != null) {
-        // 将值存储在本地变量中以避免智能转换问题
         val currentInstallResult = installResult
-        // 判断当前是否是卸载操作
         val isUninstallOperation = 
             if (currentInstallResult is InstallResult.Success) {
                 currentInstallResult.pluginPath.isEmpty()
@@ -544,12 +505,10 @@ fun MCPConfigScreen(
                 onDismissRequest = { viewModel.resetInstallState() },
                 result = installResult,
                                         serverName = currentInstallingPlugin?.name ?: stringResource(R.string.mcp_plugin),
-                // 添加操作类型参数：卸载/安装
                 operationType = if (isUninstallOperation) stringResource(R.string.uninstall) else stringResource(R.string.install)
         )
     }
 
-    // 导入插件对话框
     if (showImportDialog) {
         AlertDialog(
             onDismissRequest = { showImportDialog = false },
@@ -559,7 +518,6 @@ fun MCPConfigScreen(
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 添加顶部导入方式选择
                     Column {
                         ScrollableTabRow(
                             selectedTabIndex = importTabIndex,
@@ -619,7 +577,6 @@ fun MCPConfigScreen(
                         )
                     }
                         
-                        // 滚动提示
                         if (importTabIndex < 2) {
                             Row(
                                 modifier = Modifier
@@ -649,7 +606,7 @@ fun MCPConfigScreen(
                     
                     when (importTabIndex) {
                         0 -> {
-                            // 从仓库导入
+                            // fromrepositoryimport
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -681,7 +638,6 @@ fun MCPConfigScreen(
                             )
                         }
                         1 -> {
-                            // 从压缩包导入
                             Text(stringResource(R.string.select_mcp_plugin_zip), style = MaterialTheme.typography.bodyMedium)
                             
                             Row(
@@ -690,7 +646,7 @@ fun MCPConfigScreen(
                             ) {
                                 OutlinedTextField(
                                     value = zipFilePath,
-                                    onValueChange = { /* 只读 */ },
+                                    onValueChange = { /* only */ },
                                     label = { Text(stringResource(R.string.plugin_zip_file)) },
                                     placeholder = { Text(stringResource(R.string.select_zip_file)) },
                                     modifier = Modifier.weight(1f),
@@ -704,7 +660,6 @@ fun MCPConfigScreen(
                             }
                         }
                         2 -> {
-                            // 连接远程服务
                             Text(stringResource(R.string.enter_remote_service_info), style = MaterialTheme.typography.bodyMedium)
 
                             OutlinedTextField(
@@ -785,7 +740,7 @@ fun MCPConfigScreen(
                             }
                         }
                         3 -> {
-                            // 配置导入
+                            // configurationimport
                             Text(stringResource(R.string.mcp_paste_config_json), style = MaterialTheme.typography.bodyMedium)
 
                             OutlinedTextField(
@@ -833,7 +788,6 @@ fun MCPConfigScreen(
                         OutlinedTextField(
                             value = pluginNameInput,
                             onValueChange = { newValue ->
-                                // 只允许英文字母、数字和下划线
                                 val filtered = newValue.filter { it.isLetterOrDigit() || it == '_' }
                                 pluginNameInput = filtered
                             },
@@ -864,21 +818,21 @@ fun MCPConfigScreen(
                             if (configJsonInput.isNotBlank()) {
                                 isImporting = true
                                 scope.launch {
-                                    AppLogger.d("MCPConfigScreen", "开始导入配置，内容长度: ${configJsonInput.length}")
+                                    AppLogger.d("MCPConfigScreen", "startimportconfiguration，contentlong: ${configJsonInput.length}")
                                     try {
                                         val result = mcpLocalServer.mergeConfigFromJson(configJsonInput)
                                         result.onSuccess { count ->
-                                            AppLogger.i("MCPConfigScreen", "配置导入成功，合并了 $count 个服务器")
+                                            AppLogger.i("MCPConfigScreen", "configurationimportsuccess，merge $count service")
                                             Toast.makeText(context, context.getString(R.string.mcp_merged_servers, count), Toast.LENGTH_SHORT).show()
                                             refreshMcpScreen()
                                             configJsonInput = ""
                                             showImportDialog = false
                                         }.onFailure { error ->
-                                            AppLogger.e("MCPConfigScreen", "配置导入失败: ${error.message}", error)
+                                            AppLogger.e("MCPConfigScreen", "configurationimportfailed: ${error.message}", error)
                                             Toast.makeText(context, context.getString(R.string.mcp_merge_failed, error.message ?: "Unknown error"), Toast.LENGTH_LONG).show()
                                         }
                                     } catch (e: Exception) {
-                                        AppLogger.e("MCPConfigScreen", "配置导入异常", e)
+                                        AppLogger.e("MCPConfigScreen", "configurationimportexception", e)
                                         Toast.makeText(context, context.getString(R.string.mcp_import_exception, e.message ?: "Unknown error"), Toast.LENGTH_LONG).show()
                                     } finally {
                                         isImporting = false
@@ -888,7 +842,7 @@ fun MCPConfigScreen(
                                 Toast.makeText(context, context.getString(R.string.mcp_please_enter_config), Toast.LENGTH_SHORT).show()
                             }
                         } else if (isRepoImport || isZipImport || isRemoteConnect) {
-                            // 检查插件ID是否冲突
+                            // checkpluginIDyesnoconflict
                             val proposedId = pluginNameInput.replace(" ", "_").lowercase()
                             if (mcpRepository.isPluginInstalled(proposedId)) {
                                 Toast.makeText(context, context.getString(R.string.plugin_already_exists, pluginNameInput), Toast.LENGTH_SHORT).show()
@@ -896,20 +850,18 @@ fun MCPConfigScreen(
                             }
 
                             isImporting = true
-                            // 生成一个唯一的ID，移除 "import_" 前缀
                             val importId = proposedId
                             
-                            // 创建服务器对象（描述将由自动生成功能填充）
                             val server = MCPLocalServer.PluginMetadata(
                                 id = importId,
                                 name = pluginNameInput,
-                                description = "", // 将由自动生成功能填充
+                                description = "", // willbyautosuccesscan
                                 logoUrl = "",
                                 author = "",
-                                isInstalled = isRemote, // 远程服务视为"已安装"
+                                isInstalled = isRemote, // remoteservicefor"installed"
                                 version = "1.0.0",
                                 updatedAt = "",
-                                longDescription = "", // 将由自动生成功能填充
+                                longDescription = "", // willbyautosuccesscan
                                 repoUrl = if (importTabIndex == 0) repoUrlInput else "",
                                 type = if(isRemote) "remote" else "local",
                                 endpoint = if(isRemote) remoteEndpointInput else null,
@@ -920,11 +872,9 @@ fun MCPConfigScreen(
                             )
                             
                             if(isRemote){
-                                // 对于远程服务，直接保存到仓库
                                 viewModel.addRemoteServer(server)
                                 Toast.makeText(context, context.getString(R.string.remote_service_added, server.name), Toast.LENGTH_SHORT).show()
                             } else {
-                                // 本地插件走安装流程
                             if (importTabIndex == 0) {
                                 viewModel.installServerWithObject(server)
                             } else {
@@ -932,7 +882,6 @@ fun MCPConfigScreen(
                                 }
                             }
                             
-                            // 清空输入并关闭对话框
                             repoUrlInput = ""
                             pluginNameInput = ""
                             zipFilePath = ""
@@ -1138,7 +1087,6 @@ fun MCPConfigScreen(
         )
     }
     
-    // 文件选择对话框
     if (showFilePickerDialog) {
         AlertDialog(
             onDismissRequest = { showFilePickerDialog = false },
@@ -1149,28 +1097,24 @@ fun MCPConfigScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
-                            // 触发系统文件选择器
                             val intent = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT)
                             intent.type = "application/zip"
                             val chooser = android.content.Intent.createChooser(intent, context.getString(R.string.choose_mcp_plugin_zip))
                             
-                            // 使用Activity启动选择器
                             val activity = context as? android.app.Activity
                             activity?.startActivityForResult(chooser, 1001)
                             
-                            // 设置监听器接收选择结果
                             val activityResultCallback = object : androidx.activity.result.ActivityResultCallback<androidx.activity.result.ActivityResult> {
                                 override fun onActivityResult(result: androidx.activity.result.ActivityResult) {
                                     if (result.resultCode == android.app.Activity.RESULT_OK) {
                                         result.data?.data?.let { uri ->
-                                            // 获取文件路径
+                                            // getfile path
                                             val cursor = context.contentResolver.query(uri, null, null, null, null)
                                             cursor?.use {
                                                 if (it.moveToFirst()) {
                                                     val displayName = it.getString(it.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME))
                                                     zipFilePath = displayName
                                                     
-                                                    // 保存URI以便后续处理
                                                     viewModel.setSelectedZipUri(uri)
                                                 }
                                             }
@@ -1180,7 +1124,7 @@ fun MCPConfigScreen(
                                 }
                             }
                             
-                            // 注册回调
+                            // registercallback
                             val registry = (context as androidx.activity.ComponentActivity).activityResultRegistry
                             val launcher = registry.register("zip_picker", androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), activityResultCallback)
                             launcher.launch(chooser)
@@ -1211,13 +1155,12 @@ fun MCPConfigScreen(
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // 启动插件按钮
                         FloatingActionButton(
                             onClick = {
                                 if (!isAnyLoading) {
                                     val lifecycleScope = activity?.lifecycleScope
                                     if (lifecycleScope != null) {
-                                        pluginLoadingState.reset() // 确保每次都重置状态
+                                        pluginLoadingState.reset() // correcteachnextallstate
                                         pluginLoadingState.show()
                                         pluginLoadingState.initializeMCPServer(context, lifecycleScope)
                                     } else {
@@ -1328,7 +1271,6 @@ fun MCPConfigScreen(
         )
     }
     
-    // 插件详情对话框
     if (selectedPluginForDetails != null) {
         val installedPath = viewModel.getInstalledPath(selectedPluginForDetails!!.id)
         MCPServerDetailsDialog(
@@ -1388,7 +1330,6 @@ private fun getPluginDisplayName(pluginId: String, mcpRepository: MCPRepository)
     }
 }
 
-// 获取插件元数据
 private fun getPluginAsServer(
     pluginId: String,
     mcpRepository: MCPRepository,
@@ -1396,10 +1337,8 @@ private fun getPluginAsServer(
 ): MCPLocalServer.PluginMetadata? {
     val pluginInfo = mcpRepository.getInstalledPluginInfo(pluginId)
 
-    // 尝试从内存中的服务器列表查找
     val existingServer = mcpRepository.mcpServers.value.find { it.id == pluginId }
 
-    // 如果在列表中找到，直接使用
     if (existingServer != null) {
         return existingServer.copy(isInstalled = true)
     }
@@ -1453,12 +1392,10 @@ private fun PluginListItem(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // 主要信息行：图标 + 名称 + 开关
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 紧凑的插件图标
                 Box(
                     modifier = Modifier
                         .size(28.dp)
@@ -1473,7 +1410,6 @@ private fun PluginListItem(
                         modifier = Modifier.size(16.dp)
                     )
 
-                    // 运行状态指示点
                     if (isRunning) {
                         Box(
                             modifier = Modifier
@@ -1490,7 +1426,6 @@ private fun PluginListItem(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                // 插件名称和状态
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
@@ -1506,7 +1441,7 @@ private fun PluginListItem(
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         
-                        // 状态标签
+                        // statetag
                         if (isOfficial) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
@@ -1557,7 +1492,6 @@ private fun PluginListItem(
                     }
                 }
 
-                // 紧凑的开关
                 Switch(
                     checked = isEnabled,
                     onCheckedChange = onEnabledChange,
@@ -1571,7 +1505,6 @@ private fun PluginListItem(
                 )
             }
 
-            // 工具标签区域（如果有）
             if (toolNames.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(
@@ -1594,7 +1527,6 @@ private fun PluginListItem(
                         }
                     }
                     
-                    // 如果工具数量超过5个，显示"更多"
                     if (toolNames.size > 5) {
                         item {
                             Surface(
@@ -1614,14 +1546,12 @@ private fun PluginListItem(
                 }
             }
 
-            // 操作按钮区域 
             if (!isRemote || isRemote) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 主要操作按钮
                     if (!isRemote) {
                         OutlinedButton(
                             onClick = onDeploy,
@@ -1639,7 +1569,6 @@ private fun PluginListItem(
                         }
                     }
                     
-                    // 编辑按钮
                     OutlinedButton(
                         onClick = onEdit,
                         modifier = Modifier.weight(1f).height(32.dp),

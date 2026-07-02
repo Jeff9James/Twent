@@ -7,8 +7,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.twent.terminal.view.domain.ansi.AnsiTerminalEmulator
 
 /**
- * Compose集成桥接
- * 将CanvasTerminalView包装为Compose组件
  */
 @Composable
 fun CanvasTerminalScreen(
@@ -32,12 +30,10 @@ fun CanvasTerminalScreen(
                 setScaleCallback(onScaleChanged)
                 setSessionScrollCallbacks(sessionId, onScrollOffsetChanged, getScrollOffset)
                 
-                // 全屏模式下自动请求焦点
                 post {
                     requestFocus()
                 }
                 
-                // 请求父容器不要拦截触摸事件，让终端视图处理滚动和缩放手势
                 setOnTouchListener { v, event ->
                     when (event.action) {
                         MotionEvent.ACTION_DOWN ->
@@ -45,7 +41,7 @@ fun CanvasTerminalScreen(
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
                             v.parent?.requestDisallowInterceptTouchEvent(false)
                     }
-                    false // 返回 false 让 View 继续处理事件
+                    false // back false let View continueprocessevent
                 }
             }
         },
@@ -57,7 +53,6 @@ fun CanvasTerminalScreen(
             view.setSessionScrollCallbacks(sessionId, onScrollOffsetChanged, getScrollOffset)
         },
         onRelease = { view ->
-            // 在视图被移除时释放资源，避免持有渲染线程和监听器引用
             view.release()
         },
         modifier = modifier
@@ -65,7 +60,6 @@ fun CanvasTerminalScreen(
 }
 
 /**
- * 带配置的Canvas终端视图
  */
 @Composable
 fun ConfigurableCanvasTerminal(
@@ -98,7 +92,6 @@ fun ConfigurableCanvasTerminal(
 }
 
 /**
- * 性能监控版本的Canvas终端
  */
 @Composable
 fun PerformanceMonitoredTerminal(
@@ -118,7 +111,6 @@ fun PerformanceMonitoredTerminal(
                     onFpsUpdate(fps)
                 }
                 
-                // 请求父容器不要拦截触摸事件，让终端视图处理滚动和缩放手势
                 setOnTouchListener { v, event ->
                     when (event.action) {
                         MotionEvent.ACTION_DOWN ->
@@ -126,7 +118,7 @@ fun PerformanceMonitoredTerminal(
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
                             v.parent?.requestDisallowInterceptTouchEvent(false)
                     }
-                    false // 返回 false 让 View 继续处理事件
+                    false // back false let View continueprocessevent
                 }
             }
         },
@@ -135,7 +127,6 @@ fun PerformanceMonitoredTerminal(
             view.setEmulator(emulator)
         },
         onRelease = { view ->
-            // 在视图被移除时释放资源，避免持有渲染线程和监听器引用
             view.release()
         },
         modifier = modifier
@@ -143,8 +134,6 @@ fun PerformanceMonitoredTerminal(
 }
 
 /**
- * 非全屏Canvas终端输出
- * 仅用于显示终端输出，不处理输入
  */
 @Composable
 fun CanvasTerminalOutput(
@@ -163,11 +152,10 @@ fun CanvasTerminalOutput(
                 setConfig(config)
                 setEmulator(emulator)
                 setPty(pty)
-                setFullscreenMode(false) // 关键：设置为非全屏模式
+                setFullscreenMode(false) // offkey：settingsforfullscreenmode
                 setOnRequestShowKeyboard(onRequestShowKeyboard)
                 setSessionScrollCallbacks(sessionId, onScrollOffsetChanged, getScrollOffset)
                 
-                // 请求父容器不要拦截触摸事件，让终端视图处理滚动手势
                 setOnTouchListener { v, event ->
                     when (event.action) {
                         MotionEvent.ACTION_DOWN ->
@@ -175,7 +163,7 @@ fun CanvasTerminalOutput(
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
                             v.parent?.requestDisallowInterceptTouchEvent(false)
                     }
-                    false // 返回 false 让 View 继续处理事件
+                    false // back false let View continueprocessevent
                 }
             }
         },
@@ -187,7 +175,6 @@ fun CanvasTerminalOutput(
             view.setSessionScrollCallbacks(sessionId, onScrollOffsetChanged, getScrollOffset)
         },
         onRelease = { view ->
-            // 在视图被移除时释放资源，避免持有渲染线程和监听器引用
             view.release()
         },
         modifier = modifier

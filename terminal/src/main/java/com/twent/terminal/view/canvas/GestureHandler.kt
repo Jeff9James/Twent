@@ -8,8 +8,6 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * 手势处理器
- * 支持缩放、滚动、文本选择
  */
 class GestureHandler(
     context: Context,
@@ -86,7 +84,6 @@ class GestureHandler(
     }
     
     /**
-     * 处理触摸事件
      */
     fun onTouchEvent(event: MotionEvent): Boolean {
         var handled = scaleGestureDetector.onTouchEvent(event)
@@ -96,7 +93,7 @@ class GestureHandler(
 }
 
 /**
- * 文本选择管理器
+ * textselectmanager
  */
 class TextSelectionManager {
     data class Selection(

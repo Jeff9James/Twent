@@ -17,16 +17,13 @@ import kotlinx.coroutines.runBlocking
 private val Context.androidPermissionDataStore: DataStore<Preferences> by
         preferencesDataStore(name = "android_permission_preferences")
 
-/** 全局单例实例 */
 lateinit var androidPermissionPreferences: AndroidPermissionPreferences
     private set
 
-/** 初始化Android权限偏好管理器 */
 fun initAndroidPermissionPreferences(context: Context) {
     androidPermissionPreferences = AndroidPermissionPreferences(context)
 }
 
-/** Android权限偏好管理器 负责管理应用全局的权限级别偏好设置 */
 class AndroidPermissionPreferences(private val context: Context) {
     companion object {
         private const val TAG = "AndroidPermissionPrefs"
@@ -35,7 +32,7 @@ class AndroidPermissionPreferences(private val context: Context) {
         private const val PREFS_NAME = "android_permission_prefs"
         private const val KEY_PERMISSION_LEVEL = "permission_level"
 
-        // 权限相关键 (DataStore)
+        // permissionrelatedkey (DataStore)
         private val PREFERRED_PERMISSION_LEVEL = stringPreferencesKey("preferred_permission_level")
     }
     
@@ -44,7 +41,6 @@ class AndroidPermissionPreferences(private val context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    /** 首选权限级别Flow 返回用户配置的首选Android权限级别，如果未设置则返回null */
     val preferredPermissionLevelFlow: Flow<AndroidPermissionLevel?> =
             context.androidPermissionDataStore.data.map { preferences ->
                 val levelString = preferences[PREFERRED_PERMISSION_LEVEL]
@@ -52,9 +48,6 @@ class AndroidPermissionPreferences(private val context: Context) {
             }
 
     /**
-     * 获取当前首选的权限级别 - 先尝试从DataStore读取，如果失败则使用SharedPreferences
-     * 这是一个阻塞调用，应在非UI线程使用或谨慎使用
-     * @return 当前配置的首选权限级别，如果未设置则返回ACCESSIBILITY
      */
     fun getPreferredPermissionLevel(): AndroidPermissionLevel? {
         // First try DataStore
@@ -90,8 +83,6 @@ class AndroidPermissionPreferences(private val context: Context) {
     }
 
     /**
-     * 保存首选权限级别 - 同时写入DataStore和SharedPreferences
-     * @param permissionLevel 要设置的权限级别
      */
     suspend fun savePreferredPermissionLevel(permissionLevel: AndroidPermissionLevel) {
         AppLogger.d(TAG, "Saving preferred permission level: $permissionLevel")
@@ -112,8 +103,6 @@ class AndroidPermissionPreferences(private val context: Context) {
     }
 
     /**
-     * 同步保存首选权限级别 - 可在主线程调用
-     * @param permissionLevel 要设置的权限级别
      */
     fun savePreferredPermissionLevelSync(permissionLevel: AndroidPermissionLevel) {
         AppLogger.d(TAG, "Saving preferred permission level (sync): $permissionLevel")
@@ -122,8 +111,6 @@ class AndroidPermissionPreferences(private val context: Context) {
     }
 
     /**
-     * 检查是否已设置权限级别
-     * @return 是否已设置权限级别
      */
     fun isPermissionLevelSet(): Boolean {
         // Check SharedPreferences first (synchronous)
@@ -141,7 +128,6 @@ class AndroidPermissionPreferences(private val context: Context) {
         }
     }
 
-    /** 重置权限级别（清除设置） */
     suspend fun resetPermissionLevel() {
         AppLogger.d(TAG, "Resetting permission level")
         // Clear both DataStore and SharedPreferences

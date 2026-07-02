@@ -358,7 +358,6 @@ code = code.replace(
 
 # ========== PHASE 5: Handle remaining Chinese in functional prompt functions ==========
 
-# Fix the "请按照要求总结对话内容" in summaryPromptCN function  
 # Actually this is in an if/else - let me check
 code = code.replace(
     'return if (useEnglish) "Please summarize the conversation as instructed." else "\u8bf7\u6309\u7167\u8981\u6c42\u603b\u7ed3\u5bf9\u8bdd\u5185\u5bb9"',

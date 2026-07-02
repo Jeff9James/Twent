@@ -71,16 +71,15 @@ fun ModelConfigScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    // 配置状态
+    // configurationstate
     val configList = configManager.configListFlow.collectAsState(initial = listOf("default")).value
-    // 不再使用activeConfigIdFlow，默认选择第一个配置
     var selectedConfigId by remember { mutableStateOf(configList.firstOrNull() ?: "default") }
     val selectedConfig = remember { mutableStateOf<ModelConfigData?>(null) }
 
-    // 配置名称映射
+    // configurationnamemap
     val configNameMap = remember { mutableStateMapOf<String, String>() }
 
-    // UI状态
+    // UIstate
     var showAddConfigDialog by remember { mutableStateOf(false) }
     var showRenameConfigDialog by remember { mutableStateOf(false) }
     var showSaveSuccessMessage by remember { mutableStateOf(false) }
@@ -89,17 +88,14 @@ fun ModelConfigScreen(
     var renameConfigName by remember { mutableStateOf("") }
     var confirmMessage by remember { mutableStateOf("") }
 
-    // 连接测试状态
     var isTestingConnection by remember { mutableStateOf(false) }
     var testResults by remember { mutableStateOf<List<ConnectionTestItem>?>(null) }
 
-    // 保存API设置的函数引用
     var saveApiSettings: (() -> Unit)? by remember { mutableStateOf(null) }
 
-    // 初始化配置管理器
+    // initializeconfigurationmanager
     LaunchedEffect(Unit) { configManager.initializeIfNeeded() }
 
-    // 加载所有配置名称
     LaunchedEffect(configList) {
         configList.forEach { id ->
             val config = configManager.getModelConfigFlow(id).first()
@@ -107,7 +103,6 @@ fun ModelConfigScreen(
         }
     }
 
-    // 加载选中的配置
     LaunchedEffect(selectedConfigId) {
         testResults = null
         configManager.getModelConfigFlow(selectedConfigId).collect { config ->
@@ -115,7 +110,7 @@ fun ModelConfigScreen(
         }
     }
 
-    // 显示通知消息
+    // shownotifymessage
     fun showNotification(message: String) {
         confirmMessage = message
         showSaveSuccessMessage = true
@@ -125,7 +120,6 @@ fun ModelConfigScreen(
         }
     }
 
-    // 主界面内容
     CustomScaffold() { paddingValues ->
         LazyColumn(
             state = listState,
@@ -733,7 +727,6 @@ fun ModelConfigScreen(
             }
         }
 
-        // 新建配置对话框
         if (showAddConfigDialog) {
             AlertDialog(
                 onDismissRequest = {
@@ -804,7 +797,6 @@ fun ModelConfigScreen(
             )
         }
 
-        // 重命名配置对话框
         if (showRenameConfigDialog) {
             AlertDialog(
                 onDismissRequest = {

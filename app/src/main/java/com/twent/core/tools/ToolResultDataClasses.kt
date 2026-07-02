@@ -57,7 +57,6 @@ data class BinaryResultData(val value: ByteArray) : ToolResultData() {
     }
 }
 
-/** 文件分段读取结果数据 */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 data class FilePartContentData(
@@ -78,7 +77,6 @@ data class FilePartContentData(
     }
 }
 
-/** ADB命令执行结果数据 */
 @Serializable
 data class ADBResultData(val command: String, val output: String, val exitCode: Int) :
         ToolResultData() {
@@ -93,7 +91,6 @@ data class ADBResultData(val command: String, val output: String, val exitCode: 
     }
 }
 
-/** 终端命令执行结果数据 */
 @Serializable
 data class TerminalCommandResultData(
         val command: String,
@@ -113,7 +110,6 @@ data class TerminalCommandResultData(
     }
 }
 
-/** 计算结果结构化数据 */
 @Serializable
 data class CalculationResultData(
         val expression: String,
@@ -135,7 +131,6 @@ data class CalculationResultData(
     }
 }
 
-/** 日期结果结构化数据 */
 @Serializable
 data class DateResultData(val date: String, val format: String, val formattedDate: String) :
         ToolResultData() {
@@ -322,7 +317,6 @@ data class FileApplyResultData(
     }
 }
 
-/** HTTP响应结果结构化数据 */
 @Serializable
 data class HttpResponseData(
         val url: String,
@@ -343,7 +337,7 @@ data class HttpResponseData(
         sb.appendLine("Content-Type: $contentType")
         sb.appendLine("Size: $size bytes")
 
-        // 添加Cookie信息
+        // addCookieinformation
         if (cookies.isNotEmpty()) {
             sb.appendLine("Cookies: ${cookies.size}")
             cookies.entries.take(5).forEach { (name, value) ->
@@ -361,7 +355,7 @@ data class HttpResponseData(
     }
 }
 
-/** 系统设置数据 */
+/** systemsettingsdata */
 @Serializable
 data class SystemSettingData(val namespace: String, val setting: String, val value: String) :
         ToolResultData() {
@@ -370,7 +364,6 @@ data class SystemSettingData(val namespace: String, val setting: String, val val
     }
 }
 
-/** 应用操作结果数据 */
 @Serializable
 data class AppOperationData(
         val operationType: String,
@@ -389,7 +382,7 @@ data class AppOperationData(
     }
 }
 
-/** 应用列表数据 */
+/** applistdata */
 @Serializable
 data class AppListData(val includesSystemApps: Boolean, val packages: List<String>) :
         ToolResultData() {
@@ -610,7 +603,6 @@ data class IntentResultData(
     }
 }
 
-/** 文件查找结果数据 */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 data class FindFilesResultData(
@@ -640,7 +632,7 @@ data class FindFilesResultData(
     }
 }
 
-/** FFmpeg处理结果数据 */
+/** FFmpegprocessresultdata */
 @Serializable
 data class FFmpegResultData(
         val command: String,
@@ -715,7 +707,6 @@ data class FFmpegResultData(
     }
 }
 
-/** 通知数据结构 */
 @Serializable
 data class NotificationData(val notifications: List<Notification>, val timestamp: Long) :
         ToolResultData() {
@@ -740,7 +731,6 @@ data class NotificationData(val notifications: List<Notification>, val timestamp
     }
 }
 
-/** 位置数据结构 */
 @Serializable
 data class LocationData(
         val latitude: Double,
@@ -874,7 +864,6 @@ data class MemoryQueryResultData(
     }
 }
 
-/** 自动化配置搜索结果数据 */
 @Serializable
 data class AutomationConfigSearchResult(
     val searchPackageName: String?,
@@ -923,7 +912,6 @@ data class AutomationConfigSearchResult(
     }
 }
 
-/** 自动化计划参数结果数据 */
 @Serializable
 data class AutomationPlanParametersResult(
     val functionName: String,
@@ -968,7 +956,6 @@ data class AutomationPlanParametersResult(
     }
 }
 
-/** 自动化执行结果数据 */
 @Serializable
 data class AutomationExecutionResult(
     val functionName: String,
@@ -1020,7 +1007,6 @@ data class AutomationExecutionResult(
     }
 }
 
-/** 自动化功能列表结果数据 */
 @Serializable
 data class AutomationFunctionListResult(
     val packageName: String?,
@@ -1057,7 +1043,6 @@ data class AutomationFunctionListResult(
     }
 }
 
-/** 终端会话创建结果数据 */
 @Serializable
 data class TerminalSessionCreationResultData(
     val sessionId: String,
@@ -1073,7 +1058,6 @@ data class TerminalSessionCreationResultData(
     }
 }
 
-/** 终端会话关闭结果数据 */
 @Serializable
 data class TerminalSessionCloseResultData(
     val sessionId: String,
@@ -1083,7 +1067,6 @@ data class TerminalSessionCloseResultData(
     override fun toString(): String = message
 }
 
-/** Grep代码搜索结果数据 */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
 data class GrepResultData(
@@ -1187,7 +1170,7 @@ data class GrepResultData(
 
 
 
-/** 对话服务启动结果数据 */
+/** chatservicestartresultdata */
 @Serializable
 data class ChatServiceStartResultData(
     val isConnected: Boolean,
@@ -1202,7 +1185,6 @@ data class ChatServiceStartResultData(
     }
 }
 
-/** 新建对话结果数据 */
 @Serializable
 data class ChatCreationResultData(
     val chatId: String,
@@ -1213,7 +1195,7 @@ data class ChatCreationResultData(
     }
 }
 
-/** 对话列表结果数据 */
+/** chatlistresultdata */
 @Serializable
 data class ChatListResultData(
     val totalCount: Int,
@@ -1264,7 +1246,6 @@ data class ChatListResultData(
     }
 }
 
-/** 查找对话结果数据 */
 @Serializable
 data class ChatFindResultData(
     val matchedCount: Int,
@@ -1279,7 +1260,7 @@ data class ChatFindResultData(
     }
 }
 
-/** 对话输入状态结果数据 */
+/** chatinputstateresultdata */
 @Serializable
 data class AgentStatusResultData(
     val chatId: String,
@@ -1294,7 +1275,6 @@ data class AgentStatusResultData(
     }
 }
 
-/** 切换对话结果数据 */
 @Serializable
 data class ChatSwitchResultData(
     val chatId: String,
@@ -1333,7 +1313,6 @@ data class ChatMessagesResultData(
     }
 }
 
-/** 角色卡列表结果数据 */
 @Serializable
 data class CharacterCardListResultData(
     val totalCount: Int,
@@ -1372,7 +1351,7 @@ data class CharacterCardListResultData(
     }
 }
 
-/** 发送消息结果数据 */
+/** sendmessageresultdata */
 @Serializable
 data class MessageSendResultData(
     val chatId: String,
@@ -1401,7 +1380,6 @@ data class MessageSendResultData(
     }
 }
 
-/** 记忆链接结果数据 */
 @Serializable
 data class MemoryLinkResultData(
     val sourceTitle: String,

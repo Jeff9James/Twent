@@ -88,7 +88,6 @@ fun PackageManagerScreen(
     // State for available and imported packages
     val availablePackages = remember { mutableStateOf<Map<String, ToolPackage>>(emptyMap()) }
     val importedPackages = remember { mutableStateOf<List<String>>(emptyList()) }
-    // UI展示用的导入状态列表，与后端状态分离
     val visibleImportedPackages = remember { mutableStateOf<List<String>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
@@ -167,7 +166,6 @@ fun PackageManagerScreen(
                             return@launch
                         }
 
-                        // 根据当前选中的标签页处理不同类型的文件
                         when (selectedTab) {
                             else -> {
                                 snackbarHostState.showSnackbar(context.getString(R.string.current_tab_not_support_import))
@@ -203,7 +201,7 @@ fun PackageManagerScreen(
             availablePackages.value = loadResult.first
             importedPackages.value = loadResult.second
             packageLoadErrors.value = loadResult.third
-            // 初始化UI显示状态
+            // initializeUIshowstate
             visibleImportedPackages.value = importedPackages.value.toList()
         } catch (e: Exception) {
             AppLogger.e("PackageManagerScreen", "Failed to load packages", e)
@@ -262,7 +260,6 @@ fun PackageManagerScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
         ) {
-            // 优化标签栏布局 - 直接使用TabRow，不再使用Card包裹，移除边距完全贴满
             TabRow(
                 selectedTabIndex = selectedTab.ordinal,
                 modifier = Modifier.fillMaxWidth(),
@@ -285,7 +282,7 @@ fun PackageManagerScreen(
                     }
                 }
             ) {
-                // Skills标签
+                // Skillstag
                 Tab(
                     selected = selectedTab == PackageTab.SKILLS,
                     onClick = { selectedTab = PackageTab.SKILLS },
@@ -317,7 +314,7 @@ fun PackageManagerScreen(
                     }
                 }
 
-                // MCP标签
+                // MCPtag
                 Tab(
                     selected = selectedTab == PackageTab.MCP,
                     onClick = { selectedTab = PackageTab.MCP },
@@ -349,7 +346,7 @@ fun PackageManagerScreen(
                     }
                 }
 
-                // Integrations标签
+                // Integrationstag
                 Tab(
                     selected = selectedTab == PackageTab.INTEGRATIONS,
                     onClick = { selectedTab = PackageTab.INTEGRATIONS },
@@ -382,7 +379,6 @@ fun PackageManagerScreen(
                 }
             }
 
-            // 内容区域添加水平padding
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -670,7 +666,6 @@ private fun PackageEnvironmentVariablesDialog(
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            // 显示是否必需的标记
                                             if (envVar.required) {
                                                 Surface(
                                                     modifier = Modifier.size(16.dp),
@@ -709,7 +704,7 @@ private fun PackageEnvironmentVariablesDialog(
                                                 }
                                             }
                                         }
-                                        // 显示描述
+                                        // showdescription
                                         val description = envVar.description.resolve(context)
                                         if (description.isNotBlank()) {
                                             Text(
@@ -722,7 +717,6 @@ private fun PackageEnvironmentVariablesDialog(
                                         }
                                     }
                                 }
-                                // 显示默认值（如果有）
                                 if (envVar.defaultValue != null) {
                                     Text(
                                         text = stringResource(R.string.pkg_default, envVar.defaultValue),
@@ -776,7 +770,7 @@ private fun PackageListItemWithTag(
     toolPackage: ToolPackage?,
     isImported: Boolean,
     categoryTag: String?,
-    category: String, // 新增分类参数
+    category: String, // newclassparameters
     categoryColor: Color,
     onPackageClick: () -> Unit,
     onToggleImport: (Boolean) -> Unit
@@ -788,7 +782,6 @@ private fun PackageListItemWithTag(
         color = MaterialTheme.colorScheme.surface
     ) {
         Column {
-            // 分类标签（仅在有标签时显示）
             if (categoryTag != null) {
                 Row(
                     modifier = Modifier
@@ -813,7 +806,6 @@ private fun PackageListItemWithTag(
                 }
             }
 
-            // 主要内容行
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

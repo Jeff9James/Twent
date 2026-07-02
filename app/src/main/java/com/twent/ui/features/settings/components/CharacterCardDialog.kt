@@ -37,7 +37,6 @@ import com.twent.api.chat.EnhancedAIService
 import kotlinx.coroutines.launch
 import android.content.Context
 
-// 角色卡名片对话框
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CharacterCardDialog(
@@ -52,17 +51,15 @@ fun CharacterCardDialog(
     var name by remember(characterCard.id) { mutableStateOf(characterCard.name) }
     var description by remember(characterCard.id) { mutableStateOf(characterCard.description) }
     var characterSetting by remember(characterCard.id) { mutableStateOf(characterCard.characterSetting) }
-    var openingStatement by remember(characterCard.id) { mutableStateOf(characterCard.openingStatement) } // 新增：开场白
+    var openingStatement by remember(characterCard.id) { mutableStateOf(characterCard.openingStatement) } // new：onwhite
     var otherContent by remember(characterCard.id) { mutableStateOf(characterCard.otherContent) }
     var attachedTagIds by remember(characterCard.id) { mutableStateOf(characterCard.attachedTagIds) }
     var advancedCustomPrompt by remember(characterCard.id) { mutableStateOf(characterCard.advancedCustomPrompt) }
     var marks by remember(characterCard.id) { mutableStateOf(characterCard.marks) }
     var showAdvanced by remember { mutableStateOf(false) }
     
-    // 翻译相关状态
     var isTranslating by remember { mutableStateOf(false) }
     
-    // 大屏编辑状态
     var showFullScreenEdit by remember { mutableStateOf(false) }
     var fullScreenEditTitle by remember { mutableStateOf("") }
     var fullScreenEditValue by remember { mutableStateOf("") }
@@ -98,12 +95,10 @@ fun CharacterCardDialog(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                // 名片头部区域 - 头像 + 基本信息
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 紧凑型头像
                     CompactAvatarPicker(
                         avatarUri = avatarUri,
                         onAvatarChange = onAvatarChange,
@@ -112,7 +107,6 @@ fun CharacterCardDialog(
                     
                     Spacer(modifier = Modifier.width(12.dp))
                     
-                    // 基本信息
                     Column(
                         modifier = Modifier.weight(1f)
                     ) {
@@ -148,7 +142,6 @@ fun CharacterCardDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 可滚动内容区域
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -156,7 +149,6 @@ fun CharacterCardDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // 角色设定
                     Text(
                         text = stringResource(R.string.character_card_character_setting),
                         fontSize = 12.sp,
@@ -177,7 +169,6 @@ fun CharacterCardDialog(
                         }
                     )
 
-                    // 开场白
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -191,7 +182,6 @@ fun CharacterCardDialog(
                             modifier = Modifier.weight(1f)
                         )
                         
-                        // 翻译按钮
                         IconButton(
                             onClick = {
                                 if (openingStatement.isNotBlank() && !isTranslating) {
@@ -202,7 +192,6 @@ fun CharacterCardDialog(
                                             val translatedText = enhancedAIService.translateText(openingStatement)
                                             openingStatement = translatedText
                                         } catch (e: Exception) {
-                                            // 翻译失败，可以显示错误提示
                                         } finally {
                                             isTranslating = false
                                         }
@@ -242,7 +231,7 @@ fun CharacterCardDialog(
                         }
                     )
 
-                    // 其他内容
+                    // othercontent
                     Text(
                         text = stringResource(R.string.character_card_other_content),
                         fontSize = 12.sp,
@@ -263,7 +252,7 @@ fun CharacterCardDialog(
                         }
                     )
 
-                    // 标签选择
+                    // tagselect
                     Text(
                         text = stringResource(R.string.character_card_tags),
                         fontSize = 12.sp,
@@ -304,7 +293,6 @@ fun CharacterCardDialog(
                         )
                     }
 
-                    // 高级选项折叠区域
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -328,7 +316,6 @@ fun CharacterCardDialog(
                     }
 
                     if (showAdvanced) {
-                        // 高级自定义提示词
                         CompactTextFieldWithExpand(
                             value = advancedCustomPrompt,
                             onValueChange = { advancedCustomPrompt = it },
@@ -346,7 +333,6 @@ fun CharacterCardDialog(
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        // 备注
                         CompactTextFieldWithExpand(
                             value = marks,
                             onValueChange = { marks = it },
@@ -366,7 +352,6 @@ fun CharacterCardDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 操作按钮
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -386,7 +371,7 @@ fun CharacterCardDialog(
                                     name = name,
                                     description = description,
                                     characterSetting = characterSetting,
-                                    openingStatement = openingStatement, // 新增
+                                    openingStatement = openingStatement, // new
                                     otherContent = otherContent,
                                     attachedTagIds = attachedTagIds,
                                     advancedCustomPrompt = advancedCustomPrompt,
@@ -404,7 +389,6 @@ fun CharacterCardDialog(
         }
     }
     
-    // 全屏编辑对话框
     if (showFullScreenEdit) {
         FullScreenEditDialog(
             title = fullScreenEditTitle,
@@ -415,7 +399,7 @@ fun CharacterCardDialog(
                     "name" -> name = newValue
                     "description" -> description = newValue
                     "characterSetting" -> characterSetting = newValue
-                    "openingStatement" -> openingStatement = newValue // 新增
+                    "openingStatement" -> openingStatement = newValue // new
                     "otherContent" -> otherContent = newValue
                     "advancedCustomPrompt" -> advancedCustomPrompt = newValue
                     "marks" -> marks = newValue
@@ -426,7 +410,6 @@ fun CharacterCardDialog(
     }
 }
 
-// 带展开按钮的紧凑输入框
 @Composable
 fun CompactTextFieldWithExpand(
     value: String,
@@ -448,7 +431,7 @@ fun CompactTextFieldWithExpand(
             placeholder = placeholder?.let { { Text(it, fontSize = 11.sp) } },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 32.dp), // 为右上角按钮留空间
+                .padding(end = 32.dp), // forrightuppernullbetween
             textStyle = LocalTextStyle.current.copy(fontSize = 12.sp),
             singleLine = singleLine,
             minLines = minLines,
@@ -456,7 +439,6 @@ fun CompactTextFieldWithExpand(
             shape = RoundedCornerShape(6.dp)
         )
         
-        // 右上角展开按钮
         IconButton(
             onClick = onExpandClick,
             modifier = Modifier
@@ -474,7 +456,6 @@ fun CompactTextFieldWithExpand(
     }
 }
 
-// 全屏编辑对话框
 @Composable
 fun FullScreenEditDialog(
     title: String,
@@ -506,7 +487,6 @@ fun FullScreenEditDialog(
                     .fillMaxSize()
                     .padding(16.dp)
             ) {
-                // 标题栏
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -528,7 +508,6 @@ fun FullScreenEditDialog(
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // 编辑区域
                 OutlinedTextField(
                     value = editValue,
                     onValueChange = { editValue = it },
@@ -541,7 +520,6 @@ fun FullScreenEditDialog(
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
-                // 底部按钮
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -565,7 +543,6 @@ fun FullScreenEditDialog(
     }
 }
 
-// 紧凑型头像选择器
 @Composable
 fun CompactAvatarPicker(
     avatarUri: String?,
@@ -576,7 +553,7 @@ fun CompactAvatarPicker(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // 头像
+        // avatar
         Box(
             modifier = Modifier
                 .size(60.dp)
@@ -603,7 +580,6 @@ fun CompactAvatarPicker(
             }
         }
 
-        // 重置按钮
         if (avatarUri != null) {
             TextButton(
                 onClick = onAvatarReset,

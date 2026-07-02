@@ -75,10 +75,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
         }
     }
 
-    // 不在提示词加入的工具
     handler.registerTool(
             name = "execute_shell",
-            dangerCheck = { true }, // 总是危险操作
+            dangerCheck = { true }, // yesdanger
             descriptionGenerator = { tool ->
                 val command = tool.parameters.find { it.name == "command" }?.value ?: ""
                 s(R.string.toolreg_execute_shell_desc, command)
@@ -112,7 +111,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 终端命令执行工具 - 一次性收集输出
     handler.registerTool(
             name = "create_terminal_session",
             dangerCheck = { false },
@@ -129,7 +127,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
 
     handler.registerTool(
             name = "execute_in_terminal_session",
-            dangerCheck = { true }, // 总是危险操作
+            dangerCheck = { true }, // yesdanger
             descriptionGenerator = { tool ->
                 val command = tool.parameters.find { it.name == "command" }?.value ?: ""
                 val sessionId = tool.parameters.find { it.name == "session_id" }?.value
@@ -154,7 +152,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 注册用户偏好更新工具
     handler.registerTool(
             name = "update_user_preferences",
             dangerCheck = null,
@@ -272,9 +269,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     )
 
 
-    // ADB命令执行工具
 
-    // 计算器工具
     handler.registerTool(
             name = "calculate",
             descriptionGenerator = { tool ->
@@ -316,7 +311,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 休眠工具
     handler.registerTool(
             name = "sleep",
             descriptionGenerator = { tool ->
@@ -345,10 +339,10 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // Intent工具
+    // Intenttool
     handler.registerTool(
             name = "execute_intent",
-            dangerCheck = { true }, // 总是危险操作
+            dangerCheck = { true }, // yesdanger
             descriptionGenerator = { tool ->
                 val action = tool.parameters.find { it.name == "action" }?.value
                 val packageName = tool.parameters.find { it.name == "package" }?.value
@@ -389,7 +383,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 设备信息工具
+    // deviceinformationtool
     handler.registerTool(
             name = "device_info",
             descriptionGenerator = { _ -> s(R.string.toolreg_device_info_desc) },
@@ -399,7 +393,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
     
-    // Tasker事件触发工具
+    // Taskereventtriggertool
     handler.registerTool(
             name = "trigger_tasker_event",
             descriptionGenerator = { tool ->
@@ -449,40 +443,32 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     )
 
     
-    // 对话管理工具
     val chatManagerTool = ToolGetter.getChatManagerTool(context)
 
-    // Bot管理工具 - 允许聊天Agent创建、列出、查询和触发bot
     val botTools = com.twent.core.bots.BotTools(context)
 
-    // Approval工具 - 让AI请求人类/上级Agent的决策
     val approvalTools = com.twent.core.approvals.ApprovalTools(context)
 
-    // 请求人类/上级Agent批准
     handler.registerTool(
             name = "request_approval",
             descriptionGenerator = { _ -> s(R.string.toolreg_request_approval_desc) },
             executor = { tool -> approvalTools.requestApproval(tool) }
     )
 
-    // 回应一个待处理的approval请求
     handler.registerTool(
             name = "provide_approval",
             descriptionGenerator = { _ -> s(R.string.toolreg_provide_approval_desc) },
             executor = { tool -> approvalTools.provideApproval(tool) }
     )
 
-    // 列出所有待处理的approval
     handler.registerTool(
             name = "list_pending_approvals",
             descriptionGenerator = { _ -> s(R.string.toolreg_list_pending_approvals_desc) },
             executor = { tool -> approvalTools.listPendingApprovals(tool) }
     )
 
-    // Subagent委派工具 - Hermes风格的子Agent委派
     val subagentTools = com.twent.core.agents.SubagentTools(context)
 
-    // 委派子Agent执行子任务
     handler.registerTool(
             name = "delegate_subagent",
             descriptionGenerator = { tool ->
@@ -492,7 +478,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> subagentTools.delegateSubagent(tool) }
     )
 
-    // 创建bot
+    // createbot
     handler.registerTool(
             name = "create_bot",
             descriptionGenerator = { tool ->
@@ -502,14 +488,12 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> botTools.createBot(tool) }
     )
 
-    // 列出所有bot
     handler.registerTool(
             name = "list_bots",
             descriptionGenerator = { _ -> s(R.string.toolreg_list_bots_desc) },
             executor = { tool -> botTools.listBots(tool) }
     )
 
-    // 查询bot详情
     handler.registerTool(
             name = "get_bot",
             descriptionGenerator = { tool ->
@@ -519,7 +503,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> botTools.getBot(tool) }
     )
 
-    // 立即触发bot（无视其trigger_type）
     handler.registerTool(
             name = "trigger_bot",
             descriptionGenerator = { tool ->
@@ -529,7 +512,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> botTools.triggerBot(tool) }
     )
 
-    // 更新bot配置
+    // updatebotconfiguration
     handler.registerTool(
             name = "update_bot",
             descriptionGenerator = { tool ->
@@ -539,7 +522,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> botTools.updateBot(tool) }
     )
 
-    // 删除bot
+    // deletebot
     handler.registerTool(
             name = "delete_bot",
             descriptionGenerator = { tool ->
@@ -549,21 +532,20 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> botTools.deleteBot(tool) }
     )
 
-    // 启动聊天服务
+    // startchatservice
     handler.registerTool(
             name = "start_chat_service",
             descriptionGenerator = { _ -> s(R.string.toolreg_start_chat_service_desc) },
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.startChatService(tool) } }
     )
 
-    // 停止聊天服务
+    // stopchatservice
     handler.registerTool(
             name = "stop_chat_service",
             descriptionGenerator = { _ -> s(R.string.toolreg_stop_chat_service_desc) },
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.stopChatService(tool) } }
     )
 
-    // 新建对话
     handler.registerTool(
             name = "create_new_chat",
             descriptionGenerator = { tool ->
@@ -577,14 +559,12 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.createNewChat(tool) } }
     )
 
-    // 列出所有对话
     handler.registerTool(
             name = "list_chats",
             descriptionGenerator = { _ -> s(R.string.toolreg_list_chats_desc) },
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.listChats(tool) } }
     )
 
-    // 查找对话
     handler.registerTool(
             name = "find_chat",
             descriptionGenerator = { tool ->
@@ -594,7 +574,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.findChat(tool) } }
     )
 
-    // 查询对话输入状态
     handler.registerTool(
             name = "agent_status",
             descriptionGenerator = { tool ->
@@ -604,7 +583,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.agentStatus(tool) } }
     )
 
-    // 切换对话
     handler.registerTool(
             name = "switch_chat",
             descriptionGenerator = { tool ->
@@ -614,7 +592,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.switchChat(tool) } }
     )
 
-    // 发送消息给AI
     handler.registerTool(
             name = "send_message_to_ai",
             descriptionGenerator = { tool ->
@@ -625,7 +602,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.sendMessageToAI(tool) } }
     )
 
-    // 列出所有角色卡
     handler.registerTool(
             name = "list_character_cards",
             descriptionGenerator = { _ -> s(R.string. toolreg_list_character_cards_desc) },
@@ -645,10 +621,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { chatManagerTool.getChatMessages(tool) } }
     )
 
-    // 文件系统工具
+    // filesystemtool
     val fileSystemTools = ToolGetter.getFileSystemTools(context)
 
-    // 列出目录内容
     handler.registerTool(
             name = "list_files",
             descriptionGenerator = { tool ->
@@ -662,7 +637,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 读取文件内容
     handler.registerTool(
             name = "read_file",
             descriptionGenerator = { tool ->
@@ -674,7 +648,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.readFile(tool) } }
     )
 
-    // 按行号范围读取文件内容
     handler.registerTool(
             name = "read_file_part",
             descriptionGenerator = { tool ->
@@ -696,7 +669,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 读取完整文件内容
     handler.registerTool(
             name = "read_file_full",
             descriptionGenerator = { tool ->
@@ -708,7 +680,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.readFileFull(tool) } }
     )
 
-    // 读取二进制文件内容（Base64编码）
     handler.registerTool(
             name = "read_file_binary",
             descriptionGenerator = { tool ->
@@ -720,10 +691,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.readFileBinary(tool) } }
     )
 
-    // 写入文件
     handler.registerTool(
             name = "write_file",
-            dangerCheck = { true }, // 总是危险操作
+            dangerCheck = { true }, // yesdanger
             descriptionGenerator = { tool ->
                 val path = tool.parameters.find { it.name == "path" }?.value ?: ""
                 val environment = tool.parameters.find { it.name == "environment" }?.value
@@ -742,10 +712,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 写入二进制文件
     handler.registerTool(
         name = "write_file_binary",
-        dangerCheck = { true }, // 总是危险操作
+        dangerCheck = { true }, // yesdanger
         descriptionGenerator = { tool ->
             val path = tool.parameters.find { it.name == "path" }?.value ?: ""
             val environment = tool.parameters.find { it.name == "environment" }?.value
@@ -757,10 +726,10 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
         }
     )
 
-    // 删除文件/目录
+    // deletefile/directory
     handler.registerTool(
             name = "delete_file",
-            dangerCheck = { true }, // 总是危险操作
+            dangerCheck = { true }, // yesdanger
             descriptionGenerator = { tool ->
                 val path = tool.parameters.find { it.name == "path" }?.value ?: ""
                 val environment = tool.parameters.find { it.name == "environment" }?.value
@@ -777,7 +746,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.deleteFile(tool) } }
     )
 
-    // UI自动化工具
     val uiTools = ToolGetter.getUITools(context)
 
     // === Coordinate-based UI Tools ===
@@ -973,10 +941,10 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
         executor = { tool -> runBlocking(Dispatchers.IO) { uiTools.getCurrentActivity(tool) } }
     )
 
-    // HTTP请求工具
+    // HTTPrequesttool
     val httpTools = ToolGetter.getHttpTools(context)
 
-    // 发送HTTP请求
+    // sendHTTPrequest
     handler.registerTool(
             name = "http_request",
             descriptionGenerator = { tool ->
@@ -987,7 +955,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { httpTools.httpRequest(tool) } }
     )
 
-    // 多部分表单请求（文件上传）
     handler.registerTool(
             name = "multipart_request",
             descriptionGenerator = { tool ->
@@ -1006,7 +973,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 管理Cookie工具
     handler.registerTool(
             name = "manage_cookies",
             descriptionGenerator = { tool ->
@@ -1033,7 +999,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { httpTools.manageCookies(tool) } }
     )
 
-    // 检查文件是否存在
     handler.registerTool(
             name = "file_exists",
             descriptionGenerator = { tool ->
@@ -1047,7 +1012,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 移动/重命名文件或目录
     handler.registerTool(
             name = "move_file",
             dangerCheck = { true },
@@ -1061,7 +1025,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.moveFile(tool) } }
     )
 
-    // 复制文件或目录
+    // copyfileordirectory
     handler.registerTool(
             name = "copy_file",
             descriptionGenerator = { tool ->
@@ -1071,7 +1035,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 val destEnv = tool.parameters.find { it.name == "dest_environment" }?.value
                 val environment = tool.parameters.find { it.name == "environment" }?.value
 
-                // 确定源和目标环境
                 val srcEnv = sourceEnv ?: environment ?: "android"
                 val dstEnv = destEnv ?: environment ?: "android"
 
@@ -1081,7 +1044,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.copyFile(tool) } }
     )
 
-    // 创建目录
+    // createdirectory
     handler.registerTool(
             name = "make_directory",
             descriptionGenerator = { tool ->
@@ -1095,10 +1058,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // SSH远程文件系统工具
+    // SSHremotefilesystemtool
     val sshTools = ToolGetter.getSSHRemoteConnectionTools(context)
 
-    // 登录SSH服务器
     handler.registerTool(
             name = "ssh_login",
             descriptionGenerator = { tool ->
@@ -1110,14 +1072,13 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { sshTools.sshLogin(tool) } }
     )
 
-    // 退出SSH
+    // exitSSH
     handler.registerTool(
             name = "ssh_exit",
             descriptionGenerator = { _ -> s(R.string.toolreg_ssh_exit_desc) },
             executor = { tool -> runBlocking(Dispatchers.IO) { sshTools.sshExit(tool) } }
     )
 
-    // 搜索文件
     handler.registerTool(
             name = "find_files",
             descriptionGenerator = { tool ->
@@ -1132,7 +1093,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 获取文件信息
+    // getfileinformation
     handler.registerTool(
             name = "file_info",
             descriptionGenerator = { tool ->
@@ -1144,10 +1105,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.fileInfo(tool) } }
     )
 
-    // 智能应用文件绑定
     handler.registerTool(
             name = "apply_file",
-            dangerCheck = { true }, // 总是危险操作
+            dangerCheck = { true }, // yesdanger
             descriptionGenerator = { tool ->
                 val path = tool.parameters.find { it.name == "path" }?.value ?: ""
                 val environment = tool.parameters.find { it.name == "environment" }?.value
@@ -1168,7 +1128,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                     }
     )
 
-    // 压缩文件/目录
+    // compressfile/directory
     handler.registerTool(
             name = "zip_files",
             descriptionGenerator = { tool ->
@@ -1181,7 +1141,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.zipFiles(tool) } }
     )
 
-    // 解压缩文件
     handler.registerTool(
             name = "unzip_files",
             descriptionGenerator = { tool ->
@@ -1196,7 +1155,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 打开文件
+    // openfile
     handler.registerTool(
             name = "open_file",
             descriptionGenerator = { tool ->
@@ -1208,7 +1167,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> runBlocking(Dispatchers.IO) { fileSystemTools.openFile(tool) } }
     )
 
-    // 分享文件
     handler.registerTool(
             name = "share_file",
             descriptionGenerator = { tool ->
@@ -1222,7 +1180,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // Grep代码搜索
     handler.registerTool(
             name = "grep_code",
             descriptionGenerator = { tool ->
@@ -1242,7 +1199,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // Grep上下文搜索
     handler.registerTool(
             name = "grep_context",
             descriptionGenerator = { tool ->
@@ -1258,7 +1214,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 下载文件
+    // downloadfile
     handler.registerTool(
             name = "download_file",
             descriptionGenerator = { tool ->
@@ -1273,7 +1229,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 系统操作工具
     val systemOperationTools = ToolGetter.getSystemOperationTools(context)
 
     handler.registerTool(
@@ -1292,7 +1247,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 修改系统设置
     handler.registerTool(
             name = "modify_system_setting",
             dangerCheck = { true },
@@ -1306,7 +1260,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 获取系统设置
+    // getsystemsettings
     handler.registerTool(
             name = "get_system_setting",
             descriptionGenerator = { tool ->
@@ -1318,7 +1272,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 安装应用
+    // installapp
     handler.registerTool(
             name = "install_app",
             dangerCheck = { true },
@@ -1331,7 +1285,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 卸载应用
+    // uninstallapp
     handler.registerTool(
             name = "uninstall_app",
             dangerCheck = { true },
@@ -1344,7 +1298,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 获取已安装应用列表
+    // getinstalledapplist
     handler.registerTool(
             name = "list_installed_apps",
             descriptionGenerator = { _ -> s(R.string.toolreg_list_installed_apps_desc) },
@@ -1353,7 +1307,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 启动应用
+    // startapp
     handler.registerTool(
             name = "start_app",
             descriptionGenerator = { tool ->
@@ -1365,7 +1319,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 停止应用
+    // stopapp
     handler.registerTool(
             name = "stop_app",
             dangerCheck = { true },
@@ -1378,7 +1332,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 获取设备通知
+    // getdevicenotify
     handler.registerTool(
             name = "get_notifications",
             descriptionGenerator = { tool ->
@@ -1397,7 +1351,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 获取设备位置
     handler.registerTool(
             name = "get_device_location",
             descriptionGenerator = { tool ->
@@ -1480,10 +1433,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 runBlocking(Dispatchers.IO) { deviceControlTools.searchContacts(tool) }
             }
     )
-    // FFmpeg工具 - 执行通用FFmpeg命令
     handler.registerTool(
             name = "ffmpeg_execute",
-            dangerCheck = { true }, // 总是危险操作，因为可能会修改文件
+            dangerCheck = { true }, // yesdanger，becausecancanwillfile
             descriptionGenerator = { tool ->
                 val command = tool.parameters.find { it.name == "command" }?.value ?: ""
                 s(R.string.toolreg_ffmpeg_execute_desc, command)
@@ -1494,7 +1446,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // FFmpeg信息工具 - 获取FFmpeg信息
+    // FFmpeginformationtool - getFFmpeginformation
     handler.registerTool(
             name = "ffmpeg_info",
             descriptionGenerator = { _ -> s(R.string.toolreg_ffmpeg_info_desc) },
@@ -1504,10 +1456,9 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // FFmpeg视频转换工具 - 简化的视频转换接口
     handler.registerTool(
             name = "ffmpeg_convert",
-            dangerCheck = { true }, // 总是危险操作，因为会创建新文件
+            dangerCheck = { true }, // yesdanger，becausewillcreatenewfile
             descriptionGenerator = { tool ->
                 val inputPath = tool.parameters.find { it.name == "input_path" }?.value ?: ""
                 val outputPath = tool.parameters.find { it.name == "output_path" }?.value ?: ""
@@ -1519,7 +1470,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 文本转语音工具 - 将文本转换为语音并播放
     handler.registerTool(
             name = "text_to_speech",
             descriptionGenerator = { tool ->
@@ -1533,7 +1483,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // 语音转文本工具 - 将语音识别为文本
     handler.registerTool(
             name = "speech_to_text",
             descriptionGenerator = { tool ->

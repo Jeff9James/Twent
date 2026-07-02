@@ -43,7 +43,6 @@ fun MCPManageScreen(
     val userPublishedPlugins by viewModel.userPublishedPlugins.collectAsState()
     val isLoggedIn by githubAuth.isLoggedInFlow.collectAsState(initial = false)
 
-    // 对话框状态
     var showDeleteDialog by remember { mutableStateOf<GitHubIssue?>(null) }
     var showLoginDialog by remember { mutableStateOf(false) }
 
@@ -77,7 +76,6 @@ fun MCPManageScreen(
                 .padding(16.dp)
         ) {
 
-            // 未登录提示
             if (!isLoggedIn) {
                 Card(
                     modifier = Modifier
@@ -119,7 +117,7 @@ fun MCPManageScreen(
                 }
             }
 
-            // 错误信息
+            // errorinformation
             errorMessage?.let { error ->
                 Card(
                     modifier = Modifier
@@ -148,7 +146,6 @@ fun MCPManageScreen(
                 }
             }
 
-            // 加载状态
             if (isLoading) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -163,9 +160,9 @@ fun MCPManageScreen(
                     }
                 }
             } else if (isLoggedIn) {
-                // 插件列表
+                // pluginlist
                 if (userPublishedPlugins.isEmpty()) {
-                    // 空状态
+                    // nullstate
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -223,7 +220,6 @@ fun MCPManageScreen(
             }
         }
 
-        // 删除确认对话框
         showDeleteDialog?.let { plugin ->
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = null },
@@ -282,7 +278,6 @@ fun PluginManageCard(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            // 标题和状态
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -317,7 +312,6 @@ fun PluginManageCard(
                     }
                 }
 
-                // Issue 编号
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = MaterialTheme.shapes.small
@@ -331,7 +325,7 @@ fun PluginManageCard(
                 }
             }
 
-            // 描述
+            // description
             if (pluginInfo.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -343,7 +337,7 @@ fun PluginManageCard(
                 )
             }
 
-            // 标签
+            // tag
             if (plugin.labels.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -367,12 +361,10 @@ fun PluginManageCard(
                 }
             }
 
-            // 操作按钮
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 编辑按钮
                 OutlinedButton(
                     onClick = onEdit,
                     modifier = Modifier.weight(1f)
@@ -387,7 +379,6 @@ fun PluginManageCard(
                 }
 
                 if (isOpen) {
-                    // 移除按钮
                     OutlinedButton(
                         onClick = onDelete,
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -404,7 +395,6 @@ fun PluginManageCard(
                         Text(stringResource(R.string.remove))
                     }
                 } else {
-                    // 重新发布按钮
                     Button(
                         onClick = onReopen,
                         modifier = Modifier.weight(1f)

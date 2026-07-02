@@ -103,14 +103,13 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
         }
     }
 
-    // 创建OkHttpClient实例，配置超时
+    // createOkHttpClientinstance，configurationtimeout
     private val client =
             OkHttpClient.Builder()
                     .connectTimeout(10, TimeUnit.SECONDS)
                     .readTimeout(15, TimeUnit.SECONDS)
                     .build()
 
-    // 存储WebView引用，用于在不同方法间共享
     private var webViewReference: WebView? = null
     private var overlayWindowManager: WindowManager? = null
     private var overlayComposeView: ComposeView? = null
@@ -368,13 +367,11 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
             val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
             val result = json.decodeFromString<ExtractedWebData>(extractedJson)
 
-            // 将内容解析为结构化数据
             val lines = result.content.split("\n")
             var title = result.title
             val metadata = mutableMapOf<String, String>()
             var contentStartIndex = 0
 
-            // 寻找标题，假设格式是"# 标题"
             for (i in lines.indices) {
                 val line = lines[i].trim()
                 if (line.startsWith("# ")) {
@@ -384,7 +381,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                 }
             }
 
-            // 寻找元数据部分
             var inMetadata = false
             var metadataEndIndex = contentStartIndex
 
@@ -403,7 +399,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         break
                     }
 
-                    // 解析元数据，格式为"key: value"
                     val parts = line.split(":", limit = 2)
                     if (parts.size == 2) {
                         val key = parts[0].trim()
@@ -415,12 +410,10 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                 }
             }
 
-            // 提取实际内容
             val content =
                     if (metadataEndIndex < lines.size) {
                         lines.subList(metadataEndIndex, lines.size).joinToString("\n")
                     } else {
-                        // 如果没有找到元数据/内容分隔符，使用整个内容
                         result.content
                     }
 
@@ -443,19 +436,17 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
         }
     }
 
-    /** 使用WebView加载页面并提取内容 */
     private suspend fun loadWebPageAndExtractContent(url: String, headers: Map<String, String>, userAgent: String, includeImageLinks: Boolean): String {
         return suspendCancellableCoroutine { continuation ->
             AppLogger.d(TAG, "Starting to load web page: $url")
 
-            // 确保UI操作在主线程上执行
             Handler(Looper.getMainLooper()).post {
                 try {
                     val windowManager =
                             context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                     overlayWindowManager = windowManager
 
-                    // 创建生命周期管理器
+                    // createlifecyclemanager
                     val lifecycleOwner =
                             ServiceLifecycleOwner().apply {
                                 handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
@@ -477,12 +468,10 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
 
                     val composeView =
                             ComposeView(context).apply {
-                                // 设置视图组合策略
                                 setViewCompositionStrategy(
                                         ViewCompositionStrategy.DisposeOnDetachedFromWindow
                                 )
 
-                                // 使用自定义的生命周期所有者
                                 setViewTreeLifecycleOwner(lifecycleOwner)
                                 setViewTreeViewModelStoreOwner(lifecycleOwner)
                                 setViewTreeSavedStateRegistryOwner(lifecycleOwner)
@@ -496,15 +485,12 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                 userAgent = userAgent,
                                 includeImageLinks = includeImageLinks,
                                 onWebViewCreated = { webView ->
-                                    // 存储WebView引用以便清理
                                     webViewReference = webView
                                 },
                                 onContentExtracted = { content ->
                                     AppLogger.d(TAG, "Content extracted, length: ${content.length}")
 
-                                    // 在完成内容提取后进行资源清理
                                     try {
-                                        // 清理生命周期资源
                                         lifecycleOwner.handleLifecycleEvent(
                                                 Lifecycle.Event.ON_PAUSE
                                         )
@@ -513,17 +499,14 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                 Lifecycle.Event.ON_DESTROY
                                         )
 
-                                        // 清理WebView
+                                        // cleanupWebView
                                         cleanupWebView(webViewReference)
 
                                         removeIndicatorWindow()
 
-                                        // 清理Compose View并移除窗口
                                         CoroutineScope(Dispatchers.Main).launch {
-                                            // 首先设置内容为空，释放组合资源
                                             composeView.setContent {}
 
-                                            // 使用try-catch以确保即使移除窗口失败也能继续
                                             try {
                                                 windowManager.removeView(composeView)
                                                 AppLogger.d(TAG, "ComposeView removed from window")
@@ -541,7 +524,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                 overlayLifecycleOwner = null
                                             }
 
-                                            // 恢复协程
+                                            // resumecoroutine
                                             if (continuation.isActive) {
                                                 continuation.resume(content)
                                             }
@@ -573,22 +556,17 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
 
                         showIndicatorWindow()
 
-                        // 添加取消回调以处理协程取消
                         continuation.invokeOnCancellation {
-                            // 确保在主线程上执行UI操作
                             Handler(Looper.getMainLooper()).post {
                                 try {
-                                    // 清理生命周期资源
                                     lifecycleOwner.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
                                     lifecycleOwner.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
                                     lifecycleOwner.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
 
-                                    // 清理WebView资源
                                     cleanupWebView(webViewReference)
 
                                     removeIndicatorWindow()
 
-                                    // 移除视图
                                     composeView.setContent {}
                                     windowManager.removeView(composeView)
                                     AppLogger.d(TAG, "Web browser window removed on cancellation")
@@ -691,7 +669,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                             ViewCompositionStrategy.DisposeOnDetachedFromWindow
                     )
 
-                    // 使用自定义的生命周期所有者
                     setViewTreeLifecycleOwner(lifecycleOwner)
                     setViewTreeViewModelStoreOwner(lifecycleOwner)
                     setViewTreeSavedStateRegistryOwner(lifecycleOwner)
@@ -827,35 +804,30 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
         }
     }
 
-    /** 清理WebView资源的辅助方法 */
     private fun cleanupWebView(webView: WebView?) {
         webView?.apply {
-            // 先停止加载
             stopLoading()
 
-            // 清理WebView状态
+            // cleanupWebViewstate
             clearHistory()
             clearCache(true)
             clearFormData()
             clearSslPreferences()
 
-            // 清理JavaScript状态
+            // cleanupJavaScriptstate
             evaluateJavascript("javascript:void(0);", null)
 
-            // 加载空白页以释放资源
             loadUrl("about:blank")
 
-            // 暂停WebView
+            // pauseWebView
             onPause()
 
-            // 移除回调和消息
             handler?.removeCallbacksAndMessages(null)
 
-            // 销毁WebView
+            // destroyWebView
             destroy()
         }
 
-        // 请求GC回收资源
         System.gc()
     }
 
@@ -873,30 +845,28 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
             isExpanded: State<Boolean>,
             onMinimizeRequested: () -> Unit
     ) {
-        // 页面状态
-        val isLoading = remember { mutableStateOf(true) } // 页面是否正在加载
-        val pageLoaded = remember { mutableStateOf(false) } // 页面是否已加载完成
-        val currentUrl = remember { mutableStateOf(url) } // 当前URL
-        val pageTitle = remember { mutableStateOf("") } // 页面标题
+        val isLoading = remember { mutableStateOf(true) } // yesnocurrently
+        val pageLoaded = remember { mutableStateOf(false) } // yesnoalreadydone
+        val currentUrl = remember { mutableStateOf(url) } // currentURL
+        val pageTitle = remember { mutableStateOf("") } // title
 
-        // 内容状态
-        val pageContent = remember { mutableStateOf("") } // 提取的页面内容
-        val hasExtractedContent = remember { mutableStateOf(false) } // 是否已提取内容
+        // contentstate
+        val pageContent = remember { mutableStateOf("") } // content
+        val hasExtractedContent = remember { mutableStateOf(false) } // yesnoalreadycontent
 
         val extractionRequested = remember { mutableStateOf(false) }
         val loadToken = remember { mutableStateOf(0) }
 
-        // 自动模式状态
-        val autoModeEnabled = remember { mutableStateOf(true) } // 是否启用自动模式
-        val autoCountdownActive = remember { mutableStateOf(false) } // 倒计时是否激活
-        val autoCountdownSeconds = remember { mutableStateOf(5) } // 倒计时秒数
-        val isCaptchaVerification = remember { mutableStateOf(false) } // 是否需要人机验证
+        // automodestate
+        val autoModeEnabled = remember { mutableStateOf(true) } // yesnoenableautomode
+        val autoCountdownActive = remember { mutableStateOf(false) } // countdownyesno
+        val autoCountdownSeconds = remember { mutableStateOf(5) } // countdown
+        val isCaptchaVerification = remember { mutableStateOf(false) } // yesnoneedwantverify
 
         LaunchedEffect(isCaptchaVerification.value) {
             onCaptchaStateChanged(isCaptchaVerification.value)
         }
 
-        // 修改LaunchedEffect部分，使滚动和倒计时同时进行
         LaunchedEffect(autoCountdownActive.value, isCaptchaVerification.value) {
             if (autoCountdownActive.value) {
                 val countdownDuration = if (isCaptchaVerification.value) 60 else 5
@@ -943,7 +913,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         if (autoModeEnabled.value) {
                             autoCountdownActive.value = true
                             autoScrollToBottom(webView) {
-                                AppLogger.d(TAG, "页面滚动完成")
+                                AppLogger.d(TAG, "done")
                             }
                         }
                     }
@@ -1006,7 +976,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                // 状态文本根据当前状态动态变化
                                 val statusText =
                                         when {
                                             !pageLoaded.value -> context.getString(R.string.webvisit_status_loading_page)
@@ -1044,7 +1013,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                         // Configure WebViewClient
                                         webView.webViewClient =
                                                 object : WebViewClient() {
-                                                    // 追踪上一个URL，用于检测重定向
                                                     private var lastLoadedUrl: String = ""
 
                                                     override fun onPageStarted(
@@ -1066,7 +1034,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                         super.onPageFinished(view, loadedUrl)
                                                         AppLogger.d(TAG, "Loaded URL: $loadedUrl")
 
-                                                        // 检查是否是重定向或新页面
                                                         val isNewPage = lastLoadedUrl != loadedUrl
                                                         lastLoadedUrl = loadedUrl
 
@@ -1074,9 +1041,8 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                         pageTitle.value = view.title ?: ""
                                                         pageLoaded.value = true
 
-                                                        // 如果是重定向或新页面，重置提取状态
                                                         if (isNewPage) {
-                                                            AppLogger.d(TAG, "页面发生重定向或加载了新页面，重置提取状态")
+                                                            AppLogger.d(TAG, "ornew，state")
                                                             isLoading.value = true
                                                             hasExtractedContent.value = false
                                                             extractionRequested.value = false
@@ -1086,30 +1052,25 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                             isCaptchaVerification.value = false
                                                         }
 
-                                                        // 检查是否是Google人机验证页面
                                                         if (loadedUrl.contains("google.com/sorry/index")) {
                                                             AppLogger.d(TAG, "Google CAPTCHA page detected, returning error.")
                                                             onContentExtracted("{\"error\":\"Google CAPTCHA detected. Please try again later or solve it in a browser.\"}")
                                                             return@onPageFinished
                                                         }
 
-                                                        // 检查是否需要人机验证
-                                                        view.evaluateJavascript("(function() { return document.body.innerText.includes('人机验证') || document.body.innerHTML.includes('captcha'); })();") { result ->
+                                                        view.evaluateJavascript("(function() { return document.body.innerText.includes('verify') || document.body.innerHTML.includes('captcha'); })();") { result ->
                                                             val isCaptcha = result?.toBoolean() ?: false
                                                             if (isCaptcha && !isCaptchaVerification.value) {
                                                                 isCaptchaVerification.value = true
-                                                                autoModeEnabled.value = false // 需要手动验证，禁用自动模式
-                                                                autoCountdownActive.value = true // 开始60秒倒计时
+                                                                autoModeEnabled.value = false // needwantmanualverify，disableautomode
+                                                                autoCountdownActive.value = true // start60countdown
                                                             } else if (!isCaptcha && isCaptchaVerification.value) {
-                                                                // 用户完成了验证
                                                                 isCaptchaVerification.value = false
                                                                 autoModeEnabled.value = true
-                                                                // 重新触发内容提取和5秒倒计时
                                                                 triggerContentExtraction(view)
                                                             }
                                                         }
 
-                                                        // 页面加载完成后，如果不是人机验证模式，则延迟自动提取内容
                                                         if (autoModeEnabled.value && !isCaptchaVerification.value) {
                                                             triggerContentExtraction(view)
                                                         }
@@ -1118,7 +1079,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                     private fun triggerContentExtraction(view: WebView) {
                                                         Handler(Looper.getMainLooper()).postDelayed({
                                                             if (!view.isAttachedToWindow) {
-                                                                AppLogger.d(TAG, "WebView不再附加到窗口，跳过提取")
+                                                                AppLogger.d(TAG, "WebViewnotagainto，skip")
                                                                 return@postDelayed
                                                             }
 
@@ -1133,7 +1094,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                                     if (autoModeEnabled.value) {
                                                                         autoCountdownActive.value = true
                                                                         autoScrollToBottom(view) {
-                                                                            AppLogger.d(TAG, "页面滚动完成")
+                                                                            AppLogger.d(TAG, "done")
                                                                         }
                                                                     }
                                                                 }
@@ -1147,7 +1108,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                     ): Boolean {
                                                         val uri = request.url
                                                         val newUrl = uri.toString()
-                                                        AppLogger.d(TAG, "URL变化: $newUrl")
+                                                        AppLogger.d(TAG, "URL: $newUrl")
 
                                                         val scheme = uri.scheme?.lowercase()
                                                         if (scheme != "http" && scheme != "https") {
@@ -1192,34 +1153,27 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                 },
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                                 update = { webView ->
-                                    // 存储最新的WebView引用
                                     webViewReference = webView
-                                    // 只更新重要属性以避免重新创建
                                     webView.requestFocus()
                                 }
                         )
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // 按钮区域 - 根据当前状态显示不同按钮
                         Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // 左侧按钮 - 根据状态变化
                             OutlinedButton(
                                     onClick = {
                                         if (autoCountdownActive.value) {
-                                            // 如果正在倒计时，则取消倒计时
                                             autoCountdownActive.value = false
                                         } else if (pageLoaded.value &&
                                                         !hasExtractedContent.value &&
                                                         autoModeEnabled.value
                                         ) {
-                                            // 如果页面已加载但未提取内容，且处于自动模式，则切换到手动模式
                                             autoModeEnabled.value = false
                                         } else {
-                                            // 其他情况为取消操作
                                             onContentExtracted(context.getString(R.string.webvisit_cancelled))
                                         }
                                     }
@@ -1251,25 +1205,20 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                 }
                             }
 
-                            // 右侧按钮 - 根据状态变化
                             Button(
                                     onClick = {
                                         if (autoCountdownActive.value) {
-                                            // 如果正在倒计时，立即继续
                                             autoCountdownActive.value = false
                                             if (pageContent.value.isNotEmpty()) {
                                                 onContentExtracted(pageContent.value)
                                             }
                                         } else if (hasExtractedContent.value) {
-                                            // 如果已提取内容，直接继续
                                             onContentExtracted(pageContent.value)
                                         } else {
-                                            // 否则提取内容
                                             webViewReference?.let { webView ->
-                                                // 显示正在提取提示
                                                 isLoading.value = true
 
-                                                AppLogger.d(TAG, "触发内容提取，当前页面: ${currentUrl.value}")
+                                                AppLogger.d(TAG, "triggercontent，current: ${currentUrl.value}")
 
                                                 extractionRequested.value = true
                                                 extractPageContent(webView, includeImageLinks) { content ->
@@ -1277,7 +1226,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                                                     hasExtractedContent.value = true
                                                     pageContent.value = content
 
-                                                    // 如果是自动模式，开始倒计时
+                                                    // ifyesautomode，startcountdown
                                                     if (autoModeEnabled.value) {
                                                         autoCountdownActive.value = true
                                                     }
@@ -1307,7 +1256,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // 帮助文本
                         Text(
                                 text =
                                         when {
@@ -1330,7 +1278,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
         }
     }
 
-    /** 创建优化的WebView实例，配置所有必要的设置 */
     private fun createOptimizedWebView(
             context: Context,
             url: String,
@@ -1346,7 +1293,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                             1.0f
                     )
 
-            // 配置WebView设置
+            // configurationWebViewsettings
             with(settings) {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -1357,7 +1304,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                 displayZoomControls = false
                 userAgentString = userAgent
 
-                // 启用App Cache
+                // enableApp Cache
 //                try {
 //                    val enableMethod = this::class.java.getMethod("setAppCacheEnabled", Boolean::class.javaPrimitiveType)
 //                    enableMethod.invoke(this, true)
@@ -1372,34 +1319,27 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
 //                }
                 allowFileAccess = true
 
-                // 设置默认缓存模式，而不是完全禁用
                 cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
 
-                // 减少自动媒体加载
                 mediaPlaybackRequiresUserGesture = true
 
-                // 在Android 5.0及以上版本，默认阻止混合内容，这里明确设置
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 }
             }
 
-            // 启用交互
             isFocusable = true
             isFocusableInTouchMode = true
             requestFocus()
 
-            // 配置Cookie策略，确保第三方Cookie也被接受
             val cookieManager = CookieManager.getInstance()
             cookieManager.setAcceptCookie(true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 cookieManager.setAcceptThirdPartyCookies(this, true)
             }
 
-            // 改善内存管理
             setWillNotDraw(false)
 
-            // 应用额外配置
             val configured = configure(this)
 
             if (headers.isNotEmpty()) {
@@ -1410,26 +1350,22 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
         }
     }
 
-    /** 从加载的WebView提取页面内容 */
     private fun extractPageContent(webView: WebView, includeImageLinks: Boolean, callback: (String) -> Unit) {
-        // 检查WebView是否有效
+        // checkWebViewyesnovalid
         if (!webView.isAttachedToWindow) {
             AppLogger.e(TAG, "WebView is not attached to window, cannot extract content")
             callback("Error: WebView is not attached to window")
             return
         }
 
-        // 记录提取开始
         AppLogger.d(TAG, "Starting to extract content from web page")
 
-        // 用于提取页面内容的JavaScript
         val extractionScript =
                 """
             (function() {
                 try {
                     console.log("Starting content extraction script");
 
-                    // 提取链接
                     var links = [];
                     var linkNodes = document.querySelectorAll('a');
                     for (var i = 0; i < linkNodes.length; i++) {
@@ -1441,7 +1377,7 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         }
                     }
                     
-                    // 图片链接（可选）
+                    // imagelink（optional）
                     var imageLinks = [];
                     if (${includeImageLinks.toString().lowercase()}) {
                         var normalizeImageUrl = function(u) {
@@ -1475,7 +1411,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         }
                     }
 
-                    // 页面基本信息
                     var result = {
                         title: document.title || "No Title",
                         url: window.location.href,
@@ -1484,14 +1419,11 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         imageLinks: imageLinks
                     };
                     
-                    // 直接获取整个文档的HTML和文本内容
                     var fullHtml = document.documentElement.outerHTML;
                     var fullText = document.body.innerText;
                     
-                    // 添加元数据
                     var metadata = {};
                     
-                    // 提取所有meta标签的信息
                     var metaTags = document.querySelectorAll('meta');
                     for (var i = 0; i < metaTags.length; i++) {
                         var name = metaTags[i].getAttribute('name') || 
@@ -1504,7 +1436,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         }
                     }
                     
-                    // 添加特别关注的元数据
                     var importantMetadata = ['description', 'keywords', 'author', 'og:title', 'og:description'];
                     var metaStr = "---METADATA---\n";
                     importantMetadata.forEach(function(key) {
@@ -1513,7 +1444,6 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                         }
                     });
                     
-                    // 组合最终结果
                     result.content = "# " + result.title + "\n\n" +
                                       metaStr + "\n" +
                                       "---CONTENT---\n" +
@@ -1535,10 +1465,8 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                             "Content extraction result received. Length: ${resultContent.length}"
                     )
 
-                    // 处理JavaScript结果，去掉引号包装
                     val processedContent =
                             if (resultContent.startsWith("\"") && resultContent.endsWith("\"")) {
-                                // 解码JavaScript字符串到Kotlin字符串
                                 resultContent
                                         .substring(1, resultContent.length - 1)
                                         .replace("\\\"", "\"")
@@ -1575,13 +1503,11 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
             ?: ""
     }
 
-    /** 自动滚动页面到底部以触发可能的懒加载内容 */
     private fun autoScrollToBottom(webView: WebView, onScrollComplete: () -> Unit) {
         val scrollScript =
                 """
             (function() {
                 try {
-                    // 初始位置
                     var initialHeight = document.body.scrollHeight;
                     var scrollAttempts = 0;
                     var maxScrollAttempts = 3;
@@ -1589,100 +1515,86 @@ class StandardWebVisitTool(private val context: Context) : ToolExecutor {
                     var lastScrollHeight = 0;
                     
                     function smoothScroll() {
-                        // 检查是否到达尝试次数上限
                         if (scrollAttempts >= maxScrollAttempts) {
                             clearInterval(scrollInterval);
-                            console.log('自动滚动完成 - 达到最大尝试次数');
-                            return true; // 滚动完成
+                            console.log('autodone - tomostlargenext');
+                            return true; // done
                         }
                         
-                        // 获取当前文档高度
                         var currentHeight = document.body.scrollHeight;
                         
-                        // 如果两次滚动后高度没有变化，认为已经滚动到底部
                         if (currentHeight === lastScrollHeight && scrollAttempts > 0) {
                             scrollAttempts++;
-                            console.log('内容高度未变化，尝试次数: ' + scrollAttempts);
+                            console.log('contenthighnot，next: ' + scrollAttempts);
                         } else {
-                            // 更新上次高度
                             lastScrollHeight = currentHeight;
                         }
                         
-                        // 执行滚动
                         var currentPosition = window.pageYOffset || document.documentElement.scrollTop;
                         var targetPosition = currentHeight - window.innerHeight;
                         var distance = targetPosition - currentPosition;
                         
                         if (Math.abs(distance) < 10) {
-                            // 已接近底部，增加尝试次数
                             scrollAttempts++;
-                            console.log('已接近底部，尝试次数: ' + scrollAttempts);
+                            console.log('alreadynear，next: ' + scrollAttempts);
                             
-                            // 额外触发一次滚动确保触发所有加载
                             window.scrollTo(0, targetPosition + 1);
                             
-                            // 短暂等待后滚回正常位置
                             setTimeout(function() {
                                 window.scrollTo(0, targetPosition);
                             }, 100);
                         } else {
-                            // 平滑滚动到目标位置
                             window.scrollTo({
                                 top: targetPosition,
                                 behavior: 'smooth'
                             });
-                            console.log('滚动到位置: ' + targetPosition + '，总高度: ' + currentHeight);
+                            console.log('to: ' + targetPosition + '，high: ' + currentHeight);
                         }
                         
                         return scrollAttempts >= maxScrollAttempts;
                     }
                     
-                    // 立即执行一次初始滚动
                     var isComplete = smoothScroll();
                     if (isComplete) {
                         return 'scroll-complete';
                     }
                     
-                    // 设置定时滚动
                     scrollInterval = setInterval(function() {
                         var isComplete = smoothScroll();
                         if (isComplete) {
                             clearInterval(scrollInterval);
-                            console.log('自动滚动完成');
+                            console.log('autodone');
                             return 'scroll-complete';
                         }
-                    }, 1000); // 每秒滚动一次
+                    }, 1000); // eachnext
                     
-                    // 无论如何，最多滚动8秒
                     setTimeout(function() {
                         clearInterval(scrollInterval);
-                        console.log('自动滚动超时完成');
+                        console.log('autotimeoutdone');
                     }, 8000);
                     
                     return 'scrolling-started';
                 } catch(e) {
-                    console.error('滚动过程出错: ' + e);
+                    console.error('throughoutwrong: ' + e);
                     return 'scroll-error: ' + e;
                 }
             })();
         """.trimIndent()
 
         try {
-            AppLogger.d(TAG, "开始执行自动滚动脚本")
-            webView.evaluateJavascript(scrollScript) { result -> AppLogger.d(TAG, "滚动脚本初始执行结果: $result") }
+            AppLogger.d(TAG, "startautoscript")
+            webView.evaluateJavascript(scrollScript) { result -> AppLogger.d(TAG, "scriptstartresult: $result") }
 
-            // 等待滚动完成后执行回调
             Handler(Looper.getMainLooper())
                     .postDelayed(
                             {
-                                AppLogger.d(TAG, "自动滚动等待完成，继续处理")
+                                AppLogger.d(TAG, "autowaitdone，continueprocess")
                                 onScrollComplete()
                             },
                             5000
-                    ) // 给页面5秒钟的滚动时间
+                    ) // 5whenbetween
         } catch (e: Exception) {
-            AppLogger.e(TAG, "执行滚动脚本时出错", e)
-            // 出错时也要继续后续流程
+            AppLogger.e(TAG, "scriptwhenoutwrong", e)
             onScrollComplete()
         }
     }
@@ -1701,24 +1613,19 @@ private data class ExtractedWebData(
     data class LinkInfo(val url: String, val text: String)
 }
 
-/** 服务生命周期所有者 - 为Compose UI提供生命周期支持 必须在主线程上初始化 */
 private class ServiceLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val viewModelStoreField = ViewModelStore()
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
 
     init {
-        // 确保在主线程上初始化
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            // 在主线程上，直接初始化
             savedStateRegistryController.performRestore(null)
         } else {
-            // 如果不在主线程上，则记录警告（我们应该确保在主线程上创建实例）
             AppLogger.w(
                     "ServiceLifecycleOwner",
                     "Initializing not on main thread. This may cause issues."
             )
-            // 在实际使用时应该避免这种情况，代码已经通过 Handler(Looper.getMainLooper()).post 确保在主线程上创建
         }
     }
 
@@ -1732,11 +1639,9 @@ private class ServiceLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, Saved
         get() = savedStateRegistryController.savedStateRegistry
 
     fun handleLifecycleEvent(event: Lifecycle.Event) {
-        // 确保生命周期事件在主线程上处理
         if (Looper.myLooper() == Looper.getMainLooper()) {
             lifecycleRegistry.handleLifecycleEvent(event)
         } else {
-            // 如果不在主线程上，使用Handler将调用转到主线程
             Handler(Looper.getMainLooper()).post { lifecycleRegistry.handleLifecycleEvent(event) }
         }
     }

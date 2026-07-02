@@ -48,7 +48,6 @@ data class MemoryUiState(
         val toolTestResult: String = "",
         val isToolTestLoading: Boolean = false,
 
-        // --- 文件夹相关状态 ---
         val folderPaths: List<String> = emptyList(),
         val selectedFolderPath: String = ""
 )
@@ -150,9 +149,7 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         _uiState.update { it.copy(searchQuery = newQuery) }
     }
 
-    // --- 文件夹相关方法 ---
 
-    /** 加载所有文件夹路径列表 (categories from TwBrain) */
     fun loadFolderPaths() {
         viewModelScope.launch {
             try {
@@ -167,12 +164,10 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 手动刷新文件夹列表 */
     fun refreshFolderList() {
         loadFolderPaths()
     }
 
-    /** 选择文件夹并加载该文件夹的图谱 */
     fun selectFolder(folderPath: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, selectedFolderPath = folderPath) }
@@ -187,7 +182,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 移动框选中的记忆到目标文件夹 (updates category in TwBrain) */
     fun moveSelectedMemoriesToFolder(targetFolderPath: String) {
         viewModelScope.launch {
             val selectedIds = _uiState.value.boxSelectedNodeIds
@@ -265,7 +259,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         _uiState.update { it.copy(selectedMemory = null, selectedNodeId = null, selectedEdge = null) }
     }
 
-    /** 新建记忆 — writes to TwBrain only */
     fun createMemory(title: String, content: String, contentType: String = "text/plain") {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -290,7 +283,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 编辑记忆 — writes to TwBrain only */
     fun updateMemory(
         memory: Memory,
         newTitle: String,
@@ -325,7 +317,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 删除记忆 — from TwBrain only */
     fun deleteMemory(memoryId: Long) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -347,7 +338,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 显示批量删除确认对话框 */
     fun showBatchDeleteConfirm() {
         val selectedIds = _uiState.value.boxSelectedNodeIds
         if (selectedIds.isEmpty()) {
@@ -357,12 +347,10 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         _uiState.update { it.copy(showBatchDeleteConfirm = true) }
     }
 
-    /** 隐藏批量删除确认对话框 */
     fun dismissBatchDeleteConfirm() {
         _uiState.update { it.copy(showBatchDeleteConfirm = false) }
     }
 
-    /** 批量删除框选中的记忆（确认后执行）— from TwBrain only */
     fun deleteSelectedNodes() {
         viewModelScope.launch {
             val selectedIds = _uiState.value.boxSelectedNodeIds
@@ -399,23 +387,20 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 将框选的节点添加到已选择集合中 */
     fun addNodesToSelection(nodeIds: Set<String>) {
         _uiState.update {
             it.copy(boxSelectedNodeIds = it.boxSelectedNodeIds + nodeIds)
         }
     }
 
-    /** 进入新建/编辑状态 */
     fun startEditing(memory: Memory? = null) {
         _uiState.update { it.copy(isEditing = true, editingMemory = memory) }
     }
-    /** 取消编辑 */
+    /** canceledit */
     fun cancelEditing() {
         _uiState.update { it.copy(isEditing = false, editingMemory = null) }
     }
 
-    /** 进入/退出边的编辑状态 (no-op — TwBrain has no edges) */
     fun startEditingEdge(edge: Edge) {
         _uiState.update { it.copy(isEditingEdge = true, editingEdge = edge) }
     }
@@ -423,17 +408,15 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         _uiState.update { it.copy(isEditingEdge = false, editingEdge = null) }
     }
 
-    /** 更新边的信息 (no-op — TwBrain has no edges) */
     fun updateEdge(edge: Edge, type: String, weight: Float, description: String) {
         _uiState.update { it.copy(isLoading = false, editingEdge = null, selectedEdge = null) }
     }
 
-    /** 删除边 (no-op — TwBrain has no edges) */
+    /** deleteedge (no-op — TwBrain has no edges) */
     fun deleteEdge(edgeId: Long) {
         _uiState.update { it.copy(selectedEdge = null) }
     }
 
-    /** 切换连接模式 */
     fun toggleLinkingMode(enabled: Boolean) {
         if (enabled) {
             _uiState.update {
@@ -451,7 +434,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 切换框选模式 */
     fun toggleBoxSelectionMode(enabled: Boolean) {
         if (enabled) {
             _uiState.update {
@@ -469,7 +451,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 创建两个记忆之间的连接 (no-op — TwBrain entity graph handles relationships) */
     fun linkMemories(
             sourceUuid: String,
             targetUuid: String,
@@ -482,7 +463,7 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 从外部文件导入 (no-op — ObjectBox legacy, no documents in TwBrain) */
+    /** fromexternalfileimport (no-op — ObjectBox legacy, no documents in TwBrain) */
     fun importDocument(title: String, filePath: String, fileContent: String) {}
 
     // ─── Dead methods (kept for MemoryScreen backward compat) ─────────────
@@ -494,7 +475,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
     fun updateChunkContent(chunkId: Long, newContent: String) {}
     // ──────────────────────────────────────────────────────────────────────
 
-    /** 创建新文件夹 — creates a placeholder memory in TwBrain to establish the category. */
     fun createFolder(folderPath: String) {
         viewModelScope.launch {
             try {
@@ -514,7 +494,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 重命名文件夹 — updates the category of all memories in the old folder. */
     fun renameFolder(oldPath: String, newPath: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -539,7 +518,6 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
         }
     }
 
-    /** 删除文件夹 — deletes all memories in the folder from TwBrain. */
     fun deleteFolder(folderPath: String) {
         viewModelScope.launch {
             AppLogger.d(TAG, "deleteFolder() starting deletion of folder: $folderPath")

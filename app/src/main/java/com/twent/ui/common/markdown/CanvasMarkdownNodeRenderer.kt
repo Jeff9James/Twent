@@ -74,16 +74,8 @@ private const val TYPEWRITER_WINDOW_MS = 200
 private const val FALLBACK_MAX_TEXT_CHARS = 20_000
 
 /**
- * 通用性能优化 Modifier：仅在组件进入屏幕可见区域时才进行绘制。
  * 
- * 实现原理：
- * 1.  使用 `onGloballyPositioned` 监听组件的布局位置和大小。
- * 2.  获取 `LocalView.current.getGlobalVisibleRect()` 来确定当前窗口的可见区域。
- * 3.  通过 `layoutCoordinates.boundsInWindow()` 获取组件在窗口中的边界。
- * 4.  比较组件边界和窗口可见边界，判断组件是否应该被渲染。
- * 5.  使用 `drawWithContent`，如果组件不可见，则跳过其内容的绘制阶段，但其空间占用不变。
  *
- * @return 返回一个配置好的 Modifier。
  */
 @Composable
 private fun Modifier.drawOnlyWhenVisible(): Modifier {
@@ -93,14 +85,10 @@ private fun Modifier.drawOnlyWhenVisible(): Modifier {
     return this
             .onGloballyPositioned { layoutCoordinates ->
                 val windowRect = android.graphics.Rect()
-                // getGlobalVisibleRect 提供了视图在全局坐标系中的可见部分。
-                // 对于根视图，这给了我们应用窗口的可见部分。
                 view.getGlobalVisibleRect(windowRect)
 
                 val componentBounds = layoutCoordinates.boundsInWindow()
 
-                // 检查组件的垂直边界是否与窗口的可见垂直边界重叠。
-                // 这是检查可滚动列表中可见性的一个简单而有效的方法。
                 val newVisibility = componentBounds.top < windowRect.bottom && componentBounds.bottom > windowRect.top
 
                 if (newVisibility != isVisible) {
@@ -108,20 +96,17 @@ private fun Modifier.drawOnlyWhenVisible(): Modifier {
                 }
             }
             .drawWithContent {
-                // 仅当可组合项可见时才绘制内容。
                 if (isVisible) {
                     drawContent()
                 }
             }
 }
 
-/** 扩展函数：去除字符串首尾的所有空白字符 */
 private fun String.trimAll(): String {
     return this.trim { it.isWhitespace() }
 }
 
 /**
- * Paint 对象池 - 避免重复创建相同样式的 Paint
  */
 private object PaintCache {
     private data class PaintKey(
@@ -164,8 +149,6 @@ private object PaintCache {
 }
 
 /**
- * StaticLayout 缓存 - 避免重复创建相同的 StaticLayout
- * 使用 LRU 策略，最多缓存 100 个
  */
 private fun safeLayoutWidth(width: Int): Int = width.coerceAtLeast(1)
 
@@ -229,7 +212,6 @@ private object LayoutCache {
 }
 
 /**
- * 绘制指令 - 用于描述如何在 Canvas 上绘制内容
  */
 private sealed class DrawInstruction {
     data class Text(
@@ -251,21 +233,19 @@ private sealed class DrawInstruction {
         val layout: StaticLayout,
         val x: Float,
         val y: Float,
-        val text: CharSequence? = null // 添加字段以存储Spannable
+        val text: CharSequence? = null // addfieldwithstorageSpannable
     ) : DrawInstruction()
 }
 
 /**
- * 布局计算结果 - 包含高度、实际使用的宽度和绘制指令
  */
 private data class LayoutResult(
     val height: Float,
-    val actualWidth: Float,  // 实际使用的最大宽度
+    val actualWidth: Float,  // actuallyusingmostlargewide
     val instructions: List<DrawInstruction>
 )
 
 /**
- * 从绘制指令中提取文本内容用于无障碍朗读
  */
 private fun extractAccessibleText(instructions: List<DrawInstruction>): String {
     return buildString {
@@ -277,7 +257,6 @@ private fun extractAccessibleText(instructions: List<DrawInstruction>): String {
                 }
                 is DrawInstruction.TextLayout -> {
                     if (isNotEmpty()) append(" ")
-                    // 优先使用原始文本，否则从layout中提取
                     if (instruction.text != null) {
                         append(instruction.text.toString())
                     } else {
@@ -285,7 +264,6 @@ private fun extractAccessibleText(instructions: List<DrawInstruction>): String {
                     }
                 }
                 is DrawInstruction.Line -> {
-                    // 线条不需要朗读
                 }
             }
         }
@@ -293,16 +271,8 @@ private fun extractAccessibleText(instructions: List<DrawInstruction>): String {
 }
 
 /**
- * Canvas 版本的 Markdown 节点渲染器
  * 
- * 优化策略：
- * - 使用单个大 Canvas 绘制所有简单文本（标题、段落、列表项）
- * - 复杂组件（代码块、表格、LaTeX）保留原有的 Compose 组件
- * - 最大程度减少组件数量，提高流式渲染性能
  * 
- * 稳定性优化：
- * - 使用 remember 缓存字体大小，避免每次从 MaterialTheme 读取
- * - 稳定化 lambda 参数，减少不必要的 recompose
  */
 @Composable
 fun CanvasMarkdownNodeRenderer(
@@ -319,8 +289,6 @@ fun CanvasMarkdownNodeRenderer(
     
     val density = LocalDensity.current
     
-    // 缓存字体大小 - 避免每次 recompose 都从 MaterialTheme 读取
-    // 只有当 MaterialTheme 真正变化时才会重新计算
     val typography = MaterialTheme.typography
     val fontSizes = remember(typography) {
         FontSizes(
@@ -334,20 +302,11 @@ fun CanvasMarkdownNodeRenderer(
         )
     }
     
-    // 【关键优化】稳定化 xmlRenderer 和 onLinkClick
-    // 这两个参数虽然每次传入的引用可能不同，但实际功能是相同的
-    // 使用 rememberUpdatedState 确保我们总是使用最新的值，但不会因为引用变化而触发不必要的重组
     val currentXmlRenderer = rememberUpdatedState(xmlRenderer)
     val currentOnLinkClick = rememberUpdatedState(onLinkClick)
     
-    // 直接从 node 读取内容，不使用外层 key()
-    // 让 Compose 根据节点的实际变化自然地触发 recompose，而不是强制重建
-    // 这样可以保持 XML 渲染器等组件的内部状态（如折叠/展开状态）
     val content = node.content
     
-    // 【不使用 key() 包裹】直接调用 renderNodeContent
-    // 让内部的 remember 和组件自己根据 content 的变化来决定是否重组
-    // 这样 xmlRenderer 和 onLinkClick 的引用变化不会导致重组
     renderNodeContent(
         nodeKey = nodeKey,
         node = node,
@@ -364,7 +323,6 @@ fun CanvasMarkdownNodeRenderer(
     )
 }
 
-/** 字体大小数据类 */
 private data class FontSizes(
     val bodyMedium: TextUnit,
     val headlineLarge: TextUnit,
@@ -390,11 +348,9 @@ private fun renderNodeContent(
     fillMaxWidth: Boolean,
     isLastNode: Boolean = false
 ) {
-    // 【关键优化】只要节点内容不变，就记住原始节点实例，防止不必要的重组
     val stableNode = remember(content) { node }
 
     when (stableNode.type) {
-        // ========== 简单文本类型：使用单个大 Canvas 绘制 ==========
         MarkdownProcessorType.HEADER,
         MarkdownProcessorType.PLAIN_TEXT,
         MarkdownProcessorType.ORDERED_LIST,
@@ -418,7 +374,6 @@ private fun renderNodeContent(
             )
         }
         
-        // ========== 代码块：保留原组件 ==========
         MarkdownProcessorType.CODE_BLOCK -> {
             val codeLines = content.trimAll().lines()
             val firstLine = codeLines.firstOrNull() ?: ""
@@ -431,8 +386,6 @@ private fun renderNodeContent(
                 .dropLastWhile { it.endsWith("```") }
                 .joinToString("\n")
             
-            // 不使用 key()，让 Compose 根据位置自然识别组件
-            // 这样可以保留内部状态（如"已复制"提示、Mermaid 渲染状态）
             EnhancedCodeBlock(
                 code = codeContent,
                 language = language,
@@ -440,9 +393,7 @@ private fun renderNodeContent(
             )
         }
         
-        // ========== 表格：保留原组件 ==========
         MarkdownProcessorType.TABLE -> {
-            // 不使用 key()，让 Compose 根据位置自然识别组件
             EnhancedTableBlock(
                 tableContent = content,
                 textColor = textColor,
@@ -450,7 +401,6 @@ private fun renderNodeContent(
             )
         }
         
-        // ========== 引用块：使用 Canvas 绘制文本 + 边框 ==========
         MarkdownProcessorType.BLOCK_QUOTE -> {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
@@ -483,7 +433,6 @@ private fun renderNodeContent(
             }
         }
         
-        // ========== 分隔线 ==========
         MarkdownProcessorType.HORIZONTAL_RULE -> {
             HorizontalDivider(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -492,7 +441,6 @@ private fun renderNodeContent(
             )
         }
         
-        // ========== XML块：保留原组件 ==========
         MarkdownProcessorType.XML_BLOCK -> {
             xmlRenderer.RenderXmlContent(
                 xmlContent = content,
@@ -501,21 +449,16 @@ private fun renderNodeContent(
             )
         }
         
-        // ========== 计划执行：保留原组件 ==========
         MarkdownProcessorType.PLAN_EXECUTION -> {
-            // 不使用 key()，让 Compose 根据位置自然识别组件
-            // 这样可以保留用户交互状态（如缩放、拖动偏移量）
             PlanExecutionRenderer(
                 content = content,
                 modifier = Modifier.fillMaxWidth()
             )
         }
         
-        // ========== 图片：保留原组件 ==========
         MarkdownProcessorType.IMAGE -> {
             val imageContent = content.trimAll()
             if (isCompleteImageMarkdown(imageContent)) {
-                // 不使用 key()，让 Compose 根据位置自然识别组件
                 Box(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)
                 ) {
@@ -537,7 +480,6 @@ private fun renderNodeContent(
             }
         }
         
-        // ========== 块级 LaTeX：保留原组件 ==========
         MarkdownProcessorType.BLOCK_LATEX -> {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -550,7 +492,6 @@ private fun renderNodeContent(
                         .padding(vertical = 0.dp, horizontal = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // 提取LaTeX内容，移除各种分隔符
                     val latexContent = extractLatexContent(content.trimAll())
                     val horizontalScrollState = rememberScrollState()
                     
@@ -560,16 +501,13 @@ private fun renderNodeContent(
                             .horizontalScroll(horizontalScrollState),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        // 使用AndroidView和JLatexMath渲染LaTeX公式
                         AndroidView(
                             factory = { context ->
                                 TextView(context).apply {
-                                    // 设置初始空白状态
                                     text = ""
                                 }
                             },
                             update = { textView ->
-                                // 在update回调中渲染LaTeX公式
                                 try {
                                     val drawable = LatexCache.getDrawable(
                                         latexContent.trim(),
@@ -581,11 +519,9 @@ private fun renderNodeContent(
                                             .color(textColor.toArgb())
                                     )
                                     
-                                    // 设置边界并添加到TextView
                                     drawable.setBounds(0, 0, drawable.intrinsicWidth, drawable.intrinsicHeight)
                                     textView.setCompoundDrawables(null, drawable, null, null)
                                 } catch (e: Exception) {
-                                    // 渲染失败时回退到纯文本显示
                                     textView.text = e.message ?: textView.context.getString(R.string.common_render_failed)
                                     textView.setTextColor(textColor.toArgb())
                                     textView.textSize = 16f
@@ -599,7 +535,6 @@ private fun renderNodeContent(
             }
         }
         
-        // ========== 其他：Canvas 绘制 ==========
         else -> {
             if (content.trimAll().isEmpty()) return
             
@@ -616,8 +551,6 @@ private fun renderNodeContent(
 }
 
 /**
- * 统一的 Canvas 渲染器
- * 在一个大 Canvas 中绘制标题、段落、列表等简单文本
  */
 @Composable
 private fun UnifiedCanvasRenderer(
@@ -664,7 +597,6 @@ private fun UnifiedCanvasRenderer(
 
         val contentKey = node.content.length
 
-        // 计算布局和绘制指令（用于稳定高度/宽度）
         val layoutResult = remember(contentKey, textColor, availableWidthPx, node.type, normalTypeface, boldTypeface, isLastNode, node.children) {
             calculateLayout(
                 node = node,
@@ -745,7 +677,6 @@ private fun UnifiedCanvasRenderer(
             1f
         }
         
-        // 提取文本内容用于无障碍朗读
         val accessibleText = remember(layoutResult.instructions) {
             extractAccessibleText(layoutResult.instructions)
         }
@@ -761,7 +692,6 @@ private fun UnifiedCanvasRenderer(
             layoutResult.height.coerceIn(0f, maxHeightPx).toDp()
         }
         
-        // 使用单个 Canvas 绘制所有内容
         SafeMeasureOrFallback(
             fallback = {
                 Text(
@@ -777,7 +707,6 @@ private fun UnifiedCanvasRenderer(
                 modifier = (if (fillMaxWidth) {
                     Modifier.fillMaxWidth()
                 } else {
-                    // bubble模式：使用实际宽度，如果宽度为0则wrapContent
                     if (layoutResult.actualWidth > 0f) {
                         Modifier.width(with(localDensity) { layoutResult.actualWidth.toDp() })
                     } else {
@@ -789,23 +718,19 @@ private fun UnifiedCanvasRenderer(
                         contentDescription = safeAccessibleText
                     }
                     .pointerInput(layoutResult.instructions, onLinkClick) {
-                        // 使用 awaitEachGesture 来精确控制事件消费
                         awaitEachGesture {
                             val down = awaitPointerEvent(PointerEventPass.Initial).changes.first()
                             val downTime = System.currentTimeMillis()
                             val downPosition = down.position
                             
-                            // 等待手指抬起
                             val up = awaitPointerEvent(PointerEventPass.Initial).changes.first()
                             val upTime = System.currentTimeMillis()
                             val upPosition = up.position
                             
-                            // 检查是否是点击（而非长按或拖动）
-                            val isTap = (upTime - downTime) < 500 && // 时间小于500ms
-                                        (upPosition - downPosition).getDistance() < 10f // 移动距离小于10px
+                            val isTap = (upTime - downTime) < 500 && // whenbetweensmallat500ms
+                                        (upPosition - downPosition).getDistance() < 10f // smallat10px
                             
                             if (isTap) {
-                                // 检查是否点击到了链接
                                 var clickedLink = false
                                 layoutResult.instructions.forEach { instruction ->
                                     if (instruction is DrawInstruction.TextLayout) {
@@ -834,25 +759,20 @@ private fun UnifiedCanvasRenderer(
                                     }
                                 }
                                 
-                                // 只有点击到链接时才消费事件
                                 if (clickedLink) {
                                     up.consume()
                                 }
                             }
-                            // 如果不是点击或没有点击到链接，不消费事件，让它传递到外层
                         }
                     }
             ) {
                 drawIntoCanvas { canvas ->
-                    // 获取可见区域（屏幕内区域）
                     val clipBounds = android.graphics.Rect()
                     canvas.nativeCanvas.getClipBounds(clipBounds)
 
-                    // 只绘制在可见区域内的指令
                     layoutResult.instructions.forEach { instruction ->
                         when (instruction) {
                             is DrawInstruction.Text -> {
-                                // 判断文本是否在可见区域内
                                 val textTop = instruction.y - instruction.paint.textSize
                                 val textBottom = instruction.y + instruction.paint.descent()
 
@@ -866,7 +786,6 @@ private fun UnifiedCanvasRenderer(
                                 }
                             }
                             is DrawInstruction.Line -> {
-                                // 判断线条是否在可见区域内
                                 val lineTop = minOf(instruction.startY, instruction.endY)
                                 val lineBottom = maxOf(instruction.startY, instruction.endY)
 
@@ -881,7 +800,6 @@ private fun UnifiedCanvasRenderer(
                                 }
                             }
                             is DrawInstruction.TextLayout -> {
-                                // 使用 StaticLayout 绘制（自动换行）
                                 val layoutTop = instruction.y
                                 val layoutBottom = instruction.y + instruction.layout.height
 
@@ -901,13 +819,8 @@ private fun UnifiedCanvasRenderer(
                                         val safeNextLen = (baseLen + 1).coerceAtMost(targetLength)
                                         val x0 = layout.getPrimaryHorizontal(safeBaseLen)
                                         
-                                        // 检查下一个字符是否换行
                                         val lineOfNext = if (safeNextLen < layout.text.length) layout.getLineForOffset(safeNextLen) else line
                                         val x1 = if (lineOfNext != line) {
-                                            // 如果换行了，说明当前字符是该行的最后一个字符（可能是\n，或者是被wrap的字符）
-                                            // 这种情况下 getPrimaryHorizontal(safeNextLen) 会返回下一行的坐标（通常是0），导致计算出的 charWidth 巨大且不仅确
-                                            // 我们需要手动测量这个字符的宽度，并加在 x0 上 (假设 LTR)
-                                            // 注意：如果是 RTL，逻辑需要反过来，这里简单处理常规情况，更严谨可以使用 layout.getParagraphDirection
                                             val charWidthMeasured = layout.paint.measureText(layout.text, safeBaseLen, safeNextLen)
                                             if (layout.getParagraphDirection(line) == android.text.Layout.DIR_RIGHT_TO_LEFT) {
                                                 x0 - charWidthMeasured
@@ -921,31 +834,23 @@ private fun UnifiedCanvasRenderer(
                                         val charMinX = minOf(x0, x1)
                                         val charMaxX = maxOf(x0, x1)
                                         val charWidth = (charMaxX - charMinX).coerceAtLeast(0f)
-                                        // 修正闪烁问题：
-                                        // 之前对 charWidth <= 0.01f 的处理（直接显示整行）会导致在换行处如果有零宽字符（如某些空格或换行符处理），
-                                        // 会瞬间显示出该行后续的文字，产生闪烁。
-                                        // 现在统一使用分段绘制逻辑，并仅在字符宽度有效时才绘制淡入部分。
 
                                         val visibleRight = (charMinX + charWidth * partial).coerceIn(charMinX, charMaxX)
 
-                                        // 1. 绘制当前行之前的所有行
                                         canvas.nativeCanvas.save()
                                         canvas.nativeCanvas.clipRect(0f, 0f, layout.width.toFloat(), lineTopPx)
                                         layout.draw(canvas.nativeCanvas)
                                         canvas.nativeCanvas.restore()
 
-                                        // 2. 绘制当前行，直到当前正在显示的字符之前
                                         canvas.nativeCanvas.save()
                                         canvas.nativeCanvas.clipRect(0f, lineTopPx, charMinX, lineBottomPx)
                                         layout.draw(canvas.nativeCanvas)
                                         canvas.nativeCanvas.restore()
 
-                                        // 3. 绘制当前正在显示的字符（带淡入效果）
                                         if (charWidth > 0.01f) {
                                             val alphaInt = (partial * 255f).toInt().coerceIn(0, 255)
                                             canvas.nativeCanvas.save()
                                             canvas.nativeCanvas.clipRect(charMinX, lineTopPx, visibleRight, lineBottomPx)
-                                            // 注意：saveLayerAlpha 在某些情况下可能会对其包含的内容做混合，如果不需要可以简化
                                             canvas.nativeCanvas.saveLayerAlpha(charMinX, lineTopPx, visibleRight, lineBottomPx, alphaInt)
                                             layout.draw(canvas.nativeCanvas)
                                             canvas.nativeCanvas.restore()
@@ -966,11 +871,6 @@ private fun UnifiedCanvasRenderer(
 }
 
 /**
- * 计算 StaticLayout 的实际使用宽度（取所有行的最大宽度）
- * @param layout 要计算的 StaticLayout
- * @param offsetX 水平偏移量（用于列表项等有缩进的情况）
- * @param availableWidthPx 最大可用宽度，用于提前终止遍历
- * @return 实际使用的最大宽度
  */
 private inline fun calculateActualWidth(
     layout: StaticLayout,
@@ -981,14 +881,12 @@ private inline fun calculateActualWidth(
     for (line in 0 until layout.lineCount) {
         val lineWidth = offsetX + layout.getLineWidth(line)
         maxWidth = maxOf(maxWidth, lineWidth)
-        // 如果某行已达到最大可用宽度，无需继续遍历
         if (lineWidth >= availableWidthPx) break
     }
     return maxWidth
 }
 
 /**
- * 计算布局和生成绘制指令
  */
 private fun calculateLayout(
     node: MarkdownNodeStable,
@@ -1015,34 +913,32 @@ private fun calculateLayout(
     val content = node.content
     val instructions = mutableListOf<DrawInstruction>()
     var currentY = 0f
-    var maxWidth = 0f  // 追踪实际使用的最大宽度
+    var maxWidth = 0f  // actuallyusingmostlargewide
     
     when (node.type) {
         MarkdownProcessorType.HEADER -> {
             val level = determineHeaderLevel(content)
             val headerText = content.trimStart('#', ' ').trimAll()
             
-            // 减小标题字号：使用更小一级的字体
             val fontSize = when (level) {
-                1 -> headlineMediumSize  // 原：headlineLargeSize
-                2 -> headlineSmallSize   // 原：headlineMediumSize
-                3 -> titleLargeSize      // 原：headlineSmallSize
-                4 -> titleMediumSize     // 原：titleLargeSize
-                5 -> titleSmallSize      // 原：titleMediumSize
-                else -> bodyMediumSize   // 原：titleSmallSize
+                1 -> headlineMediumSize  // ：headlineLargeSize
+                2 -> headlineSmallSize   // ：headlineMediumSize
+                3 -> titleLargeSize      // ：headlineSmallSize
+                4 -> titleMediumSize     // ：titleLargeSize
+                5 -> titleSmallSize      // ：titleMediumSize
+                else -> bodyMediumSize   // ：titleSmallSize
             }
             
-            // 增大上下间距，提高可读性
             val topPadding = when (level) {
-                1 -> 12f  // 原：8f
-                2 -> 10f  // 原：6f
-                3 -> 8f   // 原：4f
-                else -> 6f // 原：3f
+                1 -> 12f  // ：8f
+                2 -> 10f  // ：6f
+                3 -> 8f   // ：4f
+                else -> 6f // ：3f
             } * density.density
             
             val bottomPadding = when (level) {
-                1, 2 -> 4f  // 原：2f
-                else -> 2f  // 原：1f
+                1, 2 -> 4f  // ：2f
+                else -> 2f  // ：1f
             }
             val bottomPaddingPx = bottomPadding * density.density
             
@@ -1052,7 +948,6 @@ private fun calculateLayout(
             val textPaint = PaintCache.getTextPaint(textColor, textSizePx, boldTypeface)
 
             val layout = if (node.children.isNotEmpty()) {
-                // 处理子节点列表，去除第一个子节点中的标题标记
                 val modifiedChildren = node.children.toMutableList()
                 val firstChild = modifiedChildren[0]
                 val newContent = firstChild.content.trimStart('#', ' ')
@@ -1075,7 +970,6 @@ private fun calculateLayout(
             currentY += layout.height
             maxWidth = maxOf(maxWidth, calculateActualWidth(layout, 0f, safeAvailableWidthPx))
             
-            // 最后一个节点不添加底部间距
             if (!isLastNode) {
                 currentY += bottomPaddingPx
             }
@@ -1097,19 +991,15 @@ private fun calculateLayout(
             val boldPaint = PaintCache.getPaint(textColor, textSizePx, boldTypeface)
             val textPaint = PaintCache.getTextPaint(textColor, textSizePx, normalTypeface)
             
-            // 测量标记宽度
             val markerWidth = boldPaint.measureText("$numberStr.")
             val contentX = startPadding + markerWidth + markerEndPadding
             
-            // 绘制标记
             val markerY = currentY + textSizePx
             instructions.add(DrawInstruction.Text("$numberStr.", startPadding, markerY, boldPaint))
             
-            // 使用 StaticLayout 绘制内容（支持自动换行）
             val contentWidth = (safeAvailableWidthPx - contentX.toInt()).coerceAtLeast(1)
             
             val layout = if (node.children.isNotEmpty()) {
-                // 处理子节点列表，去除第一个子节点中的列表标记
                 val modifiedChildren = node.children.toMutableList()
                 val firstChild = modifiedChildren[0]
                 val newContent = numberMatch?.let {
@@ -1134,7 +1024,6 @@ private fun calculateLayout(
             currentY += layout.height
             maxWidth = maxOf(maxWidth, calculateActualWidth(layout, contentX, safeAvailableWidthPx))
             
-            // 最后一个节点不添加底部间距
             if (!isLastNode) {
                 currentY += 2f * density.density
             }
@@ -1155,19 +1044,15 @@ private fun calculateLayout(
             val boldPaint = PaintCache.getPaint(textColor, textSizePx, boldTypeface)
             val textPaint = PaintCache.getTextPaint(textColor, textSizePx, normalTypeface)
             
-            // 测量标记宽度
             val markerWidth = boldPaint.measureText("•")
             val contentX = startPadding + markerWidth + markerEndPadding
             
-            // 绘制标记
             val markerY = currentY + textSizePx + (1f * density.density)
             instructions.add(DrawInstruction.Text("•", startPadding, markerY, boldPaint))
             
-            // 使用 StaticLayout 绘制内容（支持自动换行）
             val contentWidth = (safeAvailableWidthPx - contentX.toInt()).coerceAtLeast(1)
             
             val layout = if (node.children.isNotEmpty()) {
-                // 处理子节点列表，去除第一个子节点中的列表标记
                 val modifiedChildren = node.children.toMutableList()
                 val firstChild = modifiedChildren[0]
                 val newContent = markerMatch?.let {
@@ -1192,7 +1077,6 @@ private fun calculateLayout(
             currentY += layout.height
             maxWidth = maxOf(maxWidth, calculateActualWidth(layout, contentX, safeAvailableWidthPx))
             
-            // 最后一个节点不添加底部间距
             if (!isLastNode) {
                 currentY += 2f * density.density
             }
@@ -1240,14 +1124,12 @@ private fun calculateLayout(
             currentY += layout.height
             maxWidth = maxOf(maxWidth, calculateActualWidth(layout, 0f, safeAvailableWidthPx))
             
-            // 最后一个节点不添加底部间距
             if (!isLastNode) {
                 currentY += 6f * density.density
             }
         }
         
         else -> {
-            // 其他类型暂不处理
         }
     }
     
@@ -1255,7 +1137,6 @@ private fun calculateLayout(
 }
 
 /**
- * 从 MarkdownNode 的子节点构建 SpannableStringBuilder
  */
 private fun buildSpannableFromChildren(
     children: List<MarkdownNodeStable>,
@@ -1293,12 +1174,10 @@ private fun buildSpannableFromChildren(
                 builder.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             MarkdownProcessorType.INLINE_LATEX -> {
-                // 行内 LaTeX 渲染：使用 ImageSpan 嵌入渲染好的 LaTeX drawable
                 val latexContent = extractLatexContent(content.trimAll())
                 
                 if (density != null && fontSize != null) {
                     try {
-                        // 使用 JLatexMath 渲染 LaTeX 公式
                         val textSizePx = with(density) { fontSize.toPx() }
                         val drawable = LatexCache.getDrawable(
                             latexContent,
@@ -1310,12 +1189,10 @@ private fun buildSpannableFromChildren(
                                 .align(JLatexMathDrawable.ALIGN_LEFT)
                         )
                         
-                        // 设置 drawable 边界
                         drawable.setBounds(0, 0, drawable.intrinsicWidth, drawable.intrinsicHeight)
                         
-                        // 使用占位符空格，并应用 ImageSpan
                         val start = builder.length
-                        builder.append(" ")  // 占位符
+                        builder.append(" ")  // 
                         val end = builder.length
                         builder.setSpan(
                             ImageSpan(drawable, ImageSpan.ALIGN_BASELINE),
@@ -1324,8 +1201,7 @@ private fun buildSpannableFromChildren(
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                         )
                     } catch (e: Exception) {
-                        // 渲染失败时回退到文本显示
-                        AppLogger.e("CanvasMarkdown", "行内LaTeX渲染失败: $latexContent", e)
+                        AppLogger.e("CanvasMarkdown", "innerLaTeXfailed: $latexContent", e)
                         val start = builder.length
                         builder.append("[$latexContent]")
                         val end = builder.length
@@ -1333,7 +1209,6 @@ private fun buildSpannableFromChildren(
                         builder.setSpan(ForegroundColorSpan(primaryColor.toArgb()), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 } else {
-                    // 如果没有提供 density 和 fontSize，回退到文本显示
                     val start = builder.length
                     builder.append("[$latexContent]")
                     val end = builder.length
@@ -1346,7 +1221,6 @@ private fun buildSpannableFromChildren(
                 builder.append(content)
                 val end = builder.length
                 builder.setSpan(StyleSpan(Typeface.MONOSPACE.style), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                // 添加背景色 span（需要自定义 span）
                 builder.setSpan(ForegroundColorSpan(textColor.toArgb()), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             else -> { // PLAIN_TEXT etc.
@@ -1358,7 +1232,6 @@ private fun buildSpannableFromChildren(
 }
 
 /**
- * 单个文本的 Canvas 渲染器（用于引用块等简单场景）
  */
 @Composable
 private fun SingleTextCanvas(
@@ -1427,11 +1300,9 @@ private fun SingleTextCanvas(
                     }
             ) {
                 drawIntoCanvas { canvas ->
-                    // 获取可见区域
                     val clipBounds = android.graphics.Rect()
                     canvas.nativeCanvas.getClipBounds(clipBounds)
                     
-                    // 判断是否在可见区域内
                     if (totalHeight >= clipBounds.top && 0f <= clipBounds.bottom) {
                         layout.draw(canvas.nativeCanvas)
                     }
@@ -1470,7 +1341,6 @@ private fun SafeMeasureOrFallback(
 }
 
 /**
- * 判断标题级别
  */
 private fun determineHeaderLevel(content: String): Int {
     val headerPrefix = content.takeWhile { it == '#' }
@@ -1478,9 +1348,7 @@ private fun determineHeaderLevel(content: String): Int {
 }
 
 /**
- * 直接创建 StaticLayout (用于Spannable, 不走缓存)
  */
-/** 提取LaTeX内容，移除各种分隔符 */
 private fun extractLatexContent(content: String): String {
     return when {
         content.startsWith("$$") && content.endsWith("$$") -> content.removeSurrounding("$$")

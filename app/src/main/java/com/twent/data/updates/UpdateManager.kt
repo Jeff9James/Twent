@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-// 更新状态 - 移除下载相关状态
 sealed class UpdateStatus {
     object Initial : UpdateStatus()
     object Checking : UpdateStatus()
@@ -26,7 +25,7 @@ sealed class UpdateStatus {
             val newVersion: String,
             val updateUrl: String,
             val releaseNotes: String,
-            val downloadUrl: String = "" // 保留下载URL字段用于浏览器打开
+            val downloadUrl: String = "" // downloadURLfieldused foropen
     ) : UpdateStatus()
     data class PatchAvailable(
             val newVersion: String,
@@ -39,7 +38,6 @@ sealed class UpdateStatus {
     data class Error(val message: String) : UpdateStatus()
 }
 
-/** UpdateManager - 处理应用更新的核心类 负责检查更新 */
 class UpdateManager private constructor(private val context: Context) {
     private val TAG = "UpdateManager"
 
@@ -55,7 +53,6 @@ class UpdateManager private constructor(private val context: Context) {
         }
     }
 
-    // 更新状态LiveData，可从UI中观察
     private val _updateStatus = MutableLiveData<UpdateStatus>(UpdateStatus.Initial)
     val updateStatus: LiveData<UpdateStatus> = _updateStatus
 
@@ -76,8 +73,7 @@ class UpdateManager private constructor(private val context: Context) {
         }
 
         /**
-         * 比较两个版本号
-         * @return -1 如果v1 < v2, 0 如果 v1 == v2, 1 如果 v1 > v2
+         * @return -1 ifv1 < v2, 0 if v1 == v2, 1 if v1 > v2
          */
         private data class ParsedVersion(val major: Int, val minor: Int, val patch: Int, val patchIndex: Int)
 
@@ -112,7 +108,6 @@ class UpdateManager private constructor(private val context: Context) {
             return p1.patchIndex.compareTo(p2.patchIndex)
         }
 
-        /** 检查更新，返回更新状态 用于从MainActivity直接检查更新 */
         suspend fun checkForUpdates(context: Context, currentVersion: String): UpdateStatus {
             val manager = getInstance(context)
             return manager.checkForUpdatesInternal(currentVersion)
@@ -132,7 +127,6 @@ class UpdateManager private constructor(private val context: Context) {
         }
     }
 
-    /** 开始更新检查流程 */
     suspend fun checkForUpdates(currentVersion: String) {
         AppLogger.d(TAG, "checkForUpdates() start: currentVersion=$currentVersion")
         _updateStatus.postValue(UpdateStatus.Checking)
@@ -147,7 +141,6 @@ class UpdateManager private constructor(private val context: Context) {
         }
     }
 
-    /** 检查更新的内部实现 */
     private suspend fun checkForUpdatesInternal(currentVersion: String): UpdateStatus {
         return withContext(Dispatchers.IO) {
             try {
@@ -177,10 +170,9 @@ class UpdateManager private constructor(private val context: Context) {
                         null
                     }
 
-                // 从字符串资源中获取GitHub仓库信息
                 val aboutWebsite = context.getString(R.string.about_website)
 
-                // 解析GitHub仓库链接 - 处理HTML格式
+                // parseGitHubrepositorylink - processHTMLformat
                 val htmlContent = aboutWebsite.replace("&lt;", "<").replace("&gt;", ">")
                 val githubUrlPattern = "https://github.com/([^/\"<>]+)/([^/\"<>]+)".toRegex()
                 val matchResult = githubUrlPattern.find(htmlContent)
@@ -189,7 +181,7 @@ class UpdateManager private constructor(private val context: Context) {
                         if (matchResult != null) {
                             Pair(matchResult.groupValues[1], matchResult.groupValues[2])
                         } else {
-                            Pair("AAswordman", "Twent") // 默认值
+                            Pair("AAswordman", "Twent") // defaultvalue
                         }
 
                 val githubReleaseUtil = GithubReleaseUtil(context)

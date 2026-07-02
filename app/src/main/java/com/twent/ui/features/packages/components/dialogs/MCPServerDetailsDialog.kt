@@ -41,11 +41,8 @@ import kotlinx.coroutines.launch
  * @param onDismiss Callback to be invoked when the dialog is dismissed
  * @param onInstall Callback to be invoked when the install button is clicked
  * @param onUninstall Callback to be invoked when the uninstall button is clicked
- * @param installedPath 已安装插件的路径，如果未安装则为null
- * @param pluginConfig 插件配置，只在已安装的插件中提供
- * @param onSaveConfig 保存配置回调
- * @param onUpdateConfig 更新配置回调
- * @param mdFontSize Markdown内容的字体大小
+ * @param onSaveConfig saveconfigurationcallback
+ * @param onUpdateConfig updateconfigurationcallback
  */
 @Composable
 fun MCPServerDetailsDialog(
@@ -69,13 +66,10 @@ fun MCPServerDetailsDialog(
     val screenHeight = configuration.screenHeightDp.dp
     val screenWidth = configuration.screenWidthDp.dp
 
-    // 添加标签页状态
     var selectedTabIndex by remember { mutableStateOf(0) }
 
-    // 本地编辑的配置内容
     var localPluginConfig by remember { mutableStateOf(pluginConfig) }
 
-    // 编辑结果同步到父组件
     LaunchedEffect(localPluginConfig) { onUpdateConfig(localPluginConfig) }
 
     // Load README content for installed plugins

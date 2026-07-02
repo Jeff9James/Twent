@@ -5,16 +5,13 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /**
- * 编辑器主题定义
  */
 data class EditorTheme(
-    // 基础颜色
     val background: Color,
     val textColor: Color,
     val cursorColor: Color,
     val selectionColor: Color,
 
-    // 语法高亮颜色
     val keywordColor: Color,
     val typeColor: Color,
     val stringColor: Color,
@@ -24,29 +21,25 @@ data class EditorTheme(
     val selectorColor: Color,
     val processingColor: Color,
     
-    // Markdown特定颜色
     val headingColor: Color,
     val quoteColor: Color,
     val listItemColor: Color,
     val codeColor: Color,
     
-    // 行号
     val gutterBackground: Color,
     val gutterBorder: Color,
     val lineNumberColor: Color,
     
-    // 字体大小
     val fontSize: TextUnit
 )
 
 /**
- * 暗色主题
  */
 val DarkTheme = EditorTheme(
     background = Color(0xFF1E1E1E),
     textColor = Color(0xFFD4D4D4),
     cursorColor = Color(0xFFAEAFAD),
-    selectionColor = Color(0x66569CD6), // VSCode 风格的蓝色选区
+    selectionColor = Color(0x66569CD6), // VSCode blue
 
     keywordColor = Color(0xFF569CD6),
     typeColor = Color(0xFF4EC9B0),
@@ -70,13 +63,12 @@ val DarkTheme = EditorTheme(
 )
 
 /**
- * 亮色主题
  */
 val LightTheme = EditorTheme(
     background = Color(0xFFFFFFFF),
     textColor = Color(0xFF000000),
     cursorColor = Color(0xFF000000),
-    selectionColor = Color(0x660070C1), // VSCode 风格的蓝色选区
+    selectionColor = Color(0x660070C1), // VSCode blue
 
     keywordColor = Color(0xFF0000FF),
     typeColor = Color(0xFF267F99),
@@ -100,9 +92,7 @@ val LightTheme = EditorTheme(
 )
 
 /**
- * 根据语言获取适合的主题
  */
 fun getThemeForLanguage(_language: String): EditorTheme {
-    // 默认使用暗色主题
     return DarkTheme
 } 

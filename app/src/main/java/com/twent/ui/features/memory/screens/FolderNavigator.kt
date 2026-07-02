@@ -30,7 +30,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 
 /**
- * 文件夹展开状态的持久化数据类（与 MemoryFolderSelectionDialog 共享）
  */
 @Serializable
 data class FolderExpandedState(
@@ -38,7 +37,6 @@ data class FolderExpandedState(
 )
 
 /**
- * 配置文件选择器
  */
 @Composable
 private fun ProfileSelector(
@@ -81,7 +79,6 @@ private fun ProfileSelector(
 }
 
 /**
- * 文件夹树节点数据结构
  */
 data class FolderNode(
     val name: String,
@@ -91,13 +88,6 @@ data class FolderNode(
 )
 
 /**
- * 左侧文件夹导航组件
- * @param folderPaths 所有文件夹路径列表（扁平结构，如 ["工作/项目A", "工作/项目B", "生活"]）
- * @param selectedFolderPath 当前选中的文件夹路径
- * @param onFolderSelected 文件夹选中回调
- * @param onFolderRename 重命名文件夹回调
- * @param onFolderDelete 删除文件夹回调
- * @param onFolderCreate 创建文件夹回调
  */
 @Composable
 fun FolderNavigator(
@@ -116,19 +106,16 @@ fun FolderNavigator(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 构建文件夹树
     val rootNode = remember(folderPaths) {
         buildFolderTree(folderPaths)
     }
 
-    // 使用 rememberLocal 持久化展开状态（默认为空，即全部折叠）
     var expandedState by rememberLocal(
         key = "folder_navigator_expanded_state",
         defaultValue = FolderExpandedState(),
         serializer = serializer()
     )
     
-    // 对话框状态
     var showCreateDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -142,9 +129,7 @@ fun FolderNavigator(
         tonalElevation = 2.dp,
         shadowElevation = 4.dp
     ) {
-            // 展开状态：显示完整文件夹树
             Column(modifier = Modifier.fillMaxSize()) {
-                // 标题和收起按钮
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -166,7 +151,6 @@ fun FolderNavigator(
                         modifier = Modifier.weight(1f)
                     )
                     
-                    // 收起按钮
                     IconButton(
                         onClick = onDismissRequest
                     ) {
@@ -187,14 +171,12 @@ fun FolderNavigator(
                     onProfileSelected = onProfileSelected
                 )
                 
-                // 新建文件夹按钮和刷新按钮
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    // 刷新按钮
                     if (onRefresh != null) {
                         IconButton(
                             onClick = onRefresh,
@@ -208,7 +190,6 @@ fun FolderNavigator(
                         }
                     }
 
-                    // 新建文件夹按钮
                     IconButton(
                         onClick = { showCreateDialog = true },
                         modifier = Modifier.size(32.dp)
@@ -221,7 +202,7 @@ fun FolderNavigator(
                     }
                 }
 
-                // "全部"选项
+                // "all"options
                 FolderItem(
                     name = stringResource(R.string.folder_navigator_all),
                     fullPath = "",
@@ -234,7 +215,6 @@ fun FolderNavigator(
                     onLongClick = null
                 )
 
-                // 文件夹树
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -246,7 +226,6 @@ fun FolderNavigator(
                         selectedPath = selectedFolderPath,
                         expandedPaths = expandedState.expandedPaths,
                         onToggleExpand = { path ->
-                            // 持久化展开状态
                             expandedState = if (path in expandedState.expandedPaths) {
                                 expandedState.copy(expandedPaths = expandedState.expandedPaths - path)
                             } else {
@@ -262,7 +241,6 @@ fun FolderNavigator(
             }
     }
     
-    // 对话框
     if (showCreateDialog) {
         FolderCreateDialog(
             onDismiss = { showCreateDialog = false },
@@ -303,7 +281,6 @@ fun FolderNavigator(
         )
     }
     
-    // 右键菜单（不与其他对话框同时显示）
     if (contextMenuFolder != null && !showRenameDialog && !showDeleteDialog) {
         FolderContextMenu(
             folderPath = contextMenuFolder!!,
@@ -319,7 +296,6 @@ fun FolderNavigator(
 }
 
 /**
- * 递归渲染文件夹树
  */
 @OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.renderFolderTree(
@@ -352,7 +328,6 @@ private fun LazyListScope.renderFolderTree(
             )
         }
 
-        // 如果展开且有子节点，递归渲染
         if (isExpanded && hasChildren) {
             renderFolderTree(
                 nodes = node.children,
@@ -368,7 +343,6 @@ private fun LazyListScope.renderFolderTree(
 }
 
 /**
- * 单个文件夹项
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -396,7 +370,6 @@ private fun FolderItem(
         MaterialTheme.colorScheme.onSurface
     }
     
-    // 展开箭头的旋转动画
     val rotationAngle by animateFloatAsState(
         targetValue = if (isExpanded) 90f else 0f,
         animationSpec = tween(durationMillis = 200),
@@ -422,7 +395,6 @@ private fun FolderItem(
             .padding(start = (8 + level * 16).dp, top = 10.dp, bottom = 10.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 展开/折叠图标
         if (hasChildren) {
             IconButton(
                 onClick = onToggleExpand,
@@ -442,7 +414,6 @@ private fun FolderItem(
             Spacer(modifier = Modifier.width(24.dp))
         }
 
-        // 文件夹图标
         Icon(
             imageVector = if (hasChildren && isExpanded) Icons.Default.FolderOpen else Icons.Default.Folder,
             contentDescription = stringResource(R.string.foldernav_folder),
@@ -452,7 +423,6 @@ private fun FolderItem(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // 文件夹名称
         Text(
             text = name,
             style = MaterialTheme.typography.bodyMedium,
@@ -463,9 +433,6 @@ private fun FolderItem(
 }
 
 /**
- * 从扁平路径列表构建文件夹树
- * @param paths 路径列表，如 ["工作/项目A", "工作/项目B", "生活/健康"]
- * @return 根节点（虚拟根节点，不显示）
  */
 private fun buildFolderTree(paths: List<String>): FolderNode {
     val root = FolderNode("", "")
@@ -480,14 +447,13 @@ private fun buildFolderTree(paths: List<String>): FolderNode {
         parts.forEachIndexed { index, part ->
             currentPath = if (currentPath.isEmpty()) part else "$currentPath/$part"
 
-            // 查找是否已有此节点
             var childNode = currentNode.children.find { it.name == part }
             if (childNode == null) {
-                // 创建新节点
+                // createnewnode
                 childNode = FolderNode(
                     name = part,
                     fullPath = currentPath,
-                    isExpanded = false // 默认收起
+                    isExpanded = false // defaultcollapse
                 )
                 currentNode.children.add(childNode)
             }
@@ -499,7 +465,6 @@ private fun buildFolderTree(paths: List<String>): FolderNode {
 }
 
 /**
- * 文件夹右键菜单
  */
 @Composable
 private fun FolderContextMenu(
@@ -520,13 +485,11 @@ private fun FolderContextMenu(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
                     onRename()
-                    // 不调用 onDismiss()，让菜单自动隐藏
                 }) {
                     Text(stringResource(R.string.memory_rename_folder))
                 }
                 TextButton(onClick = {
                     onDelete()
-                    // 不调用 onDismiss()，让菜单自动隐藏
                 }) {
                     Text(stringResource(R.string.memory_delete), color = MaterialTheme.colorScheme.error)
                 }
@@ -541,7 +504,6 @@ private fun FolderContextMenu(
 }
 
 /**
- * 创建文件夹对话框
  */
 @Composable
 private fun FolderCreateDialog(
@@ -583,7 +545,6 @@ private fun FolderCreateDialog(
 }
 
 /**
- * 重命名文件夹对话框
  */
 @Composable
 private fun FolderRenameDialog(
@@ -625,7 +586,6 @@ private fun FolderRenameDialog(
 }
 
 /**
- * 删除文件夹确认对话框
  */
 @Composable
 private fun FolderDeleteDialog(

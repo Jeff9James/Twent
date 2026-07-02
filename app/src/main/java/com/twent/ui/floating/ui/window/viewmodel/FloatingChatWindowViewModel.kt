@@ -13,14 +13,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** 窗口模式的状态数据类 */
 data class DraggableWindowState(
     val width: Dp,
     val height: Dp,
     val scale: Float,
 )
 
-/** FloatingChatWindowMode 的 ViewModel，管理窗口相关的状态和逻辑 */
 class FloatingChatWindowModeViewModel(
     private val floatContext: FloatContext
 ) {
@@ -41,7 +39,6 @@ class FloatingChatWindowModeViewModel(
             }
         } ?: android.app.Application()
 
-    // 窗口状态
     var windowState by mutableStateOf(
         DraggableWindowState(
             width = floatContext.windowWidthState,
@@ -51,24 +48,18 @@ class FloatingChatWindowModeViewModel(
     )
         private set
 
-    // 拖动状态
     var isDragging by mutableStateOf(false)
         private set
 
-    // 标题栏悬停状态
     var titleBarHover by mutableStateOf(false)
 
-    // 按钮状态
     var closeButtonPressed by mutableStateOf(false)
     var closeHover by mutableStateOf(false)
     // minimizeHover removed — pebble minimize (MinimizeButton + FloatingChatBallMode) was deleted
 
-    // 流式更新触发器
     var streamUpdateTrigger by mutableStateOf(0)
 
     /**
-     * 同步窗口状态
-     * 当用户不在拖动时，从 floatContext 同步状态
      */
     fun syncWindowState() {
         if (!isDragging) {
@@ -81,21 +72,18 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 开始拖动
      */
     fun startDragging() {
         isDragging = true
     }
 
     /**
-     * 结束拖动
      */
     fun endDragging() {
         isDragging = false
     }
 
     /**
-     * 开始边缘调整大小
      */
     fun startEdgeResize() {
         isDragging = true
@@ -103,7 +91,6 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 结束边缘调整大小
      */
     fun endEdgeResize() {
         isDragging = false
@@ -112,7 +99,6 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 处理窗口大小调整
      */
     fun handleResize(newWidth: Dp, newHeight: Dp) {
         val maxWidth = (floatContext.screenWidth * 0.8f).coerceAtLeast(150.dp)
@@ -128,7 +114,6 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 处理缩放变化
      */
     fun handleScaleChange(newScale: Float) {
         val oldScale = windowState.scale
@@ -143,7 +128,6 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 切换缩放比例（点击缩放按钮时）
      */
     fun toggleScale() {
         val newScale = when {
@@ -156,35 +140,30 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 增加流式更新触发器计数
      */
     fun incrementStreamUpdateTrigger() {
         streamUpdateTrigger++
     }
 
     /**
-     * 处理窗口移动
      */
     fun handleMove(dx: Float, dy: Float) {
         floatContext.onMove(dx, dy, windowState.scale)
     }
 
     /**
-     * 切换附件面板
      */
     fun toggleAttachmentPanel() {
         floatContext.showAttachmentPanel = !floatContext.showAttachmentPanel
     }
 
     /**
-     * 显示输入对话框
      */
     fun showInputDialog() {
         floatContext.showInputDialog = true
     }
 
     /**
-     * 隐藏输入对话框
      */
     fun hideInputDialog() {
         floatContext.showInputDialog = false
@@ -192,7 +171,6 @@ class FloatingChatWindowModeViewModel(
     }
 
     /**
-     * 启动UI自动化
      */
     fun startUIAutomation(task: String) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -221,7 +199,6 @@ class FloatingChatWindowModeViewModel(
 }
 
 /**
- * 创建并记住 ViewModel 实例
  */
 @Composable
 fun rememberFloatingChatWindowModeViewModel(

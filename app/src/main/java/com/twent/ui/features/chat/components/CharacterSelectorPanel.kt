@@ -99,7 +99,6 @@ fun CharacterSelectorPanel(
                     Column(
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        // 标题栏
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -120,7 +119,7 @@ fun CharacterSelectorPanel(
                             )
                         }
                         
-                        // 角色列表
+                        // rolelist
                         LazyColumn(
                             modifier = Modifier.heightIn(max = 320.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -182,7 +181,6 @@ fun CharacterItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 头像区域
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -213,7 +211,7 @@ fun CharacterItem(
             
             Spacer(modifier = Modifier.width(12.dp))
             
-            // 角色信息
+            // roleinformation
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -239,7 +237,6 @@ fun CharacterItem(
                 }
             }
             
-            // 选中状态指示器（右侧）
             if (isSelected) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(

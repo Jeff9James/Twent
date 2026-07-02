@@ -68,27 +68,23 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "MarkdownImageRenderer"
 
-/** 判断Markdown图片语法是否完整 检查是否有完整的 ![alt](url) 语法 */
 internal fun isCompleteImageMarkdown(content: String): Boolean {
-    // 最基本的检查：包含![和]和(和)
     return content.contains("![") &&
             content.contains("](") &&
             content.indexOf(')') > content.indexOf('(')
 }
 
-/** 从Markdown图片语法中提取Alt文本 */
 internal fun extractMarkdownImageAlt(imageContent: String): String {
     val startMarker = imageContent.indexOf("![")
     if (startMarker == -1) return ""
 
-    val startBracket = startMarker + 2 // 跳过"!["
+    val startBracket = startMarker + 2 // skip"!["
     val endBracket = imageContent.indexOf(']', startBracket)
 
     if (endBracket == -1) return ""
     return imageContent.substring(startBracket, endBracket).trim()
 }
 
-/** 从Markdown图片语法中提取URL */
 internal fun extractMarkdownImageUrl(imageContent: String): String {
     val startParenthesis = imageContent.indexOf('(')
     if (startParenthesis == -1) return ""
@@ -99,21 +95,17 @@ internal fun extractMarkdownImageUrl(imageContent: String): String {
     return imageContent.substring(startParenthesis + 1, endParenthesis).trim()
 }
 
-/** 判断是否为大图片 简单根据图片URL后缀来判断 */
 private fun isLargeImage(url: String): Boolean {
-    // 通常视为"大图片"的文件格式
     val largeImageExtensions = listOf(".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".webp")
     return largeImageExtensions.any { url.lowercase().endsWith(it) }
 }
 
-/** Markdown图片渲染器组件 支持流式渲染和图片预览功能 */
 @Composable
 fun MarkdownImageRenderer(
         imageMarkdown: String,
         modifier: Modifier = Modifier,
-        maxImageHeight: Int = 160 // 更小的默认最大高度
+        maxImageHeight: Int = 160 // moresmalldefaultmostlargehigh
 ) {
-    // 只有完整的Markdown图片语法才会被渲染
     if (!isCompleteImageMarkdown(imageMarkdown)) {
         return
     }
@@ -125,10 +117,8 @@ fun MarkdownImageRenderer(
         return
     }
 
-    // 全屏预览状态
     var showFullScreen by remember { mutableStateOf(false) }
 
-    // 无障碍朗读描述：只朗读块类型
     val accessibilityDesc = if (imageAlt.isNotEmpty()) {
         "${stringResource(R.string.image_block)}: $imageAlt"
     } else {
@@ -141,12 +131,11 @@ fun MarkdownImageRenderer(
                 .padding(vertical = 2.dp)
                 .semantics { contentDescription = accessibilityDesc }
     ) {
-        // 图片容器 - 移除容器的圆角，只保留基本的布局
         Box(
                 modifier =
                         Modifier.wrapContentHeight()
                             .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp)) // 增加圆角大小为12dp
+                                .clip(RoundedCornerShape(12.dp)) // largesmallfor12dp
                                 .clickable { showFullScreen = true }
         ) {
             SubcomposeAsyncImage(
@@ -161,20 +150,20 @@ fun MarkdownImageRenderer(
                                 .align(Alignment.Center)
                                     .heightIn(max = maxImageHeight.dp),
                     contentScale = ContentScale.Fit,
-                    onSuccess = { /* 移除复杂的宽高比计算 */},
+                    onSuccess = { /* complexcomplexwidehigh */},
                     loading = {
                         Box(
                                 modifier =
                                         Modifier.fillMaxWidth()
-                                                .height(50.dp) // 更小的加载区域
+                                                .height(50.dp) // moresmall
                                                 .background(
                                                         Color.LightGray.copy(alpha = 0.1f)
-                                                ), // 更淡的背景
+                                                ), // more
                                 contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp), // 更小的加载指示器
-                                    strokeWidth = 2.dp, // 更细的加载指示器
+                                    modifier = Modifier.size(20.dp), // moresmall
+                                    strokeWidth = 2.dp, // more
                                     color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -182,7 +171,7 @@ fun MarkdownImageRenderer(
                     error = {
                         Text(
                                 text = stringResource(R.string.image_load_failed),
-                                color = Color.Red.copy(alpha = 0.7f), // 更淡的文字颜色
+                                color = Color.Red.copy(alpha = 0.7f), // more
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -191,23 +180,21 @@ fun MarkdownImageRenderer(
             )
         }
 
-        // 显示图片说明，仅在需要时显示
         if (imageAlt.isNotEmpty()) {
             Text(
                     text = imageAlt,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier =
-                            Modifier.fillMaxWidth() // 确保文本占据整个宽度
+                            Modifier.fillMaxWidth() // correcttextaccordingwide
                                     .padding(horizontal = 2.dp, vertical = 1.dp),
-                    textAlign = TextAlign.Center, // 居中对齐
+                    textAlign = TextAlign.Center, // mediumpair
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
             )
         }
     }
 
-    // 全屏预览对话框
     if (showFullScreen) {
         FullScreenImageDialog(
                 imageUrl = imageUrl,
@@ -217,7 +204,6 @@ fun MarkdownImageRenderer(
     }
 }
 
-/** 全屏图片预览对话框 */
 @Composable
 private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -225,7 +211,6 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
     var isSaving by remember { mutableStateOf(false) }
     var savedSuccess by remember { mutableStateOf<Boolean?>(null) }
 
-    // 缩放和平移状态
     var scale by remember { mutableStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
 
@@ -240,7 +225,7 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.9f)) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // 图片内容
+                // imagecontent
                 SubcomposeAsyncImage(
                         model =
                                 ImageRequest.Builder(context)
@@ -258,11 +243,8 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
                                         )
                                         .pointerInput(Unit) {
                                             detectTransformGestures { _, pan, zoom, _ ->
-                                                // 限制缩放范围
                                                 scale = (scale * zoom).coerceIn(0.5f, 3f)
 
-                                                // 修复缩放限制计算错误
-                                                // 根据缩放计算最大偏移值，使用绝对值确保正数
                                                 val maxX =
                                                         (size.width * (scale - 1) / 2)
                                                                 .coerceAtLeast(0f)
@@ -270,7 +252,6 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
                                                         (size.height * (scale - 1) / 2)
                                                                 .coerceAtLeast(0f)
 
-                                                // 使用安全的范围限制
                                                 offset =
                                                         Offset(
                                                                 x =
@@ -318,7 +299,6 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
                         }
                 )
 
-                // 顶部工具栏
                 Box(
                         modifier =
                                 Modifier.fillMaxWidth()
@@ -373,7 +353,7 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
                     }
                 }
 
-                // 显示保存结果
+                // showsaveresult
                 savedSuccess?.let { success ->
                     Box(
                             modifier =
@@ -391,7 +371,6 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
                     }
                 }
 
-                // 重置缩放按钮
                 if (scale != 1f || offset != Offset.Zero) {
                     IconButton(
                             onClick = {
@@ -412,15 +391,12 @@ private fun FullScreenImageDialog(imageUrl: String, imageAlt: String, onDismiss:
     }
 }
 
-/** 从URL保存图片到设备相册 */
 private suspend fun saveImageFromUrl(context: Context, imageUrl: String): Boolean =
         withContext(Dispatchers.IO) {
             try {
-                // 创建图片文件名
                 val fileName =
                         "markdown_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())}.jpg"
 
-                // 根据Android版本选择不同的保存策略
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val contentValues =
                             ContentValues().apply {
@@ -439,7 +415,7 @@ private suspend fun saveImageFromUrl(context: Context, imageUrl: String): Boolea
                             )
                     uri?.let { imageUri ->
                         context.contentResolver.openOutputStream(imageUri)?.use { outputStream ->
-                            // 下载图片
+                            // downloadimage
                             val connection = java.net.URL(imageUrl).openConnection()
                             connection.connect()
                             connection.getInputStream().use { input -> input.copyTo(outputStream) }
@@ -447,7 +423,6 @@ private suspend fun saveImageFromUrl(context: Context, imageUrl: String): Boolea
                         }
                     }
                 } else {
-                    // 较老版本的Android使用传统文件访问方式
                     val imagesDir =
                             Environment.getExternalStoragePublicDirectory(
                                     Environment.DIRECTORY_PICTURES
@@ -456,7 +431,7 @@ private suspend fun saveImageFromUrl(context: Context, imageUrl: String): Boolea
 
                     val imageFile = File(markdownDir, fileName)
                     FileOutputStream(imageFile).use { outputStream ->
-                        // 下载图片
+                        // downloadimage
                         val connection = java.net.URL(imageUrl).openConnection()
                         connection.connect()
                         connection.getInputStream().use { input -> input.copyTo(outputStream) }
@@ -466,7 +441,7 @@ private suspend fun saveImageFromUrl(context: Context, imageUrl: String): Boolea
 
                 return@withContext false
             } catch (e: Exception) {
-                AppLogger.e(TAG, "保存图片失败", e)
+                AppLogger.e(TAG, "saveimagefailed", e)
                 return@withContext false
             }
         }

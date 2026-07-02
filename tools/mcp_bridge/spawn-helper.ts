@@ -7,7 +7,6 @@ import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 
-// 扩展 MCPClient 以支持自定义 headers
 class MCPClientWithHeaders extends MCPClient {
     async connectWithHeaders(options: {
         url: string;
@@ -19,7 +18,6 @@ class MCPClientWithHeaders extends MCPClient {
             ? new SSEClientTransport(new URL(options.url), { requestInit })
             : new StreamableHTTPClientTransport(new URL(options.url), { requestInit });
 
-        // 访问私有的 client 和 transports (使用 any 绕过类型检查)
         const clientInstance = (this as any).client as Client;
         const transportsArray = (this as any).transports as any[];
 
@@ -33,7 +31,6 @@ let serviceName: string;
 let serviceInfo: McpServiceInfo;
 
 /**
- * 展开路径中的 ~ 符号为用户主目录
  */
 function expandPath(filePath: string): string {
     if (!filePath) return filePath;
@@ -144,7 +141,6 @@ const handlers = {
                 const headerKeys = Object.keys(headers);
                 console.log(`[${serviceName}] Connecting with headers: ${headerKeys.join(', ')}`);
 
-                // 使用扩展的 connectWithHeaders 方法传递 headers
                 await client.connectWithHeaders({
                     url: serviceInfo.endpoint!,
                     headers: Object.keys(headers).length > 0 ? headers : undefined,

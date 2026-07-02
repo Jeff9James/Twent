@@ -1,7 +1,6 @@
 package com.twent.ui.features.chat.webview.workspace.editor.language
 
 /**
- * Kotlin语言支持
  */
 class KotlinSupport : BaseLanguageSupport() {
     companion object {
@@ -33,7 +32,6 @@ class KotlinSupport : BaseLanguageSupport() {
         private val FILE_EXTENSIONS = listOf("kt", "kts")
         
         init {
-            // 注册语言支持
             LanguageSupportRegistry.register(KotlinSupport())
         }
     }

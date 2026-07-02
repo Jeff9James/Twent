@@ -35,7 +35,6 @@ fun WaifuModeSettingsScreen(
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val scope = rememberCoroutineScope()
     
-    // 获取当前活跃角色卡
     val activeCharacterCard = characterCardManager.activeCharacterCardFlow.collectAsState(
         initial = CharacterCard(
             id = "default_character",
@@ -52,7 +51,7 @@ fun WaifuModeSettingsScreen(
         )
     ).value
 
-    // 状态
+    // state
     var showSaveSuccess by remember { mutableStateOf(false) }
     val isWaifuModeEnabled = waifuPreferences.enableWaifuModeFlow.collectAsState(initial = false).value
     val charDelay = waifuPreferences.waifuCharDelayFlow.collectAsState(initial = 500).value
@@ -62,7 +61,6 @@ fun WaifuModeSettingsScreen(
     val enableSelfie = waifuPreferences.waifuEnableSelfieFlow.collectAsState(initial = false).value
     val selfiePrompt = waifuPreferences.waifuSelfiePromptFlow.collectAsState(initial = "").value
     
-    // 辅助保存函数，同时保存到角色卡
     val saveSettings: (suspend () -> Unit) -> Unit = { saveAction ->
         scope.launch {
             saveAction()
@@ -71,7 +69,6 @@ fun WaifuModeSettingsScreen(
         }
     }
     
-    // 显示保存成功的提示
     LaunchedEffect(showSaveSuccess) {
         if (showSaveSuccess) {
             kotlinx.coroutines.delay(2000)
@@ -90,7 +87,6 @@ fun WaifuModeSettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // 页面标题和说明
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -125,7 +121,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 角色卡绑定提示
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -162,7 +157,7 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // Waifu模式开关
+            // Waifumodeonoff
             Card(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -202,7 +197,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 延迟时间配置（仅在waifu模式启用时显示）
             if (isWaifuModeEnabled) {
                 Card(
                     modifier = Modifier.fillMaxWidth()
@@ -223,7 +217,6 @@ fun WaifuModeSettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         
-                        // 显示当前速度
                         val charsPerSecond = if (charDelay > 0) 1000f / charDelay else 0f
                         Text(
                             text = stringResource(R.string.current_speed_format, charsPerSecond),
@@ -234,7 +227,6 @@ fun WaifuModeSettingsScreen(
                         
                         Spacer(modifier = Modifier.height(16.dp))
                         
-                        // 延迟时间滑块
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -251,8 +243,8 @@ fun WaifuModeSettingsScreen(
                                         waifuPreferences.saveWaifuCharDelay(newDelay.toInt())
                                     }
                                 },
-                                valueRange = 200f..1000f, // 200ms-1000ms per character (5-1字符/秒)
-                                steps = 39, // 20ms步长
+                                valueRange = 200f..1000f, // 200ms-1000ms per character (5-1/)
+                                steps = 39, // 20mssteplong
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
@@ -272,7 +264,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 标点符号配置（仅在waifu模式启用时显示）
             if (isWaifuModeEnabled) {
                 Card(
                     modifier = Modifier.fillMaxWidth()
@@ -314,7 +305,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 动作表情配置（仅在waifu模式启用时显示）
             if (isWaifuModeEnabled) {
                 Card(
                     modifier = Modifier.fillMaxWidth()
@@ -362,7 +352,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 表情包配置（仅在waifu模式启用时显示）
             if (isWaifuModeEnabled) {
                 Card(
                     modifier = Modifier.fillMaxWidth()
@@ -409,7 +398,6 @@ fun WaifuModeSettingsScreen(
                     }
                 }
                 
-                // 管理自定义表情入口
                 Card(
                     onClick = onNavigateToCustomEmoji,
                     modifier = Modifier.fillMaxWidth(),
@@ -449,7 +437,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 自拍功能配置（仅在waifu模式启用时显示）
             if (isWaifuModeEnabled) {
                 Card(
                     modifier = Modifier.fillMaxWidth()
@@ -488,7 +475,6 @@ fun WaifuModeSettingsScreen(
                             )
                         }
                         
-                        // 如果启用了自拍功能，显示外貌提示词输入框
                         if (enableSelfie) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
@@ -536,7 +522,7 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 功能说明
+            // featuredescription
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -571,7 +557,6 @@ fun WaifuModeSettingsScreen(
                 }
             }
 
-            // 保存成功提示
             if (showSaveSuccess) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),

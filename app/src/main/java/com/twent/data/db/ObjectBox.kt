@@ -11,7 +11,6 @@ object ObjectBoxManager {
 
     fun get(context: Context, profileId: String): BoxStore {
         return stores.getOrPut(profileId) {
-            // 如果profileId是"default"，我们使用旧的数据库位置以实现向后兼容
             val dbName = if (profileId == "default") "objectbox" else "objectbox_$profileId"
             val dbDir = File(context.filesDir, dbName)
 
@@ -27,10 +26,9 @@ object ObjectBoxManager {
     }
 
     /**
-     * 物理删除指定profileId的数据库（包括关闭store和删除文件夹）。
      */
     fun delete(context: Context, profileId: String) {
-        close(profileId) // 先关闭
+        close(profileId) // off
         val dbName = if (profileId == "default") "objectbox" else "objectbox_$profileId"
         val dbDir = File(context.filesDir, dbName)
         if (dbDir.exists()) {

@@ -82,7 +82,6 @@ import com.twent.services.ChatServiceCore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-/** 渲染悬浮窗的窗口模式界面 - 简化版 */
 @Composable
 fun FloatingChatWindowMode(floatContext: FloatContext) {
     val viewModel = rememberFloatingChatWindowModeViewModel(floatContext)
@@ -98,7 +97,6 @@ fun FloatingChatWindowMode(floatContext: FloatContext) {
     FloatingChatWindowContent(floatContext, viewModel)
 }
 
-/** 主窗口内容 */
 @Composable
 private fun FloatingChatWindowContent(
     floatContext: FloatContext,
@@ -288,7 +286,6 @@ private fun RecentChatSelectorOverlay(
     }
 }
 
-/** 主窗口盒子 */
 @Composable
 private fun MainWindowBox(
     floatContext: FloatContext,
@@ -329,14 +326,12 @@ private fun MainWindowBox(
             onDismiss = onToggleRecentChatSelector
         )
 
-        // 底部高度调整分隔线
         BottomResizeHandle(
             floatContext = floatContext,
             viewModel = viewModel,
             onResizingChange = { isResizingHeight = it }
         )
 
-        // 左右边框缩放手柄
         if (!floatContext.showInputDialog) {
             RightEdgeScaleHandle(
                 floatContext = floatContext,
@@ -345,7 +340,6 @@ private fun MainWindowBox(
             )
         }
 
-        // 四个角落的缩放手柄
         if (!floatContext.showInputDialog) {
             CornerScaleHandle(
                 floatContext = floatContext,
@@ -357,7 +351,6 @@ private fun MainWindowBox(
     }
 }
 
-/** 关闭按钮效果 */
 @Composable
 private fun CloseButtonEffect(
     floatContext: FloatContext,
@@ -372,7 +365,6 @@ private fun CloseButtonEffect(
     }
 }
 
-/** 标题栏 */
 @Composable
 private fun TitleBar(
     floatContext: FloatContext,
@@ -408,7 +400,6 @@ private fun TitleBar(
                 modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 左侧按钮组
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -448,7 +439,6 @@ private fun TitleBar(
                     // The window can still be closed via the right-side close button.
                 }
 
-                // 中间可拖动区域（只占用中间空间，避免覆盖左右按钮点击）
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -468,17 +458,14 @@ private fun TitleBar(
                         }
                 )
 
-                // 右侧按钮组
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 返回主应用按钮
                     TitleBarButton(
                         icon = Icons.Default.Home,
                         description = stringResource(R.string.floating_back_to_main),
                         onClick = {
-                            // 启动 MainActivity 返回主应用
                             try {
                                 val context = floatContext.chatService
                                 if (context != null) {
@@ -498,13 +485,11 @@ private fun TitleBar(
                                     context.startActivity(intent)
                                 }
                             } catch (e: Exception) {
-                                AppLogger.e("FloatingChatWindow", "启动 MainActivity 失败", e)
+                                AppLogger.e("FloatingChatWindow", "start MainActivity failed", e)
                             }
-                            // 然后关闭悬浮窗
                             floatContext.onClose()
                         }
                     )
-                    // 关闭按钮
                     CloseButton(
                         viewModel = viewModel,
                         errorColor = errorColor,
@@ -518,7 +503,6 @@ private fun TitleBar(
     }
 }
 
-/** 标题栏按钮 */
 @Composable
 private fun TitleBarButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -538,7 +522,6 @@ private fun TitleBarButton(
     }
 }
 
-/** 关闭按钮 */
 @Composable
 private fun CloseButton(
     viewModel: FloatingChatWindowModeViewModel,
@@ -573,7 +556,6 @@ private fun CloseButton(
     }
 }
 
-/** 聊天内容区域 */
 @Composable
 private fun ColumnScope.ChatContentArea(
     floatContext: FloatContext,
@@ -592,7 +574,7 @@ private fun ColumnScope.ChatContentArea(
     }
 }
 
-/** 聊天消息视图 */
+/** chatmessageview */
 @SuppressLint("SuspiciousIndentation")
 @Composable
 private fun ChatMessagesView(
@@ -610,16 +592,12 @@ private fun ChatMessagesView(
     val thinkingBackgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
     val thinkingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    // 滚动状态
     var autoScrollToBottom by remember { mutableStateOf(true) }
     val onAutoScrollToBottomChange = remember { { it: Boolean -> autoScrollToBottom = it } }
 
-    // 分页参数
     val messagesPerPage = 10
-    // 不要使用 messages 作为 key，否则每次消息更新都会重置深度
     var currentDepth = remember { mutableStateOf(1) }
 
-    // 当消息被清空时（例如切换对话或清空历史），重置深度
     LaunchedEffect(floatContext.messages.isEmpty()) {
         if (floatContext.messages.isEmpty()) {
             currentDepth.value = 1
@@ -655,14 +633,12 @@ private fun ChatMessagesView(
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
-            // 分页逻辑
             val messagesCount = floatContext.messages.size
             val maxVisibleIndex = messagesCount - 1
             val minVisibleIndex =
                 maxOf(0, maxVisibleIndex - currentDepth.value * messagesPerPage + 1)
             val hasMoreMessages = minVisibleIndex > 0
 
-            // 加载更多按钮
             if (hasMoreMessages) {
                 Text(
                     text = stringResource(id = R.string.load_more_history),
@@ -677,10 +653,8 @@ private fun ChatMessagesView(
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            // 计算最后一条AI消息的索引，用于流式输出
             val lastAiMessageIndex = floatContext.messages.indexOfLast { it.sender == "ai" }
 
-            // 根据当前深度筛选显示的消息
             floatContext.messages.subList(minVisibleIndex, messagesCount)
                 .forEachIndexed { relativeIndex, message ->
                     val actualIndex = minVisibleIndex + relativeIndex
@@ -723,7 +697,6 @@ private fun ChatMessagesView(
             }
         }
 
-        // 滚动到底部按钮
         ScrollToBottomButton(
             scrollState = scrollState,
             coroutineScope = coroutineScope,
@@ -736,7 +709,6 @@ private fun ChatMessagesView(
     }
 }
 
-/** 输入对话框视图 */
 @Composable
 private fun InputDialogView(
     floatContext: FloatContext,
@@ -761,7 +733,6 @@ private fun InputDialogView(
     }
 }
 
-/** 输入对话框头部 */
 @Composable
 private fun InputDialogHeader(viewModel: FloatingChatWindowModeViewModel) {
     Row(
@@ -784,7 +755,6 @@ private fun InputDialogHeader(viewModel: FloatingChatWindowModeViewModel) {
     }
 }
 
-/** 附件列表 */
 @Composable
 private fun AttachmentsList(floatContext: FloatContext) {
     Row(
@@ -804,7 +774,6 @@ private fun AttachmentsList(floatContext: FloatContext) {
     }
 }
 
-/** 输入文本框 */
 @Composable
 private fun ColumnScope.InputTextField(
     floatContext: FloatContext,
@@ -812,7 +781,6 @@ private fun ColumnScope.InputTextField(
 ) {
     val focusRequester = remember { FocusRequester() }
 
-    // 检测 AI 是否正在处理消息 - 使用 chatService 的 isLoading 状态
     val isProcessing =
         floatContext.chatService?.getChatCore()?.isLoading?.collectAsState()?.value ?: false
 
@@ -868,17 +836,16 @@ private fun ColumnScope.InputTextField(
             shape = RoundedCornerShape(12.dp)
         )
 
-        // 发送/取消按钮
         FloatingActionButton(
             onClick = {
                 when {
                     isProcessing -> {
-                        // 取消当前消息处理
+                        // cancelcurrentmessageprocess
                         floatContext.onCancelMessage?.invoke()
                     }
 
                     floatContext.userMessage.isNotBlank() || floatContext.attachments.isNotEmpty() -> {
-                        // 发送消息
+                        // sendmessage
                         floatContext.onSendMessage?.invoke(
                             floatContext.userMessage,
                             PromptFunctionType.CHAT
@@ -910,7 +877,6 @@ private fun ColumnScope.InputTextField(
     }
 }
 
-/** 右边框缩放手柄 */
 @Composable
 private fun BoxScope.RightEdgeScaleHandle(
     floatContext: FloatContext,
@@ -992,7 +958,6 @@ private fun BoxScope.RightEdgeScaleHandle(
     }
 }
 
-/** 角落缩放手柄 */
 @Composable
 private fun BoxScope.CornerScaleHandle(
     floatContext: FloatContext,
@@ -1061,7 +1026,6 @@ private fun BoxScope.CornerScaleHandle(
                 )
             }
     ) {
-        // 高亮显示
         if (isHovering) {
             Box(
                 modifier = Modifier
@@ -1073,7 +1037,6 @@ private fun BoxScope.CornerScaleHandle(
     }
 }
 
-/** 底部高度调整手柄 */
 @Composable
 private fun BoxScope.BottomResizeHandle(
     floatContext: FloatContext,
@@ -1109,7 +1072,6 @@ private fun BoxScope.BottomResizeHandle(
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        // 直接使用拖动距离，不需要除以 scale
                         val heightDelta = with(density) { dragAmount.y.toDp() }
                         val newHeight = viewModel.windowState.height + heightDelta
                         viewModel.handleResize(viewModel.windowState.width, newHeight)
@@ -1118,7 +1080,6 @@ private fun BoxScope.BottomResizeHandle(
             },
         contentAlignment = Alignment.Center
     ) {
-        // 拖动手柄的视觉表示（三条横线）
         Box(
             modifier = Modifier
                 .width(60.dp)
@@ -1132,7 +1093,6 @@ private fun BoxScope.BottomResizeHandle(
                 }
                 val lineSpacing = size.height / 4
 
-                // 绘制三条横线
                 drawLine(
                     color = lineColor,
                     start = Offset(0f, lineSpacing),

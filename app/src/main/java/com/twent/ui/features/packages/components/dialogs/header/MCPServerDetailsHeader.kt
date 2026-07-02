@@ -57,7 +57,6 @@ fun MCPServerDetailsHeader(
     server: MCPLocalServer.PluginMetadata,
     onDismiss: () -> Unit
 ) {
-    // 头部区域 - 更平衡的设计
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -107,28 +106,24 @@ fun MCPServerDetailsHeader(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            // 信息区 - 更合理的垂直布局
             Column(modifier = Modifier.weight(1f)) {
-                // 标题行 - 拆分标题和关闭按钮，解决挤压问题
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // 名称和版本区域
                     Column(
                         modifier = Modifier.weight(1f, fill = true)
                     ) {
-                        // 名称
+                        // name
                         Text(
                             text = server.name,
-                            style = MaterialTheme.typography.titleSmall, // 改为更小的标题
+                            style = MaterialTheme.typography.titleSmall, // formoresmalltitle
                             fontWeight = FontWeight.Bold,
                             overflow = TextOverflow.Ellipsis,
                             maxLines = 1
                         )
 
-                        // 作者和版本信息放一行
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
@@ -136,7 +131,7 @@ fun MCPServerDetailsHeader(
                             if (server.author.isNotBlank() && server.author != "Unknown") {
                                 Text(
                                     text = "by ${server.author}",
-                                    style = MaterialTheme.typography.labelSmall, // 更小的文本
+                                    style = MaterialTheme.typography.labelSmall, // moresmalltext
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -144,19 +139,18 @@ fun MCPServerDetailsHeader(
                                 )
                             }
 
-                            // 版本信息放在作者旁边
                             if (server.version.isNotBlank()) {
                                 if (server.author.isNotBlank() && server.author != "Unknown") {
                                     Text(
                                         text = " · ",
-                                        style = MaterialTheme.typography.labelSmall, // 更小的文本
+                                        style = MaterialTheme.typography.labelSmall, // moresmalltext
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
 
                                 Text(
                                     text = "v${server.version}",
-                                    style = MaterialTheme.typography.labelSmall, // 更小的文本
+                                    style = MaterialTheme.typography.labelSmall, // moresmalltext
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -164,7 +158,6 @@ fun MCPServerDetailsHeader(
                         }
                     }
 
-                    // 关闭按钮 - 独立成单独的元素
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier.size(24.dp)
@@ -178,9 +171,8 @@ fun MCPServerDetailsHeader(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(2.dp)) // 减少空间
+                Spacer(modifier = Modifier.height(2.dp)) // missingnullbetween
 
-                // 徽章行 - 合理的间距，移除版本信息
                 
             }
         }

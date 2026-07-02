@@ -116,13 +116,12 @@ fun ChatScreenContent(
         chatStyle: ChatStyle, // Add chatStyle parameter
         historyListState: LazyListState,
         onSwitchCharacter: (String) -> Unit,
-        chatAreaHorizontalPadding: Float = 16f // 聊天区域水平内边距
+        chatAreaHorizontalPadding: Float = 16f // chatinneredge
 ) {
     val density = LocalDensity.current
     var headerHeight by remember { mutableStateOf(0.dp) }
     var showCharacterSelector by remember { mutableStateOf(false) }
 
-    // 多选模式状态
     var isMultiSelectMode by remember { mutableStateOf(false) }
     var selectedMessageIndices by remember { mutableStateOf(setOf<Int>()) }
     val selectableMessageIndices = remember(chatHistory) {
@@ -132,10 +131,9 @@ fun ChatScreenContent(
     }
     var isGeneratingImage by remember { mutableStateOf(false) }
 
-    // 获取WebView状态
+    // getWebViewstate
     val showWebView = actualViewModel.showWebView.collectAsState().value
     
-    // 使用 rememberLocal 持久化历史记录显示设置
     var historyDisplayMode by rememberLocal(
         "chat_history_display_mode", 
         ChatHistoryDisplayMode.BY_FOLDER
@@ -145,14 +143,13 @@ fun ChatScreenContent(
         false
     )
     
-    // 同步 autoSwitchCharacterCard 到 ViewModel（ViewModel 内部逻辑需要这个值）
     LaunchedEffect(autoSwitchCharacterCard) {
         actualViewModel.setAutoSwitchCharacterCard(autoSwitchCharacterCard)
     }
     
     val currentChat = chatHistories.find { it.id == currentChatId }
 
-    // 导出相关状态
+    // exportrelatedstate
     val context = LocalContext.current
     var showExportPlatformDialog by remember { mutableStateOf(false) }
     var showAndroidExportDialog by remember { mutableStateOf(false) }
@@ -172,7 +169,6 @@ fun ChatScreenContent(
     var rollbackPreview by remember { mutableStateOf<List<WorkspaceBackupManager.WorkspaceFileChange>>(emptyList()) }
     var rewindPreview by remember { mutableStateOf<List<WorkspaceBackupManager.WorkspaceFileChange>>(emptyList()) }
     
-    // 监听朗读状态
     val isPlaying by actualViewModel.isPlaying.collectAsState()
     val isAutoReadEnabled by actualViewModel.isAutoReadEnabled.collectAsState()
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
@@ -246,7 +242,6 @@ fun ChatScreenContent(
 
     Box(modifier = modifier.fillMaxSize().padding(paddingValues)) {
         if (chatHeaderOverlayMode && chatHeaderTransparent) {
-            // 覆盖模式：Header浮动在ChatArea之上
             Box(modifier = Modifier.fillMaxSize()) {
                 ChatArea(
                         chatHistory = chatHistory,
@@ -266,11 +261,11 @@ fun ChatScreenContent(
                         onDeleteMessage = { index -> actualViewModel.deleteMessage(index) },
                         onDeleteMessagesFrom = { index -> actualViewModel.deleteMessagesFrom(index) },
                         onRollbackToMessage = { index -> pendingRollbackIndex = index },
-                        onSpeakMessage = { content -> actualViewModel.speakMessage(content) }, // 添加朗读回调
-                        onAutoReadMessage = { content -> actualViewModel.enableAutoReadAndSpeak(content) }, // 添加自动朗读回调
-                        onReplyToMessage = { message -> actualViewModel.setReplyToMessage(message) }, // 添加回复回调
-                        onCreateBranch = { timestamp -> actualViewModel.createBranch(timestamp) }, // 添加创建分支回调
-                        onInsertSummary = { index, message -> actualViewModel.insertSummary(index, message) }, // 添加插入总结回调
+                        onSpeakMessage = { content -> actualViewModel.speakMessage(content) }, // addcallback
+                        onAutoReadMessage = { content -> actualViewModel.enableAutoReadAndSpeak(content) }, // addautocallback
+                        onReplyToMessage = { message -> actualViewModel.setReplyToMessage(message) }, // addtimecomplexcallback
+                        onCreateBranch = { timestamp -> actualViewModel.createBranch(timestamp) }, // addcreatebranchcallback
+                        onInsertSummary = { index, message -> actualViewModel.insertSummary(index, message) }, // addendcallback
                         topPadding = headerHeight,
                         chatStyle = chatStyle, // Pass chat style
                         isMultiSelectMode = isMultiSelectMode,
@@ -280,7 +275,6 @@ fun ChatScreenContent(
                             if (!isMultiSelectMode) {
                                 selectedMessageIndices = emptySet()
                             } else if (initialIndex != null) {
-                                // 进入多选模式时，自动选中触发的消息
                                 selectedMessageIndices = setOf(initialIndex)
                             }
                         },
@@ -309,7 +303,6 @@ fun ChatScreenContent(
                 )
             }
         } else {
-            // 正常模式：Header和ChatArea在Column中顺序排列
             Column(modifier = Modifier.fillMaxSize()) {
                 ChatScreenHeader(
                         actualViewModel = actualViewModel,
@@ -339,11 +332,11 @@ fun ChatScreenContent(
                         onDeleteMessage = { index -> actualViewModel.deleteMessage(index) },
                         onDeleteMessagesFrom = { index -> actualViewModel.deleteMessagesFrom(index) },
                         onRollbackToMessage = { index -> pendingRollbackIndex = index },
-                        onSpeakMessage = { content -> actualViewModel.speakMessage(content) }, // 添加朗读回调
-                        onReplyToMessage = { message -> actualViewModel.setReplyToMessage(message) }, // 添加回复回调
-                        onCreateBranch = { timestamp -> actualViewModel.createBranch(timestamp) }, // 添加创建分支回调
-                        onInsertSummary = { index, message -> actualViewModel.insertSummary(index, message) }, // 添加插入总结回调
-                        onAutoReadMessage = { content -> actualViewModel.enableAutoReadAndSpeak(content) }, // 添加自动朗读回调
+                        onSpeakMessage = { content -> actualViewModel.speakMessage(content) }, // addcallback
+                        onReplyToMessage = { message -> actualViewModel.setReplyToMessage(message) }, // addtimecomplexcallback
+                        onCreateBranch = { timestamp -> actualViewModel.createBranch(timestamp) }, // addcreatebranchcallback
+                        onInsertSummary = { index, message -> actualViewModel.insertSummary(index, message) }, // addendcallback
+                        onAutoReadMessage = { content -> actualViewModel.enableAutoReadAndSpeak(content) }, // addautocallback
                         chatStyle = chatStyle, // Pass chat style
                         isMultiSelectMode = isMultiSelectMode,
                         selectedMessageIndices = selectedMessageIndices,
@@ -353,7 +346,6 @@ fun ChatScreenContent(
                             if (!isMultiSelectMode) {
                                 selectedMessageIndices = emptySet()
                             } else if (initialIndex != null) {
-                                // 进入多选模式时，自动选中触发的消息
                                 selectedMessageIndices = setOf(initialIndex)
                             }
                         },
@@ -368,7 +360,6 @@ fun ChatScreenContent(
             }
         }
 
-        // 多选模式底部操作栏
         AnimatedVisibility(
             visible = isMultiSelectMode,
             enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
@@ -391,12 +382,10 @@ fun ChatScreenContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 显示选中数量
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // 取消按钮移到左侧
                         IconButton(
                             onClick = {
                                 isMultiSelectMode = false
@@ -454,7 +443,6 @@ fun ChatScreenContent(
                             )
                         }
 
-                        // 分享按钮
                         FilledIconButton(
                             onClick = {
                                 if (selectedMessageIndices.isNotEmpty() && !isGeneratingImage) {
@@ -475,7 +463,6 @@ fun ChatScreenContent(
                                         onSuccess = { uri ->
                                             isGeneratingImage = false
                                             
-                                            // 调用系统分享
                                             try {
                                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                     type = "image/png"
@@ -486,11 +473,10 @@ fun ChatScreenContent(
                                                     Intent.createChooser(shareIntent, context.getString(R.string.share_selected))
                                                 )
                                                 
-                                                // 退出多选模式
                                                 isMultiSelectMode = false
                                                 selectedMessageIndices = emptySet()
                                             } catch (e: Exception) {
-                                                AppLogger.e("ChatScreenContent", "分享失败", e)
+                                                AppLogger.e("ChatScreenContent", "failed", e)
                                                 android.widget.Toast.makeText(
                                                     context,
                                                     context.getString(R.string.share_failed),
@@ -500,7 +486,7 @@ fun ChatScreenContent(
                                         },
                                         onError = { error ->
                                             isGeneratingImage = false
-                                            AppLogger.e("ChatScreenContent", "生成图片失败: $error")
+                                            AppLogger.e("ChatScreenContent", "doneimagefailed: $error")
                                             android.widget.Toast.makeText(
                                                 context,
                                                 error,
@@ -526,7 +512,6 @@ fun ChatScreenContent(
                             )
                         }
 
-                        // 删除按钮
                         FilledIconButton(
                             onClick = {
                                 if (selectedMessageIndices.isNotEmpty()) {
@@ -555,7 +540,6 @@ fun ChatScreenContent(
             }
         }
 
-        // 停止朗读按钮
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val density = LocalDensity.current
             val endPadding = 16.dp
@@ -577,7 +561,6 @@ fun ChatScreenContent(
             val maxX = (containerWidthPx - fabSizePx).coerceAtLeast(0f)
             val maxY = (containerHeightPx - fabSizePx).coerceAtLeast(0f)
 
-            // 屏幕尺寸变化（旋转/分屏）时，确保按钮仍然在可见区域内
             LaunchedEffect(maxX, maxY) {
                 stopButtonOffsetXPx = stopButtonOffsetXPx.coerceIn(0f, maxX)
                 stopButtonOffsetYPx = stopButtonOffsetYPx.coerceIn(0f, maxY)
@@ -618,14 +601,12 @@ fun ChatScreenContent(
             }
         }
 
-        // 角色选择器
         CharacterSelectorPanel(
             isVisible = showCharacterSelector,
             onDismiss = { showCharacterSelector = false },
             onSelectCharacter = onSwitchCharacter
         )
 
-        // 遮罩层 - 独立的淡入淡出效果，覆盖整个屏幕
         AnimatedVisibility(
                 visible = showChatHistorySelector,
                 enter = fadeIn(animationSpec = tween(300)),
@@ -644,7 +625,6 @@ fun ChatScreenContent(
             )
         }
 
-        // 历史选择器面板 - 滑入滑出效果
         AnimatedVisibility(
                 visible = showChatHistorySelector,
                 enter = slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(300)),
@@ -668,7 +648,6 @@ fun ChatScreenContent(
             )
         }
 
-        // 滚动到底部按钮
         ScrollToBottomButton(
             scrollState = scrollState,
             coroutineScope = coroutineScope,
@@ -680,7 +659,6 @@ fun ChatScreenContent(
         )
 
 
-        // 导出平台选择对话框
         if (showExportPlatformDialog) {
             ExportPlatformDialog(
                     onDismiss = { showExportPlatformDialog = false },
@@ -689,7 +667,6 @@ fun ChatScreenContent(
             )
         }
 
-        // Android导出设置对话框
         if (showAndroidExportDialog && webContentDir != null) {
             AndroidExportDialog(
                     workDir = webContentDir!!,
@@ -700,7 +677,6 @@ fun ChatScreenContent(
                         exportProgress = 0f
                         exportStatus = context.getString(R.string.chat_starting_export)
 
-                        // 启动导出过程
                         coroutineScope.launch {
                             exportAndroidApp(
                                     context = context,
@@ -727,7 +703,6 @@ fun ChatScreenContent(
             )
         }
 
-        // Windows导出设置对话框
         if (showWindowsExportDialog && webContentDir != null) {
             WindowsExportDialog(
                     workDir = webContentDir!!,
@@ -738,7 +713,6 @@ fun ChatScreenContent(
                         exportProgress = 0f
                         exportStatus = context.getString(R.string.chat_starting_export)
 
-                        // 启动导出过程
                         coroutineScope.launch {
                             exportWindowsApp(
                                     context = context,
@@ -762,7 +736,6 @@ fun ChatScreenContent(
             )
         }
 
-        // 导出进度对话框
         if (showExportProgressDialog) {
             ExportProgressDialog(
                     progress = exportProgress,
@@ -771,7 +744,6 @@ fun ChatScreenContent(
             )
         }
 
-        // 导出完成对话框
         if (showExportCompleteDialog) {
             ExportCompleteDialog(
                     success = exportSuccess,
@@ -797,15 +769,14 @@ fun ChatScreenContent(
                             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             context.startActivity(intent)
                         } catch (e: ActivityNotFoundException) {
-                            AppLogger.e("ChatScreenContent", "无法打开文件: $filePath", e)
+                            AppLogger.e("ChatScreenContent", "noneopenfile: $filePath", e)
                         } catch (e: Exception) {
-                            AppLogger.e("ChatScreenContent", "文件操作错误: ${e.message}", e)
+                            AppLogger.e("ChatScreenContent", "fileerror: ${e.message}", e)
                         }
                     }
             )
         }
 
-        // 当需要编辑消息时，显示消息编辑器
         if (editingMessageIndex.value != null) {
             MessageEditor(
                 editingMessageContent = editingMessageContent,
@@ -819,7 +790,7 @@ fun ChatScreenContent(
                         val editedMessage =
                             chatHistory[index].copy(
                                 content = editingMessageContent.value,
-                                contentStream = null // 修复：清除stream，强制UI使用content
+                                contentStream = null // fix：clearstream，UIusingcontent
                             )
                         actualViewModel.updateMessage(index, editedMessage)
                     }
@@ -836,7 +807,6 @@ fun ChatScreenContent(
                             pendingRewindIndex = index
                             pendingRewindContent = editingMessageContent.value
                         } else {
-                            // 没有绑定工作区时，直接执行编辑并重发，无需确认弹窗
                             actualViewModel.rewindAndResendMessage(index, editingMessageContent.value)
                         }
                     }
@@ -901,7 +871,6 @@ fun ChatHistorySelectorPanel(
         autoSwitchCharacterCard: Boolean,
         onAutoSwitchCharacterCardChange: (Boolean) -> Unit
 ) {
-    // 历史选择器面板（不再包含遮罩层，遮罩层已在外部处理）
     Box(
             modifier =
                     Modifier.width(280.dp)
@@ -923,17 +892,14 @@ fun ChatHistorySelectorPanel(
             }
         } else {
             val activeStreamingChatIds by actualViewModel.activeStreamingChatIds.collectAsState()
-            // 直接使用ChatHistorySelector
             ChatHistorySelector(
                     modifier = Modifier.fillMaxSize().padding(top = 8.dp),
                     onNewChat = { characterCardName ->
                         actualViewModel.createNewChat(characterCardName)
-                        // 创建新对话后自动收起侧边框
                         actualViewModel.showChatHistorySelector(false)
                     },
                     onSelectChat = { chatId ->
                         actualViewModel.switchChat(chatId)
-                        // 切换聊天后也自动收起侧边框
                         actualViewModel.showChatHistorySelector(false)
                     },
                     onDeleteChat = { chatId -> actualViewModel.deleteChatHistory(chatId) },

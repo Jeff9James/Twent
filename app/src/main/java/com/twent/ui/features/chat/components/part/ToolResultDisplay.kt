@@ -26,23 +26,20 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.twent.R
 
-/** 工具执行结果显示组件 简洁风格，显示工具执行结果，无边框，与CompactToolDisplay风格一致 通过缩进和特殊图标区分工具调用和执行结果 支持点击查看详细内容 */
 @Composable
 fun ToolResultDisplay(
         toolName: String,
         result: String,
         isSuccess: Boolean = true,
         onCopyResult: () -> Unit = {},
-        enableDialog: Boolean = true  // 新增参数：是否启用弹窗功能，默认启用
+        enableDialog: Boolean = true  // newparameters：yesnoenablefeature，defaultenable
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val hasContent = result.isNotBlank()
 
-    // 弹窗状态
     var showDetailDialog by remember { mutableStateOf(false) }
 
-    // 显示详细内容的弹窗 - 仅在启用弹窗时显示
     if (showDetailDialog && enableDialog) {
         ToolResultDetailDialog(
                 toolName = toolName,
@@ -62,13 +59,11 @@ fun ToolResultDisplay(
                             .padding(start = 24.dp, end = 16.dp, top = 0.dp, bottom = 0.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .clickable(enabled = hasContent && enableDialog) {
-                                // 仅在启用弹窗时才允许点击打开详情
                                 if (hasContent && enableDialog) showDetailDialog = true
                             }
                             .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
     ) {
-        // 子目录箭头图标，表示这是上个工具的执行结果
         Icon(
                 imageVector = Icons.Default.SubdirectoryArrowRight,
                 contentDescription = context.getString(R.string.tool_execution_result),
@@ -80,7 +75,6 @@ fun ToolResultDisplay(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 状态图标
         Icon(
                 imageVector = if (isSuccess) Icons.Default.Check else Icons.Default.Close,
                 contentDescription = if (isSuccess) context.getString(R.string.success) else context.getString(R.string.failed),
@@ -92,7 +86,6 @@ fun ToolResultDisplay(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // 结果内容（确保在一行显示）
         Text(
                 text = if (hasContent) result.take(200) else if (isSuccess) context.getString(R.string.execution_success) else context.getString(R.string.execution_failed),
                 style = MaterialTheme.typography.bodySmall,
@@ -105,7 +98,6 @@ fun ToolResultDisplay(
                 modifier = Modifier.weight(1f)
         )
 
-        // 复制按钮（仅在有内容时显示）
         if (hasContent) {
             IconButton(
                     onClick = {
@@ -125,7 +117,6 @@ fun ToolResultDisplay(
     }
 }
 
-/** 工具结果详情弹窗 美观的弹窗显示完整的工具执行结果 */
 @Composable
 private fun ToolResultDetailDialog(
         toolName: String,
@@ -146,12 +137,10 @@ private fun ToolResultDetailDialog(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                // 标题栏
                 Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // 状态图标
                     Icon(
                             imageVector =
                                     if (isSuccess) Icons.Default.Check else Icons.Default.Close,
@@ -164,7 +153,7 @@ private fun ToolResultDetailDialog(
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    // 工具名称
+                    // toolname
                     Text(
                             text = "$toolName ${if (isSuccess) context.getString(R.string.execution_success) else context.getString(R.string.execution_failed)}",
                             style = MaterialTheme.typography.titleMedium,
@@ -174,7 +163,6 @@ private fun ToolResultDetailDialog(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    // 复制按钮
                     IconButton(onClick = onCopy) {
                         Icon(
                                 imageVector = Icons.Default.ContentCopy,
@@ -186,12 +174,11 @@ private fun ToolResultDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 分隔线
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 结果内容
+                // resultcontent
                 Box(
                         modifier =
                                 Modifier.fillMaxWidth()
@@ -222,7 +209,6 @@ private fun ToolResultDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // 关闭按钮
                 Button(
                         onClick = onDismiss,
                         modifier = Modifier.align(Alignment.End),
