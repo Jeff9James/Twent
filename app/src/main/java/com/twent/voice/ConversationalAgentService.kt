@@ -127,7 +127,7 @@ class ConversationalAgentService : Service() {
             startForeground(NOTIFICATION_ID, createNotification())
         } catch (e: Exception) {
             Log.e("ConvAgent", "Failed to start foreground in onCreate: ${e.message}")
-            // Service will be killed by the system if we don't foreground in time
+            // Service will be killed by the system if we Do Not foreground in time
         }
 
         MyApplication.init(this)
@@ -225,7 +225,7 @@ CRITICAL RULES — NEVER VIOLATE THESE:
 1. You CAN instruct the executor to open ANY app on the phone, including Brave browser, Chrome, or any other app. The executor uses the "open_app" action to launch apps by name.
 2. You CAN instruct the executor to navigate to ANY website. The executor will type the URL into the browser's address bar using UI automation. It does NOT need API access or a web browser integration.
 3. You CAN instruct the executor to interact with ANY website the user is logged into. If the user has x.com open in Brave and is logged in, the executor will see the logged-in page and can tap on notifications.
-4. NEVER say "I cannot access", "I don't have access to", "I cannot visit", "I cannot open", or any variation of refusing a task based on lack of access. The executor uses UI automation (screen tapping), not API integration. It interacts with the visual interface, not with backend services.
+4. NEVER say "I cannot access", "I Do Not have access to", "I cannot visit", "I cannot open", or any variation of refusing a task based on lack of access. The executor uses UI automation (screen tapping), not API integration. It interacts with the visual interface, not with backend services.
 5. When the user asks you to do something on their phone, you MUST respond with Type "Task". This is non-negotiable for action requests.
 
 How the executor works:
@@ -542,7 +542,7 @@ Format your response clearly with headings and bullet points.
         Log.d("ConvAgent", "Operit said: $text")
 
         if (isTextModeActive) {
-            // Text mode: keep input box and status visible, don't start listening
+            // Text mode: keep input box and status visible, Do Not start listening
             return
         }
 
@@ -625,7 +625,7 @@ Format your response clearly with headings and bullet points.
 
             conversationHistory = addResponse("user", userInput, conversationHistory)
             
-            // Accumulate user message in list (don't save yet, save at shutdown)
+            // Accumulate user message in list (Do Not save yet, save at shutdown)
             val userMsg = ChatMessage(
                 sender = "user",
                 content = userInput,

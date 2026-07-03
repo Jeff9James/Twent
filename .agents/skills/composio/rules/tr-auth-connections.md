@@ -12,7 +12,7 @@ The `manageConnections` setting determines how Tool Router handles missing toolk
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Disable connections in interactive applications
+// Do Not: Disable connections in interactive applications
 const session = await composio.create('user_123', {
   toolkits: ['gmail'],
   manageConnections: false // Tools will FAIL if user not connected!
@@ -24,7 +24,7 @@ const session = await composio.create('user_123', {
 ```
 
 ```python
-# DON'T: Disable connections in interactive applications
+# Do Not: Disable connections in interactive applications
 session = composio.create(
     user_id="user_123",
     toolkits=["gmail"],

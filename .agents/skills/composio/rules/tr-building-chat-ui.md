@@ -21,7 +21,7 @@ Build chat applications with Tool Router using **Vercel AI SDK**, create **sessi
 ## ❌ Incorrect - Sharing Sessions Without Config
 
 ```typescript
-// DON'T: Reuse sessions without proper configuration
+// Do Not: Reuse sessions without proper configuration
 const globalSession = await composio.create('default', {
   toolkits: ['gmail'] // Hard-coded toolkits
 });

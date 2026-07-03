@@ -30,7 +30,7 @@ object AttachmentUtils {
     fun getIconForMimeType(mimeType: String): Int {
         // Implementation would return appropriate drawable resource IDs
         // This would map to drawable resources in your app
-        // For now just returning 0 since we don't have access to the real drawable resources
+        // For now just returning 0 since we Do Not have access to the real drawable resources
         return 0
     }
 }

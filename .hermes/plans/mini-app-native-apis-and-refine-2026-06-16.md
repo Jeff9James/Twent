@@ -301,5 +301,5 @@ Expand `WEB_TO_ANDROID`, `PERMISSION_DISPLAY_NAMES`, and add a `webPermissionToA
 - `PermissionRequest` only fires for Web APIs (camera/mic/geolocation/midi) — other permissions (contacts, storage, notifications) must be requested via the JS bridge calling `OperitMiniApp.native.requestPermission('CONTACTS_READ')` which triggers a `ActivityResultContracts.RequestMultiplePermissions` flow
 - Health data access requires Health Connect setup on Android 14+ — fall back to `SensorManager` step counter (`TYPE_STEP_COUNTER`) on older devices
 - `MiniAppScaffold.FromPrompt` is intentionally NOT used (the AI agent produces `FromFiles` after generating HTML/CSS/JS) — keep that contract
-- Don't add the new tool to the `local-helpers` block in `AndroidToolBridge.kt` — that bridge is for in-chat GenUI, not mini-app tools (the skill warned about this)
+- Do Not add the new tool to the `local-helpers` block in `AndroidToolBridge.kt` — that bridge is for in-chat GenUI, not mini-app tools (the skill warned about this)
 - The AI bridge methods are all `runBlocking`-wrapped today; new TTS/STT methods can also be `runBlocking` for consistency

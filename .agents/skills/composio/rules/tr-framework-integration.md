@@ -57,7 +57,7 @@ When using Tool Router sessions programmatically, the headers are automatically 
 ## ❌ Incorrect - Using Tools Without Tool Router
 
 ```typescript
-// DON'T: Use tools directly without session isolation
+// Do Not: Use tools directly without session isolation
 import { Composio } from '@composio/core';
 import { VercelProvider } from '@composio/vercel';
 
@@ -72,7 +72,7 @@ const tools = await composio.tools.get('default', {
 ```
 
 ```python
-# DON'T: Use tools directly without session isolation
+# Do Not: Use tools directly without session isolation
 from composio import Composio
 from composio_openai_agents import OpenAIAgentsProvider
 

@@ -19,7 +19,7 @@ Create your own tools that integrate with Composio:
 
 ## Standalone Tools
 
-For tools that don't need external authentication:
+For tools that Do Not need external authentication:
 
 ```typescript
 import { z } from 'zod';

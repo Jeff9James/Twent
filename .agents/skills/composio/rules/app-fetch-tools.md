@@ -134,11 +134,11 @@ const customizedTools = await composio.tools.get('default', {
 
 2. **Use important filter for UIs**: Show important tools first, then allow users to discover all tools
 
-3. **Cache tool metadata**: Tools don't change frequently, cache the results
+3. **Cache tool metadata**: Tools Do Not change frequently, cache the results
 
 4. **Filter by toolkit**: Group tools by toolkit for better organization
 
-5. **Don't mix tools and toolkits filters**: Cannot use both filters together
+5. **Do Not mix tools and toolkits filters**: Cannot use both filters together
 
 ## Complete Discovery Workflow
 
@@ -213,14 +213,14 @@ result = composio.tools.execute(
 ## ❌ Common Mistakes
 
 ```typescript
-// DON'T: Guess or make up tool names
+// Do Not: Guess or make up tool names
 const result = await composio.tools.execute('GITHUB_GET_REPOSITORY', { // ❌ Wrong name
   userId: 'user_123',
   arguments: { repo: 'sdk' },
   version: '12082025_00'
 });
 
-// DON'T: Use hardcoded versions without checking
+// Do Not: Use hardcoded versions without checking
 const result = await composio.tools.execute('GITHUB_GET_REPO', {
   userId: 'user_123',
   arguments: { owner: 'composio', repo: 'sdk' },
@@ -229,7 +229,7 @@ const result = await composio.tools.execute('GITHUB_GET_REPO', {
 ```
 
 ```python
-# DON'T: Guess or make up tool names
+# Do Not: Guess or make up tool names
 result = composio.tools.execute(
     tool="GITHUB_GET_REPOSITORY",  # ❌ Wrong name
     user_id="user_123",
@@ -237,7 +237,7 @@ result = composio.tools.execute(
     version="12082025_00"
 )
 
-# DON'T: Use hardcoded versions without checking
+# Do Not: Use hardcoded versions without checking
 result = composio.tools.execute(
     tool="GITHUB_GET_REPO",
     user_id="user_123",

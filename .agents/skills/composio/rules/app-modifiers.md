@@ -143,6 +143,6 @@ await composio.tools.execute('GITHUB_GET_REPO', { ... }, {
 ## Key Points
 
 - Schema modifiers apply at fetch time, execution modifiers at runtime
-- Always return modified object (don't just mutate)
+- Always return modified object (Do Not just mutate)
 - Modifiers are synchronous - keep operations lightweight
 - Must pass modifiers to each execute() call (not persisted)

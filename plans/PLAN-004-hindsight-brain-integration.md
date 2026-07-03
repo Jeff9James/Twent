@@ -634,14 +634,14 @@ class TwObservationBridge(private val context: Context) {
     }
 
     private fun containsPreferenceKeywords(text: String): Boolean {
-        val prefs = listOf("prefer", "like", "don't like", "hate", "always",
+        val prefs = listOf("prefer", "like", "Do Not like", "hate", "always",
             "never", "I usually", "better if", "instead of")
         return prefs.any { text.contains(it, ignoreCase = true) }
     }
 
     private fun extractPreference(text: String): String? {
         // Extract the preference statement — simplified
-        val match = Regex("""(prefer|like|don't like|hate|always|never)[^.!?]{5,100}""")
+        val match = Regex("""(prefer|like|Do Not like|hate|always|never)[^.!?]{5,100}""")
             .find(text, 0)
         return match?.value?.trim()
     }

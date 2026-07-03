@@ -107,7 +107,7 @@ await composio.triggers.listenToTriggers(app, async (event) => {
     await processEvent(event);
   } catch (error) {
     console.error('Error:', error);
-    // Don't throw - acknowledge webhook received
+    // Do Not throw - acknowledge webhook received
   }
 });
 ```
@@ -160,7 +160,7 @@ ngrok http 3000
 - **HTTPS only** - Never HTTP in production
 - **Keep secrets secure** - Environment variables only
 - **Validate payloads** - Check required fields
-- **Handle errors gracefully** - Log, don't throw
+- **Handle errors gracefully** - Log, Do Not throw
 - **Implement idempotency** - Use webhookId to deduplicate
 
 ## Common Issues
@@ -224,4 +224,4 @@ app.listen(3000, () => {
 - **HTTPS required** - Security requirement
 - **Quick response** - Return 200 OK within 30s
 - **Idempotency** - Handle duplicates with webhookId
-- **Error handling** - Log but don't throw
+- **Error handling** - Log but Do Not throw

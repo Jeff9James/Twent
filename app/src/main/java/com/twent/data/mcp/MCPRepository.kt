@@ -236,7 +236,7 @@ class MCPRepository(private val context: Context) {
         if (metadata?.type == "remote") {
             return "remote://${metadata.endpoint ?: serverId}"
         }
-        
+
         // For npx/uvx/uv type plugins, return virtual path
         if (!needsPhysicalInstallation(serverId)) {
             return "virtual://$serverId"
@@ -872,7 +872,7 @@ class MCPRepository(private val context: Context) {
             )
             mcpLocalServer.addOrUpdatePluginMetadata(updatedMetadata)
 
-            // For remote servers, we don't need to update MCPServer config in the same way,
+            // For remote servers, we Do Not need to update MCPServer config in the same way,
             // as the bridge handles connection details directly from metadata.
             // If any specific server config were needed, it would be updated here.
 

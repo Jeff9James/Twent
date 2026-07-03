@@ -24,7 +24,7 @@ TwGlobalBrain (new singleton, shared by ALL agents)
 ├── attachToExecutor()   → NEW: inject memory into executor agent
 ```
 
-**Key insight:** `TwMemoryManager` is already a singleton. We don't need separate storage — we need **separate prompt injection** for each agent type. The memory data is shared; the system prompt additions differ per agent.
+**Key insight:** `TwMemoryManager` is already a singleton. We Do Not need separate storage — we need **separate prompt injection** for each agent type. The memory data is shared; the system prompt additions differ per agent.
 
 ---
 

@@ -110,7 +110,7 @@ class VisualFeedbackManager private constructor(private val context: Context) {
             ttsVisualizer = null
             TTSManager.getInstance(context).utteranceListener = null
             hideSpeakingOverlay()
-            // Don't hide edge glow here - it's managed by task lifecycle
+            // Do Not hide edge glow here - it's managed by task lifecycle
 
             Log.d(TAG, "Audio wave effect has been torn down.")
         }
@@ -1130,7 +1130,7 @@ edgeGlowViewLeft = null
 
         mainHandler.post {
             Log.d(TAG, "=== showTopLeftTaskControls EXECUTING on main thread ===")
-            // If already showing, don't duplicate
+            // If already showing, Do Not duplicate
             if (topLeftControlLayout?.isAttachedToWindow == true) {
                 Log.d(TAG, "=== Top-left controls already attached, skipping ===")
                 return@post

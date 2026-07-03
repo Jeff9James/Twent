@@ -20,7 +20,7 @@ Always create isolated Tool Router sessions per user to ensure proper data isola
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Using shared session for multiple users
+// Do Not: Using shared session for multiple users
 const sharedSession = await composio.create('default', {
   toolkits: ['gmail']
 });
@@ -28,7 +28,7 @@ const sharedSession = await composio.create('default', {
 ```
 
 ```python
-# DON'T: Using shared session for multiple users
+# Do Not: Using shared session for multiple users
 shared_session = composio.create(
     user_id="default",
     toolkits=["gmail"]

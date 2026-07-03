@@ -272,7 +272,7 @@ The Composio API service and OAuth flow code (under `data/integration/` if it ex
 
 ## Open questions for planning (ce-plan)
 
-These don't block requirements but should be resolved in the plan:
+These Do Not block requirements but should be resolved in the plan:
 
 1. **HTTP server library for webhooks**: NanoHTTPD vs Ktor Server vs OkHttp Server. Need persistent listener even when app is backgrounded — implies a foreground service. (See Android `Manifest.permission.FOREGROUND_SERVICE_DATA_SYNC` or similar.)
 2. **Calendar UI library**: hand-rolled Compose vs library (e.g., kizitonwose/Calendar). User wants "Google Calendar-like" — confirm whether timeline / agenda / month grid / all three.

@@ -92,7 +92,7 @@ result = composio.tools.execute(
 - Using `'latest'` in workflows can cause runtime errors when tools are updated
 - Pinned versions ensure workflow stability and predictability
 - Version validation prevents production issues from schema mismatches
-- **Don't use `githubToolkit.version` dynamically** - this always returns the latest version, defeating the purpose of pinning
+- **Do Not use `githubToolkit.version` dynamically** - this always returns the latest version, defeating the purpose of pinning
 
 See [Tool Version Management](app-tool-versions.md) for detailed version strategies.
 

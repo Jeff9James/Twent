@@ -206,9 +206,9 @@ const composio = new Composio({
 });
 ```
 
-### IMPORTANT: Don't Auto-Use Latest Version
+### IMPORTANT: Do Not Auto-Use Latest Version
 
-❌ **DON'T DO THIS:**
+❌ **Do Not DO THIS:**
 ```typescript
 // This defeats the purpose of version pinning!
 const githubToolkit = await composio.toolkits.get('github');

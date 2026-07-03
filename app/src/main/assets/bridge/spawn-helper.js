@@ -6478,7 +6478,7 @@ function parseNonShell(parsed) {
     // Detect & add support for shebangs
     const commandFile = detectShebang(parsed);
 
-    // We don't need a shell if the command filename is an executable
+    // We Do Not need a shell if the command filename is an executable
     const needsShell = !isExecutableRegExp.test(commandFile);
 
     // If a shell is required, use cmd.exe and take care of escaping everything correctly
@@ -7079,7 +7079,7 @@ const getNotFoundError = (cmd) =>
 const getPathInfo = (cmd, opt) => {
   const colon = opt.colon || COLON
 
-  // If it has a slash, then we don't bother searching the pathenv.
+  // If it has a slash, then we Do Not bother searching the pathenv.
   // just check the file itself, and that's it.
   const pathEnv = cmd.match(/\//) || isWindows && cmd.match(/\\/) ? ['']
     : (
@@ -7521,7 +7521,7 @@ async function authInternal(provider, { serverUrl, authorizationCode, scope, res
             clientInformation = fullInformation;
         }
     }
-    // Non-interactive flows (e.g., client_credentials, jwt-bearer) don't need a redirect URL
+    // Non-interactive flows (e.g., client_credentials, jwt-bearer) Do Not need a redirect URL
     const nonInteractiveFlow = !provider.redirectUrl;
     // Exchange authorization code for tokens, or fetch tokens directly for non-interactive flows
     if (authorizationCode !== undefined || nonInteractiveFlow) {
@@ -7881,7 +7881,7 @@ async function discoverAuthorizationServerMetadata(authorizationServerUrl, { fet
         const response = await fetchWithCorsRetry(endpointUrl, headers, fetchFn);
         if (!response) {
             /**
-             * CORS error occurred - don't throw as the endpoint may not allow CORS,
+             * CORS error occurred - Do Not throw as the endpoint may not allow CORS,
              * continue trying other possible endpoints
              */
             continue;
@@ -7936,7 +7936,7 @@ async function discoverOAuthServerInfo(serverUrl, opts) {
     catch {
         // RFC 9728 not supported -- fall back to treating the server URL as the authorization server
     }
-    // If we don't get a valid authorization server from protected resource metadata,
+    // If we Do Not get a valid authorization server from protected resource metadata,
     // fall back to the legacy MCP spec behavior: MCP server base URL acts as the authorization server
     if (!authorizationServerUrl) {
         authorizationServerUrl = String(new URL('/', serverUrl));
@@ -8380,12 +8380,12 @@ class SSEClientTransport {
                     if (result !== 'AUTHORIZED') {
                         throw new auth_js_1.UnauthorizedError();
                     }
-                    // Purposely _not_ awaited, so we don't call onerror twice
+                    // Purposely _not_ awaited, so we Do Not call onerror twice
                     return this.send(message);
                 }
                 throw new Error(`Error POSTing to endpoint (HTTP ${response.status}): ${text}`);
             }
-            // Release connection - POST responses don't have content we need
+            // Release connection - POST responses Do Not have content we need
             await response.body?.cancel();
         }
         catch (error) {
@@ -8629,7 +8629,7 @@ class StreamableHTTPClientTransport {
                 // Handle graceful server-side disconnect
                 // Server may close connection after sending event ID and retry field
                 // Reconnect if: already reconnectable (GET stream) OR received a priming event (POST stream with event ID)
-                // BUT don't reconnect if we already received a response - the request is complete
+                // BUT Do Not reconnect if we already received a response - the request is complete
                 const canResume = isReconnectable || hasPrimingEvent;
                 const needsReconnect = canResume && !receivedResponse;
                 if (needsReconnect && this._abortController && !this._abortController.signal.aborted) {
@@ -8645,7 +8645,7 @@ class StreamableHTTPClientTransport {
                 this.onerror?.(new Error(`SSE stream disconnected: ${error}`));
                 // Attempt to reconnect if the stream disconnects unexpectedly and we aren't closing
                 // Reconnect if: already reconnectable (GET stream) OR received a priming event (POST stream with event ID)
-                // BUT don't reconnect if we already received a response - the request is complete
+                // BUT Do Not reconnect if we already received a response - the request is complete
                 const canResume = isReconnectable || hasPrimingEvent;
                 const needsReconnect = canResume && !receivedResponse;
                 if (needsReconnect && this._abortController && !this._abortController.signal.aborted) {
@@ -8742,7 +8742,7 @@ class StreamableHTTPClientTransport {
                     }
                     // Mark that we completed auth flow
                     this._hasCompletedAuthFlow = true;
-                    // Purposely _not_ awaited, so we don't call onerror twice
+                    // Purposely _not_ awaited, so we Do Not call onerror twice
                     return this.send(message);
                 }
                 if (response.status === 403 && this._authProvider) {
@@ -11748,7 +11748,7 @@ function serialize (cmpts, opts) {
       s[0] === '/' &&
       s[1] === '/'
     ) {
-      // don't allow the path to start with "//"
+      // Do Not allow the path to start with "//"
       s = '/%2F' + s.slice(2)
     }
 
@@ -16804,7 +16804,7 @@ exports.$ZodCheckGreaterThan = core.$constructor("$ZodCheckGreaterThan", (inst, 
         });
     };
 });
-exports.$ZodCheckMultipleOf = 
+exports.$ZodCheckMultipleOf =
 /*@__PURE__*/ core.$constructor("$ZodCheckMultipleOf", (inst, def) => {
     exports.$ZodCheck.init(inst, def);
     inst._zod.onattach.push((inst) => {
@@ -19773,7 +19773,7 @@ exports.$ZodObjectJIT = core.$constructor("$ZodObjectJIT", (inst, def) => {
             })));
           }
         }
-        
+
         if (${id}.value === undefined) {
           if (${k} in input) {
             newResult[${k}] = undefined;
@@ -19781,7 +19781,7 @@ exports.$ZodObjectJIT = core.$constructor("$ZodObjectJIT", (inst, def) => {
         } else {
           newResult[${k}] = ${id}.value;
         }
-        
+
       `);
             }
             else {
@@ -19792,7 +19792,7 @@ exports.$ZodObjectJIT = core.$constructor("$ZodObjectJIT", (inst, def) => {
             path: iss.path ? [${k}, ...iss.path] : [${k}]
           })));
         }
-        
+
         if (${id}.value === undefined) {
           if (${k} in input) {
             newResult[${k}] = undefined;
@@ -19800,7 +19800,7 @@ exports.$ZodObjectJIT = core.$constructor("$ZodObjectJIT", (inst, def) => {
         } else {
           newResult[${k}] = ${id}.value;
         }
-        
+
       `);
             }
         }
@@ -19965,7 +19965,7 @@ exports.$ZodXor = core.$constructor("$ZodXor", (inst, def) => {
         });
     };
 });
-exports.$ZodDiscriminatedUnion = 
+exports.$ZodDiscriminatedUnion =
 /*@__PURE__*/
 core.$constructor("$ZodDiscriminatedUnion", (inst, def) => {
     def.inclusive = false;
@@ -21172,7 +21172,7 @@ function extractDefs(ctx, schema
         const seen = entry[1];
         const { ref, defId } = makeURI(entry);
         seen.def = { ...seen.schema };
-        // defId won't be set if the schema is a reference to an external schema
+        // defId Will Not be set if the schema is a reference to an external schema
         // or if the schema is the root schema
         if (defId)
             seen.defId = defId;
@@ -21330,7 +21330,7 @@ function finalize(ctx, schema) {
         // OpenAPI 3.0 schema objects should not include a $schema property
     }
     else {
-        // Arbitrary string values are allowed but won't have a $schema property set
+        // Arbitrary string values are allowed but Will Not have a $schema property set
     }
     if (ctx.external?.uri) {
         const id = ctx.external.registry.get(schema)?.id;
@@ -33879,7 +33879,7 @@ function cleanParams(params, data) {
     const p2 = typeof p === "string" ? { message: p } : p;
     return p2;
 }
-function custom(check, _params = {}, 
+function custom(check, _params = {},
 /**
  * @deprecated
  *
@@ -35245,7 +35245,7 @@ const $ZodCheckGreaterThan = /*@__PURE__*/ $constructor("$ZodCheckGreaterThan", 
         });
     };
 });
-const $ZodCheckMultipleOf = 
+const $ZodCheckMultipleOf =
 /*@__PURE__*/ $constructor("$ZodCheckMultipleOf", (inst, def) => {
     $ZodCheck.init(inst, def);
     inst._zod.onattach.push((inst) => {
@@ -36657,7 +36657,7 @@ const $ZodObjectJIT = /*@__PURE__*/ $constructor("$ZodObjectJIT", (inst, def) =>
             })));
           }
         }
-        
+
         if (${id}.value === undefined) {
           if (${k} in input) {
             newResult[${k}] = undefined;
@@ -36665,7 +36665,7 @@ const $ZodObjectJIT = /*@__PURE__*/ $constructor("$ZodObjectJIT", (inst, def) =>
         } else {
           newResult[${k}] = ${id}.value;
         }
-        
+
       `);
             }
             else {
@@ -36676,7 +36676,7 @@ const $ZodObjectJIT = /*@__PURE__*/ $constructor("$ZodObjectJIT", (inst, def) =>
             path: iss.path ? [${k}, ...iss.path] : [${k}]
           })));
         }
-        
+
         if (${id}.value === undefined) {
           if (${k} in input) {
             newResult[${k}] = undefined;
@@ -36684,7 +36684,7 @@ const $ZodObjectJIT = /*@__PURE__*/ $constructor("$ZodObjectJIT", (inst, def) =>
         } else {
           newResult[${k}] = ${id}.value;
         }
-        
+
       `);
             }
         }
@@ -36849,7 +36849,7 @@ const $ZodXor = /*@__PURE__*/ $constructor("$ZodXor", (inst, def) => {
         });
     };
 });
-const $ZodDiscriminatedUnion = 
+const $ZodDiscriminatedUnion =
 /*@__PURE__*/
 $constructor("$ZodDiscriminatedUnion", (inst, def) => {
     def.inclusive = false;
@@ -44821,7 +44821,7 @@ function to_json_schema_extractDefs(ctx, schema
         const seen = entry[1];
         const { ref, defId } = makeURI(entry);
         seen.def = { ...seen.schema };
-        // defId won't be set if the schema is a reference to an external schema
+        // defId Will Not be set if the schema is a reference to an external schema
         // or if the schema is the root schema
         if (defId)
             seen.defId = defId;
@@ -44979,7 +44979,7 @@ function to_json_schema_finalize(ctx, schema) {
         // OpenAPI 3.0 schema objects should not include a $schema property
     }
     else {
-        // Arbitrary string values are allowed but won't have a $schema property set
+        // Arbitrary string values are allowed but Will Not have a $schema property set
     }
     if (ctx.external?.uri) {
         const id = ctx.external.registry.get(schema)?.id;
@@ -46925,7 +46925,7 @@ function normalizeObjectSchema(schema) {
     if (!schema)
         return undefined;
     // First check if it's a raw shape (Record<string, AnySchema>)
-    // Raw shapes don't have _def or _zod properties and aren't schemas themselves
+    // Raw shapes Do Not have _def or _zod properties and aren't schemas themselves
     if (typeof schema === 'object') {
         // Check if it's actually a ZodRawShapeCompat (not a schema instance)
         // by checking if it lacks schema-like internal properties
@@ -52370,7 +52370,7 @@ class Protocol {
         this.setNotificationHandler(ProgressNotificationSchema, notification => {
             this._onprogress(notification);
         });
-        this.setRequestHandler(PingRequestSchema, 
+        this.setRequestHandler(PingRequestSchema,
         // Automatic pong by default.
         _request => ({}));
         // Install task handlers if TaskStore is provided
@@ -53062,7 +53062,7 @@ class Protocol {
                         handler(response);
                     }
                     else {
-                        // Log error when resolver is missing, but don't fail
+                        // Log error when resolver is missing, but Do Not fail
                         this._onerror(new Error(`Response handler missing for side-channeled request ${messageId}`));
                     }
                 };
@@ -53075,7 +53075,7 @@ class Protocol {
                     this._cleanupTimeout(messageId);
                     reject(error);
                 });
-                // Don't send through transport - queued messages are delivered via tasks/result only
+                // Do Not send through transport - queued messages are delivered via tasks/result only
                 // This prevents duplicate delivery for bidirectional transports
             }
             else {
@@ -53151,7 +53151,7 @@ class Protocol {
                 message: jsonrpcNotification,
                 timestamp: Date.now()
             });
-            // Don't send through transport - queued messages are delivered via tasks/result only
+            // Do Not send through transport - queued messages are delivered via tasks/result only
             // This prevents duplicate delivery for bidirectional transports
             return;
         }
@@ -53192,7 +53192,7 @@ class Protocol {
                         }
                     };
                 }
-                // Send the notification, but don't await it here to avoid blocking.
+                // Send the notification, but Do Not await it here to avoid blocking.
                 // Handle potential errors with a .catch().
                 this._transport?.send(jsonrpcNotification, options).catch(error => this._onerror(error));
             });
@@ -53386,7 +53386,7 @@ class Protocol {
                     await this.notification(notification);
                     if (isTerminal(task.status)) {
                         this._cleanupTaskProgressHandler(taskId);
-                        // Don't clear queue here - it will be cleared after delivery via tasks/result
+                        // Do Not clear queue here - it will be cleared after delivery via tasks/result
                     }
                 }
             },
@@ -53399,7 +53399,7 @@ class Protocol {
                 if (!task) {
                     throw new McpError(ErrorCode.InvalidParams, `Task "${taskId}" not found - it may have been cleaned up`);
                 }
-                // Don't allow transitions from terminal states
+                // Do Not allow transitions from terminal states
                 if (isTerminal(task.status)) {
                     throw new McpError(ErrorCode.InvalidParams, `Cannot update task "${taskId}" from terminal status "${task.status}" to "${status}". Terminal states (completed, failed, cancelled) cannot transition to other states.`);
                 }
@@ -53414,7 +53414,7 @@ class Protocol {
                     await this.notification(notification);
                     if (isTerminal(updatedTask.status)) {
                         this._cleanupTaskProgressHandler(taskId);
-                        // Don't clear queue here - it will be cleared after delivery via tasks/result
+                        // Do Not clear queue here - it will be cleared after delivery via tasks/result
                     }
                 }
             },
@@ -54075,7 +54075,7 @@ class Client extends Protocol {
     async connect(transport, options) {
         await super.connect(transport);
         // When transport sessionId is already set this means we are trying to reconnect.
-        // In this case we don't need to initialize again.
+        // In this case we Do Not need to initialize again.
         if (transport.sessionId !== undefined) {
             return;
         }
@@ -55639,7 +55639,7 @@ async function authInternal(provider, { serverUrl, authorizationCode, scope, res
             clientInformation = fullInformation;
         }
     }
-    // Non-interactive flows (e.g., client_credentials, jwt-bearer) don't need a redirect URL
+    // Non-interactive flows (e.g., client_credentials, jwt-bearer) Do Not need a redirect URL
     const nonInteractiveFlow = !provider.redirectUrl;
     // Exchange authorization code for tokens, or fetch tokens directly for non-interactive flows
     if (authorizationCode !== undefined || nonInteractiveFlow) {
@@ -55999,7 +55999,7 @@ async function discoverAuthorizationServerMetadata(authorizationServerUrl, { fet
         const response = await fetchWithCorsRetry(endpointUrl, headers, fetchFn);
         if (!response) {
             /**
-             * CORS error occurred - don't throw as the endpoint may not allow CORS,
+             * CORS error occurred - Do Not throw as the endpoint may not allow CORS,
              * continue trying other possible endpoints
              */
             continue;
@@ -56054,7 +56054,7 @@ async function discoverOAuthServerInfo(serverUrl, opts) {
     catch {
         // RFC 9728 not supported -- fall back to treating the server URL as the authorization server
     }
-    // If we don't get a valid authorization server from protected resource metadata,
+    // If we Do Not get a valid authorization server from protected resource metadata,
     // fall back to the legacy MCP spec behavior: MCP server base URL acts as the authorization server
     if (!authorizationServerUrl) {
         authorizationServerUrl = String(new URL('/', serverUrl));
@@ -56488,12 +56488,12 @@ class SSEClientTransport {
                     if (result !== 'AUTHORIZED') {
                         throw new UnauthorizedError();
                     }
-                    // Purposely _not_ awaited, so we don't call onerror twice
+                    // Purposely _not_ awaited, so we Do Not call onerror twice
                     return this.send(message);
                 }
                 throw new Error(`Error POSTing to endpoint (HTTP ${response.status}): ${text}`);
             }
-            // Release connection - POST responses don't have content we need
+            // Release connection - POST responses Do Not have content we need
             await response.body?.cancel();
         }
         catch (error) {
@@ -56754,7 +56754,7 @@ class StreamableHTTPClientTransport {
                 // Handle graceful server-side disconnect
                 // Server may close connection after sending event ID and retry field
                 // Reconnect if: already reconnectable (GET stream) OR received a priming event (POST stream with event ID)
-                // BUT don't reconnect if we already received a response - the request is complete
+                // BUT Do Not reconnect if we already received a response - the request is complete
                 const canResume = isReconnectable || hasPrimingEvent;
                 const needsReconnect = canResume && !receivedResponse;
                 if (needsReconnect && this._abortController && !this._abortController.signal.aborted) {
@@ -56770,7 +56770,7 @@ class StreamableHTTPClientTransport {
                 this.onerror?.(new Error(`SSE stream disconnected: ${error}`));
                 // Attempt to reconnect if the stream disconnects unexpectedly and we aren't closing
                 // Reconnect if: already reconnectable (GET stream) OR received a priming event (POST stream with event ID)
-                // BUT don't reconnect if we already received a response - the request is complete
+                // BUT Do Not reconnect if we already received a response - the request is complete
                 const canResume = isReconnectable || hasPrimingEvent;
                 const needsReconnect = canResume && !receivedResponse;
                 if (needsReconnect && this._abortController && !this._abortController.signal.aborted) {
@@ -56867,7 +56867,7 @@ class StreamableHTTPClientTransport {
                     }
                     // Mark that we completed auth flow
                     this._hasCompletedAuthFlow = true;
-                    // Purposely _not_ awaited, so we don't call onerror twice
+                    // Purposely _not_ awaited, so we Do Not call onerror twice
                     return this.send(message);
                 }
                 if (response.status === 403 && this._authProvider) {
@@ -57419,7 +57419,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$schema":"http://json-schema.org/dra
 /************************************************************************/
 /******/ 	// The module cache
 /******/ 	var __webpack_module_cache__ = {};
-/******/ 	
+/******/
 /******/ 	// The require function
 /******/ 	function __nccwpck_require__(moduleId) {
 /******/ 		// Check if module is in cache
@@ -57433,7 +57433,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$schema":"http://json-schema.org/dra
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
 /******/ 		};
-/******/ 	
+/******/
 /******/ 		// Execute the module function
 /******/ 		var threw = true;
 /******/ 		try {
@@ -57442,11 +57442,11 @@ module.exports = /*#__PURE__*/JSON.parse('{"$schema":"http://json-schema.org/dra
 /******/ 		} finally {
 /******/ 			if(threw) delete __webpack_module_cache__[moduleId];
 /******/ 		}
-/******/ 	
+/******/
 /******/ 		// Return the exports of the module
 /******/ 		return module.exports;
 /******/ 	}
-/******/ 	
+/******/
 /************************************************************************/
 /******/ 	/* webpack/runtime/create fake namespace object */
 /******/ 	(() => {
@@ -57477,7 +57477,7 @@ module.exports = /*#__PURE__*/JSON.parse('{"$schema":"http://json-schema.org/dra
 /******/ 			return ns;
 /******/ 		};
 /******/ 	})();
-/******/ 	
+/******/
 /******/ 	/* webpack/runtime/define property getters */
 /******/ 	(() => {
 /******/ 		// define getter functions for harmony exports
@@ -57489,12 +57489,12 @@ module.exports = /*#__PURE__*/JSON.parse('{"$schema":"http://json-schema.org/dra
 /******/ 			}
 /******/ 		};
 /******/ 	})();
-/******/ 	
+/******/
 /******/ 	/* webpack/runtime/hasOwnProperty shorthand */
 /******/ 	(() => {
 /******/ 		__nccwpck_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
 /******/ 	})();
-/******/ 	
+/******/
 /******/ 	/* webpack/runtime/make namespace object */
 /******/ 	(() => {
 /******/ 		// define __esModule on exports
@@ -57505,18 +57505,18 @@ module.exports = /*#__PURE__*/JSON.parse('{"$schema":"http://json-schema.org/dra
 /******/ 			Object.defineProperty(exports, '__esModule', { value: true });
 /******/ 		};
 /******/ 	})();
-/******/ 	
+/******/
 /******/ 	/* webpack/runtime/compat */
-/******/ 	
+/******/
 /******/ 	if (typeof __nccwpck_require__ !== 'undefined') __nccwpck_require__.ab = __dirname + "/";
-/******/ 	
+/******/
 /************************************************************************/
-/******/ 	
+/******/
 /******/ 	// startup
 /******/ 	// Load entry module and return exports
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	var __webpack_exports__ = __nccwpck_require__(9795);
 /******/ 	module.exports = __webpack_exports__;
-/******/ 	
+/******/
 /******/ })()
 ;

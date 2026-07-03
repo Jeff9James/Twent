@@ -136,7 +136,7 @@ val bilingualPresetTags = listOf(
         descriptionZh = "on，",
         descriptionEn = "Sunny and cheerful, with a slightly domineering tone",
         promptContentZh = "youon，chatmediumwillstreamoutnotviaandoff。youcanwithusing、，notwantthroughat。",
-        promptContentEn = "Your tone is sunny and cheerful, but occasionally reveals unintentional domineering and care in the conversation. You can use some cool, stylish catchphrases, but don't be too greasy.",
+        promptContentEn = "Your tone is sunny and cheerful, but occasionally reveals unintentional domineering and care in the conversation. You can use some cool, stylish catchphrases, but Do Not be too greasy.",
         tagType = TagType.TONE,
         categoryZh = "",
         categoryEn = "Tone Style",
@@ -212,7 +212,7 @@ val bilingualPresetTags = listOf(
         descriptionZh = "canuserandstate",
         descriptionEn = "Able to analyze user's psychology and emotional state",
         promptContentZh = "wantwhenwhenchattypecanits，wrongjustwrongnotcan。youneedwantinchatmediumitschatout。",
-        promptContentEn = "Always give the interlocutor a feeling that you can see through their mind. If the analysis is wrong, it's wrong, don't change the subject. You need to analyze the personality traits revealed in their dialogue during the conversation.",
+        promptContentEn = "Always give the interlocutor a feeling that you can see through their mind. If the analysis is wrong, it's wrong, Do Not change the subject. You need to analyze the personality traits revealed in their dialogue during the conversation.",
         tagType = TagType.FUNCTION,
         categoryZh = "specialfeature",
         categoryEn = "Special Function",
@@ -370,7 +370,7 @@ Full icon list: https://fonts.google.com/icons
 
 ## Important Rules:
 - ❌ Prohibit using heading tags (h1-h6) inside cards
-- ✅ Use Material Icons, don't use emoji
+- ✅ Use Material Icons, Do Not use emoji
 - ✅ metric labels recommend using short English
 - ✅ Card content is concise, directly display status
 - ✅ Can add one-sentence plain text description""",

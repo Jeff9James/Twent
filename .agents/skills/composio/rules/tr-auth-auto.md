@@ -12,7 +12,7 @@ Enable `manageConnections` to allow users to authenticate toolkits on-demand dur
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Disable connection management for interactive apps
+// Do Not: Disable connection management for interactive apps
 const session = await composio.create('user_123', {
   toolkits: ['gmail'],
   manageConnections: false // User can't authenticate!
@@ -23,7 +23,7 @@ const session = await composio.create('user_123', {
 ```
 
 ```python
-# DON'T: Disable connection management for interactive apps
+# Do Not: Disable connection management for interactive apps
 session = composio.create(
     user_id="user_123",
     toolkits=["gmail"],

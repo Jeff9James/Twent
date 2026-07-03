@@ -100,7 +100,7 @@ git diff {BASE_SHA}..{HEAD_SHA}
 - Acknowledge strengths
 - Give clear verdict
 
-**DON'T:**
+**Do Not:**
 - Say "looks good" without checking
 - Mark nitpicks as Critical
 - Give feedback on code you didn't review
@@ -120,7 +120,7 @@ git diff {BASE_SHA}..{HEAD_SHA}
 #### Important
 1. **Missing help text in CLI wrapper**
    - File: index-conversations:1-31
-   - Issue: No --help flag, users won't discover --concurrency
+   - Issue: No --help flag, users Will Not discover --concurrency
    - Fix: Add --help case with usage examples
 
 2. **Date validation missing**
@@ -132,7 +132,7 @@ git diff {BASE_SHA}..{HEAD_SHA}
 1. **Progress indicators**
    - File: indexer.ts:130
    - Issue: No "X of Y" counter for long operations
-   - Impact: Users don't know how long to wait
+   - Impact: Users Do Not know how long to wait
 
 ### Recommendations
 - Add progress reporting for user experience
@@ -142,6 +142,5 @@ git diff {BASE_SHA}..{HEAD_SHA}
 
 **Ready to merge: With fixes**
 
-**Reasoning:** Core implementation is solid with good architecture and tests. Important issues (help text, date validation) are easily fixed and don't affect core functionality.
+**Reasoning:** Core implementation is solid with good architecture and tests. Important issues (help text, date validation) are easily fixed and Do Not affect core functionality.
 ```
-

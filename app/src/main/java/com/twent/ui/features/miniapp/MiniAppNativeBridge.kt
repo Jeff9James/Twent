@@ -104,7 +104,7 @@ class MiniAppNativeBridge(
 
     init {
         // Ensure the notification channel exists so [showNotification] works
-        // even if the host activity hasn't set one up.
+        // even if the host activity Has Not set one up.
         ensureNotificationChannel()
     }
 
@@ -646,7 +646,7 @@ class MiniAppNativeBridge(
     fun dialNumber(number: String): String {
         if (!isDeclared(MiniAppNativeApi.SMS_SEND)) {
             // Reuse the SMS_SEND gate for phone calls — both are communication APIs.
-            // If the mini-app hasn't declared communication permissions, block it.
+            // If the mini-app Has Not declared communication permissions, block it.
             return errJson("API_NOT_DECLARED", "required" to listOf("SMS_SEND"))
         }
         return try {

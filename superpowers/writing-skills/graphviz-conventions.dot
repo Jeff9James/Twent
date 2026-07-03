@@ -95,7 +95,7 @@ digraph STYLE_GUIDE {
         "git status" [shape=plaintext];
         "Another check?" [shape=diamond];
         "Alternative action" [shape=box];
-        "STOP: Don't do this" [shape=octagon, style=filled, fillcolor=red, fontcolor=white];
+        "STOP: Do Not do this" [shape=octagon, style=filled, fillcolor=red, fontcolor=white];
         "Process complete" [shape=doublecircle];
 
         "Trigger: Something happens" -> "Initial check?";
@@ -104,7 +104,7 @@ digraph STYLE_GUIDE {
         "Main action" -> "git status";
         "git status" -> "Another check?";
         "Another check?" -> "Process complete" [label="ok"];
-        "Another check?" -> "STOP: Don't do this" [label="problem"];
+        "Another check?" -> "STOP: Do Not do this" [label="problem"];
         "Alternative action" -> "Process complete";
     }
 

@@ -222,7 +222,7 @@ class ProfileViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     val user = userRepository.getUser(profile.userId)
 }
 
-// INCORRECT: Don't pass complex objects
+// INCORRECT: Do Not pass complex objects
 // navController.navigate(Profile(user = complexUserObject)) // BAD!
 ```
 
@@ -404,7 +404,7 @@ class NavigationTest {
 - Extract `NavHost` to a separate composable for testability
 - Use `SavedStateHandle.toRoute<T>()` in ViewModels
 
-### DON'T
+### Do Not
 
 - Pass complex objects as navigation arguments
 - Create `NavController` inside `NavHost`

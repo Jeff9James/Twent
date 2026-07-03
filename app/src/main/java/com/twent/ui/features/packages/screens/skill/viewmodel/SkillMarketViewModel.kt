@@ -292,7 +292,7 @@ class SkillMarketViewModel(
                     for (repo in curated) {
                         if (repo !in seen) {
                             seen.add(repo)
-                            // Create a minimal issue for curated repos we don't have full data for
+                            // Create a minimal issue for curated repos we Do Not have full data for
                             results.add(curatedRepoToIssue(repo, results.size))
                         }
                     }

@@ -1,1416 +1,1588 @@
-console.log('Bridge process started. Loading modules...');
+console.log("Bridge process started. Loading modules...");
 
 /**
  * MCP TCP Bridge
- * 
+ *
  * Creates a bridge that connects STDIO-based MCP servers to TCP clients
  */
 
-import * as net from 'net';
-import { fork } from 'child_process';
-import { v4 as uuidv4 } from 'uuid';
-import * as path from 'path';
-import * as os from 'os';
+import * as net from "net";
+import { fork } from "child_process";
+import { v4 as uuidv4 } from "uuid";
+import * as path from "path";
+import * as os from "os";
 
 // Configuration
 interface BridgeConfig {
-    port: number;
-    host: string;
-    mcpCommand: string;
-    mcpArgs: string[];
-    registryPath?: string;
-    env?: Record<string, string>;
+  port: number;
+  host: string;
+  mcpCommand: string;
+  mcpArgs: string[];
+  registryPath?: string;
+  env?: Record<string, string>;
 }
 
 // MCP service registration info
 export interface McpServiceInfo {
-    name: string;
-    description: string;
-    type: 'local' | 'remote';
+  name: string;
+  description: string;
+  type: "local" | "remote";
 
-    // For local services
-    command?: string;
-    args?: string[];
-    cwd?: string;
-    env?: Record<string, string>;
+  // For local services
+  command?: string;
+  args?: string[];
+  cwd?: string;
+  env?: Record<string, string>;
 
-    // For remote services
-    endpoint?: string;
-    connectionType?: 'httpStream' | 'sse';
+  // For remote services
+  endpoint?: string;
+  connectionType?: "httpStream" | "sse";
 
-    // Authentication for remote services
-    bearerToken?: string;
-    headers?: Record<string, string>;
+  // Authentication for remote services
+  bearerToken?: string;
+  headers?: Record<string, string>;
 
-    // OAuth configuration for remote services
-    oauthConfig?: {
-        clientId: string;
-        clientSecret?: string;
-        authorizationUrl: string;
-        tokenUrl: string;
-        scopes?: string[];
-        redirectUri?: string;
-        accessToken?: string;
-        refreshToken?: string;
-        tokenExpiresAt?: number;
-    };
+  // OAuth configuration for remote services
+  oauthConfig?: {
+    clientId: string;
+    clientSecret?: string;
+    authorizationUrl: string;
+    tokenUrl: string;
+    scopes?: string[];
+    redirectUri?: string;
+    accessToken?: string;
+    refreshToken?: string;
+    tokenExpiresAt?: number;
+  };
 
-    created: number;
-    lastUsed?: number;
+  created: number;
+  lastUsed?: number;
 }
 
 // Command types
-type McpCommandType = 'spawn' | 'shutdown' | 'listtools' | 'toolcall' | 'list' | 'register' | 'unregister' | 'reset' | 'unspawn' | 'cachetools' | 'logs';
+type McpCommandType =
+  | "spawn"
+  | "shutdown"
+  | "listtools"
+  | "toolcall"
+  | "list"
+  | "register"
+  | "unregister"
+  | "reset"
+  | "unspawn"
+  | "cachetools"
+  | "logs";
 
 // Command interface
 interface McpCommand {
-    command: McpCommandType;
-    id: string;
-    params?: any;
+  command: McpCommandType;
+  id: string;
+  params?: any;
 }
 
 // Response interface
 interface McpResponse {
-    id: string;
-    success: boolean;
-    result?: any;
-    error?: {
-        code: number;
-        message: string;
-        data?: any;
-    };
+  id: string;
+  success: boolean;
+  result?: any;
+  error?: {
+    code: number;
+    message: string;
+    data?: any;
+  };
 }
 
 // Tracking pending requests
 interface PendingRequest {
-    id: string;
-    socket: net.Socket;
+  id: string;
+  socket: net.Socket;
 
-    timestamp: number;
-    toolCallId?: string;
-    timeoutMs?: number;
+  timestamp: number;
+  toolCallId?: string;
+  timeoutMs?: number;
 }
 
 /**
  * MCP Bridge class
  */
 class McpBridge {
-    private config: BridgeConfig;
-    private server: net.Server | null = null;
+  private config: BridgeConfig;
+  private server: net.Server | null = null;
 
-    private serviceHelpers: Map<string, import('child_process').ChildProcess> = new Map();
-    private mcpToolsMap: Map<string, any[]> = new Map();
-    private serviceReadyMap: Map<string, boolean> = new Map();
+  private serviceHelpers: Map<string, import("child_process").ChildProcess> =
+    new Map();
+  private mcpToolsMap: Map<string, any[]> = new Map();
+  private serviceReadyMap: Map<string, boolean> = new Map();
 
-    private serviceRegistry: Map<string, McpServiceInfo> = new Map();
+  private serviceRegistry: Map<string, McpServiceInfo> = new Map();
 
-    private activeConnections: Set<net.Socket> = new Set();
+  private activeConnections: Set<net.Socket> = new Set();
 
-    // requesttrace
-    private pendingRequests: Map<string, PendingRequest> = new Map();
-    private pendingSpawnRequests: Map<string, PendingRequest> = new Map(); // tracewaitstart spawn request
+  // requesttrace
+  private pendingRequests: Map<string, PendingRequest> = new Map();
+  private pendingSpawnRequests: Map<string, PendingRequest> = new Map(); // tracewaitstart spawn request
 
-    private readonly REQUEST_TIMEOUT = 180000; // 180timeout (3)
-    private readonly SPAWN_TIMEOUT = 180000; // spawncommand180timeout
+  private readonly REQUEST_TIMEOUT = 180000; // 180timeout (3)
+  private readonly SPAWN_TIMEOUT = 180000; // spawncommand180timeout
 
-    private mcpErrors: Map<string, string> = new Map();
-    private serviceExitSignals: Map<string, NodeJS.Signals | null> = new Map();
-    private socketBuffers: Map<net.Socket, string> = new Map();
+  private mcpErrors: Map<string, string> = new Map();
+  private serviceExitSignals: Map<string, NodeJS.Signals | null> = new Map();
+  private socketBuffers: Map<net.Socket, string> = new Map();
 
-    private fatalServices: Set<string> = new Set();
+  private fatalServices: Set<string> = new Set();
 
-    private serviceLogs: Map<string, string[]> = new Map();
-    private readonly MAX_LOG_LINES = 400;
-    private readonly MAX_LOG_LINE_LENGTH = 4000;
+  private serviceLogs: Map<string, string[]> = new Map();
+  private readonly MAX_LOG_LINES = 400;
+  private readonly MAX_LOG_LINE_LENGTH = 4000;
 
-    private buildSpawnLogData(serviceName: string): any {
-        return {
-            name: serviceName,
-            active: this.isServiceActive(serviceName),
-            ready: this.serviceReadyMap.get(serviceName) || false,
-            lastError: this.mcpErrors.get(serviceName) || "",
-            logs: this.getServiceLogText(serviceName)
-        };
+  private buildSpawnLogData(serviceName: string): any {
+    return {
+      name: serviceName,
+      active: this.isServiceActive(serviceName),
+      ready: this.serviceReadyMap.get(serviceName) || false,
+      lastError: this.mcpErrors.get(serviceName) || "",
+      logs: this.getServiceLogText(serviceName),
+    };
+  }
+
+  private rejectPendingSpawn(
+    serviceName: string,
+    message: string,
+    code: number = -32603,
+  ): void {
+    const pending = this.pendingSpawnRequests.get(serviceName);
+    if (!pending) return;
+
+    const response: McpResponse = {
+      id: pending.id,
+      success: false,
+      error: {
+        code,
+        message,
+        data: this.buildSpawnLogData(serviceName),
+      },
+    };
+    pending.socket.write(JSON.stringify(response) + "\n");
+    this.pendingSpawnRequests.delete(serviceName);
+  }
+
+  private resolvePendingSpawnSuccess(
+    serviceName: string,
+    toolCount: number,
+  ): void {
+    const pending = this.pendingSpawnRequests.get(serviceName);
+    if (!pending) return;
+
+    const response: McpResponse = {
+      id: pending.id,
+      success: true,
+      result: {
+        status: "started",
+        name: serviceName,
+        toolCount,
+        ready: true,
+        ...this.buildSpawnLogData(serviceName),
+      },
+    };
+    pending.socket.write(JSON.stringify(response) + "\n");
+    this.pendingSpawnRequests.delete(serviceName);
+    console.log(`[${serviceName}] Spawn request completed successfully`);
+  }
+
+  private isFatalErrorText(text: string): boolean {
+    if (!text) return false;
+    return (
+      /environment variable .* is required/i.test(text) ||
+      /api[_-]?key.*required/i.test(text) ||
+      /missing required.*(api[_-]?key|token)/i.test(text)
+    );
+  }
+
+  /**
+   * check spawn requesttimeout
+   */
+  private checkSpawnTimeouts(): void {
+    const now = Date.now();
+
+    for (const [serviceName, request] of this.pendingSpawnRequests.entries()) {
+      const timeoutMs = request.timeoutMs ?? this.SPAWN_TIMEOUT;
+      if (now - request.timestamp > timeoutMs) {
+        console.log(`Spawn request timeout for service: ${serviceName}`);
+        this.rejectPendingSpawn(
+          serviceName,
+          `Service '${serviceName}' failed to start within ${timeoutMs / 1000}s`,
+        );
+      }
+    }
+  }
+
+  /**
+   */
+  private checkIdleServices(): void {
+    const now = Date.now();
+    for (const serviceName of this.serviceHelpers.keys()) {
+      const serviceInfo = this.serviceRegistry.get(serviceName);
+      if (serviceInfo && serviceInfo.lastUsed) {
+        if (now - serviceInfo.lastUsed > this.IDLE_TIMEOUT_MS) {
+          console.log(
+            `[${serviceName}] Service has been idle for over ${this.IDLE_TIMEOUT_MS / 1000}s. Unspawning...`,
+          );
+
+          // Manually unspawn the service
+          const helper = this.serviceHelpers.get(serviceName);
+          if (helper) {
+            // Temporarily remove from registry to prevent auto-restart logic from firing
+            this.serviceRegistry.delete(serviceName);
+            helper.kill();
+            // Re-add to registry after a short delay
+            setTimeout(
+              () => this.serviceRegistry.set(serviceName, serviceInfo),
+              100,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  private appendServiceLog(serviceName: string, line: string): void {
+    if (!serviceName) return;
+    if (!line) return;
+
+    const normalized =
+      line.length > this.MAX_LOG_LINE_LENGTH
+        ? line.slice(0, this.MAX_LOG_LINE_LENGTH)
+        : line;
+
+    const list = this.serviceLogs.get(serviceName) || [];
+    list.push(normalized);
+    while (list.length > this.MAX_LOG_LINES) {
+      list.shift();
+    }
+    this.serviceLogs.set(serviceName, list);
+  }
+
+  private getServiceLogText(serviceName: string): string {
+    const list = this.serviceLogs.get(serviceName) || [];
+    return list.join("");
+  }
+
+  // restarttrace
+  private restartAttempts: Map<string, number> = new Map();
+  private readonly MAX_RESTART_ATTEMPTS = 5; // mostmanyrestart5next
+  private readonly RESTART_DELAY_MS = 5000; // restart5
+  private readonly IDLE_TIMEOUT_MS = 5 * 60 * 1000; // default5timeout
+
+  constructor(config: Partial<BridgeConfig> = {}) {
+    // defaultconfiguration
+    this.config = {
+      port: 8752,
+      host: "127.0.0.1",
+      mcpCommand: "node",
+      mcpArgs: ["../your-mcp-server.js"],
+      ...config,
+    };
+
+    // settingstimeoutcheck
+    setInterval(() => this.checkRequestTimeouts(), 5000);
+    setInterval(() => this.checkSpawnTimeouts(), 5000); // check spawn requesttimeout
+    setInterval(() => this.checkIdleServices(), 60 * 1000); // eachchecknext
+  }
+
+  /**
+   */
+  private registerService(
+    name: string,
+    info: Partial<McpServiceInfo>,
+  ): boolean {
+    if (!name || !info.type) {
+      return false;
     }
 
-    private rejectPendingSpawn(serviceName: string, message: string, code: number = -32603): void {
-        const pending = this.pendingSpawnRequests.get(serviceName);
-        if (!pending) return;
-
-        const response: McpResponse = {
-            id: pending.id,
-            success: false,
-            error: {
-                code,
-                message,
-                data: this.buildSpawnLogData(serviceName)
-            }
-        };
-        pending.socket.write(JSON.stringify(response) + '\n');
-        this.pendingSpawnRequests.delete(serviceName);
+    if (info.type === "local" && !info.command) {
+      return false;
     }
 
-    private resolvePendingSpawnSuccess(serviceName: string, toolCount: number): void {
-        const pending = this.pendingSpawnRequests.get(serviceName);
-        if (!pending) return;
+    if (info.type === "remote") {
+      if (!info.endpoint) {
+        return false;
+      }
+    }
 
-        const response: McpResponse = {
-            id: pending.id,
+    const serviceInfo: McpServiceInfo = {
+      name,
+      type: info.type,
+      command: info.command,
+      args: info.args || [],
+      cwd: info.cwd,
+      endpoint: info.endpoint,
+      connectionType: info.connectionType || "httpStream", // Default to httpStream
+      bearerToken: info.bearerToken,
+      headers: info.headers,
+      description: info.description || `MCP Service: ${name}`,
+      env: info.env || {},
+      created: Date.now(),
+      lastUsed: undefined,
+    };
+
+    this.serviceRegistry.set(name, serviceInfo);
+    return true;
+  }
+
+  /**
+   */
+  private unregisterService(name: string): boolean {
+    if (!this.serviceRegistry.has(name)) {
+      return false;
+    }
+
+    this.serviceRegistry.delete(name);
+    return true;
+  }
+
+  /**
+   * getalreadyregisterMCPservicelist
+   */
+  private getServiceList(): McpServiceInfo[] {
+    return Array.from(this.serviceRegistry.values());
+  }
+
+  /**
+   */
+  private isServiceActive(serviceName: string): boolean {
+    return this.serviceHelpers.has(serviceName);
+  }
+
+  /**
+   */
+  private async connectToRemoteService(
+    serviceName: string,
+    endpoint: string,
+    connectionType: "httpStream" | "sse" = "httpStream",
+  ): Promise<void> {
+    if (this.isServiceActive(serviceName)) {
+      console.log(`Service ${serviceName} is already connected`);
+      return;
+    }
+
+    console.log(
+      `Connecting to remote MCP service ${serviceName} at ${endpoint}`,
+    );
+    this.spawnServiceHelper(serviceName);
+  }
+
+  /**
+   */
+  private handleServiceClosure(
+    serviceName: string,
+    signal: NodeJS.Signals | null = null,
+  ): void {
+    console.log(`Service ${serviceName} connection closed or failed.`);
+    this.serviceHelpers.delete(serviceName);
+    this.serviceReadyMap.set(serviceName, false);
+
+    if (this.fatalServices.has(serviceName)) {
+      console.error(
+        `[${serviceName}] Fatal startup error detected. Will not attempt restart.`,
+      );
+      return;
+    }
+
+    const serviceInfo = this.serviceRegistry.get(serviceName);
+    if (!serviceInfo) {
+      return; // Service unregistered, Do Not reconnect
+    }
+
+    const attempts = (this.restartAttempts.get(serviceName) || 0) + 1;
+    this.restartAttempts.set(serviceName, attempts);
+
+    if (attempts > this.MAX_RESTART_ATTEMPTS) {
+      console.error(
+        `Service ${serviceName} has failed too many times. Will not reconnect again.`,
+      );
+
+      const errorMessage =
+        this.mcpErrors.get(serviceName) ||
+        "Service failed to start after multiple attempts";
+      this.rejectPendingSpawn(
+        serviceName,
+        `Service '${serviceName}' failed to start: ${errorMessage}`,
+      );
+
+      return;
+    }
+
+    let reconnectDelay: number;
+    if (signal === "SIGABRT") {
+      reconnectDelay = 0; // restart
+      console.log(
+        `[${serviceName}] Abort (SIGABRT) detected. Restarting immediately (attempt ${attempts}/${this.MAX_RESTART_ATTEMPTS})...`,
+      );
+    } else {
+      reconnectDelay = this.RESTART_DELAY_MS * Math.pow(2, attempts - 1);
+      console.log(
+        `Attempting to reconnect to service ${serviceName} in ${reconnectDelay / 1000}s (attempt ${attempts})...`,
+      );
+    }
+
+    setTimeout(() => {
+      if (this.serviceRegistry.has(serviceName)) {
+        // Check if service is still registered
+        this.spawnServiceHelper(serviceName);
+      }
+    }, reconnectDelay);
+  }
+
+  /**
+   */
+  /**
+   */
+  private expandPath(filePath: string): string {
+    if (filePath.startsWith("~/") || filePath === "~") {
+      return path.join(os.homedir(), filePath.slice(1));
+    }
+    return filePath;
+  }
+
+  private async startLocalService(
+    serviceName: string,
+    command: string,
+    args: string[],
+    env?: Record<string, string>,
+    cwd?: string,
+  ): Promise<void> {
+    if (!command) {
+      console.log(`[${serviceName}] No command specified, skipping startup`);
+      return;
+    }
+
+    if (this.isServiceActive(serviceName)) {
+      console.log(`[${serviceName}] Service is already running`);
+      return;
+    }
+
+    console.log(`[${serviceName}] Starting local service via helper...`);
+    this.spawnServiceHelper(serviceName);
+  }
+
+  /**
+   * Spawns a helper process for a service
+   */
+  private spawnServiceHelper(serviceName: string): void {
+    const serviceInfo = this.serviceRegistry.get(serviceName);
+    if (!serviceInfo) {
+      console.error(
+        `[${serviceName}] Cannot spawn helper: service not registered.`,
+      );
+      return;
+    }
+
+    // Clean up any existing stale helper
+    if (this.serviceHelpers.has(serviceName)) {
+      this.serviceHelpers.get(serviceName)?.kill();
+      this.serviceHelpers.delete(serviceName);
+    }
+
+    const helperPath = path.join(__dirname, "spawn-helper.js");
+    console.log(`[${serviceName}] Forking helper process: ${helperPath}`);
+
+    const helper = fork(helperPath, [], {
+      stdio: ["pipe", "pipe", "pipe", "ipc"], // Enable IPC
+    });
+
+    this.serviceHelpers.set(serviceName, helper);
+    this.serviceReadyMap.set(serviceName, false);
+    this.mcpToolsMap.delete(serviceName);
+    this.mcpErrors.delete(serviceName);
+    this.serviceExitSignals.delete(serviceName); // Initialize the new map
+
+    helper.stdout?.on("data", (data) => {
+      const text = data.toString();
+      this.appendServiceLog(serviceName, text);
+      console.log(`[${serviceName}-helper]: ${text.trim()}`);
+    });
+    helper.stderr?.on("data", (data) => {
+      const stderrStr = data.toString();
+      this.appendServiceLog(serviceName, stderrStr);
+      console.error(`[${serviceName}-helper-stderr]: ${stderrStr.trim()}`);
+      if (this.isFatalErrorText(stderrStr)) {
+        this.fatalServices.add(serviceName);
+        this.mcpErrors.set(serviceName, stderrStr.trim());
+        const message = `Service '${serviceName}' failed to start: ${this.mcpErrors.get(serviceName) || "Fatal error"}`;
+        this.rejectPendingSpawn(serviceName, message);
+      }
+      if (/SIGABRT/i.test(stderrStr)) {
+        console.log(
+          `[${serviceName}] SIGABRT detected in stderr stream. Flagging for immediate restart.`,
+        );
+        this.serviceExitSignals.set(serviceName, "SIGABRT");
+      }
+    });
+
+    helper.on("message", (message: any) => {
+      this.handleHelperMessage(message);
+    });
+
+    helper.on("exit", (code, signal) => {
+      console.log(
+        `[${serviceName}] Helper process exited with code ${code}, signal ${signal}`,
+      );
+
+      const exitSignal = this.serviceExitSignals.get(serviceName) || signal;
+      this.serviceExitSignals.delete(serviceName); // cleanup
+
+      this.serviceHelpers.delete(serviceName);
+      this.serviceReadyMap.set(serviceName, false);
+      // Dont unregister, allow reconnection logic to handle it
+      if (this.serviceRegistry.has(serviceName)) {
+        this.handleServiceClosure(serviceName, exitSignal);
+      }
+    });
+
+    helper.on("error", (err) => {
+      console.error(`[${serviceName}] Error on helper process: ${err.message}`);
+      this.serviceHelpers.delete(serviceName);
+      this.serviceReadyMap.set(serviceName, false);
+      if (this.serviceRegistry.has(serviceName)) {
+        this.handleServiceClosure(serviceName, null);
+      }
+    });
+
+    // Send initialization info
+    helper.send({
+      command: "init",
+      params: {
+        serviceName,
+        serviceInfo,
+      },
+    });
+  }
+
+  /**
+   * Handles messages from helper processes
+   */
+  private handleHelperMessage(message: any): void {
+    const { event, id, params, result } = message;
+    const serviceName = params?.serviceName;
+
+    switch (event) {
+      case "ready":
+        console.log(
+          `MCP service ${serviceName} is ready with ${params.tools.length} tools`,
+        );
+        this.mcpToolsMap.set(serviceName, params.tools);
+        this.serviceReadyMap.set(serviceName, true);
+        this.restartAttempts.set(serviceName, 0); // Reset restart attempts on successful connection
+        this.fatalServices.delete(serviceName);
+
+        this.resolvePendingSpawnSuccess(serviceName, params.tools.length);
+        break;
+
+      case "tool_result":
+        const pendingRequest = this.pendingRequests.get(id);
+        if (pendingRequest) {
+          const response: McpResponse = {
+            id,
+            success: result.success,
+            result: result.result,
+            error: result.error,
+          };
+          pendingRequest.socket.write(JSON.stringify(response) + "\n");
+          this.pendingRequests.delete(id);
+        } else {
+          console.warn(`Received tool result for unknown request ID: ${id}`);
+        }
+        break;
+
+      case "closed":
+        console.log(
+          `Service ${params.serviceName} connection closed by helper.`,
+        );
+        if (params.error) {
+          this.mcpErrors.set(params.serviceName, params.error);
+        }
+        if (params.error && this.isFatalErrorText(params.error)) {
+          this.fatalServices.add(params.serviceName);
+        }
+        if (params.signal) {
+          // The synthetic signal from the helper
+          this.serviceExitSignals.set(params.serviceName, params.signal);
+        }
+        if (this.fatalServices.has(params.serviceName)) {
+          const errorMessage =
+            this.mcpErrors.get(params.serviceName) ||
+            params.error ||
+            "Fatal startup error";
+          this.rejectPendingSpawn(
+            params.serviceName,
+            `Service '${params.serviceName}' failed to start: ${errorMessage}`,
+          );
+        }
+        // The 'exit' event on the helper process will trigger handleServiceClosure
+        break;
+
+      case "error":
+        console.error(
+          `Received error from ${params.serviceName} helper: ${params.error}`,
+        );
+        this.mcpErrors.set(params.serviceName, params.error);
+        break;
+    }
+  }
+
+  /**
+   */
+  private async fetchMcpTools(serviceName: string): Promise<void> {
+    // This is now handled by the helper process via IPC ('ready' event)
+    console.log(
+      `[${serviceName}] Tool fetch is now managed by the helper process.`,
+    );
+    if (!this.isServiceActive(serviceName)) {
+      this.serviceReadyMap.set(serviceName, true); // Mark as ready to avoid deadlocks
+    }
+  }
+
+  /**
+   */
+  private handleMcpCommand(command: McpCommand, socket: net.Socket): void {
+    const { id, command: cmdType, params } = command;
+    let response: McpResponse;
+
+    try {
+      switch (cmdType) {
+        case "logs":
+          const logsServiceName = params?.name;
+
+          if (!logsServiceName) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing required parameter: name",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          response = {
+            id,
             success: true,
             result: {
-                status: "started",
-                name: serviceName,
-                toolCount,
+              name: logsServiceName,
+              active: this.isServiceActive(logsServiceName),
+              ready: this.serviceReadyMap.get(logsServiceName) || false,
+              lastError: this.mcpErrors.get(logsServiceName) || "",
+              logs: this.getServiceLogText(logsServiceName),
+            },
+          };
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "listtools":
+          const serviceToList = params?.name;
+
+          if (serviceToList) {
+            const hasCachedTools = this.mcpToolsMap.has(serviceToList);
+            const cachedTools = this.mcpToolsMap.get(serviceToList) || [];
+            if (hasCachedTools) {
+              // If tools are in the cache, it means the service has been spawned at least once.
+              response = {
+                id,
+                success: true,
+                result: {
+                  active: this.isServiceActive(serviceToList),
+                  tools: cachedTools,
+                },
+              };
+            } else {
+              // If not in the cache, it has never been successfully spawned.
+              response = {
+                id,
+                success: false,
+                error: {
+                  code: -32603,
+                  message: `Service '${serviceToList}' has not been activated, tool list is unavailable.`,
+                },
+              };
+            }
+          } else {
+            const allTools: Record<string, any> = {};
+
+            for (const [name, tools] of this.mcpToolsMap.entries()) {
+              allTools[name] = {
+                active: this.isServiceActive(name),
+                tools: tools,
+              };
+            }
+
+            response = {
+              id,
+              success: true,
+              result: {
+                serviceTools: allTools,
+              },
+            };
+          }
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "list":
+          const queryServiceName = params?.name;
+
+          if (queryServiceName) {
+            if (this.serviceRegistry.has(queryServiceName)) {
+              const serviceInfo = this.serviceRegistry.get(queryServiceName);
+              const isActive = this.isServiceActive(queryServiceName);
+              const isReady =
+                this.serviceReadyMap.get(queryServiceName) || false;
+              const tools = this.mcpToolsMap.get(queryServiceName) || [];
+
+              response = {
+                id,
+                success: true,
+                result: {
+                  name: queryServiceName,
+                  type: serviceInfo?.type,
+                  description: serviceInfo?.description,
+                  active: isActive,
+                  ready: isReady,
+                  toolCount: tools.length,
+                  tools: tools,
+                  timestamp: Date.now(),
+                },
+              };
+
+              if (serviceInfo) {
+                serviceInfo.lastUsed = Date.now();
+              }
+            } else {
+              response = {
+                id,
+                success: false,
+                error: {
+                  code: -32601,
+                  message: `Service '${queryServiceName}' not registered`,
+                },
+              };
+            }
+          } else {
+            const services = this.getServiceList().map((service) => {
+              const tools = this.mcpToolsMap.get(service.name) || [];
+              return {
+                ...service,
+                active: this.isServiceActive(service.name),
+                ready: this.serviceReadyMap.get(service.name) || false,
+                toolCount: tools.length,
+                tools: tools,
+              };
+            });
+
+            response = {
+              id,
+              success: true,
+              result: {
+                services,
+                timestamp: Date.now(),
+              },
+            };
+          }
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "spawn":
+          if (!params) {
+            response = {
+              id,
+
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing parameters",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          const spawnServiceName = params.name;
+          let serviceCommand = params.command;
+          let serviceArgs = params.args || [];
+          let serviceEnv = params.env;
+          let serviceCwd = params.cwd;
+          const timeoutMs =
+            typeof params.timeoutMs === "number" ? params.timeoutMs : undefined;
+
+          if (this.fatalServices.has(spawnServiceName)) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32603,
+                message:
+                  this.mcpErrors.get(spawnServiceName) ||
+                  `Service '${spawnServiceName}' failed with fatal error`,
+                data: {
+                  name: spawnServiceName,
+                  active: this.isServiceActive(spawnServiceName),
+                  ready: this.serviceReadyMap.get(spawnServiceName) || false,
+                  lastError: this.mcpErrors.get(spawnServiceName) || "",
+                  logs: this.getServiceLogText(spawnServiceName),
+                },
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          if (
+            (this.serviceReadyMap.get(spawnServiceName) || false) &&
+            this.isServiceActive(spawnServiceName)
+          ) {
+            response = {
+              id,
+              success: true,
+              result: {
+                status: "ready",
+                name: spawnServiceName,
+                active: true,
                 ready: true,
-                ...this.buildSpawnLogData(serviceName)
+                toolCount: (this.mcpToolsMap.get(spawnServiceName) || [])
+                  .length,
+                lastError: this.mcpErrors.get(spawnServiceName) || "",
+                logs: this.getServiceLogText(spawnServiceName),
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          const existingPending =
+            this.pendingSpawnRequests.get(spawnServiceName);
+          if (existingPending) {
+            const cancelResponse: McpResponse = {
+              id: existingPending.id,
+              success: false,
+              error: {
+                code: -32603,
+                message: `Service '${spawnServiceName}' spawn request replaced`,
+                data: this.buildSpawnLogData(spawnServiceName),
+              },
+            };
+            existingPending.socket.write(JSON.stringify(cancelResponse) + "\n");
+            this.pendingSpawnRequests.delete(spawnServiceName);
+          }
+
+          const serviceInfo = this.serviceRegistry.get(spawnServiceName);
+
+          if (serviceInfo) {
+            if (serviceInfo.type === "local") {
+              this.startLocalService(
+                spawnServiceName,
+                serviceInfo.command!,
+                serviceInfo.args!,
+                serviceInfo.env,
+                serviceInfo.cwd,
+              );
+            } else if (serviceInfo.type === "remote") {
+              this.connectToRemoteService(
+                spawnServiceName,
+                serviceInfo.endpoint!,
+                serviceInfo.connectionType,
+              );
             }
-        };
-        pending.socket.write(JSON.stringify(response) + '\n');
-        this.pendingSpawnRequests.delete(serviceName);
-        console.log(`[${serviceName}] Spawn request completed successfully`);
-    }
+          } else if (serviceCommand) {
+            this.registerService(spawnServiceName, {
+              type: "local",
+              command: serviceCommand,
+              args: serviceArgs,
+              cwd: serviceCwd,
+              description: `Auto-registered service ${spawnServiceName}`,
+              env: serviceEnv,
+            });
+            console.log(`Auto-registered new service: ${spawnServiceName}`);
+            this.startLocalService(
+              spawnServiceName,
+              serviceCommand,
+              serviceArgs,
+              serviceEnv,
+              serviceCwd,
+            );
+          } else {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: `Service '${spawnServiceName}' is not registered and no command provided.`,
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
 
-    private isFatalErrorText(text: string): boolean {
-        if (!text) return false;
-        return /environment variable .* is required/i.test(text)
-            || /api[_-]?key.*required/i.test(text)
-            || /missing required.*(api[_-]?key|token)/i.test(text);
-    }
+          this.pendingSpawnRequests.set(spawnServiceName, {
+            id,
+            socket,
+            timestamp: Date.now(),
+            timeoutMs,
+          });
+          break;
 
-    /**
-     * check spawn requesttimeout
-     */
-    private checkSpawnTimeouts(): void {
-        const now = Date.now();
+        case "shutdown":
+          const serviceToShutdown = params?.name;
 
-        for (const [serviceName, request] of this.pendingSpawnRequests.entries()) {
-            const timeoutMs = request.timeoutMs ?? this.SPAWN_TIMEOUT;
-            if (now - request.timestamp > timeoutMs) {
-                console.log(`Spawn request timeout for service: ${serviceName}`);
-                this.rejectPendingSpawn(
-                    serviceName,
-                    `Service '${serviceName}' failed to start within ${timeoutMs / 1000}s`
+          if (!serviceToShutdown) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing required parameter: name",
+              },
+            };
+          } else if (!this.isServiceActive(serviceToShutdown)) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: `Service '${serviceToShutdown}' not active`,
+              },
+            };
+          } else {
+            const helper = this.serviceHelpers.get(serviceToShutdown);
+            if (helper) {
+              console.log(
+                `[${serviceToShutdown}] Closing MCP helper and unregistering...`,
+              );
+              // Prevent auto-restarting by removing from registry BEFORE killing
+              this.serviceRegistry.delete(serviceToShutdown);
+              helper.kill(); // This will trigger the 'exit' handler which cleans up the maps
+            }
+
+            response = {
+              id,
+              success: true,
+              result: {
+                status: "shutdown",
+                name: serviceToShutdown,
+              },
+            };
+          }
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "unspawn":
+          const serviceToUnspawn = params?.name;
+
+          if (!serviceToUnspawn) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing required parameter: name",
+              },
+            };
+          } else if (!this.isServiceActive(serviceToUnspawn)) {
+            response = {
+              id,
+              success: true,
+              result: { status: "already_unspawned", name: serviceToUnspawn },
+            };
+          } else {
+            const helper = this.serviceHelpers.get(serviceToUnspawn);
+            if (helper) {
+              console.log(`[${serviceToUnspawn}] Unspawning service helper...`);
+              // Do Not unregister, just kill the process. The 'exit' handler will clean up the helper map.
+              // Temporarily remove from registry to prevent immediate auto-restart
+              const serviceInfo = this.serviceRegistry.get(serviceToUnspawn);
+              this.serviceRegistry.delete(serviceToUnspawn);
+
+              helper.kill();
+
+              // Add it back to the registry after a short delay
+              if (serviceInfo) {
+                setTimeout(
+                  () => this.serviceRegistry.set(serviceToUnspawn, serviceInfo),
+                  100,
                 );
+              }
             }
-        }
-    }
+            response = {
+              id,
+              success: true,
+              result: { status: "unspawned", name: serviceToUnspawn },
+            };
+          }
+          socket.write(JSON.stringify(response) + "\n");
+          break;
 
-    /**
-     */
-    private checkIdleServices(): void {
-        const now = Date.now();
-        for (const serviceName of this.serviceHelpers.keys()) {
-            const serviceInfo = this.serviceRegistry.get(serviceName);
-            if (serviceInfo && serviceInfo.lastUsed) {
-                if (now - serviceInfo.lastUsed > this.IDLE_TIMEOUT_MS) {
-                    console.log(`[${serviceName}] Service has been idle for over ${this.IDLE_TIMEOUT_MS / 1000}s. Unspawning...`);
+        case "register":
+          if (!params || !params.name || !params.type) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing required parameters: name, type",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
 
-                    // Manually unspawn the service
-                    const helper = this.serviceHelpers.get(serviceName);
-                    if (helper) {
-                        // Temporarily remove from registry to prevent auto-restart logic from firing
-                        this.serviceRegistry.delete(serviceName);
-                        helper.kill();
-                        // Re-add to registry after a short delay
-                        setTimeout(() => this.serviceRegistry.set(serviceName, serviceInfo), 100);
-                    }
+          if (params.type === "local" && !params.command) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing parameter 'command' for local service",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          if (params.type === "remote" && !params.endpoint) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing 'endpoint' for remote service",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          const registered = this.registerService(params.name, {
+            type: params.type,
+            command: params.command,
+            args: params.args || [],
+            cwd: params.cwd,
+            description: params.description,
+            env: params.env,
+            endpoint: params.endpoint,
+            connectionType: params.connectionType,
+            bearerToken: params.bearerToken,
+            headers: params.headers,
+            oauthConfig: params.oauthConfig,
+          });
+
+          response = {
+            id,
+            success: registered,
+            result: registered
+              ? {
+                  status: "registered",
+                  name: params.name,
                 }
+              : undefined,
+            error: !registered
+              ? {
+                  code: -32602,
+                  message: "Failed to register service",
+                }
+              : undefined,
+          };
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "unregister":
+          if (!params || !params.name) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing required parameter: name",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          const serviceNameToUnregister = params.name;
+
+          if (!this.serviceRegistry.has(serviceNameToUnregister)) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: `Service '${serviceNameToUnregister}' not registered`,
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          if (this.isServiceActive(serviceNameToUnregister)) {
+            const helper = this.serviceHelpers.get(serviceNameToUnregister);
+            helper?.kill();
+            this.serviceHelpers.delete(serviceNameToUnregister);
+          }
+
+          const unregistered = this.unregisterService(serviceNameToUnregister);
+
+          response = {
+            id,
+            success: unregistered,
+            result: unregistered
+              ? {
+                  status: "unregistered",
+                  name: serviceNameToUnregister,
+                }
+              : undefined,
+            error: !unregistered
+              ? {
+                  code: -32602,
+                  message: `Service '${serviceNameToUnregister}' does not exist`,
+                }
+              : undefined,
+          };
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "toolcall":
+          this.handleToolCall(command, socket);
+          break;
+
+        case "cachetools":
+          if (!params || !params.name || !params.tools) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: "Missing required parameters: name, tools",
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          const cacheServiceName = params.name;
+          const tools = params.tools;
+
+          // verifyserviceyesnoalreadyregister
+          if (!this.serviceRegistry.has(cacheServiceName)) {
+            response = {
+              id,
+              success: false,
+              error: {
+                code: -32602,
+                message: `Service '${cacheServiceName}' is not registered. Please register it first.`,
+              },
+            };
+            socket.write(JSON.stringify(response) + "\n");
+            break;
+          }
+
+          // cachetoollist
+          this.mcpToolsMap.set(cacheServiceName, tools);
+          console.log(
+            `[${cacheServiceName}] Cached ${tools.length} tools from client cache`,
+          );
+
+          response = {
+            id,
+            success: true,
+            result: {
+              status: "cached",
+              name: cacheServiceName,
+              toolCount: tools.length,
+            },
+          };
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        case "reset":
+          console.log(
+            "Resetting bridge: closing all services and clearing registry...",
+          );
+
+          for (const [name, helper] of this.serviceHelpers.entries()) {
+            try {
+              console.log(`Closing service: ${name}`);
+              helper.kill();
+            } catch (error) {
+              console.error(
+                `Error closing service ${name}: ${error instanceof Error ? error.message : String(error)}`,
+              );
             }
-        }
+          }
+
+          this.serviceHelpers.clear();
+          this.mcpToolsMap.clear();
+          this.serviceReadyMap.clear();
+          this.mcpErrors.clear();
+          this.restartAttempts.clear();
+          this.serviceExitSignals.clear(); // Clear the new map
+
+          this.serviceRegistry.clear();
+
+          this.pendingRequests.clear();
+          this.pendingSpawnRequests.clear();
+
+          console.log(
+            "Bridge reset complete: all services closed, registry cleared",
+          );
+
+          response = {
+            id,
+            success: true,
+            result: {
+              status: "reset",
+              message: "All services closed and registry cleared",
+            },
+          };
+          socket.write(JSON.stringify(response) + "\n");
+          break;
+
+        default:
+          // unknowncommand
+          response = {
+            id,
+            success: false,
+            error: {
+              code: -32601,
+              message: `Unknown command: ${cmdType}`,
+            },
+          };
+          socket.write(JSON.stringify(response) + "\n");
+      }
+    } catch (error) {
+      // universalerrorprocess
+      const errorResponse: McpResponse = {
+        id,
+        success: false,
+        error: {
+          code: -32603,
+          message: `Internal server error: ${error instanceof Error ? error.message : String(error)}`,
+        },
+      };
+      socket.write(JSON.stringify(errorResponse) + "\n");
+    }
+  }
+
+  /**
+   */
+  private async handleToolCall(
+    command: McpCommand,
+    socket: net.Socket,
+  ): Promise<void> {
+    const { id, params } = command;
+    const {
+      method,
+      params: methodParams,
+      name: requestedServiceName,
+    } = params || {};
+
+    const serviceName =
+      requestedServiceName || this.serviceHelpers.keys().next().value;
+
+    if (!serviceName) {
+      console.error(
+        `Cannot handle tool call: No service specified and no default available`,
+      );
+      const response: McpResponse = {
+        id,
+        success: false,
+        error: {
+          code: -32602,
+          message: "No service specified and no default available",
+        },
+      };
+      socket.write(JSON.stringify(response) + "\n");
+      return;
     }
 
-    private appendServiceLog(serviceName: string, line: string): void {
-        if (!serviceName) return;
-        if (!line) return;
-
-        const normalized = line.length > this.MAX_LOG_LINE_LENGTH
-            ? line.slice(0, this.MAX_LOG_LINE_LENGTH)
-            : line;
-
-        const list = this.serviceLogs.get(serviceName) || [];
-        list.push(normalized);
-        while (list.length > this.MAX_LOG_LINES) {
-            list.shift();
-        }
-        this.serviceLogs.set(serviceName, list);
+    const serviceInfo = this.serviceRegistry.get(serviceName);
+    if (serviceInfo) {
+      serviceInfo.lastUsed = Date.now();
     }
 
-    private getServiceLogText(serviceName: string): string {
-        const list = this.serviceLogs.get(serviceName) || [];
-        return list.join('');
+    if (!this.isServiceActive(serviceName)) {
+      const response: McpResponse = {
+        id,
+        success: false,
+        error: {
+          code: -32603,
+          message: `Service '${serviceName}' is not active`,
+        },
+      };
+      socket.write(JSON.stringify(response) + "\n");
+      return;
     }
 
-    // restarttrace
-    private restartAttempts: Map<string, number> = new Map();
-    private readonly MAX_RESTART_ATTEMPTS = 5; // mostmanyrestart5next
-    private readonly RESTART_DELAY_MS = 5000; // restart5
-    private readonly IDLE_TIMEOUT_MS = 5 * 60 * 1000; // default5timeout
+    try {
+      this.pendingRequests.set(id, {
+        id,
+        socket,
+        timestamp: Date.now(),
+      });
 
-    constructor(config: Partial<BridgeConfig> = {}) {
-        // defaultconfiguration
-        this.config = {
-            port: 8752,
-            host: '127.0.0.1',
-            mcpCommand: 'node',
-            mcpArgs: ['../your-mcp-server.js'],
-            ...config
+      const helper = this.serviceHelpers.get(serviceName);
+      if (!helper) {
+        throw new Error(`Helper for service ${serviceName} not found`);
+      }
+
+      helper.send({
+        command: "toolcall",
+        id: id,
+        params: {
+          name: method,
+          args: methodParams || {},
+        },
+      });
+    } catch (error) {
+      console.error(
+        `Error handling tool call for ${serviceName}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+
+      // senderrorresponse
+      const response: McpResponse = {
+        id,
+        success: false,
+        error: {
+          code: -32603,
+          message: `Internal error: ${error instanceof Error ? error.message : String(error)}`,
+        },
+      };
+      socket.write(JSON.stringify(response) + "\n");
+
+      // cleanup
+      this.pendingRequests.delete(id);
+    }
+  }
+
+  /**
+   * checkrequesttimeout
+   */
+  private checkRequestTimeouts(): void {
+    const now = Date.now();
+
+    for (const [requestId, request] of this.pendingRequests.entries()) {
+      if (now - request.timestamp > this.REQUEST_TIMEOUT) {
+        console.log(`Request timeout: ${requestId}`);
+
+        // sendtimeoutresponse
+        const response: McpResponse = {
+          id: requestId,
+          success: false,
+          error: {
+            code: -32603,
+            message: "Request timeout",
+          },
         };
 
-        // settingstimeoutcheck
-        setInterval(() => this.checkRequestTimeouts(), 5000);
-        setInterval(() => this.checkSpawnTimeouts(), 5000); // check spawn requesttimeout
-        setInterval(() => this.checkIdleServices(), 60 * 1000); // eachchecknext
+        request.socket.write(JSON.stringify(response) + "\n");
+
+        // cleanup
+        this.pendingRequests.delete(requestId);
+        if (request.toolCallId) {
+          // this.toolResponseMapping.delete(request.toolCallId); // No longer needed
+          // this.toolCallServiceMap.delete(request.toolCallId); // No longer needed
+        }
+      }
     }
+  }
 
-    /**
-     */
-    private registerService(name: string, info: Partial<McpServiceInfo>): boolean {
-        if (!name || !info.type) {
-            return false;
-        }
+  /**
+   */
+  public start(): void {
+    try {
+      console.log("Attempting to start TCP server...");
+      this.server = net.createServer((socket: net.Socket) => {
+        console.log(
+          `New client connection: ${socket.remoteAddress}:${socket.remotePort}`,
+        );
+        this.activeConnections.add(socket);
+        this.socketBuffers.set(socket, "");
 
-        if (info.type === 'local' && !info.command) {
-            return false;
-        }
-
-        if (info.type === 'remote') {
-            if (!info.endpoint) {
-                return false;
-            }
-        }
-
-        const serviceInfo: McpServiceInfo = {
-            name,
-            type: info.type,
-            command: info.command,
-            args: info.args || [],
-            cwd: info.cwd,
-            endpoint: info.endpoint,
-            connectionType: info.connectionType || 'httpStream', // Default to httpStream
-            bearerToken: info.bearerToken,
-            headers: info.headers,
-            description: info.description || `MCP Service: ${name}`,
-            env: info.env || {},
-            created: Date.now(),
-            lastUsed: undefined
-        };
-
-        this.serviceRegistry.set(name, serviceInfo);
-        return true;
-    }
-
-    /**
-     */
-    private unregisterService(name: string): boolean {
-        if (!this.serviceRegistry.has(name)) {
-            return false;
-        }
-
-        this.serviceRegistry.delete(name);
-        return true;
-    }
-
-    /**
-     * getalreadyregisterMCPservicelist
-     */
-    private getServiceList(): McpServiceInfo[] {
-        return Array.from(this.serviceRegistry.values());
-    }
-
-    /**
-     */
-    private isServiceActive(serviceName: string): boolean {
-        return this.serviceHelpers.has(serviceName);
-    }
-
-    /**
-     */
-    private async connectToRemoteService(serviceName: string, endpoint: string, connectionType: 'httpStream' | 'sse' = 'httpStream'): Promise<void> {
-        if (this.isServiceActive(serviceName)) {
-            console.log(`Service ${serviceName} is already connected`);
-            return;
-        }
-
-        console.log(`Connecting to remote MCP service ${serviceName} at ${endpoint}`);
-        this.spawnServiceHelper(serviceName);
-    }
-
-    /**
-     */
-    private handleServiceClosure(serviceName: string, signal: NodeJS.Signals | null = null): void {
-        console.log(`Service ${serviceName} connection closed or failed.`);
-        this.serviceHelpers.delete(serviceName);
-        this.serviceReadyMap.set(serviceName, false);
-
-        if (this.fatalServices.has(serviceName)) {
-            console.error(`[${serviceName}] Fatal startup error detected. Will not attempt restart.`);
-            return;
-        }
-
-        const serviceInfo = this.serviceRegistry.get(serviceName);
-        if (!serviceInfo) {
-            return; // Service unregistered, don't reconnect
-        }
-
-        const attempts = (this.restartAttempts.get(serviceName) || 0) + 1;
-        this.restartAttempts.set(serviceName, attempts);
-
-        if (attempts > this.MAX_RESTART_ATTEMPTS) {
-            console.error(`Service ${serviceName} has failed too many times. Will not reconnect again.`);
-
-            const errorMessage = this.mcpErrors.get(serviceName) || 'Service failed to start after multiple attempts';
-            this.rejectPendingSpawn(serviceName, `Service '${serviceName}' failed to start: ${errorMessage}`);
-
-            return;
-        }
-
-        let reconnectDelay: number;
-        if (signal === 'SIGABRT') {
-            reconnectDelay = 0; // restart
-            console.log(`[${serviceName}] Abort (SIGABRT) detected. Restarting immediately (attempt ${attempts}/${this.MAX_RESTART_ATTEMPTS})...`);
-        } else {
-            reconnectDelay = this.RESTART_DELAY_MS * Math.pow(2, attempts - 1);
-            console.log(`Attempting to reconnect to service ${serviceName} in ${reconnectDelay / 1000}s (attempt ${attempts})...`);
-        }
-
-        setTimeout(() => {
-            if (this.serviceRegistry.has(serviceName)) { // Check if service is still registered
-                this.spawnServiceHelper(serviceName);
-            }
-        }, reconnectDelay);
-    }
-
-    /**
-     */
-    /**
-     */
-    private expandPath(filePath: string): string {
-        if (filePath.startsWith('~/') || filePath === '~') {
-            return path.join(os.homedir(), filePath.slice(1));
-        }
-        return filePath;
-    }
-
-    private async startLocalService(
-        serviceName: string,
-        command: string,
-        args: string[],
-        env?: Record<string, string>,
-        cwd?: string
-    ): Promise<void> {
-        if (!command) {
-            console.log(`[${serviceName}] No command specified, skipping startup`);
-            return;
-        }
-
-        if (this.isServiceActive(serviceName)) {
-            console.log(`[${serviceName}] Service is already running`);
-            return;
-        }
-
-        console.log(`[${serviceName}] Starting local service via helper...`);
-        this.spawnServiceHelper(serviceName);
-    }
-
-    /**
-     * Spawns a helper process for a service
-     */
-    private spawnServiceHelper(serviceName: string): void {
-        const serviceInfo = this.serviceRegistry.get(serviceName);
-        if (!serviceInfo) {
-            console.error(`[${serviceName}] Cannot spawn helper: service not registered.`);
-            return;
-        }
-
-        // Clean up any existing stale helper
-        if (this.serviceHelpers.has(serviceName)) {
-            this.serviceHelpers.get(serviceName)?.kill();
-            this.serviceHelpers.delete(serviceName);
-        }
-
-        const helperPath = path.join(__dirname, 'spawn-helper.js');
-        console.log(`[${serviceName}] Forking helper process: ${helperPath}`);
-
-        const helper = fork(helperPath, [], {
-            stdio: ['pipe', 'pipe', 'pipe', 'ipc'] // Enable IPC
+        socket.setTimeout(120000); // 120timeout (REQUEST_TIMEOUT * 2)
+        socket.on("timeout", () => {
+          console.log(
+            `Socket timeout: ${socket.remoteAddress}:${socket.remotePort}`,
+          );
+          socket.end();
+          this.activeConnections.delete(socket);
         });
 
-        this.serviceHelpers.set(serviceName, helper);
-        this.serviceReadyMap.set(serviceName, false);
-        this.mcpToolsMap.delete(serviceName);
-        this.mcpErrors.delete(serviceName);
-        this.serviceExitSignals.delete(serviceName); // Initialize the new map
-
-        helper.stdout?.on('data', (data) => {
-            const text = data.toString();
-            this.appendServiceLog(serviceName, text);
-            console.log(`[${serviceName}-helper]: ${text.trim()}`);
-        });
-        helper.stderr?.on('data', (data) => {
-            const stderrStr = data.toString();
-            this.appendServiceLog(serviceName, stderrStr);
-            console.error(`[${serviceName}-helper-stderr]: ${stderrStr.trim()}`);
-            if (this.isFatalErrorText(stderrStr)) {
-                this.fatalServices.add(serviceName);
-                this.mcpErrors.set(serviceName, stderrStr.trim());
-                const message = `Service '${serviceName}' failed to start: ${this.mcpErrors.get(serviceName) || "Fatal error"}`;
-                this.rejectPendingSpawn(serviceName, message);
-            }
-            if (/SIGABRT/i.test(stderrStr)) {
-                console.log(`[${serviceName}] SIGABRT detected in stderr stream. Flagging for immediate restart.`);
-                this.serviceExitSignals.set(serviceName, 'SIGABRT');
-            }
-        });
-
-        helper.on('message', (message: any) => {
-            this.handleHelperMessage(message);
-        });
-
-        helper.on('exit', (code, signal) => {
-            console.log(`[${serviceName}] Helper process exited with code ${code}, signal ${signal}`);
-
-            const exitSignal = this.serviceExitSignals.get(serviceName) || signal;
-            this.serviceExitSignals.delete(serviceName); // cleanup
-
-            this.serviceHelpers.delete(serviceName);
-            this.serviceReadyMap.set(serviceName, false);
-            // Dont unregister, allow reconnection logic to handle it
-            if (this.serviceRegistry.has(serviceName)) {
-                this.handleServiceClosure(serviceName, exitSignal);
-            }
-        });
-
-        helper.on('error', (err) => {
-            console.error(`[${serviceName}] Error on helper process: ${err.message}`);
-            this.serviceHelpers.delete(serviceName);
-            this.serviceReadyMap.set(serviceName, false);
-            if (this.serviceRegistry.has(serviceName)) {
-                this.handleServiceClosure(serviceName, null);
-            }
-        });
-
-        // Send initialization info
-        helper.send({
-            command: 'init',
-            params: {
-                serviceName,
-                serviceInfo
-            }
-        });
-    }
-
-    /**
-     * Handles messages from helper processes
-     */
-    private handleHelperMessage(message: any): void {
-        const { event, id, params, result } = message;
-        const serviceName = params?.serviceName;
-
-        switch (event) {
-            case 'ready':
-                console.log(`MCP service ${serviceName} is ready with ${params.tools.length} tools`);
-                this.mcpToolsMap.set(serviceName, params.tools);
-                this.serviceReadyMap.set(serviceName, true);
-                this.restartAttempts.set(serviceName, 0); // Reset restart attempts on successful connection
-                this.fatalServices.delete(serviceName);
-
-                this.resolvePendingSpawnSuccess(serviceName, params.tools.length);
-                break;
-
-            case 'tool_result':
-                const pendingRequest = this.pendingRequests.get(id);
-                if (pendingRequest) {
-                    const response: McpResponse = {
-                        id,
-                        success: result.success,
-                        result: result.result,
-                        error: result.error
-                    };
-                    pendingRequest.socket.write(JSON.stringify(response) + '\n');
-                    this.pendingRequests.delete(id);
-                } else {
-                    console.warn(`Received tool result for unknown request ID: ${id}`);
-                }
-                break;
-
-            case 'closed':
-                console.log(`Service ${params.serviceName} connection closed by helper.`);
-                if (params.error) {
-                    this.mcpErrors.set(params.serviceName, params.error);
-                }
-                if (params.error && this.isFatalErrorText(params.error)) {
-                    this.fatalServices.add(params.serviceName);
-                }
-                if (params.signal) { // The synthetic signal from the helper
-                    this.serviceExitSignals.set(params.serviceName, params.signal);
-                }
-                if (this.fatalServices.has(params.serviceName)) {
-                    const errorMessage = this.mcpErrors.get(params.serviceName) || params.error || 'Fatal startup error';
-                    this.rejectPendingSpawn(params.serviceName, `Service '${params.serviceName}' failed to start: ${errorMessage}`);
-                }
-                // The 'exit' event on the helper process will trigger handleServiceClosure
-                break;
-
-            case 'error':
-                console.error(`Received error from ${params.serviceName} helper: ${params.error}`);
-                this.mcpErrors.set(params.serviceName, params.error);
-                break;
-        }
-    }
-
-    /**
-     */
-    private async fetchMcpTools(serviceName: string): Promise<void> {
-        // This is now handled by the helper process via IPC ('ready' event)
-        console.log(`[${serviceName}] Tool fetch is now managed by the helper process.`);
-        if (!this.isServiceActive(serviceName)) {
-            this.serviceReadyMap.set(serviceName, true); // Mark as ready to avoid deadlocks
-        }
-    }
-
-    /**
-     */
-    private handleMcpCommand(command: McpCommand, socket: net.Socket): void {
-        const { id, command: cmdType, params } = command;
-        let response: McpResponse;
-
-        try {
-            switch (cmdType) {
-                case 'logs':
-                    const logsServiceName = params?.name;
-
-                    if (!logsServiceName) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: "Missing required parameter: name"
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    response = {
-                        id,
-                        success: true,
-                        result: {
-                            name: logsServiceName,
-                            active: this.isServiceActive(logsServiceName),
-                            ready: this.serviceReadyMap.get(logsServiceName) || false,
-                            lastError: this.mcpErrors.get(logsServiceName) || "",
-                            logs: this.getServiceLogText(logsServiceName)
-                        }
-                    };
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'listtools':
-                    const serviceToList = params?.name;
-
-                    if (serviceToList) {
-                        const hasCachedTools = this.mcpToolsMap.has(serviceToList);
-                        const cachedTools = this.mcpToolsMap.get(serviceToList) || [];
-                        if (hasCachedTools) {
-                            // If tools are in the cache, it means the service has been spawned at least once.
-                            response = {
-                                id,
-                                success: true,
-                                result: {
-                                    active: this.isServiceActive(serviceToList),
-                                    tools: cachedTools
-                                }
-                            };
-                        } else {
-                            // If not in the cache, it has never been successfully spawned.
-                            response = {
-                                id,
-                                success: false,
-                                error: {
-                                    code: -32603,
-                                    message: `Service '${serviceToList}' has not been activated, tool list is unavailable.`
-                                }
-                            };
-                        }
-                    } else {
-                        const allTools: Record<string, any> = {};
-
-                        for (const [name, tools] of this.mcpToolsMap.entries()) {
-                            allTools[name] = {
-                                active: this.isServiceActive(name),
-                                tools: tools
-                            };
-                        }
-
-                        response = {
-                            id,
-                            success: true,
-                            result: {
-                                serviceTools: allTools
-                            }
-                        };
-                    }
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'list':
-                    const queryServiceName = params?.name;
-
-                    if (queryServiceName) {
-                        if (this.serviceRegistry.has(queryServiceName)) {
-                            const serviceInfo = this.serviceRegistry.get(queryServiceName);
-                            const isActive = this.isServiceActive(queryServiceName);
-                            const isReady = this.serviceReadyMap.get(queryServiceName) || false;
-                            const tools = this.mcpToolsMap.get(queryServiceName) || [];
-
-                            response = {
-                                id,
-                                success: true,
-                                result: {
-                                    name: queryServiceName,
-                                    type: serviceInfo?.type,
-                                    description: serviceInfo?.description,
-                                    active: isActive,
-                                    ready: isReady,
-                                    toolCount: tools.length,
-                                    tools: tools,
-                                    timestamp: Date.now()
-                                }
-                            };
-
-                            if (serviceInfo) {
-                                serviceInfo.lastUsed = Date.now();
-                            }
-                        } else {
-                            response = {
-                                id,
-                                success: false,
-                                error: {
-                                    code: -32601,
-                                    message: `Service '${queryServiceName}' not registered`
-                                }
-                            };
-                        }
-                    } else {
-                        const services = this.getServiceList().map(service => {
-                            const tools = this.mcpToolsMap.get(service.name) || [];
-                            return {
-                                ...service,
-                                active: this.isServiceActive(service.name),
-                                ready: this.serviceReadyMap.get(service.name) || false,
-                                toolCount: tools.length,
-                                tools: tools
-                            };
-                        });
-
-                        response = {
-                            id,
-                            success: true,
-                            result: {
-                                services,
-                                timestamp: Date.now()
-                            }
-                        };
-                    }
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'spawn':
-                    if (!params) {
-                        response = {
-                            id,
-
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: "Missing parameters"
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    const spawnServiceName = params.name;
-                    let serviceCommand = params.command;
-                    let serviceArgs = params.args || [];
-                    let serviceEnv = params.env;
-                    let serviceCwd = params.cwd;
-                    const timeoutMs = typeof params.timeoutMs === 'number' ? params.timeoutMs : undefined;
-
-                    if (this.fatalServices.has(spawnServiceName)) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32603,
-                                message: this.mcpErrors.get(spawnServiceName) || `Service '${spawnServiceName}' failed with fatal error`,
-                                data: {
-                                    name: spawnServiceName,
-                                    active: this.isServiceActive(spawnServiceName),
-                                    ready: this.serviceReadyMap.get(spawnServiceName) || false,
-                                    lastError: this.mcpErrors.get(spawnServiceName) || "",
-                                    logs: this.getServiceLogText(spawnServiceName)
-                                }
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    if ((this.serviceReadyMap.get(spawnServiceName) || false) && this.isServiceActive(spawnServiceName)) {
-                        response = {
-                            id,
-                            success: true,
-                            result: {
-                                status: "ready",
-                                name: spawnServiceName,
-                                active: true,
-                                ready: true,
-                                toolCount: (this.mcpToolsMap.get(spawnServiceName) || []).length,
-                                lastError: this.mcpErrors.get(spawnServiceName) || "",
-                                logs: this.getServiceLogText(spawnServiceName)
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    const existingPending = this.pendingSpawnRequests.get(spawnServiceName);
-                    if (existingPending) {
-                        const cancelResponse: McpResponse = {
-                            id: existingPending.id,
-                            success: false,
-                            error: {
-                                code: -32603,
-                                message: `Service '${spawnServiceName}' spawn request replaced`,
-                                data: this.buildSpawnLogData(spawnServiceName)
-                            }
-                        };
-                        existingPending.socket.write(JSON.stringify(cancelResponse) + '\n');
-                        this.pendingSpawnRequests.delete(spawnServiceName);
-                    }
-
-                    const serviceInfo = this.serviceRegistry.get(spawnServiceName);
-
-                    if (serviceInfo) {
-                        if (serviceInfo.type === 'local') {
-                            this.startLocalService(
-                                spawnServiceName,
-                                serviceInfo.command!,
-                                serviceInfo.args!,
-                                serviceInfo.env,
-                                serviceInfo.cwd
-                            );
-                        } else if (serviceInfo.type === 'remote') {
-                            this.connectToRemoteService(spawnServiceName, serviceInfo.endpoint!, serviceInfo.connectionType);
-                        }
-                    } else if (serviceCommand) {
-
-                        this.registerService(spawnServiceName, {
-                            type: 'local',
-                            command: serviceCommand,
-                            args: serviceArgs,
-                            cwd: serviceCwd,
-                            description: `Auto-registered service ${spawnServiceName}`,
-                            env: serviceEnv,
-                        });
-                        console.log(`Auto-registered new service: ${spawnServiceName}`);
-                        this.startLocalService(spawnServiceName, serviceCommand, serviceArgs, serviceEnv, serviceCwd);
-                    } else {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: `Service '${spawnServiceName}' is not registered and no command provided.`
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    this.pendingSpawnRequests.set(spawnServiceName, {
-                        id,
-                        socket,
-                        timestamp: Date.now(),
-                        timeoutMs
-                    });
-                    break;
-
-                case 'shutdown':
-                    const serviceToShutdown = params?.name;
-
-                    if (!serviceToShutdown) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: "Missing required parameter: name"
-                            }
-                        };
-                    } else if (!this.isServiceActive(serviceToShutdown)) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: `Service '${serviceToShutdown}' not active`
-                            }
-                        };
-                    } else {
-                        const helper = this.serviceHelpers.get(serviceToShutdown);
-                        if (helper) {
-                            console.log(`[${serviceToShutdown}] Closing MCP helper and unregistering...`);
-                            // Prevent auto-restarting by removing from registry BEFORE killing
-                            this.serviceRegistry.delete(serviceToShutdown);
-                            helper.kill(); // This will trigger the 'exit' handler which cleans up the maps
-                        }
-
-                        response = {
-                            id,
-                            success: true,
-                            result: {
-                                status: "shutdown",
-                                name: serviceToShutdown
-                            }
-                        };
-                    }
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'unspawn':
-                    const serviceToUnspawn = params?.name;
-
-                    if (!serviceToUnspawn) {
-                        response = { id, success: false, error: { code: -32602, message: "Missing required parameter: name" } };
-                    } else if (!this.isServiceActive(serviceToUnspawn)) {
-                        response = { id, success: true, result: { status: "already_unspawned", name: serviceToUnspawn } };
-                    } else {
-                        const helper = this.serviceHelpers.get(serviceToUnspawn);
-                        if (helper) {
-                            console.log(`[${serviceToUnspawn}] Unspawning service helper...`);
-                            // Don't unregister, just kill the process. The 'exit' handler will clean up the helper map.
-                            // Temporarily remove from registry to prevent immediate auto-restart
-                            const serviceInfo = this.serviceRegistry.get(serviceToUnspawn);
-                            this.serviceRegistry.delete(serviceToUnspawn);
-
-                            helper.kill();
-
-                            // Add it back to the registry after a short delay
-                            if (serviceInfo) {
-                                setTimeout(() => this.serviceRegistry.set(serviceToUnspawn, serviceInfo), 100);
-                            }
-                        }
-                        response = { id, success: true, result: { status: "unspawned", name: serviceToUnspawn } };
-                    }
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'register':
-                    if (!params || !params.name || !params.type) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: "Missing required parameters: name, type"
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    if (params.type === 'local' && !params.command) {
-                        response = {
-                            id,
-                            success: false,
-                            error: { code: -32602, message: "Missing parameter 'command' for local service" }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    if (params.type === 'remote' && !params.endpoint) {
-                        response = {
-                            id,
-                            success: false,
-                            error: { code: -32602, message: "Missing 'endpoint' for remote service" }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    const registered = this.registerService(params.name, {
-                        type: params.type,
-                        command: params.command,
-                        args: params.args || [],
-                        cwd: params.cwd,
-                        description: params.description,
-                        env: params.env,
-                        endpoint: params.endpoint,
-                        connectionType: params.connectionType,
-                        bearerToken: params.bearerToken,
-                        headers: params.headers,
-                        oauthConfig: params.oauthConfig,
-                    });
-
-                    response = {
-                        id,
-                        success: registered,
-                        result: registered ? {
-                            status: 'registered',
-                            name: params.name
-                        } : undefined,
-                        error: !registered ? {
-                            code: -32602,
-                            message: "Failed to register service"
-                        } : undefined
-                    };
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'unregister':
-                    if (!params || !params.name) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: "Missing required parameter: name"
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    const serviceNameToUnregister = params.name;
-
-                    if (!this.serviceRegistry.has(serviceNameToUnregister)) {
-                        response = { id, success: false, error: { code: -32602, message: `Service '${serviceNameToUnregister}' not registered` } };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    if (this.isServiceActive(serviceNameToUnregister)) {
-                        const helper = this.serviceHelpers.get(serviceNameToUnregister);
-                        helper?.kill();
-                        this.serviceHelpers.delete(serviceNameToUnregister);
-                    }
-
-                    const unregistered = this.unregisterService(serviceNameToUnregister);
-
-                    response = {
-                        id,
-                        success: unregistered,
-                        result: unregistered ? {
-                            status: 'unregistered',
-                            name: serviceNameToUnregister
-                        } : undefined,
-                        error: !unregistered ? {
-                            code: -32602,
-                            message: `Service '${serviceNameToUnregister}' does not exist`
-                        } : undefined
-                    };
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'toolcall':
-                    this.handleToolCall(command, socket);
-                    break;
-
-                case 'cachetools':
-                    if (!params || !params.name || !params.tools) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: "Missing required parameters: name, tools"
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    const cacheServiceName = params.name;
-                    const tools = params.tools;
-
-                    // verifyserviceyesnoalreadyregister
-                    if (!this.serviceRegistry.has(cacheServiceName)) {
-                        response = {
-                            id,
-                            success: false,
-                            error: {
-                                code: -32602,
-                                message: `Service '${cacheServiceName}' is not registered. Please register it first.`
-                            }
-                        };
-                        socket.write(JSON.stringify(response) + '\n');
-                        break;
-                    }
-
-                    // cachetoollist
-                    this.mcpToolsMap.set(cacheServiceName, tools);
-                    console.log(`[${cacheServiceName}] Cached ${tools.length} tools from client cache`);
-
-                    response = {
-                        id,
-                        success: true,
-                        result: {
-                            status: 'cached',
-                            name: cacheServiceName,
-                            toolCount: tools.length
-                        }
-                    };
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                case 'reset':
-                    console.log('Resetting bridge: closing all services and clearing registry...');
-
-                    for (const [name, helper] of this.serviceHelpers.entries()) {
-                        try {
-                            console.log(`Closing service: ${name}`);
-                            helper.kill();
-                        } catch (error) {
-                            console.error(`Error closing service ${name}: ${error instanceof Error ? error.message : String(error)}`);
-                        }
-                    }
-
-                    this.serviceHelpers.clear();
-                    this.mcpToolsMap.clear();
-                    this.serviceReadyMap.clear();
-                    this.mcpErrors.clear();
-                    this.restartAttempts.clear();
-                    this.serviceExitSignals.clear(); // Clear the new map
-
-                    this.serviceRegistry.clear();
-
-                    this.pendingRequests.clear();
-                    this.pendingSpawnRequests.clear();
-
-                    console.log('Bridge reset complete: all services closed, registry cleared');
-
-                    response = {
-                        id,
-                        success: true,
-                        result: {
-                            status: 'reset',
-                            message: 'All services closed and registry cleared'
-                        }
-                    };
-                    socket.write(JSON.stringify(response) + '\n');
-                    break;
-
-                default:
-                    // unknowncommand
-                    response = {
-                        id,
-                        success: false,
-                        error: {
-                            code: -32601,
-                            message: `Unknown command: ${cmdType}`
-                        }
-                    };
-                    socket.write(JSON.stringify(response) + '\n');
-            }
-        } catch (error) {
-            // universalerrorprocess
-            const errorResponse: McpResponse = {
-                id,
-                success: false,
-                error: {
-                    code: -32603,
-                    message: `Internal server error: ${error instanceof Error ? error.message : String(error)}`
-                }
-            };
-            socket.write(JSON.stringify(errorResponse) + '\n');
-        }
-    }
-
-    /**
-     */
-    private async handleToolCall(command: McpCommand, socket: net.Socket): Promise<void> {
-        const { id, params } = command;
-        const { method, params: methodParams, name: requestedServiceName } = params || {};
-
-        const serviceName = requestedServiceName || (this.serviceHelpers.keys().next().value);
-
-        if (!serviceName) {
-            console.error(`Cannot handle tool call: No service specified and no default available`);
-            const response: McpResponse = {
-                id,
-                success: false,
-                error: {
-                    code: -32602,
-                    message: 'No service specified and no default available'
-                }
-            };
-            socket.write(JSON.stringify(response) + '\n');
-            return;
-        }
-
-        const serviceInfo = this.serviceRegistry.get(serviceName);
-        if (serviceInfo) {
-            serviceInfo.lastUsed = Date.now();
-        }
-
-        if (!this.isServiceActive(serviceName)) {
-            const response: McpResponse = {
-                id,
-                success: false,
-                error: { code: -32603, message: `Service '${serviceName}' is not active` }
-            };
-            socket.write(JSON.stringify(response) + '\n');
-            return;
-        }
-
-        try {
-            this.pendingRequests.set(id, {
-                id,
-                socket,
-                timestamp: Date.now()
-            });
-
-            const helper = this.serviceHelpers.get(serviceName);
-            if (!helper) {
-                throw new Error(`Helper for service ${serviceName} not found`);
+        socket.on("data", (data: Buffer) => {
+          let buffer = (this.socketBuffers.get(socket) || "") + data.toString();
+          let newlineIndex;
+
+          while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+            const message = buffer.substring(0, newlineIndex).trim();
+            buffer = buffer.substring(newlineIndex + 1);
+
+            if (!message) {
+              continue;
             }
 
-            helper.send({
-                command: 'toolcall',
-                id: id,
-                params: {
-                    name: method,
-                    args: methodParams || {}
-                }
-            });
+            try {
+              // parsecommand
+              const command = JSON.parse(message) as McpCommand;
 
-        } catch (error) {
-            console.error(`Error handling tool call for ${serviceName}: ${error instanceof Error ? error.message : String(error)}`);
+              if (!command.id) {
+                command.id = uuidv4();
+              }
 
-            // senderrorresponse
-            const response: McpResponse = {
-                id,
-                success: false,
-                error: {
-                    code: -32603,
-                    message: `Internal error: ${error instanceof Error ? error.message : String(error)}`
-                }
-            };
-            socket.write(JSON.stringify(response) + '\n');
-
-            // cleanup
-            this.pendingRequests.delete(id);
-        }
-    }
-
-    /**
-     * checkrequesttimeout
-     */
-    private checkRequestTimeouts(): void {
-        const now = Date.now();
-
-        for (const [requestId, request] of this.pendingRequests.entries()) {
-            if (now - request.timestamp > this.REQUEST_TIMEOUT) {
-                console.log(`Request timeout: ${requestId}`);
-
-                // sendtimeoutresponse
-                const response: McpResponse = {
-                    id: requestId,
-                    success: false,
+              // processcommand
+              if (command.command) {
+                this.handleMcpCommand(command, socket);
+              } else {
+                socket.write(
+                  JSON.stringify({
+                    jsonrpc: "2.0",
+                    id: this.extractId(message),
                     error: {
-                        code: -32603,
-                        message: "Request timeout"
-                    }
-                };
+                      code: -32600,
+                      message: "Invalid request: no service specified",
+                    },
+                  }) + "\n",
+                );
+              }
+            } catch (e) {
+              console.error(`Failed to parse client message: ${e}`);
 
-                request.socket.write(JSON.stringify(response) + '\n');
-
-                // cleanup
-                this.pendingRequests.delete(requestId);
-                if (request.toolCallId) {
-                    // this.toolResponseMapping.delete(request.toolCallId); // No longer needed
-                    // this.toolCallServiceMap.delete(request.toolCallId); // No longer needed
-                }
+              // senderrorresponse
+              socket.write(
+                JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: null,
+                  error: {
+                    code: -32700,
+                    message: `Invalid JSON: ${e}`,
+                  },
+                }) + "\n",
+              );
             }
-        }
+          }
+          this.socketBuffers.set(socket, buffer);
+        });
+
+        socket.on("close", () => {
+          console.log(
+            `Client disconnected: ${socket.remoteAddress}:${socket.remotePort}`,
+          );
+          this.activeConnections.delete(socket);
+          this.socketBuffers.delete(socket);
+
+          for (const [requestId, request] of this.pendingRequests.entries()) {
+            if (request.socket === socket) {
+              const toolCallId = request.toolCallId;
+              this.pendingRequests.delete(requestId);
+              if (toolCallId) {
+                // this.toolResponseMapping.delete(toolCallId); // No longer needed
+                // this.toolCallServiceMap.delete(toolCallId); // No longer needed
+              }
+            }
+          }
+
+          for (const [
+            serviceName,
+            request,
+          ] of this.pendingSpawnRequests.entries()) {
+            if (request.socket === socket) {
+              this.pendingSpawnRequests.delete(serviceName);
+              console.log(
+                `[${serviceName}] Spawn request cancelled due to client disconnect`,
+              );
+            }
+          }
+        });
+
+        socket.on("error", (err: Error) => {
+          console.error(`Client error: ${err.message}`);
+          this.activeConnections.delete(socket);
+          this.socketBuffers.delete(socket);
+        });
+      });
+
+      this.server.listen(this.config.port, this.config.host, () => {
+        console.log(
+          `TCP bridge server running on ${this.config.host}:${this.config.port}`,
+        );
+      });
+
+      this.server.on("error", (err: Error) => {
+        console.error(`Server error: ${err.message}`);
+      });
+
+      process.on("SIGINT", () => this.shutdown());
+      process.on("SIGTERM", () => this.shutdown());
+    } catch (error) {
+      console.error("FATAL ERROR during server startup:", error);
+      process.exit(1);
+    }
+  }
+
+  /**
+   */
+  public shutdown(): void {
+    console.log("Shutting down bridge...");
+
+    for (const socket of this.activeConnections) {
+      socket.end();
     }
 
-    /**
-     */
-    public start(): void {
-        try {
-            console.log('Attempting to start TCP server...');
-            this.server = net.createServer((socket: net.Socket) => {
-                console.log(`New client connection: ${socket.remoteAddress}:${socket.remotePort}`);
-                this.activeConnections.add(socket);
-                this.socketBuffers.set(socket, '');
-
-                socket.setTimeout(120000); // 120timeout (REQUEST_TIMEOUT * 2)
-                socket.on('timeout', () => {
-                    console.log(`Socket timeout: ${socket.remoteAddress}:${socket.remotePort}`);
-                    socket.end();
-                    this.activeConnections.delete(socket);
-                });
-
-                socket.on('data', (data: Buffer) => {
-                    let buffer = (this.socketBuffers.get(socket) || '') + data.toString();
-                    let newlineIndex;
-
-                    while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
-                        const message = buffer.substring(0, newlineIndex).trim();
-                        buffer = buffer.substring(newlineIndex + 1);
-
-                        if (!message) {
-                            continue;
-                        }
-
-                        try {
-                            // parsecommand
-                            const command = JSON.parse(message) as McpCommand;
-
-                            if (!command.id) {
-                                command.id = uuidv4();
-                            }
-
-                            // processcommand
-                            if (command.command) {
-                                this.handleMcpCommand(command, socket);
-                            } else {
-                                socket.write(JSON.stringify({
-                                    jsonrpc: '2.0',
-                                    id: this.extractId(message),
-                                    error: {
-                                        code: -32600,
-                                        message: 'Invalid request: no service specified'
-                                    }
-                                }) + '\n');
-                            }
-                        } catch (e) {
-                            console.error(`Failed to parse client message: ${e}`);
-
-                            // senderrorresponse
-                            socket.write(JSON.stringify({
-                                jsonrpc: '2.0',
-                                id: null,
-                                error: {
-                                    code: -32700,
-                                    message: `Invalid JSON: ${e}`
-                                }
-                            }) + '\n');
-                        }
-                    }
-                    this.socketBuffers.set(socket, buffer);
-                });
-
-                socket.on('close', () => {
-                    console.log(`Client disconnected: ${socket.remoteAddress}:${socket.remotePort}`);
-                    this.activeConnections.delete(socket);
-                    this.socketBuffers.delete(socket);
-
-                    for (const [requestId, request] of this.pendingRequests.entries()) {
-                        if (request.socket === socket) {
-                            const toolCallId = request.toolCallId;
-                            this.pendingRequests.delete(requestId);
-                            if (toolCallId) {
-                                // this.toolResponseMapping.delete(toolCallId); // No longer needed
-                                // this.toolCallServiceMap.delete(toolCallId); // No longer needed
-                            }
-                        }
-                    }
-
-                    for (const [serviceName, request] of this.pendingSpawnRequests.entries()) {
-                        if (request.socket === socket) {
-                            this.pendingSpawnRequests.delete(serviceName);
-                            console.log(`[${serviceName}] Spawn request cancelled due to client disconnect`);
-                        }
-                    }
-                });
-
-                socket.on('error', (err: Error) => {
-                    console.error(`Client error: ${err.message}`);
-                    this.activeConnections.delete(socket);
-                    this.socketBuffers.delete(socket);
-                });
-            });
-
-            this.server.listen(this.config.port, this.config.host, () => {
-                console.log(`TCP bridge server running on ${this.config.host}:${this.config.port}`);
-            });
-
-            this.server.on('error', (err: Error) => {
-                console.error(`Server error: ${err.message}`);
-            });
-
-            process.on('SIGINT', () => this.shutdown());
-            process.on('SIGTERM', () => this.shutdown());
-        } catch (error) {
-            console.error('FATAL ERROR during server startup:', error);
-            process.exit(1);
-        }
+    if (this.server) {
+      this.server.close();
     }
 
-    /**
-     */
-    public shutdown(): void {
-        console.log('Shutting down bridge...');
-
-        for (const socket of this.activeConnections) {
-            socket.end();
-        }
-
-        if (this.server) {
-            this.server.close();
-        }
-
-        for (const [name, helper] of this.serviceHelpers.entries()) {
-            console.log(`Closing MCP helper: ${name}`);
-            helper.kill();
-        }
-        this.serviceHelpers.clear();
-
-        console.log('Bridge shut down');
-        process.exit(0);
+    for (const [name, helper] of this.serviceHelpers.entries()) {
+      console.log(`Closing MCP helper: ${name}`);
+      helper.kill();
     }
+    this.serviceHelpers.clear();
 
-    /**
-     */
-    private extractId(request: string): string | null {
-        try {
-            const json = JSON.parse(request);
-            return json.id || null;
-        } catch (e) {
-            return null;
-        }
+    console.log("Bridge shut down");
+    process.exit(0);
+  }
+
+  /**
+   */
+  private extractId(request: string): string | null {
+    try {
+      const json = JSON.parse(request);
+      return json.id || null;
+    } catch (e) {
+      return null;
     }
+  }
 }
 
 // If running this script directly, create and start bridge
 if (require.main === module) {
-    try {
-        console.log('Bridge script is main module. Initializing...');
-        // Parse config from command line args
-        const args = process.argv.slice(2);
-        const port = parseInt(args[0]) || 8752;
-        const mcpCommand = args[1] || 'node';
-        const mcpArgs = args.slice(2);
+  try {
+    console.log("Bridge script is main module. Initializing...");
+    // Parse config from command line args
+    const args = process.argv.slice(2);
+    const port = parseInt(args[0]) || 8752;
+    const mcpCommand = args[1] || "node";
+    const mcpArgs = args.slice(2);
 
-        const bridge = new McpBridge({
-            port,
-            mcpCommand,
-            mcpArgs: mcpArgs.length > 0 ? mcpArgs : undefined
-        });
+    const bridge = new McpBridge({
+      port,
+      mcpCommand,
+      mcpArgs: mcpArgs.length > 0 ? mcpArgs : undefined,
+    });
 
-        bridge.start();
-        console.log('Bridge initialization complete.');
-    } catch (e) {
-        console.error("FATAL ERROR in main execution block:", e);
-        process.exit(1);
-    }
+    bridge.start();
+    console.log("Bridge initialization complete.");
+  } catch (e) {
+    console.error("FATAL ERROR in main execution block:", e);
+    process.exit(1);
+  }
 }
 
 // Export bridge class for use by other modules
-export default McpBridge; 
+export default McpBridge;

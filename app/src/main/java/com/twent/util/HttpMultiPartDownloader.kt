@@ -37,7 +37,7 @@ object HttpMultiPartDownloader {
     )
 
     private fun probe(url: String, headers: Map<String, String>): ProbeResult {
-        // Prefer HEAD, but some servers don't allow it.
+        // Prefer HEAD, but some servers Do Not allow it.
         var conn: HttpURLConnection? = null
         try {
             conn = (URL(url).openConnection() as HttpURLConnection).apply {

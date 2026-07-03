@@ -453,7 +453,7 @@ Organize findings by theme. Include:
 Check that every claim references the correct source document. If citations are incomplete, return to Step 3.
 ````
 
-This example shows how workflows apply to analysis tasks that don't require code. The checklist pattern works for any complex, multi-step process.
+This example shows how workflows apply to analysis tasks that Do Not require code. The checklist pattern works for any complex, multi-step process.
 
 **Example 2: PDF form filling workflow** (for Skills with code):
 
@@ -548,7 +548,7 @@ The validation loop catches errors early.
 
 ### Avoid time-sensitive information
 
-Don't include information that will become outdated:
+Do Not include information that will become outdated:
 
 **Bad example: Time-sensitive** (will become wrong):
 
@@ -768,10 +768,10 @@ The most effective Skill development process involves kilocode itself. Work with
 3. **Ask kilocode A to create a Skill**: "Create a Skill that captures this BigQuery analysis pattern we just used. Include the table schemas, naming conventions, and the rule about filtering test accounts."
 
    <Tip>
-     kilocode models understand the Skill format and structure natively. You don't need special system prompts or a "writing skills" skill to get kilocode to help create Skills. Simply ask kilocode to create a Skill and it will generate properly structured SKILL.md content with appropriate frontmatter and body content.
+     kilocode models understand the Skill format and structure natively. You Do Not need special system prompts or a "writing skills" skill to get kilocode to help create Skills. Simply ask kilocode to create a Skill and it will generate properly structured SKILL.md content with appropriate frontmatter and body content.
    </Tip>
 
-4. **Review for conciseness**: Check that kilocode A hasn't added unnecessary explanations. Ask: "Remove the explanation about what win rate means - kilocode already knows that."
+4. **Review for conciseness**: Check that kilocode A Has Not added unnecessary explanations. Ask: "Remove the explanation about what win rate means - kilocode already knows that."
 
 5. **Improve information architecture**: Ask kilocode A to organize the content more effectively. For example: "Organize this so the table schema is in a separate reference file. We might add more tables later."
 
@@ -833,7 +833,7 @@ Unix-style paths work across all platforms, while Windows-style paths cause erro
 
 ### Avoid offering too many options
 
-Don't present multiple approaches unless necessary:
+Do Not present multiple approaches unless necessary:
 
 ````markdown  theme={null}
 **Bad example: Too many choices** (confusing):
@@ -852,7 +852,7 @@ For scanned PDFs requiring OCR, use pdf2image with pytesseract instead."
 
 The sections below focus on Skills that include executable scripts. If your Skill uses only markdown instructions, skip to [Checklist for effective Skills](#checklist-for-effective-skills).
 
-### Solve, don't punt
+### Solve, Do Not punt
 
 When writing scripts for Skills, handle error conditions rather than punting to kilocode.
 
@@ -884,7 +884,7 @@ def process_file(path):
     return open(path).read()
 ```
 
-Configuration parameters should also be justified and documented to avoid "voodoo constants" (Ousterhout's law). If you don't know the right value, how will kilocode determine it?
+Configuration parameters should also be justified and documented to avoid "voodoo constants" (Ousterhout's law). If you Do Not know the right value, how will kilocode determine it?
 
 **Good example: Self-documenting**:
 
@@ -1021,7 +1021,7 @@ Skills run in a code execution environment with filesystem access, bash commands
 1. **Metadata pre-loaded**: At startup, the name and description from all Skills' YAML frontmatter are loaded into the system prompt
 2. **Files read on-demand**: kilocode uses bash Read tools to access SKILL.md and other files from the filesystem when needed
 3. **Scripts executed efficiently**: Utility scripts can be executed via bash without loading their full contents into context. Only the script's output consumes tokens
-4. **No context penalty for large files**: Reference files, data, or documentation don't consume context tokens until actually read
+4. **No context penalty for large files**: Reference files, data, or documentation Do Not consume context tokens until actually read
 
 * **File paths matter**: kilocode navigates your skill directory like a filesystem. Use forward slashes (`reference/guide.md`), not backslashes
 * **Name files descriptively**: Use names that indicate content: `form_validation_rules.md`, not `doc2.md`
@@ -1072,7 +1072,7 @@ Without the server prefix, kilocode may fail to locate the tool, especially when
 
 ### Avoid assuming tools are installed
 
-Don't assume packages are available:
+Do Not assume packages are available:
 
 ````markdown  theme={null}
 **Bad example: Assumes installation**:
@@ -1148,4 +1148,3 @@ Before sharing a Skill, verify:
     Upload and use Skills programmatically
   </Card>
 </CardGroup>
-

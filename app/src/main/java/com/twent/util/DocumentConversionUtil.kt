@@ -106,7 +106,7 @@ object DocumentConversionUtil {
             }
         }
     }
-    
+
     /**
      * Converts each page of a PDF to an image and uses OCR to extract text.
      */
@@ -118,7 +118,7 @@ object DocumentConversionUtil {
         try {
             fileDescriptor = ParcelFileDescriptor.open(sourceFile, ParcelFileDescriptor.MODE_READ_ONLY)
             pdfRenderer = PdfRenderer(fileDescriptor)
-            
+
             val pageCount = pdfRenderer.pageCount
             if (pageCount == 0) {
                 AppLogger.w(TAG, "PDF has no pages, OCR cannot proceed.")
@@ -127,11 +127,11 @@ object DocumentConversionUtil {
 
             for (i in 0 until pageCount) {
                 val page = pdfRenderer.openPage(i)
-                
+
                 // Render page to bitmap
                 val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                
+
                 // Recognize text from bitmap using OCRUtils in high quality
                 val recognizedText =
                         OCRUtils.recognizeText(context, bitmap, OCRUtils.Quality.HIGH)
@@ -331,7 +331,7 @@ object DocumentConversionUtil {
                         }
 
                         // Now directly copy the text file to DOC
-                        // This won't preserve complex formatting but will work better than the
+                        // This Will Not preserve complex formatting but will work better than the
                         // FFmpeg approach
                         try {
                             tempDocxFile.copyTo(targetFile, overwrite = true)
@@ -381,7 +381,7 @@ object DocumentConversionUtil {
                     FileOutputStream(tempFile).use { it.write(textContent.toByteArray()) }
 
                     // Instead of using FFmpeg, just rename the text file to .doc
-                    // This won't preserve formatting but is more reliable than the FFmpeg approach
+                    // This Will Not preserve formatting but is more reliable than the FFmpeg approach
                     try {
                         tempFile.copyTo(targetFile, overwrite = true)
                         tempFile.delete()
@@ -655,9 +655,9 @@ object DocumentConversionUtil {
                 val doc = HWPFDocument(fis)
                 val extractor = WordExtractor(doc)
                 var text = extractor.text
-                
+
                 text = optimizeTextFormat(text)
-                
+
                 // Write extracted text to target file
                 FileOutputStream(targetFile).bufferedWriter().use { writer ->
                     writer.write(text)
@@ -677,9 +677,9 @@ object DocumentConversionUtil {
                 val docx = XWPFDocument(fis)
                 val extractor = XWPFWordExtractor(docx)
                 var text = extractor.text
-                
+
                 text = optimizeTextFormat(text)
-                
+
                 // Write extracted text to target file
                 FileOutputStream(targetFile).bufferedWriter().use { writer ->
                     writer.write(text)
@@ -691,18 +691,18 @@ object DocumentConversionUtil {
             false
         }
     }
-    
+
     private fun optimizeTextFormat(text: String): String {
         val lines = text.split("\n")
         val optimizedLines = mutableListOf<String>()
         var consecutiveEmptyLines = 0
-        
+
         for (line in lines) {
             val trimmedLine = line.trim()
-            
+
             if (trimmedLine.isEmpty()) {
                 consecutiveEmptyLines++
-                
+
                 if (consecutiveEmptyLines <= 2) {
                     optimizedLines.add("")
                 }
@@ -711,7 +711,7 @@ object DocumentConversionUtil {
                 consecutiveEmptyLines = 0
             }
         }
-        
+
         return optimizedLines.joinToString("\n")
     }
 
@@ -748,7 +748,7 @@ object DocumentConversionUtil {
             XWPFDocument().use { docx ->
                 // Split the content into paragraphs. We can split by one or more newlines.
                 val paragraphs = content.split(Regex("(\\r\\n|\\n){2,}"))
-                
+
                 for (paraText in paragraphs) {
                     if (paraText.isNotBlank()) {
                         // Create a paragraph in the DOCX document.
@@ -763,7 +763,7 @@ object DocumentConversionUtil {
                     docx.write(fos)
                 }
             }
-            
+
             AppLogger.d(TAG, "Successfully converted PDF to DOCX: ${targetFile.name}")
             true
         } catch (e: Exception) {

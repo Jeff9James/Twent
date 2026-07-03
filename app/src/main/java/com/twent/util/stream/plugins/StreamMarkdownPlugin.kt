@@ -564,7 +564,7 @@ class StreamMarkdownImagePlugin(private val includeDelimiters: Boolean = true) :
                                 literal("!")
                             }
                     )
-    
+
     // Matcher for the rest of the image markdown, starting from "["
     private val imageContentMatcher: StreamKmpGraph =
             StreamKmpGraphBuilder()
@@ -585,7 +585,7 @@ class StreamMarkdownImagePlugin(private val includeDelimiters: Boolean = true) :
                 when (startMatcher.processChar(c)) {
                     is StreamKmpMatchResult.Match -> {
                         state = PluginState.TRYING
-                        // Consume '!' but don't emit yet, wait for full match
+                        // Consume '!' but Do Not emit yet, wait for full match
                         return includeDelimiters
                     }
                     else -> {
@@ -611,7 +611,7 @@ class StreamMarkdownImagePlugin(private val includeDelimiters: Boolean = true) :
                         reset()
                         // The buffered characters (including '!') and the current char
                         // will be re-processed as default text by the multiplexer.
-                        return true 
+                        return true
                     }
                 }
             }
@@ -1352,25 +1352,25 @@ class StreamMarkdownBlockBracketLaTeXPlugin(private val includeDelimiters: Boole
 /**
  * A stream plugin for identifying Markdown tables. It recognizes complete table blocks with
  * multiple rows, starting with pipe characters and maintaining table state across newlines.
- * 
+ *
  * @param includeDelimiters If true, the pipe delimiters are included in the output.
  */
 class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) : StreamPlugin {
     override var state: PluginState = PluginState.IDLE
         private set
-    
+
     private var tableRowCount = 0
     private var foundHeaderSeparator = false
     private var emptyLineCount = 0 // used fortableendendnull
-    
-    private val tableRowMatcher = 
+
+    private val tableRowMatcher =
             StreamKmpGraphBuilder()
                     .build(
                             kmpPattern {
                                 char('|') // tablewithstart
                             }
                     )
-    
+
     private val headerSeparatorMatcher =
             StreamKmpGraphBuilder()
                     .build(
@@ -1379,9 +1379,9 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                                 greedyStar { anyOf('-', ':', ' ') }
                             }
                     )
-    
+
     private val otherBlockStarters = setOf('$', '`', '#', '>', '*', '-', '+')
-    
+
     override fun processChar(c: Char, atStartOfLine: Boolean): Boolean {
         if (c == '\n') {
             if (state == PluginState.PROCESSING) {
@@ -1390,7 +1390,7 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
             }
             return true
         }
-        
+
         if (state == PluginState.WAITFOR) {
             if (atStartOfLine) {
                 if (c == '|') {
@@ -1406,7 +1406,7 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                 }
             }
         }
-        
+
         if (atStartOfLine) {
             when (val result = tableRowMatcher.processChar(c)) {
                 is StreamKmpMatchResult.Match, is StreamKmpMatchResult.InProgress -> {
@@ -1419,11 +1419,11 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                         tableRowCount++
                         emptyLineCount = 0
                     }
-                    
+
                     if (tableRowCount == 2 && !foundHeaderSeparator) {
                         headerSeparatorMatcher.processChar(c)
                     }
-                    
+
                     return includeDelimiters
                 }
                 else -> {
@@ -1434,7 +1434,7 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                 }
             }
         } else if (state == PluginState.PROCESSING) {
-            
+
             if (tableRowCount == 2 && !foundHeaderSeparator) {
                 when (val result = headerSeparatorMatcher.processChar(c)) {
                     is StreamKmpMatchResult.Match -> {
@@ -1445,20 +1445,20 @@ class StreamMarkdownTablePlugin(private val includeDelimiters: Boolean = true) :
                     else -> { /* continue */ }
                 }
             }
-            
+
             return includeDelimiters || c != '|'
         }
-        
+
         return true
     }
-    
+
     override fun initPlugin(): Boolean {
         reset()
         return true
     }
-    
+
     override fun destroy() {}
-    
+
     override fun reset() {
         state = PluginState.IDLE
         tableRowCount = 0

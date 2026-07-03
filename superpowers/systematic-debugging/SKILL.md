@@ -36,9 +36,9 @@ Use for ANY technical issue:
 - "Just one quick fix" seems obvious
 - You've already tried multiple fixes
 - Previous fix didn't work
-- You don't fully understand the issue
+- You Do Not fully understand the issue
 
-**Don't skip when:**
+**Do Not skip when:**
 - Issue seems simple (simple bugs have root causes too)
 - You're in a hurry (rushing guarantees rework)
 - Manager wants it fixed NOW (systematic is faster than thrashing)
@@ -52,7 +52,7 @@ You MUST complete each phase before proceeding to the next.
 **BEFORE attempting ANY fix:**
 
 1. **Read Error Messages Carefully**
-   - Don't skip past errors or warnings
+   - Do Not skip past errors or warnings
    - They often contain the exact solution
    - Read stack traces completely
    - Note line numbers, file paths, error codes
@@ -61,7 +61,7 @@ You MUST complete each phase before proceeding to the next.
    - Can you trigger it reliably?
    - What are the exact steps?
    - Does it happen every time?
-   - If not reproducible → gather more data, don't guess
+   - If not reproducible → gather more data, Do Not guess
 
 3. **Check Recent Changes**
    - What changed that could cause this?
@@ -129,13 +129,13 @@ You MUST complete each phase before proceeding to the next.
 
 2. **Compare Against References**
    - If implementing pattern, read reference implementation COMPLETELY
-   - Don't skim - read every line
+   - Do Not skim - read every line
    - Understand the pattern fully before applying
 
 3. **Identify Differences**
    - What's different between working and broken?
    - List every difference, however small
-   - Don't assume "that can't matter"
+   - Do Not assume "that can't matter"
 
 4. **Understand Dependencies**
    - What other components does this need?
@@ -154,16 +154,16 @@ You MUST complete each phase before proceeding to the next.
 2. **Test Minimally**
    - Make the SMALLEST possible change to test hypothesis
    - One variable at a time
-   - Don't fix multiple things at once
+   - Do Not fix multiple things at once
 
 3. **Verify Before Continuing**
    - Did it work? Yes → Phase 4
    - Didn't work? Form NEW hypothesis
-   - DON'T add more fixes on top
+   - Do Not add more fixes on top
 
-4. **When You Don't Know**
-   - Say "I don't understand X"
-   - Don't pretend to know
+4. **When You Do Not Know**
+   - Say "I Do Not understand X"
+   - Do Not pretend to know
    - Ask for help
    - Research more
 
@@ -194,7 +194,7 @@ You MUST complete each phase before proceeding to the next.
    - Count: How many fixes have you tried?
    - If < 3: Return to Phase 1, re-analyze with new information
    - **If ≥ 3: STOP and question the architecture (step 5 below)**
-   - DON'T attempt Fix #4 without architectural discussion
+   - Do Not attempt Fix #4 without architectural discussion
 
 5. **If 3+ Fixes Failed: Question Architecture**
 
@@ -220,7 +220,7 @@ If you catch yourself thinking:
 - "Add multiple changes, run tests"
 - "Skip the test, I'll manually verify"
 - "It's probably X, let me fix that"
-- "I don't fully understand but this might work"
+- "I Do Not fully understand but this might work"
 - "Pattern says X but I'll adapt it differently"
 - "Here are the main problems: [lists fixes without investigation]"
 - Proposing solutions before tracing data flow
@@ -246,14 +246,14 @@ If you catch yourself thinking:
 
 | Excuse | Reality |
 |--------|---------|
-| "Issue is simple, don't need process" | Simple issues have root causes too. Process is fast for simple bugs. |
+| "Issue is simple, Do Not need process" | Simple issues have root causes too. Process is fast for simple bugs. |
 | "Emergency, no time for process" | Systematic debugging is FASTER than guess-and-check thrashing. |
 | "Just try this first, then investigate" | First fix sets the pattern. Do it right from the start. |
-| "I'll write test after confirming fix works" | Untested fixes don't stick. Test first proves it. |
+| "I'll write test after confirming fix works" | Untested fixes Do Not stick. Test first proves it. |
 | "Multiple fixes at once saves time" | Can't isolate what worked. Causes new bugs. |
 | "Reference too long, I'll adapt the pattern" | Partial understanding guarantees bugs. Read it completely. |
 | "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
-| "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
+| "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, Do Not fix again. |
 
 ## Quick Reference
 

@@ -16,22 +16,22 @@ import java.net.URL
 import java.net.URLConnection
 
 class NetworkConnectivityManager(private val context: Context) {
-    
+
     companion object {
         private const val TAG = "NetworkConnectivityManager"
         private const val CONNECTIVITY_TIMEOUT_MS = 5000L
         private const val TEST_URL = "https://www.google.com"
     }
-    
+
     private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    
+
     suspend fun isNetworkAvailable(): Boolean = withContext(Dispatchers.IO) {
         try {
             if (!isNetworkConnected()) {
                 Log.d(TAG, "Network is not connected")
                 return@withContext false
             }
-            // Try connectivity check but don't block the request if it fails
+            // Try connectivity check but Do Not block the request if it fails
             return@withContext try {
                 checkInternetConnectivity()
             } catch (e: Exception) {
@@ -43,7 +43,7 @@ class NetworkConnectivityManager(private val context: Context) {
             return@withContext false
         }
     }
-    
+
     private fun isNetworkConnected(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val network = connectivityManager.activeNetwork
@@ -56,7 +56,7 @@ class NetworkConnectivityManager(private val context: Context) {
             networkInfo?.isConnected == true
         }
     }
-    
+
     private suspend fun checkInternetConnectivity(): Boolean = withTimeoutOrNull(CONNECTIVITY_TIMEOUT_MS) {
         try {
             val url = URL(TEST_URL)
@@ -74,7 +74,7 @@ class NetworkConnectivityManager(private val context: Context) {
             false
         }
     } ?: false
-    
+
     suspend fun checkConnectivityWithTimeout(timeoutMs: Long = CONNECTIVITY_TIMEOUT_MS): ConnectivityResult {
         return try {
             withTimeout(timeoutMs) {
@@ -90,19 +90,19 @@ class NetworkConnectivityManager(private val context: Context) {
             ConnectivityResult.Timeout
         }
     }
-    
+
     fun registerNetworkCallback(callback: NetworkCallback) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             val networkRequest = NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build()
-            
+
             connectivityManager.registerNetworkCallback(networkRequest, object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
                     Log.d(TAG, "Network became available")
                     callback.onNetworkAvailable()
                 }
-                
+
                 override fun onLost(network: Network) {
                     Log.d(TAG, "Network became unavailable")
                     callback.onNetworkLost()
@@ -110,19 +110,19 @@ class NetworkConnectivityManager(private val context: Context) {
             })
         }
     }
-    
+
     fun unregisterNetworkCallback(callback: ConnectivityManager.NetworkCallback) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             connectivityManager.unregisterNetworkCallback(callback)
         }
     }
-    
+
     sealed class ConnectivityResult {
         object Success : ConnectivityResult()
         object NoInternet : ConnectivityResult()
         object Timeout : ConnectivityResult()
     }
-    
+
     interface NetworkCallback {
         fun onNetworkAvailable()
         fun onNetworkLost()

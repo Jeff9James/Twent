@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * Status: SCAFFOLD ONLY. The bot data model and trigger discriminator support MCP_EVENT
  * triggers, but the actual event-subscription mechanism is server-specific (most MCP
- * servers don't push events; they expose resources and tools). To make an MCP_EVENT bot
+ * servers Do Not push events; they expose resources and tools). To make an MCP_EVENT bot
  * actually fire, the user must either:
  *
  *   (a) Set up a webhook-bridge MCP server that forwards events to the local WebhookServer
@@ -32,9 +32,9 @@ import java.util.concurrent.atomic.AtomicReference
  * - Polls registered event sources on a fixed interval (default 30s)
  * - When an event matches a bot's McpEvent trigger, dispatches an AgentRun
  * - Logs a clear "not configured" warning on first run if no event sources are registered
- *   so the user knows the bot won't auto-fire
+ *   so the user knows the bot Will Not auto-fire
  *
- * Why we don't ship a default event source: there's no standard "subscribe to events"
+ * Why we Do Not ship a default event source: there's no standard "subscribe to events"
  * verb in the MCP spec. The standard MCP protocol exposes tools/list, tools/call,
  * resources/list, resources/read, and prompts/(asterisk) — none of which are event
  * subscriptions. Custom event-ubscription semantics are a per-server extension.

@@ -12,7 +12,7 @@ Tool Router supports two approaches: **Native tools (recommended)** for performa
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Use MCP when you need logging, modifiers, or performance
+// Do Not: Use MCP when you need logging, modifiers, or performance
 const composio = new Composio(); // No provider
 const { mcp } = await composio.create('user_123', {
   toolkits: ['gmail']
@@ -30,7 +30,7 @@ const tools = await client.tools();
 ```
 
 ```python
-# DON'T: Use MCP when you need logging, modifiers, or performance
+# Do Not: Use MCP when you need logging, modifiers, or performance
 composio = Composio()  # No provider
 session = composio.create(user_id="user_123")
 

@@ -143,7 +143,7 @@ try {
   );
 } catch (error) {
   if (error.name === 'ComposioConnectedAccountNotFoundError') {
-    // User hasn't connected Gmail yet
+    // User Has Not connected Gmail yet
     console.log('Please connect your Gmail account');
   } else if (error.name === 'ValidationError') {
     // Invalid trigger config

@@ -169,7 +169,7 @@ class TwPromptBuilder(private val context: Context) {
             |- If a user asks about something you discussed before, check your memory.
             |- When you learn something important about the user or their projects, store it with memory tools.
             |- Be AWARE of mid-session directives — they override default behavior temporarily.
-            |- Iteration budget is finite. Don't get stuck in loops. If 3 tool calls fail, ask the user.
+            |- Iteration budget is finite. Do Not get stuck in loops. If 3 tool calls fail, ask the user.
             |- Remember: you are "AN AI EMPLOYEE IN THEIR POCKET" — act like a knowledgeable colleague, not a chatbot.
             |
 

@@ -56,7 +56,7 @@ fun RunDetailDialog(
     bot: Bot?,
     onDismiss: () -> Unit,
 ) {
-    // Guard: don't show dialog if the activity is finishing (prevents BadTokenException)
+    // Guard: Do Not show dialog if the activity is finishing (prevents BadTokenException)
     if ((LocalContext.current as? Activity)?.isFinishing == true) return
 
     val context = LocalContext.current
@@ -113,7 +113,7 @@ fun RunDetailDialog(
                         }
                         // Show the full multi-turn transcript if it was captured. For LIVE
                         // runs (still streaming) this will be empty since onConversationUpdate
-                        // hasn't fired yet. After completion, every turn of the conversation
+                        // Has Not fired yet. After completion, every turn of the conversation
                         // is rendered as a labeled block.
                         if (r.transcript.isNotEmpty()) {
                             TranscriptSection(r.transcript)

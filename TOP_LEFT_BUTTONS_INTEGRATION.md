@@ -128,7 +128,7 @@ if (isTextModeActive) {
 - **Top-left corner** of the screen
 - **16dp** from the left edge
 - **100dp** from the top edge
-- **Same layer as shimmer glow** (won't block anything)
+- **Same layer as shimmer glow** (Will Not block anything)
 
 ### Appearance:
 ```
@@ -164,7 +164,7 @@ if (isTextModeActive) {
 2. **Reply Conversation**: Any conversational response in text mode
 3. **Long-running tasks**: The longer the task, the more useful the buttons are
 
-### ❌ **NO - Buttons Won't Appear**:
+### ❌ **NO - Buttons Will Not Appear**:
 1. **Voice listening mode**: When just listening for your voice
 2. **Thinking indicator**: While AI is thinking (before response)
 3. **Initial overlay activation**: Before you submit first prompt

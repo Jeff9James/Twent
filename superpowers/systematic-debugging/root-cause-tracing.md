@@ -96,7 +96,7 @@ npm test 2>&1 | grep 'DEBUG git init'
 
 ## Finding Which Test Causes Pollution
 
-If something appears during tests but you don't know which test:
+If something appears during tests but you Do Not know which test:
 
 Use the bisection script `find-polluter.sh` in this directory:
 
@@ -167,4 +167,3 @@ From debugging session (2025-10-03):
 - Fixed at source (getter validation)
 - Added 4 layers of defense
 - 1847 tests passed, zero pollution
-

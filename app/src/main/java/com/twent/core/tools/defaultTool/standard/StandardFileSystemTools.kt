@@ -1378,7 +1378,7 @@ open class StandardFileSystemTools(protected val context: Context) {
             }
 
             val fileExt = file.extension.lowercase()
-            
+
             if (textOnly) {
                 if (!FileUtils.isTextLike(file, 512)) {
                     return ToolResult(
@@ -1654,7 +1654,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                         inMemoryLines = content.lines()
                         totalLines = inMemoryLines.size
                     } else {
-                        // Fallback if handleSpecialFileRead returns null (shouldn't happen given check)
+                        // Fallback if handleSpecialFileRead returns null (Should Not happen given check)
                         inMemoryLines = null
                         totalLines = 0
                     }
@@ -1665,7 +1665,7 @@ open class StandardFileSystemTools(protected val context: Context) {
 
                 val startLine = maxOf(1, startLineParam).coerceIn(1, maxOf(1, totalLines))
                 val endLine = (endLineParam ?: (startLine + 99)).coerceIn(startLine, maxOf(1, totalLines))
-                
+
                 val startIndex = startLine - 1
                 val endIndex = endLine // endLine justyesfinally1-based，doneexclusiveendneedwantnot1
 
@@ -4624,7 +4624,7 @@ open class StandardFileSystemTools(protected val context: Context) {
                 AppLogger.d(TAG, "grep_code: Completed - Found $totalMatchesValue matches in ${fileMatches.size} files (searched $filesSearchedValue/${foundFiles.size} files, ${totalElapsed}ms total)")
 
                 ToolProgressBus.update(tool.name, 1f, "Search completed")
-                
+
                 ToolResult(
                     toolName = tool.name,
                     success = true,
@@ -4811,14 +4811,14 @@ open class StandardFileSystemTools(protected val context: Context) {
      */
     protected fun segmentFileContent(lines: List<String>): List<Pair<Int, Int>> {
         if (lines.isEmpty()) return emptyList()
-        
+
         val segments = mutableListOf<Pair<Int, Int>>()
         val segmentSize = 30 // eachsegment30
-        
+
         var currentStart = 0
         while (currentStart < lines.size) {
             val currentEnd = minOf(currentStart + segmentSize - 1, lines.size - 1)
-            
+
             var adjustedEnd = currentEnd
             if (currentEnd < lines.size - 1) {
                 for (i in currentEnd until minOf(currentEnd + 5, lines.size)) {
@@ -4829,11 +4829,11 @@ open class StandardFileSystemTools(protected val context: Context) {
                     }
                 }
             }
-            
+
             segments.add(Pair(currentStart, adjustedEnd))
             currentStart = adjustedEnd + 1
         }
-        
+
         return segments
     }
 
@@ -4841,15 +4841,15 @@ open class StandardFileSystemTools(protected val context: Context) {
      */
     private fun mergeNearbyMatches(matchedLines: List<Int>, contextLines: Int): List<List<Int>> {
         if (matchedLines.isEmpty()) return emptyList()
-        
+
         val sorted = matchedLines.sorted()
         val merged = mutableListOf<MutableList<Int>>()
         var currentGroup = mutableListOf(sorted[0])
-        
+
         for (i in 1 until sorted.size) {
             val prev = sorted[i - 1]
             val curr = sorted[i]
-            
+
             if (curr - prev <= 2 * contextLines + 1) {
                 currentGroup.add(curr)
             } else {
@@ -4857,11 +4857,11 @@ open class StandardFileSystemTools(protected val context: Context) {
                 currentGroup = mutableListOf(curr)
             }
         }
-        
+
         if (currentGroup.isNotEmpty()) {
             merged.add(currentGroup)
         }
-        
+
         return merged
     }
 

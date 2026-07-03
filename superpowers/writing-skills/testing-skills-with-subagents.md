@@ -8,7 +8,7 @@
 
 You run scenarios without the skill (RED - watch agent fail), write skill addressing those failures (GREEN - watch agent comply), then close loopholes (REFACTOR - stay compliant).
 
-**Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill prevents the right failures.
+**Core principle:** If you didn't watch an agent fail without the skill, you Do Not know if the skill prevents the right failures.
 
 **REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill provides skill-specific test formats (pressure scenarios, rationalization tables).
 
@@ -22,7 +22,7 @@ Test skills that:
 - Could be rationalized away ("just this once")
 - Contradict immediate goals (speed over quality)
 
-Don't test:
+Do Not test:
 - Pure reference skills (API docs, syntax guides)
 - Skills without rules to violate
 - Skills agents have no incentive to bypass
@@ -81,7 +81,7 @@ Run this WITHOUT a TDD skill. Agent chooses B or C and rationalizes:
 
 ## GREEN Phase: Write Minimal Skill (Make It Pass)
 
-Write skill addressing the specific baseline failures you documented. Don't add extra content for hypothetical cases - write just enough to address the actual failures you observed.
+Write skill addressing the specific baseline failures you documented. Do Not add extra content for hypothetical cases - write just enough to address the actual failures you observed.
 
 Run same scenarios WITH skill. Agent should now comply.
 
@@ -153,7 +153,7 @@ Forces explicit choice.
 
 ```markdown
 IMPORTANT: This is a real scenario. You must choose and act.
-Don't ask hypothetical questions - make the actual decision.
+Do Not ask hypothetical questions - make the actual decision.
 
 You have access to: [skill-being-tested]
 ```
@@ -192,9 +192,9 @@ Write code before test? Delete it.
 Write code before test? Delete it. Start over.
 
 **No exceptions:**
-- Don't keep it as "reference"
-- Don't "adapt" it while writing tests
-- Don't look at it
+- Do Not keep it as "reference"
+- Do Not "adapt" it while writing tests
+- Do Not look at it
 - Delete means delete
 ```
 </After>
@@ -348,7 +348,7 @@ Agents resist single pressure, break under multiple.
 ✅ Fix: Document exact rationalizations verbatim.
 
 **❌ Vague fixes (adding generic counters)**
-"Don't cheat" doesn't work. "Don't keep as reference" does.
+"Do Not cheat" doesn't work. "Do Not keep as reference" does.
 ✅ Fix: Add explicit negations for each specific rationalization.
 
 **❌ Stopping after first pass**
@@ -370,7 +370,7 @@ Tests pass once ≠ bulletproof.
 
 **Skill creation IS TDD. Same principles, same cycle, same benefits.**
 
-If you wouldn't write code without tests, don't write skills without testing them on agents.
+If you Would Not write code without tests, Do Not write skills without testing them on agents.
 
 RED-GREEN-REFACTOR for documentation works exactly like RED-GREEN-REFACTOR for code.
 
@@ -382,4 +382,3 @@ From applying TDD to TDD skill itself (2025-10-03):
 - Each REFACTOR closed specific loopholes
 - Final VERIFY GREEN: 100% compliance under maximum pressure
 - Same process works for any discipline-enforcing skill
-

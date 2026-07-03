@@ -18,8 +18,8 @@ class StreamPureJsonPlugin : BaseJsonPlugin() {
         if (inString) {
             // Inside a string, emit most characters
             return when (c) {
-                '\\' -> false // Don't emit the escape char itself
-                '"' -> false // Don't emit quotes
+                '\\' -> false // Do Not emit the escape char itself
+                '"' -> false // Do Not emit quotes
                 else -> true
             }
         } else {

@@ -28,13 +28,13 @@ class PromptPreferencesManager(private val context: Context) {
     companion object {
         private val PROMPT_PROFILE_LIST = stringSetPreferencesKey("prompt_profile_list")
         private val ACTIVE_PROFILE_ID = stringPreferencesKey("active_prompt_profile_id")
-        
+
         // Helper function to create profile-specific keys
         private fun profileNameKey(id: String) = stringPreferencesKey("prompt_profile_${id}_name")
         private fun profileIntroPromptKey(id: String) = stringPreferencesKey("prompt_profile_${id}_intro_prompt")
         private fun profileTonePromptKey(id: String) = stringPreferencesKey("prompt_profile_${id}_tone_prompt")
         private fun profileIsDefaultKey(id: String) = booleanPreferencesKey("prompt_profile_${id}_is_default")
-        
+
         const val DEFAULT_CHAT_PROFILE_ID = "default_chat"
         const val DEFAULT_VOICE_PROFILE_ID = "default_voice"
         const val DEFAULT_DESKTOP_PET_PROFILE_ID = "default_desktop_pet"
@@ -49,7 +49,7 @@ class PromptPreferencesManager(private val context: Context) {
 
     private fun defaultProfileName(profileId: String): String =
         PromptBilingualData.getDefaultProfileName(context, profileId)
-    
+
     // Flow of prompt profile list
     val profileListFlow: Flow<List<String>> = dataStore.data.map { preferences ->
         preferences[PROMPT_PROFILE_LIST]?.toList() ?: listOf("default")
@@ -112,7 +112,7 @@ class PromptPreferencesManager(private val context: Context) {
 
     // Delete a profile
     suspend fun deleteProfile(profileId: String) {
-        // Don't allow deleting the default profile
+        // Do Not allow deleting the default profile
         if (profileId == "default") return
 
         dataStore.edit { preferences ->
@@ -278,7 +278,7 @@ class PromptPreferencesManager(private val context: Context) {
             preferences[key] = desired
         }
     }
-    
+
     // Helper function to set up a default profile's data
     private fun setupDefaultProfile(
         preferences: MutablePreferences,

@@ -33,7 +33,7 @@ Tests failing (<N> failures). Must fix before completing:
 Cannot proceed with merge/PR until tests pass.
 ```
 
-Stop. Don't proceed to Step 2.
+Stop. Do Not proceed to Step 2.
 
 **If tests pass:** Continue to Step 2.
 
@@ -61,7 +61,7 @@ Implementation complete. What would you like to do?
 Which option?
 ```
 
-**Don't add explanation** - keep options concise.
+**Do Not add explanation** - keep options concise.
 
 ### Step 4: Execute Choice
 
@@ -109,7 +109,7 @@ Then: Cleanup worktree (Step 5)
 
 Report: "Keeping branch <name>. Worktree preserved at <path>."
 
-**Don't cleanup worktree.**
+**Do Not cleanup worktree.**
 
 #### Option 4: Discard
 
@@ -198,4 +198,3 @@ git worktree remove <worktree-path>
 
 **Pairs with:**
 - **using-git-worktrees** - Cleans up worktree created by that skill
-

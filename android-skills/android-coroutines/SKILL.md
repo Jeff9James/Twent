@@ -83,7 +83,7 @@ viewLifecycleOwner.lifecycleScope.launch {
 *   Use `CoroutineExceptionHandler` only for top-level coroutines (inside `launch`). It has no effect inside `async` or child coroutines.
 
 ### 8. Cancellability
-*   Coroutines feature **cooperative cancellation**. They don't stop immediately unless they check for cancellation.
+*   Coroutines feature **cooperative cancellation**. They Do Not stop immediately unless they check for cancellation.
 *   **ALWAYS** call `ensureActive()` or `yield()` in tight loops (e.g., processing a large list, reading files) to check for cancellation.
 *   Standard functions like `delay()` and `withContext()` are already cancellable.
 

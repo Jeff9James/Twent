@@ -123,7 +123,7 @@ All WindowManager operations are posted to `mainHandler` (main thread) because:
 ### Error Handling
 
 The `bringTopLeftControlsToFront()` method:
-- Returns early if buttons don't exist or aren't attached
+- Returns early if buttons Do Not exist or aren't attached
 - Catches and logs exceptions to prevent crashes
 - OverlayManager wraps call in try-catch with graceful fallback
 

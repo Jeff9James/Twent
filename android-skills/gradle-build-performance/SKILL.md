@@ -32,7 +32,7 @@ description: Debug and optimize Android/Gradle build performance. Use when build
 1. **Measure Baseline** — Clean build + incremental build times
 2. **Generate Build Scan** — `./gradlew assembleDebug --scan`
 3. **Identify Phase** — Configuration? Execution? Dependency resolution?
-4. **Apply ONE optimization** — Don't batch changes
+4. **Apply ONE optimization** — Do Not batch changes
 5. **Measure Improvement** — Compare against baseline
 6. **Verify in Build Scan** — Visual confirmation
 
@@ -193,7 +193,7 @@ kapt.use.worker.api=true
 
 ### 11. Avoid Configuration-Time I/O
 
-Don't read files or make network calls during configuration:
+Do Not read files or make network calls during configuration:
 
 ```kotlin
 // BAD: Runs during configuration

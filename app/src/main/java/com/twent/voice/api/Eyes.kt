@@ -18,7 +18,7 @@ class Eyes(context: Context) {
     // This will now point to the specific screenshot file after it's created.
     private var latestScreenshotFile: File? = null
 
-    // The path for the XML file can remain internal as you don't need to view it manually.
+    // The path for the XML file can remain internal as you Do Not need to view it manually.
     private val xmlFile: File = File(context.filesDir, "window_dump.xml")
 
     /**

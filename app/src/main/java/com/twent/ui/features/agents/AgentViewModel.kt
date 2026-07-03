@@ -163,7 +163,7 @@ class AgentViewModel(
             agentsMap[agent.id] = AgentWithStatus(agent, status)
         }
 
-        // Add ACP agents (don't overwrite built-in agents with same ID)
+        // Add ACP agents (Do Not overwrite built-in agents with same ID)
         for ((agent, status) in repository.getCachedAcpAgents()) {
             if (agent.id !in agentsMap) {
                 agentsMap[agent.id] = AgentWithStatus(agent, status)
@@ -205,7 +205,7 @@ class AgentViewModel(
                     )
                 },
                 onFailure = { error ->
-                    // Log error but don't show to user - ACP is supplementary
+                    // Log error but Do Not show to user - ACP is supplementary
                     android.util.Log.w("AgentViewModel", "Failed to load ACP registry: ${error.message}")
                 }
             )

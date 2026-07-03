@@ -68,7 +68,7 @@ class MemoryManager(
     private fun generateIntentsCatalog(): String {
         val intents = com.twent.intents.IntentRegistry.listIntents(context)
         if (intents.isEmpty()) return ""
-        
+
         return buildString {
             append("\n<intents_catalog>\n")
             intents.forEach { intent ->
@@ -95,7 +95,7 @@ class MemoryManager(
         }
         val appsSection = if (installedApps.isNotEmpty()) {
             """
-            
+
 ## INSTALLED APPLICATIONS (Use these names with open_app action)
 You can open ANY app below by using the open_app action with the app name.
 This includes hidden apps and system apps - no need to navigate app drawer!
@@ -105,7 +105,7 @@ ${if (installedApps.size > 40) "  ... and ${installedApps.size - 40} more apps" 
         } else ""
 
         val actionsDescription = generateActionsDescription()
-        
+
         val intentsCatalog = generateIntentsCatalog()
 
         return try {
@@ -170,11 +170,11 @@ $actionsDescription
             systemMessage
         }
         result.add(LlmMessage(MessageRole.SYSTEM, effectiveSystem))
-        
+
         if (stateMessage.isNotEmpty()) {
             result.add(LlmMessage(MessageRole.USER, stateMessage))
         }
-        
+
         contextMessages.forEach { gm ->
             result.add(LlmMessage(
                 role = when (gm.role) {
@@ -185,7 +185,7 @@ $actionsDescription
                 content = gm.text
             ))
         }
-        
+
         return result
     }
 
@@ -197,30 +197,30 @@ $actionsDescription
     ) {
         val historyText = buildHistoryDescription()
         val todoText = ""
-        
+
         stateMessage = buildString {
             append("Current Task: $task\n")
             append("Step: ${stepInfo?.stepNumber ?: 1}/${stepInfo?.maxSteps ?: 150}\n\n")
-            
+
             if (todoText.isNotBlank()) {
                 append("Todo List (checklist from your plan):\n$todoText\n\n")
             }
-            
+
             // Add empty state indicator for adaptive behavior
             if (screenState.isLikelyEmpty) {
                 append("⚠️ The screen appears to be empty or has no interactive elements.\n")
                 append("➡️ If looking for items that should be here, try: navigating back, refreshing, or switching to a different screen.\n\n")
             }
-            
+
             append("Screen State:\n")
             append("Activity: ${screenState.activityName}\n")
             append("Keyboard: ${screenState.isKeyboardOpen}\n\n")
             append("UI Elements:\n${screenState.uiRepresentation}\n\n")
-            
+
             if (historyText.isNotEmpty()) {
                 append("History:\n$historyText\n\n")
             }
-            
+
             result?.let { results ->
                 append("Last Result:\n")
                 results.forEach { res ->
@@ -228,22 +228,22 @@ $actionsDescription
                     res.error?.let { append("Error: $it\n") }
                 }
             }
-            
+
             // Detect task completion - if files were deleted, check if there are more steps
-            val justDeleted = result?.any { 
-                it.longTermMemory?.contains("Deleted") == true || 
-                it.longTermMemory?.contains("deleted") == true 
+            val justDeleted = result?.any {
+                it.longTermMemory?.contains("Deleted") == true ||
+                it.longTermMemory?.contains("deleted") == true
             } == true
-            
+
             if (justDeleted) {
                 append("\n✅ Files were deleted. Check your todo list - if deletion is complete, proceed to the NEXT step (e.g., go to Recycle Bin).\n")
-                append("➡️ Don't keep going back to check - if done, MOVE FORWARD.\n")
+                append("➡️ Do Not keep going back to check - if done, MOVE FORWARD.\n")
             }
-            
+
             if (result?.any { it.error != null } == true) {
-                append("\n⚠️ Previous action had an error. ADAPT your strategy - don't repeat failed action.\n")
+                append("\n⚠️ Previous action had an error. ADAPT your strategy - Do Not repeat failed action.\n")
             }
-            
+
             append("What should you do next? (Respond in JSON)")
         }
     }
@@ -252,24 +252,24 @@ $actionsDescription
         if (historyItems.isEmpty()) return "No history yet."
 
         val recentItems = historyItems.takeLast(10)
-        
+
         val hasRecentErrors = recentItems.any { item ->
             item.actionResults?.contains("not found") == true ||
             item.actionResults?.contains("Error") == true ||
             item.actionResults?.contains("failed") == true
         }
-        
+
         val lastGoal = recentItems.lastOrNull()?.nextGoal
         val lastEvaluation = recentItems.lastOrNull()?.evaluation
-        
+
         // Detect if agent is in a loop - repeating same actions
         val last3Items = recentItems.takeLast(3)
         val isLooping = last3Items.size >= 3 && last3Items.distinctBy { it.actionResults?.take(50) }.size == 1
-        
+
         // Detect if navigating back repeatedly
         val backCount = recentItems.count { it.actionResults?.contains("Navigated back") == true || it.actionResults?.contains("back") == true }
         val isBackLoop = backCount >= 4
-        
+
         return buildString {
             if (isLooping || isBackLoop) {
                 append("⚠️ WARNING: You appear to be in a REPETITIVE LOOP!\n")
@@ -278,11 +278,11 @@ $actionsDescription
                 append("➡️ If you deleted files and need to go to Recycle Bin, navigate to that screen now.\n")
                 append("➡️ If the Downloads folder is empty and items were deleted, move to the NEXT STEP in the task.\n\n")
             }
-            
+
             if (hasRecentErrors) {
-                append("⚠️ Previous actions had errors or issues. ADAPT your strategy - don't repeat failed actions.\n\n")
+                append("⚠️ Previous actions had errors or issues. ADAPT your strategy - Do Not repeat failed actions.\n\n")
             }
-            
+
             if (lastGoal != null) {
                 append("🎯 Last Goal: $lastGoal\n")
                 if (lastEvaluation != null) {
@@ -290,7 +290,7 @@ $actionsDescription
                 }
                 append("\n")
             }
-            
+
             recentItems.forEachIndexed { index, item ->
                 append("Step ${item.stepNumber}:\n")
                 item.evaluation?.let { append("  Evaluation: $it\n") }

@@ -315,7 +315,7 @@ class UserPreferencesManager private constructor(private val context: Context) {
 
     val useSystemTheme: Flow<Boolean> =
             context.userPreferencesDataStore.data.map { preferences ->
-                preferences[USE_SYSTEM_THEME] ?: false // Gen Z: Don't follow system, use DARK by default
+                preferences[USE_SYSTEM_THEME] ?: false // Gen Z: Do Not follow system, use DARK by default
             }
 
     val customPrimaryColor: Flow<Int?> =

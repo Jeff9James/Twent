@@ -42,7 +42,7 @@ object CronParser {
         if (fields.size != 5) return null
         val (minute, hour, dayOfMonth, month, dayOfWeek) = fields
 
-        // We don't support day-of-month or month fields being non-wildcard
+        // We Do Not support day-of-month or month fields being non-wildcard
         if (dayOfMonth != "*") return null
         if (month != "*") return null
 

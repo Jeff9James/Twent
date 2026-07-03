@@ -2147,7 +2147,7 @@ The Composio SDK uses a provider architecture to adapt tools for different AI fr
 
 There are two types of providers:
 
-1. **Non-Agentic Providers**: Transform tools for platforms that don't have their own agency (e.g., OpenAI)
+1. **Non-Agentic Providers**: Transform tools for platforms that Do Not have their own agency (e.g., OpenAI)
 2. **Agentic Providers**: Transform tools for platforms that have their own agency (e.g., LangChain, AutoGPT)
 
 # Provider Class Hierarchy
@@ -2449,7 +2449,7 @@ The Composio SDK uses a provider architecture to adapt tools for different AI fr
 
 There are two types of providers:
 
-1. **Non-agentic providers**: Transform tools for platforms that don't have their own agency (e.g., OpenAI, Anthropic)
+1. **Non-agentic providers**: Transform tools for platforms that Do Not have their own agency (e.g., OpenAI, Anthropic)
 2. **Agentic providers**: Transform tools for platforms that have their own agency (e.g., LangChain, CrewAI)
 
 # Provider class hierarchy
@@ -2947,7 +2947,7 @@ Run `composio <command> --help` for detailed usage and flags.
 
 > Type generation is only useful if you're using [direct tool
 execution](/docs/tools-direct/executing-tools). If you're using sessions with meta tools, you
-don't need this.
+Do Not need this.
 
 Generate TypeScript or Python type definitions for Composio tools. These types provide autocomplete and type safety when using direct tool execution (`composio.tools.execute()`).
 
@@ -3020,7 +3020,7 @@ A session ties together:
 * **Available toolkits**: all by default, or a specific set you configure
 * **Auth configuration**: which authentication method and connected accounts to use
 
-Sessions are immutable. Their configuration is fixed at creation. If the context changes (different toolkits, different connected account), create a new session. You don't need to cache or manage session IDs.
+Sessions are immutable. Their configuration is fixed at creation. If the context changes (different toolkits, different connected account), create a new session. You Do Not need to cache or manage session IDs.
 
 - [Users & Sessions](/docs/users-and-sessions): How users and sessions scope tools and connections
 
@@ -3057,7 +3057,7 @@ Composio also surfaces **learned plans** from past executions: step-by-step work
 
 # Authentication
 
-When a tool requires authentication and the user hasn't connected yet, the agent uses `COMPOSIO_MANAGE_CONNECTIONS` to generate a **Connect Link**, a hosted page where the user authorizes access.
+When a tool requires authentication and the user Has Not connected yet, the agent uses `COMPOSIO_MANAGE_CONNECTIONS` to generate a **Connect Link**, a hosted page where the user authorizes access.
 
 In a conversation, this looks like:
 
@@ -3201,7 +3201,7 @@ const toolkits = await session.toolkits();
 
 A session ties together a user, a set of available toolkits, auth configuration for those toolkits, and connected accounts. Call `create()` whenever you want to do a task. Each session is designed for a particular agentic task, and if you want to change the context of the task, create a new session.
 
-You don't need to cache session IDs, manage session lifetimes, or worry about expiration. Sessions persist on the server and don't expire. Just call `create()` with what you need.
+You Do Not need to cache session IDs, manage session lifetimes, or worry about expiration. Sessions persist on the server and Do Not expire. Just call `create()` with what you need.
 
 ## Sessions are immutable
 
@@ -3215,7 +3215,7 @@ Connections are tied to the user ID, not the session. A user who connected Gmail
 
 **When should I create a new session?**
 
-Create a new session when the config changes: different toolkits, different auth config, or a different connected account. You don't need to store or manage session IDs. Just call `create()` each time.
+Create a new session when the config changes: different toolkits, different auth config, or a different connected account. You Do Not need to store or manage session IDs. Just call `create()` each time.
 
 # What to read next
 
@@ -3306,7 +3306,7 @@ A connected account is created when a user authenticates with a toolkit. It stor
 
 **What happens when tokens expire?**
 
-Composio automatically refreshes OAuth tokens before they expire. You don't need to handle re-authentication or token expiration. Connected accounts stay valid as long as the user doesn't revoke access.
+Composio automatically refreshes OAuth tokens before they expire. You Do Not need to handle re-authentication or token expiration. Connected accounts stay valid as long as the user doesn't revoke access.
 
 Most toolkits work out of the box with **Composio managed OAuth**. For API key-based toolkits, users enter their keys directly via Connect Link.
 
@@ -3416,7 +3416,7 @@ To restrict which toolkits are available, pass `toolkits` when creating the sess
 
 Tools execute with the user's authenticated credentials. When a user connects their GitHub account, all GitHub tools run with their permissions.
 
-If a tool requires authentication and the user hasn't connected yet, the agent can use `COMPOSIO_MANAGE_CONNECTIONS` to prompt them.
+If a tool requires authentication and the user Has Not connected yet, the agent can use `COMPOSIO_MANAGE_CONNECTIONS` to prompt them.
 
 - [Authentication](/docs/authentication): Persistent Python sandbox for bulk operations and data processing
 
@@ -3513,7 +3513,7 @@ When events occur in apps, like a new Slack message, a GitHub commit, or an inco
 There are two delivery types:
 
 * **Webhook triggers**: Apps like GitHub and Slack push events to Composio in real time. When an event fires, Composio forwards the payload to your webhook endpoint.
-* **Polling triggers**: For apps that don't support outgoing webhooks (e.g., Gmail), Composio polls for new data on a schedule. For Composio managed auth, polling intervals have a minimum of 15 minutes. Expect delays between the source event and delivery.
+* **Polling triggers**: For apps that Do Not support outgoing webhooks (e.g., Gmail), Composio polls for new data on a schedule. For Composio managed auth, polling intervals have a minimum of 15 minutes. Expect delays between the source event and delivery.
 
 # Working with triggers
 
@@ -3531,7 +3531,7 @@ A trigger type is a template that defines what event to listen for and what conf
 
 When you create a trigger from a type, it's scoped to a specific [user and connected account](/docs/users-and-sessions). For example, creating a `GITHUB_COMMIT_EVENT` trigger for user `alice` on the `composio` repo produces a trigger with its own ID.
 
-> Triggers are scoped to a connected account. If you haven't set up authentication yet, see [Authentication](/docs/authentication).
+> Triggers are scoped to a connected account. If you Have Not set up authentication yet, see [Authentication](/docs/authentication).
 
 # Next steps
 
@@ -5101,7 +5101,7 @@ Custom tools work automatically with Composio's meta tools:
 
 | Meta tool                     | Behavior                                                                                                    |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `COMPOSIO_SEARCH_TOOLS`       | Includes custom tools in search results, with slight priority for tools that don't require auth             |
+| `COMPOSIO_SEARCH_TOOLS`       | Includes custom tools in search results, with slight priority for tools that Do Not require auth             |
 | `COMPOSIO_GET_TOOL_SCHEMAS`   | Returns schemas for custom tools alongside remote tools                                                     |
 | `COMPOSIO_MULTI_EXECUTE_TOOL` | Runs custom tools in-process while remote tools go to the backend, merging results transparently            |
 | `COMPOSIO_MANAGE_CONNECTIONS` | Handles auth for extension tools. If a tool extends `gmail`, the agent can prompt the user to connect Gmail |
@@ -5643,7 +5643,7 @@ This applies to all Connect Link flows across all toolkits, for both [in-chat](/
 
 > Customizing the Connect Link only changes the Composio-hosted page. For OAuth toolkits like Gmail, Google Sheets, GitHub, and Slack, users still see a consent screen saying "Composio wants to access your account." To change that, and to remove the "Secured by Composio" badge, set up your own OAuth app as described [below](#using-your-own-oauth-apps).
 
-> **Troubleshooting**: * **"Secured by Composio" badge won't go away:** This badge is removed when you use your own OAuth app. See [Using your own OAuth apps](#using-your-own-oauth-apps).
+> **Troubleshooting**: * **"Secured by Composio" badge Will Not go away:** This badge is removed when you use your own OAuth app. See [Using your own OAuth apps](#using-your-own-oauth-apps).
   * **Logo doesn't appear after uploading:** Clear browser cache or try incognito.
   * **Upload fails with "failed to fetch":** Retry or use a smaller image.
 
@@ -5651,7 +5651,7 @@ This applies to all Connect Link flows across all toolkits, for both [in-chat](/
 
 OAuth toolkits like Google and GitHub show a consent screen that says which app is requesting access. By default this reads "Composio wants to connect to your account." To show your app name instead, register your own OAuth app and tell Composio to use it. This is done by creating a [custom auth config](/docs/using-custom-auth-configuration) with your own credentials. See [when to use your own OAuth apps](#when-to-use-your-own-oauth-apps).
 
-> **You don't need this for every toolkit**: Only white-label toolkits where users see a consent screen (Google, GitHub, Slack, etc.). Toolkits that use API keys don't show consent screens, so there's nothing to white-label. You can mix and match freely.
+> **You Do Not need this for every toolkit**: Only white-label toolkits where users see a consent screen (Google, GitHub, Slack, etc.). Toolkits that use API keys Do Not show consent screens, so there's nothing to white-label. You can mix and match freely.
 
 #### Create an OAuth app in the toolkit's developer portal
 
@@ -5680,7 +5680,7 @@ Copy the auth config ID (e.g., `ac_1234abcd`).
 
 #### Pass the auth config ID in your session
 
-Specify which toolkits should use your custom auth config. Any toolkit you don't specify here will use Composio's managed auth automatically:
+Specify which toolkits should use your custom auth config. Any toolkit you Do Not specify here will use Composio's managed auth automatically:
 
 **Python:**
 
@@ -5824,7 +5824,7 @@ flowchart TD
 
 # What to read next
 
-- [Using custom auth configuration](/docs/using-custom-auth-configuration): Set up auth configs for toolkits that don't have Composio managed authentication
+- [Using custom auth configuration](/docs/using-custom-auth-configuration): Set up auth configs for toolkits that Do Not have Composio managed authentication
 
 - [Authentication overview](/docs/authentication): Connect Links, OAuth, API keys, and how Composio manages auth
 
@@ -6209,7 +6209,7 @@ console.log('Connected:', connection.id);
 
 If you manage your own OAuth flow and already have an access token for a service, you can import it into Composio as a bearer token. This lets you bring existing OAuth connections into Composio without re-authenticating your users. It works with **all toolkits that support OAuth2 or S2S auth** — Gmail, GitHub, Slack, Google Docs, and more. Any additional parameters the toolkit supports (e.g., `subdomain`, `base_url`) work the same way.
 
-Since you're providing your own token, Composio won't handle OAuth refresh — you're responsible for refreshing the token on your end and pushing the updated value to Composio via the [PATCH method](#updating-credentials) whenever it changes.
+Since you're providing your own token, Composio Will Not handle OAuth refresh — you're responsible for refreshing the token on your end and pushing the updated value to Composio via the [PATCH method](#updating-credentials) whenever it changes.
 
 After [creating an auth config](/docs/auth-configuration/programmatic-auth-configs) with `authScheme: "BEARER_TOKEN"`, use the snippet below to create a connected account:
 
@@ -6890,7 +6890,7 @@ const session = await composio.create("user_123", {
 
 # Mixing per toolkit
 
-You don't have to pick one approach for all toolkits. Use your own credentials for toolkits where users see consent screens (GitHub, Google, Slack) and Composio managed auth for the rest. Each toolkit gets its own auth config independently.
+You Do Not have to pick one approach for all toolkits. Use your own credentials for toolkits where users see consent screens (GitHub, Google, Slack) and Composio managed auth for the rest. Each toolkit gets its own auth config independently.
 
 **Python:**
 
@@ -6927,7 +6927,7 @@ If your users already have connections through Composio managed auth, you can im
 
 ## Toolkits without managed auth
 
-Some toolkits don't have Composio managed auth. For these, you must create a custom auth config with your own credentials. You can check whether a toolkit has managed auth by calling the API:
+Some toolkits Do Not have Composio managed auth. For these, you must create a custom auth config with your own credentials. You can check whether a toolkit has managed auth by calling the API:
 
 ```bash
 curl 'https://backend.composio.dev/api/v3.1/toolkits/posthog' \
@@ -8189,7 +8189,7 @@ After creating a connection, it will have one of the following statuses that ind
 | Status        | What it means                                                                                                                                          | What to do                                                                                                                                                                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **ACTIVE**    | Connection is working. Tools can be executed.                                                                                                          | Nothing — you're good.                                                                                                                                                                                                                    |
-| **INITIATED** | OAuth flow started but the user hasn't completed authentication yet. Auto-expires after 10 minutes.                                                    | Redirect the user to the Connect Link to finish authentication.                                                                                                                                                                           |
+| **INITIATED** | OAuth flow started but the user Has Not completed authentication yet. Auto-expires after 10 minutes.                                                    | Redirect the user to the Connect Link to finish authentication.                                                                                                                                                                           |
 | **EXPIRED**   | Credentials are no longer valid and Composio cannot refresh them automatically. See [common causes](#why-connections-expire) below.                    | [Subscribe to expiry events](/docs/subscribing-to-connection-expiry-events) to detect this proactively, and [re-authenticate the user](/docs/subscribing-to-connection-expiry-events#re-authenticate-the-user) to refresh the connection. |
 | **FAILED**    | The authentication attempt did not succeed. Common causes: user denied consent during OAuth, invalid authorization code, or misconfigured auth config. | Check the `status_reason` field for details and retry the connection.                                                                                                                                                                     |
 | **INACTIVE**  | Manually disabled via the API. The connection is preserved but cannot be used to execute tools.                                                        | Re-enable it via the API or dashboard to restore access.                                                                                                                                                                                  |
@@ -8976,7 +8976,7 @@ These modifiers are called before the tool is executed by the LLM. This allows y
 
 # With Chat Completions
 
-Since completion providers don't have a function execution step, Composio executes the tool call directly. The modifier is configured on the `tools.execute` method.
+Since completion providers Do Not have a function execution step, Composio executes the tool call directly. The modifier is configured on the `tools.execute` method.
 
 **Python:**
 
@@ -9155,7 +9155,7 @@ These modifiers are called after the tool is executed. This allows you to modify
 
 # With Chat Completions
 
-Since completion providers don't have a function execution step, Composio executes the tool call directly. The modifier is configured on the `tools.execute` method.
+Since completion providers Do Not have a function execution step, Composio executes the tool call directly. The modifier is configured on the `tools.execute` method.
 
 **Python:**
 
@@ -9326,7 +9326,7 @@ const agenticTools = await composio.tools.get(
 
 Custom tools allow you to create your own tools that can be used with Composio.
 
-1. **Standalone tools** - Simple tools that don't require any authentication
+1. **Standalone tools** - Simple tools that Do Not require any authentication
 2. **Toolkit-based tools** - Tools that require authentication and can use toolkit credentials
 
 # Creating a Custom Tool
@@ -9687,7 +9687,7 @@ parameters: [
 
 # Toolkit Versioning (/docs/tools-direct/toolkit-versioning)
 
-> If you're building an agent, we recommend using [sessions](/docs/configuring-sessions) instead. Sessions handle toolkit versions automatically so you don't have to manage them yourself.
+> If you're building an agent, we recommend using [sessions](/docs/configuring-sessions) instead. Sessions handle toolkit versions automatically so you Do Not have to manage them yourself.
 
 Toolkit versioning ensures your tools behave consistently across deployments. You can pin specific versions in production, test new releases in development, and roll back when needed.
 
@@ -9880,7 +9880,7 @@ console.log("Latest Version:", toolkit.meta.availableVersions?.[0]);
 
 > If you're building an agent, we recommend using [sessions](/docs/configuring-sessions) instead. See [Using custom auth configs](/docs/using-custom-auth-configuration) for how to use custom credentials with sessions.
 
-Auth configs control how users authenticate with a toolkit. By default, Composio provides managed credentials for many toolkits. You create a custom auth config when the defaults don't fit your needs.
+Auth configs control how users authenticate with a toolkit. By default, Composio provides managed credentials for many toolkits. You create a custom auth config when the defaults Do Not fit your needs.
 
 # When to create a custom auth config
 
@@ -10030,7 +10030,7 @@ This applies to all Connect Link flows across all toolkits. Each project has one
 
 > Customizing the Connect Link only changes the Composio-hosted page. For OAuth toolkits like Gmail, Google Sheets, GitHub, and Slack, users still see a consent screen saying "Composio wants to access your account." To change that, and to remove the "Secured by Composio" badge, set up your own OAuth app as described [below](#using-your-own-oauth-apps).
 
-> **Troubleshooting**: * **"Secured by Composio" badge won't go away:** This badge is removed when you use your own OAuth app. See [Using your own OAuth apps](#using-your-own-oauth-apps).
+> **Troubleshooting**: * **"Secured by Composio" badge Will Not go away:** This badge is removed when you use your own OAuth app. See [Using your own OAuth apps](#using-your-own-oauth-apps).
   * **Logo doesn't appear after uploading:** Clear browser cache or try incognito.
   * **Upload fails with "failed to fetch":** Retry or use a smaller image.
 
@@ -10038,7 +10038,7 @@ This applies to all Connect Link flows across all toolkits. Each project has one
 
 OAuth toolkits like Google and GitHub show a consent screen that says which app is requesting access. By default this reads "Composio wants to connect to your account." To show your app name instead, register your own OAuth app and tell Composio to use it. This is done by creating a [custom auth config](/docs/auth-configuration/custom-auth-configs) with your own credentials. See [when to use your own OAuth apps](#when-to-use-your-own-oauth-apps).
 
-> **You don't need this for every toolkit**: Only white-label toolkits where users see a consent screen (Google, GitHub, Slack, etc.). Toolkits that use API keys don't show consent screens, so there's nothing to white-label. You can mix and match freely.
+> **You Do Not need this for every toolkit**: Only white-label toolkits where users see a consent screen (Google, GitHub, Slack, etc.). Toolkits that use API keys Do Not show consent screens, so there's nothing to white-label. You can mix and match freely.
 
 #### Create an OAuth app in the toolkit's developer portal
 
@@ -10249,7 +10249,7 @@ Auth configs are created once and reused many times. However, when managing mult
 
 ## Using Composio Default Auth
 
-Since OAuth2 is the most common authentication type for applications, Composio provides managed auth for most OAuth2 based applications. This is to speed up development and prototyping. This means you don't have to provide your own OAuth credentials.
+Since OAuth2 is the most common authentication type for applications, Composio provides managed auth for most OAuth2 based applications. This is to speed up development and prototyping. This means you Do Not have to provide your own OAuth credentials.
 
 **Python:**
 
@@ -10933,7 +10933,7 @@ console.log('Tool executed:', result);
 
 No. If you're building an AI agent, Composio can give it [meta tools](/docs/quickstart) that handle tool discovery and execution automatically, or you can [fetch specific tools](/docs/tools-direct/fetching-tools) and pass them to your agent directly.
 
-If you don't have an agent, you can [execute tools directly](/docs/tools-direct/executing-tools#direct-tool-execution) from any backend.
+If you Do Not have an agent, you can [execute tools directly](/docs/tools-direct/executing-tools#direct-tool-execution) from any backend.
 
 **What is the difference between a tool and a toolkit?**
 
@@ -10953,7 +10953,7 @@ An **auth config** defines how users authenticate with a toolkit (OAuth credenti
 
 An **MCP config** creates a hosted MCP server that exposes specific tools over the Model Context Protocol. It's only needed if you're connecting to Composio from an MCP client like Claude Desktop, Cursor, or OpenAI's Responses API via MCP.
 
-**If you're using the Composio SDK** (sessions or direct execution), you only need auth configs. The SDK handles tool delivery natively. You don't need to create an MCP config.
+**If you're using the Composio SDK** (sessions or direct execution), you only need auth configs. The SDK handles tool delivery natively. You Do Not need to create an MCP config.
 
 **If you're using an MCP client**, you need both: an auth config (so users can authenticate) and an MCP config (so the client can discover and call tools over the MCP protocol).
 
@@ -10961,7 +10961,7 @@ See [Native Tools vs MCP](/docs/native-tools-vs-mcp) for a full comparison.
 
 **When should I create a new session?**
 
-Create a new session when the config changes: different toolkits, different auth config, or a different connected account. You don't need to store or manage session IDs. Just call `create()` each time. See [Users and sessions](/docs/users-and-sessions).
+Create a new session when the config changes: different toolkits, different auth config, or a different connected account. You Do Not need to store or manage session IDs. Just call `create()` each time. See [Users and sessions](/docs/users-and-sessions).
 
 # Tools & Toolkits
 
@@ -11036,7 +11036,7 @@ See [Triggers](/docs/triggers) for setup and [Subscribing to triggers](/docs/set
 
 An auth config is a blueprint that defines how authentication works for a toolkit. It specifies the auth method (OAuth2, API Key, etc.), the scopes to request, and the credentials to use.
 
-If you're using sessions with meta tools (`composio.create()`), you don't need to create auth configs yourself. When a user connects to a toolkit, Composio automatically uses a default auth config with managed credentials. The agent handles the entire flow through `COMPOSIO_MANAGE_CONNECTIONS`.
+If you're using sessions with meta tools (`composio.create()`), you Do Not need to create auth configs yourself. When a user connects to a toolkit, Composio automatically uses a default auth config with managed credentials. The agent handles the entire flow through `COMPOSIO_MANAGE_CONNECTIONS`.
 
 You only need to create auth configs manually when you're [executing tools directly](/docs/tools-direct/authenticating-tools), want to [use your own OAuth app](/docs/white-labeling-authentication), need [custom scopes](/docs/auth-configuration/custom-auth-configs), or are working with a toolkit that doesn't have Composio-managed auth. See [Authentication](/docs/authentication) for the full overview and [When to use your own developer credentials](/docs/custom-app-vs-managed-app) for help deciding.
 
@@ -11044,7 +11044,7 @@ You only need to create auth configs manually when you're [executing tools direc
 
 Composio supports **OAuth2**, **OAuth1**, **API Key**, **Bearer Token**, and **Basic Auth**. Most toolkits use OAuth2. Each toolkit defines which auth types it supports. You can see the available schemes when creating an auth config in the dashboard.
 
-For toolkits with Composio-managed auth, you don't need to configure anything. For toolkits without it, you'll need to create a [custom auth config](/docs/using-custom-auth-configuration). See [Authentication](/docs/authentication) for the full overview.
+For toolkits with Composio-managed auth, you Do Not need to configure anything. For toolkits without it, you'll need to create a [custom auth config](/docs/using-custom-auth-configuration). See [Authentication](/docs/authentication) for the full overview.
 
 **Can a user connect multiple accounts for the same app?**
 
@@ -11054,7 +11054,7 @@ For direct tool execution, use `initiate()` with `allow_multiple: true` and pass
 
 **How does token refresh work?**
 
-Composio automatically refreshes OAuth tokens before they expire. You don't need to handle this yourself.
+Composio automatically refreshes OAuth tokens before they expire. You Do Not need to handle this yourself.
 
 If a refresh fails permanently (e.g., the user revoked access or the OAuth app was deleted), the connection status changes to `EXPIRED`. You can [subscribe to expiry events](/docs/subscribing-to-connection-expiry-events) to detect this and prompt users to re-authenticate. See [Connection statuses](/docs/tools-direct/authenticating-tools#connection-statuses) for more details.
 
@@ -11420,7 +11420,7 @@ Migrate from the old Composio SDK to the new SDK, including breaking changes, ne
 
 This guide is for developers who are using Composio's **direct tool execution** pattern and want to migrate to **sessions**. For a comparison of the two patterns, see [Sessions vs Direct Execution](/docs/sessions-vs-direct-execution).
 
-With sessions, you don't need to manage tool fetching, authentication, or execution yourself. You create a session and it handles everything. Your existing auth configs and connected accounts carry over, so your users don't need to re-authenticate.
+With sessions, you Do Not need to manage tool fetching, authentication, or execution yourself. You create a session and it handles everything. Your existing auth configs and connected accounts carry over, so your users Do Not need to re-authenticate.
 
 If you're starting fresh, skip this guide and head to the [Quickstart](/docs/quickstart).
 
@@ -11651,11 +11651,11 @@ const session = await composio.create("user_123", {
 });
 ```
 
-If you don't specify, the most recently connected account is used. See [Managing multiple connected accounts](/docs/managing-multiple-connected-accounts) for details.
+If you Do Not specify, the most recently connected account is used. See [Managing multiple connected accounts](/docs/managing-multiple-connected-accounts) for details.
 
 # Triggers
 
-Triggers don't work with sessions yet. Continue using them the same way you do today with `composio.triggers.create()`, `composio.triggers.enable()`, and webhook subscriptions.
+Triggers Do Not work with sessions yet. Continue using them the same way you do today with `composio.triggers.create()`, `composio.triggers.enable()`, and webhook subscriptions.
 
 See [Triggers](/docs/triggers) for setup instructions.
 
@@ -11725,7 +11725,7 @@ const session = await composio.create('user_123');
 
 #### Moving users (optional)
 
-If you have existing users on tool router and you don't want them to authenticate again:
+If you have existing users on tool router and you Do Not want them to authenticate again:
 
     * Tool Router will auto-detect auth configs and connected accounts it created (from the beta version).
     * If you have custom auth configs (not created by Tool Router):
@@ -12071,7 +12071,7 @@ const tools = await composio.tools.get('user@example.com', {
 // tools returned is formatted for the provider. by default, OpenAI.
 ```
 
-You can now use the same tools across any framework with our unified interface, or create custom toolsets for frameworks we don't yet support.
+You can now use the same tools across any framework with our unified interface, or create custom toolsets for frameworks we Do Not yet support.
 
 Read more about [providers in our documentation](/docs/providers/openai) and explore the [complete list of available providers](/docs/providers/openai).
 
@@ -13266,7 +13266,7 @@ curl 'https://backend.composio.dev/api/v3.1/tools' \
 
 When using our default OAuth configuration:
 
-* **Don't add additional scopes** - They may not be approved in our OAuth app
+* **Do Not add additional scopes** - They may not be approved in our OAuth app
 * Use only the pre-configured scopes provided
 
 # Using custom OAuth apps
@@ -13582,7 +13582,7 @@ Verify the connected account has necessary permissions:
 
 If the Get Tools API (`GET /api/v3.1/tools`) returns fewer tools than what's shown on the [platform UI](https://platform.composio.dev), you likely need to specify a toolkit version.
 
-When `toolkit_versions` is not provided, the API defaults to the base version (`00000000_00`), which only includes tools from the initial release. Tools added in later versions won't appear.
+When `toolkit_versions` is not provided, the API defaults to the base version (`00000000_00`), which only includes tools from the initial release. Tools added in later versions Will Not appear.
 
 To get all available tools, pass `toolkit_versions=latest`:
 
@@ -14014,7 +14014,7 @@ export const dynamic = "force-dynamic";
 
 # List connections
 
-The `GET` handler creates a session and returns every toolkit's name, logo, and connection status. Toolkits where `isNoAuth` is `true` don't require authentication, so we filter them out.
+The `GET` handler creates a session and returns every toolkit's name, logo, and connection status. Toolkits where `isNoAuth` is `true` Do Not require authentication, so we filter them out.
 
 ```ts no-twoslash title="app/api/connections/route.ts"
 export async function GET() {
@@ -14022,7 +14022,7 @@ export async function GET() {
   const { items } = await session.toolkits({ limit: 50 });
 
   return Response.json({
-    // Filter out toolkits that don't require authentication
+    // Filter out toolkits that Do Not require authentication
     toolkits: items
       .filter((t) => !t.isNoAuth)
       .map((t) => ({
@@ -14151,7 +14151,7 @@ export async function GET() {
   const { items } = await session.toolkits({ limit: 50 });
 
   return Response.json({
-    // Filter out toolkits that don't require authentication
+    // Filter out toolkits that Do Not require authentication
     toolkits: items
       .filter((t) => !t.isNoAuth)
       .map((t) => ({
@@ -14839,7 +14839,7 @@ def chat(request: ChatRequest):
     result = Runner.run_sync(starting_agent=agent, input=request.message)
     return {"response": result.final_output}
 ```
-> If the user hasn't connected the app they're trying to use, the agent will automatically
+> If the user Has Not connected the app they're trying to use, the agent will automatically
 return an authentication link in its response. The user can complete OAuth and then retry.
 
 That's a working agent. But in most apps you'll also want to manage connections outside of chat, for example to show users what's connected or let them connect new apps from a settings page.
@@ -15353,7 +15353,7 @@ app.post("/chat", async (c) => {
   }
 });
 ```
-> If the user hasn't connected the app they're trying to use, the agent will automatically
+> If the user Has Not connected the app they're trying to use, the agent will automatically
 return an authentication link in its response. The user can complete OAuth and then retry.
 
 That's a working agent. But in most apps you'll also want to manage connections outside of chat, for example to show users what's connected or let them connect new apps from a settings page.
@@ -15693,7 +15693,7 @@ If no issues found, write "No issues found" instead of the table.
 ## Tests
 [Were relevant tests added? Yes/No with brief explanation]
 
-Be specific and actionable. Don't invent issues to seem thorough.
+Be specific and actionable. Do Not invent issues to seem thorough.
 If the PR looks good, say so.""",
     tools=tools,
 )
@@ -15804,7 +15804,7 @@ When a PR is opened:
 4. It checks for `CLAUDE.md` or `AGENTS.md` in the repo root
 5. It reviews the diff and posts a structured comment using `GITHUB_CREATE_A_REVIEW_FOR_A_PULL_REQUEST`
 
-Composio handles OAuth, tool discovery, and API execution. You don't write any GitHub API code.
+Composio handles OAuth, tool discovery, and API execution. You Do Not write any GitHub API code.
 
 # Take it further
 
@@ -17044,7 +17044,7 @@ Errors that occur when fetching or executing tools.
 | Error                 | Cause                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------ |
 | Tool not found        | The tool slug doesn't exist. Tool slugs are case-sensitive and use `SCREAMING_SNAKE_CASE`. |
-| No connected account  | The user hasn't connected to this toolkit yet.                                             |
+| No connected account  | The user Has Not connected to this toolkit yet.                                             |
 | Tool execution failed | The external service returned an error. Check tool parameters and user permissions.        |
 
 > See [Tools Troubleshooting](/docs/troubleshooting/tools) for more help.
@@ -17361,7 +17361,7 @@ Errors that occur when fetching or executing tools.
 | Error                 | Cause                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------ |
 | Tool not found        | The tool slug doesn't exist. Tool slugs are case-sensitive and use `SCREAMING_SNAKE_CASE`. |
-| No connected account  | The user hasn't connected to this toolkit yet.                                             |
+| No connected account  | The user Has Not connected to this toolkit yet.                                             |
 | Tool execution failed | The external service returned an error. Check tool parameters and user permissions.        |
 
 > See [Tools Troubleshooting](/docs/troubleshooting/tools) for more help.
@@ -19354,7 +19354,7 @@ await composioWithCustomHeaders.tools.list();
 Flush any pending telemetry and wait for it to complete.
 
 In Node.js-compatible environments, telemetry is automatically flushed on process exit.
-However, in environments like Cloudflare Workers that don't support process exit events,
+However, in environments like Cloudflare Workers that Do Not support process exit events,
 you should call this method manually to ensure all telemetry is sent.
 
 ```typescript

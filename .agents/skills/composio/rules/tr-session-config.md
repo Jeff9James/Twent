@@ -19,12 +19,12 @@ Tool Router sessions support rich configuration for fine-grained control over to
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Enable all toolkits without restrictions
+// Do Not: Enable all toolkits without restrictions
 const session = await composio.create('user_123', {
   // No toolkit restrictions - exposes everything!
 });
 
-// DON'T: Mix incompatible configuration patterns
+// Do Not: Mix incompatible configuration patterns
 const session = await composio.create('user_123', {
   toolkits: { enable: ['gmail'] },
   toolkits: ['slack']  // This will override the first one!
@@ -32,7 +32,7 @@ const session = await composio.create('user_123', {
 ```
 
 ```python
-# DON'T: Enable all toolkits without restrictions
+# Do Not: Enable all toolkits without restrictions
 session = composio.create(
     user_id="user_123"
     # No toolkit restrictions - exposes everything!

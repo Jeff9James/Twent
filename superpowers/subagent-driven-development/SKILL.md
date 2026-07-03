@@ -204,7 +204,7 @@ Done!
 **vs. Manual execution:**
 - Subagents follow TDD naturally
 - Fresh context per task (no confusion)
-- Parallel-safe (subagents don't interfere)
+- Parallel-safe (subagents Do Not interfere)
 - Subagent can ask questions (before AND during work)
 
 **vs. Executing Plans:**
@@ -250,17 +250,17 @@ Done!
 **If subagent asks questions:**
 - Answer clearly and completely
 - Provide additional context if needed
-- Don't rush them into implementation
+- Do Not rush them into implementation
 
 **If reviewer finds issues:**
 - Implementer (same subagent) fixes them
 - Reviewer reviews again
 - Repeat until approved
-- Don't skip the re-review
+- Do Not skip the re-review
 
 **If subagent fails task:**
 - Dispatch fix subagent with specific instructions
-- Don't try to fix manually (context pollution)
+- Do Not try to fix manually (context pollution)
 
 ## Integration
 
@@ -275,4 +275,3 @@ Done!
 
 **Alternative workflow:**
 - **superpowers:executing-plans** - Use for parallel session instead of same-session execution
-

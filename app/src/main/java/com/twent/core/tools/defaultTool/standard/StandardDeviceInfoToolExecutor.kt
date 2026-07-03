@@ -75,7 +75,7 @@ open class StandardDeviceInfoToolExecutor(private val context: Context) : ToolEx
                                     status == BatteryManager.BATTERY_STATUS_FULL
                 }
             } catch (e: Exception) {
-                // Battery info couldn't be retrieved
+                // Battery info Could Not be retrieved
             }
 
             // Get CPU information

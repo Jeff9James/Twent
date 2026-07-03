@@ -61,7 +61,7 @@ ANTHROPIC_API_KEY=your_anthropic_api_key_here
 ## ❌ Incorrect - Hardcoding API Keys
 
 ```typescript
-// DON'T: Never hardcode API keys in your code
+// Do Not: Never hardcode API keys in your code
 const composio = new Composio({
   apiKey: 'sk_composio_abc123xyz' // ❌ Security risk!
 });
@@ -72,7 +72,7 @@ const openai = new OpenAI({
 ```
 
 ```python
-# DON'T: Never hardcode API keys
+# Do Not: Never hardcode API keys
 composio = Composio(api_key="sk_composio_abc123xyz")  # ❌ Security risk!
 
 client = OpenAI(api_key="sk-proj-abc123")  # ❌ Will be exposed in version control
@@ -214,7 +214,7 @@ print("✅ Composio API key is working!")
 
 - Verify you copied the complete API key
 - Check that you're using a project-level API key from Composio
-- Ensure the key hasn't been revoked or expired
+- Ensure the key Has Not been revoked or expired
 
 ### Environment variables not loading
 

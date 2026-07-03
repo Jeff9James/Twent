@@ -123,7 +123,7 @@ app/src/main/res/values-*/strings.xml (other languages)
 
 ### Phase 2: Update User-Facing Text (SAFE CHANGES)
 ```bash
-# These changes are safe and won't break anything:
+# These changes are safe and Will Not break anything:
 
 1. Update string resources
    app/src/main/res/values-en/strings.xml
@@ -206,7 +206,7 @@ grep -r "operit" app/src/main/AndroidManifest.xml
 
 ## 💡 Tips
 
-1. **Keep package name** - It's technical and users won't see it
+1. **Keep package name** - It's technical and users Will Not see it
 2. **Focus on user-facing text** - App name, labels, messages
 3. **Be consistent** - Use your new name everywhere users see it
 4. **Test thoroughly** - After changes, test all features

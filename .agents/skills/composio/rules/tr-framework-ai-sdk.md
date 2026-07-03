@@ -174,28 +174,28 @@ export default function Chat({ userId }: { userId: string }) {
 ## ❌ Incorrect Patterns
 
 ```typescript
-// ❌ Don't forget VercelProvider
+// ❌ Do Not forget VercelProvider
 const composio = new Composio({ apiKey: key }); // Missing provider
 
-// ❌ Don't bypass Tool Router for MCP
+// ❌ Do Not bypass Tool Router for MCP
 const client = await createMCPClient({
   transport: { type: 'http', url: 'https://mcp.composio.dev' }
 });
 
-// ❌ Don't use stdio transport in production
+// ❌ Do Not use stdio transport in production
 const client = await createMCPClient({
   transport: { type: 'stdio', command: 'npx', args: ['@composio/mcp'] }
 });
 // Use HTTP transport instead
 
-// ❌ Don't forget maxSteps
+// ❌ Do Not forget maxSteps
 await generateText({
   model: openai('gpt-5.2'),
   tools: tools
   // Missing maxSteps - stops after first tool call
 });
 
-// ❌ Don't cache tools across users
+// ❌ Do Not cache tools across users
 const cachedTools = await session.tools();
 // Reusing for different users...
 ```
@@ -216,7 +216,7 @@ const cachedTools = await session.tools();
 **Session Management:**
 - Always create sessions via `composio.create()`
 - Create new sessions per request/conversation
-- Don't cache tools or sessions across users
+- Do Not cache tools or sessions across users
 
 **Multi-Step Agents:**
 - Always set `maxSteps` for multi-step tool calling

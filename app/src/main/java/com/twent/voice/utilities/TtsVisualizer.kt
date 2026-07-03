@@ -38,7 +38,7 @@ class TtsVisualizer(
                     }
 
                     override fun onFftDataCapture(p0: Visualizer?, p1: ByteArray?, p2: Int) {
-                        // We don't need FFT data for this effect
+                        // We Do Not need FFT data for this effect
                     }
                 }, Visualizer.getMaxCaptureRate() / 2, true, false)
                 enabled = true

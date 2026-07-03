@@ -1326,7 +1326,7 @@ class GenUiLibrary {
             "For actions: Button('Save', Action([@Set(\$x, v), @Run(data)])).",
             "If unsure, default to Text + Stack + Button. No raw HTML, no JS.",
             "Use GenUI for: status updates, structured results, tables, forms, charts, follow-ups.",
-            "Don't use GenUI for: prose, code blocks, or anything that fits in markdown.",
+            "Do Not use GenUI for: prose, code blocks, or anything that fits in markdown.",
             "Positional args only — Stack([a], 'row', 'l'), NOT Stack([a], direction: 'row').",
             "Forward references allowed. Define `root` first, then children breadth-first.",
             "Use @Each(arr, var, template) for per-row rendering. Example: @Each(data.rows, 'r', Text(r.name)).",

@@ -54,7 +54,7 @@ fun ApprovalResponseDialog(
     approval: ApprovalRequest,
     onDismiss: () -> Unit,
 ) {
-    // Guard: don't show dialog if the activity is finishing (prevents BadTokenException)
+    // Guard: Do Not show dialog if the activity is finishing (prevents BadTokenException)
     if ((LocalContext.current as? Activity)?.isFinishing == true) return
 
     val context = LocalContext.current

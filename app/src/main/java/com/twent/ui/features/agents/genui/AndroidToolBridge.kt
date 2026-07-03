@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
  *
  * A small set of local helper tools (`genui_show_toast`,
  * `genui_copy_to_clipboard`, `genui_open_url`, `genui_share_text`,
- * `genui_vibrate`) are handled here directly — they don't need to
+ * `genui_vibrate`) are handled here directly — they Do Not need to
  * round-trip through the LLM's tool registry.
  *
  * Naming convention: tools in the LLM system are the standard Android

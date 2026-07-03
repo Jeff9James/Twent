@@ -41,7 +41,7 @@ After all tasks complete and verified:
 **STOP executing immediately when:**
 - Hit a blocker (missing dependency, test fails, instruction unclear)
 - Plan has critical gaps preventing starting
-- You don't understand an instruction
+- You Do Not understand an instruction
 - Verification fails repeatedly
 
 **Ask for clarification rather than guessing.**
@@ -52,14 +52,14 @@ After all tasks complete and verified:
 - Partner updates the plan based on your feedback
 - Fundamental approach needs rethinking
 
-**Don't force through blockers** - stop and ask.
+**Do Not force through blockers** - stop and ask.
 
 ## Remember
 - Review plan critically first
 - Follow plan steps exactly
-- Don't skip verifications
+- Do Not skip verifications
 - Reference skills when plan says to
-- Stop when blocked, don't guess
+- Stop when blocked, Do Not guess
 - Never start implementation on main/master branch without explicit user consent
 
 ## Integration
@@ -68,4 +68,3 @@ After all tasks complete and verified:
 - **superpowers:using-git-worktrees** - REQUIRED: Set up isolated workspace before starting
 - **superpowers:writing-plans** - Creates the plan this skill executes
 - **superpowers:finishing-a-development-branch** - Complete development after all tasks
-

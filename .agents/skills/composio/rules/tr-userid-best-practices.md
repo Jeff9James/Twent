@@ -12,7 +12,7 @@ User IDs are the **foundation of Composio's data isolation**. They determine whi
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Use 'default' in production multi-user apps
+// Do Not: Use 'default' in production multi-user apps
 async function handleUserRequest(req: Request) {
   const session = await composio.create('default', {
     toolkits: ['gmail', 'slack']
@@ -26,7 +26,7 @@ async function handleUserRequest(req: Request) {
 ```
 
 ```python
-# DON'T: Use 'default' in production multi-user apps
+# Do Not: Use 'default' in production multi-user apps
 async def handle_user_request(req):
     session = composio.create(
         user_id="default",
@@ -40,7 +40,7 @@ async def handle_user_request(req):
 ```
 
 ```typescript
-// DON'T: Use email addresses as user IDs
+// Do Not: Use email addresses as user IDs
 async function handleUserRequest(req: Request) {
   const session = await composio.create(req.user.email, {
     toolkits: ['github']
@@ -288,7 +288,7 @@ const session = await composio.create('default', {
 ### ❌ NEVER in Production Multi-User Apps
 ```typescript
 // Production API serving multiple users
-// ❌ DON'T DO THIS
+// ❌ Do Not DO THIS
 const session = await composio.create('default', {
   toolkits: ['gmail']
 });
@@ -393,7 +393,7 @@ async function handleRequest(req: Request) {
 
 ### ⚠️ User ID Leakage
 ```typescript
-// ❌ DON'T: Expose user IDs to client
+// ❌ Do Not: Expose user IDs to client
 app.get('/api/session', (req, res) => {
   res.json({
     sessionId: session.sessionId,
@@ -405,7 +405,7 @@ app.get('/api/session', (req, res) => {
 app.get('/api/session', (req, res) => {
   res.json({
     sessionId: session.sessionId
-    // Don't send userId to client
+    // Do Not send userId to client
   });
 });
 ```

@@ -26,7 +26,7 @@ object ContextEnvelope {
 
     fun wrap(jsonBody: String, body: String = ""): String {
         // Escape `<` and `>` inside the JSON body so user-typed `<context>`
-        // markers don't collide with the framing.
+        // markers Do Not collide with the framing.
         val safe = jsonBody.replace("<", "\\u003c").replace(">", "\\u003e")
         val prefix = if (body.isNotEmpty()) body + "\n" else ""
         return "$prefix$OPEN$safe$CLOSE"
@@ -69,7 +69,7 @@ object InlineSegmenter {
     private val STREAMING_FENCE = Regex("```openui-lang\\s*\\n([\\s\\S]*)$")
     // A single OpenUI Lang statement: `ident = ...` (possibly with leading ws).
     // Used to detect a "pure code" stream when neither <genui> nor fences
-    // are present. Note: arrays/objects span multiple lines, so we don't
+    // are present. Note: arrays/objects span multiple lines, so we Do Not
     // require every line to be a statement — we just look for at least one
     // `ident = ` assignment on a non-blank line, which is the canonical
     // shape of an OpenUI Lang program.

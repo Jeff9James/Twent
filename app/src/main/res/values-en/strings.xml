@@ -329,7 +329,7 @@
     <!-- Free Usage Dialog -->
     <string name="free_usage_title">Confirm Free Resource Usage</string>
     <string name="free_usage_message_1">Please use sparingly, our resources are limited</string>
-    <string name="free_usage_message_2">Please don\'t overuse the contributors\' keys, the author also has costs T_T</string>
+    <string name="free_usage_message_2">Please Do Not overuse the contributors\' keys, the author also has costs T_T</string>
     <string name="free_usage_message_3">Our resources are limited, please be considerate</string>
     <string name="free_usage_message_4">Each free use counts, please value every opportunity</string>
     <string name="free_usage_message_5">Our budget is crying, please be gentle</string>
@@ -586,7 +586,7 @@
     <string name="settings_cached_tokens">(Cached: %1$d)</string>
     <string name="settings_reset_analysis_count">Reset Preference Analysis Counter</string>
     <string name="settings_why_token_stats">Why Should I Care About Token Statistics?</string>
-    <string name="settings_token_stats_explanation">Because it\'s like a restaurant bill, except the \'food\' is AI thinking and the \'money\' is calculated in RMB! Preference analysis is the AI observing your tastes to customize your next \'menu\'. Don\'t worry, even if you chat until your fingers cramp, these costs might not be enough to buy a bubble tea~</string>
+    <string name="settings_token_stats_explanation">Because it\'s like a restaurant bill, except the \'food\' is AI thinking and the \'money\' is calculated in RMB! Preference analysis is the AI observing your tastes to customize your next \'menu\'. Do Not worry, even if you chat until your fingers cramp, these costs might not be enough to buy a bubble tea~</string>
     <string name="settings_chat_input_token">Chat Input Tokens</string>
     <string name="settings_chat_output_token">Chat Output Tokens</string>
     <string name="settings_preference_input_token">Preference Analysis Input Tokens</string>
@@ -755,7 +755,7 @@
     <string name="agreement_title">User Agreement and Privacy Policy</string>
     <string name="agreement_subtitle">Please read and agree to the following terms before use.</string>
     <string name="agreement_human_readable_title">Plain Language Version (Not a legal document)</string>
-    <string name="agreement_human_readable_content">Like you, we don\'t like long and tedious agreements. Simply put:\n\nTwentAI is a free and open-source software. Its automation features are powerful, so please use them only for personal learning and daily assistance, not for any commercial or prohibited purposes.\n\nYou are responsible for all your actions. We are not responsible for any extensions you add or modifications you make to the software.\n\nRegarding privacy: Your voice processing is done locally on your device, which is secure. AI chat data is sent directly to the AI service provider, and we do not handle it.</string>
+    <string name="agreement_human_readable_content">Like you, we Do Not like long and tedious agreements. Simply put:\n\nTwentAI is a free and open-source software. Its automation features are powerful, so please use them only for personal learning and daily assistance, not for any commercial or prohibited purposes.\n\nYou are responsible for all your actions. We are not responsible for any extensions you add or modifications you make to the software.\n\nRegarding privacy: Your voice processing is done locally on your device, which is secure. AI chat data is sent directly to the AI service provider, and we do not handle it.</string>
     <string name="agreement_serious_title">Formal Legal Agreement</string>
     <string name="agreement_serious_content"><![CDATA[
         <p>Welcome to TwentAI. This software is modified and distributed under the terms of the GNU Lesser General Public License, version 3 (LGPLv3).</p>
@@ -3882,7 +3882,7 @@
     <string name="unbind_workspace_confirm">Are you sure you want to unbind the workspace for this chat? You will no longer be able to access workspace files and context information.</string>
     <string name="save_changes_question">Save changes?</string>
     <string name="file_modified_save_prompt">File \'%1$s\' has been modified, save changes?</string>
-    <string name="dont_save">Don\'t Save</string>
+    <string name="dont_save">Do Not Save</string>
     <string name="format_code">Format Code</string>
     <string name="create_default_workspace">Create Default</string>
     <string name="create_new_workspace_in_app">Create new workspace in app</string>
@@ -5169,7 +5169,7 @@
     <string name="update_unknown_error">Unknown error</string>
     <string name="update_version_title">Version %1$s</string>
     <string name="avatar_reset">Reset</string>
-    
+
     <string name="chat_cannot_create_new">Cannot create new conversation, please try again</string>
     <string name="chat_ai_service_unavailable_memory">AI service unavailable, cannot update memory</string>
     <string name="chat_history_empty_no_update">Chat history is empty, no need to update memory</string>
@@ -5181,7 +5181,7 @@
     <string name="chat_ai_service_unavailable_summarize">AI service unavailable, cannot summarize</string>
     <string name="chat_summarize_failed_no_valid_summary">Summarization failed: unable to generate valid summary</string>
     <string name="chat_summarize_generation_failed">Summary generation failed: %1$s</string>
-    
+
     <string name="service_twent_running">Twent is running</string>
     <string name="service_chat_complete_reminder">Chat completion reminder</string>
     <string name="service_keep_background">Keep Twent running in the background.</string>
@@ -5189,7 +5189,7 @@
     <string name="service_voice_floating_window">Voice floating window</string>
     <string name="service_exit">Exit</string>
     <string name="service_stop">Stop</string>
-    
+
     <string name="problem_library_no_legacy_found">No related Legacy records found</string>
     <string name="problem_library_query_error">Error querying Legacy problem library: %1$s</string>
     <string name="problem_library_found_records">Found %1$d related Legacy records:</string>
@@ -5197,7 +5197,7 @@
     <string name="problem_library_query">Question: %1$s</string>
     <string name="problem_library_using_tool">Using tool: %1$s</string>
     <string name="problem_library_time">Time: %1$s</string>
-    
+
     <string name="export_created_time">Created time: %1$s</string>
     <string name="export_updated_time">Updated time: %1$s</string>
     <string name="export_group">Group: %1$s</string>

@@ -82,7 +82,7 @@ class OperitLlmApi(
                     val actionObj = arr.getJSONObject(i)
                     val actionName = actionObj.keys().next()
                     val actionParams = actionObj.optJSONObject(actionName)
-                    
+
                     Log.d(TAG, "Parsing action: $actionName with params: $actionParams")
 
                     val action = parseAction(actionName, actionParams)
@@ -127,7 +127,7 @@ class OperitLlmApi(
                             if (index > 0) {
                                 Action.TapElement(index)
                             } else {
-                                // DO NOT use hashCode - it won't match the real IDs
+                                // DO NOT use hashCode - it Will Not match the real IDs
                                 // Return null so agent can retry with proper element_id
                                 Log.w(TAG, "Tap action requires numeric element_id or x,y coords, got: $params")
                                 null

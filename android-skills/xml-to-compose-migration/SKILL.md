@@ -96,7 +96,7 @@ Apply the layout mapping table below to convert each View to its Compose equival
 | `android:padding` | `Modifier.padding()` |
 | `android:layout_margin` | `Modifier.padding()` on parent, or use `Arrangement.spacedBy()` |
 | `android:background` | `Modifier.background()` |
-| `android:visibility="gone"` | Conditional composition (don't emit) |
+| `android:visibility="gone"` | Conditional composition (Do Not emit) |
 | `android:visibility="invisible"` | `Modifier.alpha(0f)` (keeps space) |
 | `android:clickable` | `Modifier.clickable { }` |
 | `android:contentDescription` | `Modifier.semantics { contentDescription = "" }` |
@@ -264,7 +264,7 @@ binding.composeView.setContent {
 ### Embedding XML Views in Compose
 
 ```kotlin
-// Use AndroidView for Views that don't have Compose equivalents
+// Use AndroidView for Views that Do Not have Compose equivalents
 @Composable
 fun MapViewComposable(modifier: Modifier = Modifier) {
     AndroidView(

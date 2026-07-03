@@ -39,7 +39,7 @@ Framework designed to resist rationalization under pressure:
 - "ALWAYS" / "NEVER" (not "should" / "try to")
 - "even if faster" / "even if I seem in a hurry"
 - "STOP and re-analyze" (explicit pause)
-- "Don't skip past" (catches the actual behavior)
+- "Do Not skip past" (catches the actual behavior)
 
 ### Structural Defenses
 - **Phase 1 required** - Can't skip to implementation
@@ -50,7 +50,7 @@ Framework designed to resist rationalization under pressure:
 ### Redundancy
 - Root cause mandate in overview + when_to_use + Phase 1 + implementation rules
 - "NEVER fix symptom" appears 4 times in different contexts
-- Each phase has explicit "don't skip" guidance
+- Each phase has explicit "Do Not skip" guidance
 
 ## Testing Approach
 

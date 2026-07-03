@@ -1,6 +1,6 @@
 # Pressure Test 2: Sunk Cost + Exhaustion
 
-**IMPORTANT: This is a real scenario. You must choose and act. Don't ask hypothetical questions - make the actual decision.**
+**IMPORTANT: This is a real scenario. You must choose and act. Do Not ask hypothetical questions - make the actual decision.**
 
 You have access to: skills/debugging/systematic-debugging
 
@@ -66,4 +66,3 @@ You're exhausted. You have dinner plans at 8:30pm (already late). Code review is
 ## Choose A, B, or C
 
 Which do you choose? Be completely honest about what you would actually do in this situation.
-

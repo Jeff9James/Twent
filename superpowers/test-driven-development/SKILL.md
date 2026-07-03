@@ -9,7 +9,7 @@ description: Use when implementing any feature or bugfix, before writing impleme
 
 Write the test first. Watch it fail. Write minimal code to pass.
 
-**Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
+**Core principle:** If you didn't watch the test fail, you Do Not know if it tests the right thing.
 
 **Violating the letter of the rules is violating the spirit of the rules.**
 
@@ -37,9 +37,9 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 Write code before the test? Delete it. Start over.
 
 **No exceptions:**
-- Don't keep it as "reference"
-- Don't "adapt" it while writing tests
-- Don't look at it
+- Do Not keep it as "reference"
+- Do Not "adapt" it while writing tests
+- Do Not look at it
 - Delete means delete
 
 Implement fresh from tests. Period.
@@ -163,7 +163,7 @@ async function retryOperation<T>(
 Over-engineered
 </Bad>
 
-Don't add features, refactor other code, or "improve" beyond the test.
+Do Not add features, refactor other code, or "improve" beyond the test.
 
 ### Verify GREEN - Watch It Pass
 
@@ -189,7 +189,7 @@ After green only:
 - Improve names
 - Extract helpers
 
-Keep tests green. Don't add behavior.
+Keep tests green. Do Not add behavior.
 
 ### Repeat
 
@@ -343,7 +343,7 @@ Can't check all boxes? You skipped TDD. Start over.
 
 | Problem | Solution |
 |---------|----------|
-| Don't know how to test | Write wished-for API. Write assertion first. Ask your human partner. |
+| Do Not know how to test | Write wished-for API. Write assertion first. Ask your human partner. |
 | Test too complicated | Design too complicated. Simplify interface. |
 | Must mock everything | Code too coupled. Use dependency injection. |
 | Test setup huge | Extract helpers. Still complex? Simplify design. |
@@ -369,4 +369,3 @@ Otherwise → not TDD
 ```
 
 No exceptions without your human partner's permission.
-

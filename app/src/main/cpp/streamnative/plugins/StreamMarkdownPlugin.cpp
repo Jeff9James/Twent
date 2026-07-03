@@ -140,7 +140,7 @@ bool StreamMarkdownFencedCodeBlockPlugin::processChar(char16_t c, bool atStartOf
 
         if (fenceLen_ < 3) {
             // Not a fenced code block; stop trying immediately so inline/backtick runs
-            // don't accidentally accumulate into a fake 3+ fence.
+            // Do Not accidentally accumulate into a fake 3+ fence.
             reset();
             return true;
         }

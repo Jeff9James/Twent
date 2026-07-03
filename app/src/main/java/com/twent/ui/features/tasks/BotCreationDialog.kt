@@ -63,7 +63,7 @@ fun BotFormDialog(
     onDismiss: () -> Unit,
     onSaved: (Bot) -> Unit = {},
 ) {
-    // Guard: don't show dialog if the activity is finishing (prevents BadTokenException)
+    // Guard: Do Not show dialog if the activity is finishing (prevents BadTokenException)
     if ((LocalContext.current as? Activity)?.isFinishing == true) return
 
     val context = LocalContext.current
@@ -275,7 +275,7 @@ fun BotFormDialog(
                         label = { Text("MCP server id") },
                         placeholder = { Text("e.g. my-mcp-server") },
                         supportingText = {
-                            Text("McpEventDispatcher must be wired with an McpEventSource for this id. Most MCP servers don't push events — consider WEBHOOK with an MCP server that forwards.")
+                            Text("McpEventDispatcher must be wired with an McpEventSource for this id. Most MCP servers Do Not push events — consider WEBHOOK with an MCP server that forwards.")
                         },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),

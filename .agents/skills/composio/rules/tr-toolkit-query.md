@@ -12,7 +12,7 @@ Use `session.toolkits()` to check connection status and build UIs showing which 
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Build UI without showing connection status
+// Do Not: Build UI without showing connection status
 async function showToolkits(session) {
   // Just show toolkit names with no status
   const toolkits = ['Gmail', 'Slack', 'GitHub'];
@@ -25,7 +25,7 @@ async function showToolkits(session) {
 ```
 
 ```python
-# DON'T: Build UI without showing connection status
+# Do Not: Build UI without showing connection status
 def show_toolkits(session):
     # Just show toolkit names with no status
     toolkits = ["Gmail", "Slack", "GitHub"]
@@ -127,7 +127,7 @@ interface ToolkitConnectionState {
 
 ## Important Note
 
-With `manageConnections: true` (default), you don't need to check connections before agent execution - the agent will prompt users to authenticate when needed. Use `session.toolkits()` primarily for building user-facing connection management UIs.
+With `manageConnections: true` (default), you Do Not need to check connections before agent execution - the agent will prompt users to authenticate when needed. Use `session.toolkits()` primarily for building user-facing connection management UIs.
 
 ## Reference
 

@@ -179,10 +179,10 @@ class ConversationService(
             try {
                 AppLogger.d(TAG, "enddoneusinginputtoken: $inputTokens, cachetoken: $cachedInputTokens, outputtoken: $outputTokens")
                 apiPreferences.updateTokensForProviderModel(summaryService.providerModel, inputTokens, outputTokens, cachedInputTokens)
-                
+
                 // Update request count for summary generation
                 apiPreferences.incrementRequestCountForProviderModel(summaryService.providerModel)
-                
+
                 AppLogger.d(TAG, "alreadywillendtokenaddtousertokenmedium")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "updatetokenfailed", e)
@@ -256,7 +256,7 @@ class ConversationService(
                                     PromptTagManager.SYSTEM_DESKTOP_PET_TAG_ID
                             else -> PromptTagManager.SYSTEM_CHAT_TAG_ID
                         }
-                
+
                 val introPrompt = activeCard?.let {
                     characterCardManager.combinePrompts(
                         it.id,
@@ -274,7 +274,7 @@ class ConversationService(
                     // customSystemPromptTemplate from user settings is preserved separately below
                 } else if (!customSystemPromptTemplate.isNullOrEmpty()) {
                     // Fallback: customSystemPromptTemplate passed as brainInjection to preserve it
-                    // (avoids breaking existing callers that don't pass brainPromptInjection)
+                    // (avoids breaking existing callers that Do Not pass brainPromptInjection)
                     finalBrainPromptInjection = customSystemPromptTemplate
                 } else {
                     finalBrainPromptInjection = apiPreferences.customSystemPromptTemplateFlow.first()
@@ -297,7 +297,7 @@ class ConversationService(
                     customIntroPrompt = introPrompt,
                     useEnglish = useEnglish,
                     thinkingGuidance = thinkingGuidance,
-                    customSystemPromptTemplate = "", // FIX 1: Don't use customSystemPromptTemplate — brain goes to brainPromptInjection
+                    customSystemPromptTemplate = "", // FIX 1: Do Not use customSystemPromptTemplate — brain goes to brainPromptInjection
                     enableTools = enableTools,
                     enableMemoryQuery = enableMemoryQuery,
                     hasImageRecognition = hasImageRecognition,
@@ -316,7 +316,7 @@ class ConversationService(
 
                 val finalSystemPrompt = buildString {
                     append(desktopPetRulesText)
-                    append(systemPrompt) 
+                    append(systemPrompt)
                     append(waifuRulesText)
                     if (preferencesText.isNotEmpty()) {
                         append("\n\nUser preference description: ")
@@ -447,7 +447,7 @@ class ConversationService(
             val today = Calendar.getInstance()
             val birthCal = Calendar.getInstance().apply { timeInMillis = profile.birthDate }
             var age = today.get(Calendar.YEAR) - birthCal.get(Calendar.YEAR)
-            // Adjust age if birthday hasn't occurred yet this year
+            // Adjust age if birthday Has Not occurred yet this year
             if (today.get(Calendar.MONTH) < birthCal.get(Calendar.MONTH) ||
                             (today.get(Calendar.MONTH) == birthCal.get(Calendar.MONTH) &&
                                     today.get(Calendar.DAY_OF_MONTH) <
@@ -497,7 +497,7 @@ class ConversationService(
             // its entire subtree to form a comprehensive description for the AI.
             if (node.isClickable) {
                 val parts = mutableListOf<String>()
-                
+
                 // Start by collecting standard properties like resource ID, class, and bounds.
                 node.resourceId?.takeIf { it.isNotBlank() }?.let { parts.add("id: $it") }
 
@@ -526,7 +526,7 @@ class ConversationService(
                 if (parts.isNotEmpty()) {
                     clickableElements.add("[${parts.joinToString(", ")}]")
                 }
-                // Once an element is identified as clickable, we don't process its children separately.
+                // Once an element is identified as clickable, we Do Not process its children separately.
             } else {
                 // If the node is not clickable, add its text for general context and continue traversal.
                 node.text?.takeIf { it.isNotBlank() }?.let {
@@ -623,11 +623,11 @@ class ConversationService(
         val waifuEnableSelfie = waifuPreferences.waifuEnableSelfieFlow.first()
         val waifuSelfiePrompt = waifuPreferences.waifuSelfiePromptFlow.first()
         val waifuRules = mutableListOf<String>()
-        
+
         if (waifuDisableActions) {
             waifuRules.add(FunctionalPrompts.waifuDisableActionsRule())
         }
-        
+
         if (waifuEnableEmoticons) {
             val availableCategories = try {
                 customEmojiRepository.getAllCategories().first()
@@ -635,7 +635,7 @@ class ConversationService(
                 com.twent.util.AppLogger.e("ConversationService", "getfailed", e)
                 emptyList()
             }
-            
+
             if (availableCategories.isNotEmpty()) {
                 val emotionListText = availableCategories.joinToString(", ")
                 waifuRules.add(FunctionalPrompts.waifuEmotionRule(emotionListText))
@@ -643,11 +643,11 @@ class ConversationService(
                 waifuRules.add(FunctionalPrompts.waifuNoCustomEmojiRule())
             }
         }
-        
+
         if (waifuEnableSelfie) {
             waifuRules.add(FunctionalPrompts.waifuSelfieRule(waifuSelfiePrompt))
         }
-        
+
         return if (waifuRules.isNotEmpty()) {
             buildString {
                 append("\n\n[Extra Rules]")
@@ -674,13 +674,13 @@ class ConversationService(
      */
     private suspend fun replacePromptPlaceholders(prompt: String, aiName: String): String {
         var finalPrompt = prompt
-        
+
         // getglobalusername
         val globalUserName = displayPreferencesManager.globalUserName.first() ?: "User"
-        
+
         finalPrompt = finalPrompt.replace("{{user}}", globalUserName)
         finalPrompt = finalPrompt.replace("{{char}}", aiName)
-        
+
         return finalPrompt
     }
 
@@ -688,40 +688,40 @@ class ConversationService(
      */
     suspend fun translateText(text: String, multiServiceManager: MultiServiceManager): String {
         val currentLanguage = LocaleUtils.getCurrentLanguage(context)
-        
+
         val targetLanguage = when (currentLanguage) {
             "zh" -> context.getString(R.string.conversation_language_chinese)
             "en" -> "English"
             else -> context.getString(R.string.conversation_language_chinese) // defaultforChinese
         }
-        
+
         val translationPrompt = """
 ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         """.trim()
-        
+
         val chatHistory = listOf(
             Pair("system", FunctionalPrompts.translationSystemPrompt())
         )
-        
+
         val contentBuilder = StringBuilder()
-        
+
         try {
             val translationService = multiServiceManager.getServiceForFunction(FunctionType.TRANSLATION)
-            
+
             // getmodelparameters
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.TRANSLATION)
-            
+
             val stream = translationService.sendMessage(
                 context = context,
                 message = translationPrompt,
                 chatHistory = chatHistory,
                 modelParameters = modelParameters
             )
-            
+
             stream.collect { content ->
                 contentBuilder.append(content)
             }
-            
+
             return contentBuilder.toString().trim()
         } catch (e: Exception) {
             throw e
@@ -739,7 +739,7 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         if (toolDescriptions.isEmpty()) {
             return ""
         }
-        
+
         val toolList = toolDescriptions.joinToString("\n") { "- $it" }
 
         val useEnglish = LocaleUtils.getCurrentLanguage(context).lowercase().startsWith("en")
@@ -752,28 +752,28 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
 
         val chatHistory =
             listOf(Pair("system", FunctionalPrompts.packageDescriptionSystemPrompt(useEnglish)))
-        
+
         val contentBuilder = StringBuilder()
-        
+
         try {
             val summaryService = multiServiceManager.getServiceForFunction(FunctionType.SUMMARY)
-            
+
             // getmodelparameters
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.SUMMARY)
-            
+
             val stream = summaryService.sendMessage(
                 context = context,
                 message = descriptionPrompt,
                 chatHistory = chatHistory,
                 modelParameters = modelParameters
             )
-            
+
             stream.collect { content ->
                 contentBuilder.append(content)
             }
-            
+
             val result = ChatUtils.removeThinkingContent(contentBuilder.toString().trim())
-            
+
             return if (result.isBlank()) {
                 ""
             } else {
@@ -795,7 +795,7 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
     ): String {
         return try {
             val service = multiServiceManager.getServiceForFunction(FunctionType.IMAGE_RECOGNITION)
-            
+
             val imageId = com.twent.util.ImagePoolManager.addImage(imagePath)
             if (imageId == "error") {
                 return "Failed to load image: $imagePath"
@@ -807,10 +807,10 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
             } else {
                 "$imageLink\n$userIntent"
             }
-            
+
             // getmodelparameters
             val modelParameters = multiServiceManager.getModelParametersForFunction(FunctionType.IMAGE_RECOGNITION)
-            
+
             val result = StringBuilder()
             service.sendMessage(
                 context = context,
@@ -820,10 +820,10 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
             ).collect { chunk ->
                 result.append(chunk)
             }
-            
+
             // cleanupimagecache
             com.twent.util.ImagePoolManager.removeImage(imageId)
-            
+
             result.toString()
         } catch (e: Exception) {
             AppLogger.e(TAG, "identifygraphfailed", e)
@@ -919,4 +919,3 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         }
     }
 }
-

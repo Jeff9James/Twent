@@ -30,7 +30,7 @@ import java.util.zip.ZipOutputStream
  *
  * HOW IT INTEGRATES WITH EnhancedAIService:
  * EnhancedAIService.sendMessage() already has the full tool-calling loop internally.
- * We don't replace that loop — we INTERCEPT brain-specific tool calls and handle them
+ * We Do Not replace that loop — we INTERCEPT brain-specific tool calls and handle them
  * ourselves, returning ToolResultData for those tools, so EnhancedAIService can
  * continue normally for all other tools.
  *

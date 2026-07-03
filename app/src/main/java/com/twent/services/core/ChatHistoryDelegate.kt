@@ -150,7 +150,7 @@ class ChatHistoryDelegate(
             }
 
             syncOpeningStatementIfNoUserMessage(chatId)
-            
+
             allowAddMessage.set(true)
             AppLogger.d(TAG, "chat $chatId done，alreadyaddmessage")
         } catch (e: Exception) {
@@ -159,7 +159,7 @@ class ChatHistoryDelegate(
     }
 
     /**
-     * 
+     *
      * @param chatId chatID
      */
     suspend fun reloadChatMessagesSmart(chatId: String) {
@@ -180,7 +180,7 @@ class ChatHistoryDelegate(
                     val currentMessageMap = currentMessages.associateBy { it.timestamp }
 
                     // FIX: Preserve in-memory streaming messages — DB version is stale during active streaming.
-                    // The in-memory message has the latest content being written, while DB hasn't caught up.
+                    // The in-memory message has the latest content being written, while DB Has Not caught up.
                     val mergedMessages = newMessages.map { newMsg ->
                         val existingMsg = currentMessageMap[newMsg.timestamp]
                         if (existingMsg != null) {
@@ -223,13 +223,13 @@ class ChatHistoryDelegate(
 
     private suspend fun syncOpeningStatementIfNoUserMessage(chatId: String) {
         AppLogger.d(TAG, "startsynchronousonwhite，chatID: $chatId")
-        
+
         historyUpdateMutex.withLock {
             val dbMessages = chatHistoryManager.loadChatMessages(chatId)
             val hasUserMessage = dbMessages.any { it.sender == "user" }
-            
+
             AppLogger.d(TAG, "fromdatabasecheckmessage - databasemessage: ${dbMessages.size}, memorymessage: ${_chatHistory.value.size}, yesnousermessage: $hasUserMessage")
-            
+
             if (hasUserMessage) {
                 AppLogger.d(TAG, "chat $chatId alreadyinusermessage，skiponwhitesynchronous")
                 if (_chatHistory.value.size != dbMessages.size) {
@@ -305,7 +305,7 @@ class ChatHistoryDelegate(
                 AppLogger.d(TAG, "nonenowAImessageonwhitefornull，noneneed")
             }
         }
-        
+
         AppLogger.d(TAG, "onwhitesynchronousdone，chatID: $chatId")
     }
 
@@ -329,23 +329,23 @@ class ChatHistoryDelegate(
 
             val currentChatId = _currentChatId.value
             val inheritGroupFromChatId = if (inheritGroupFromCurrent) currentChatId else null
-            
+
             val activeCard = characterCardManager.activeCharacterCardFlow.first()
             val resolvedCard =
                 characterCardId
                     ?.takeIf { it.isNotBlank() }
                     ?.let { characterCardManager.getCharacterCard(it) }
                     ?: activeCard
-            
+
             val effectiveCharacterCardName = characterCardName ?: resolvedCard.name
-            
+
             val newChat = chatHistoryManager.createNewChat(
                 group = group,
                 inheritGroupFromChatId = inheritGroupFromChatId,
                 characterCardName = effectiveCharacterCardName,
                 setAsCurrentChat = setAsCurrentChat
             )
-            
+
             if (characterCardName == null && resolvedCard.openingStatement.isNotBlank()) {
                 val openingMessage = ChatMessage(
                     sender = "ai",
@@ -357,13 +357,13 @@ class ChatHistoryDelegate(
                 )
                 chatHistoryManager.addMessage(newChat.id, openingMessage)
             }
-            
+
             withTimeoutOrNull(500) {
                 _chatHistories.first { histories ->
                     histories.any { it.id == newChat.id }
                 }
             }
-            
+
             if (setAsCurrentChat) {
                 chatHistoryManager.setCurrentChatId(newChat.id)
                 // _currentChatId.value will be updated by the collector
@@ -410,16 +410,16 @@ class ChatHistoryDelegate(
                 // createbranch
                 val branchChat = chatHistoryManager.createBranch(currentChatId, upToMessageTimestamp)
                 _currentChatId.value = branchChat.id
-                
+
                 _chatHistory.value = branchChat.messages
-                
+
                 onTokenStatisticsLoaded(
                     branchChat.id,
                     branchChat.inputTokens,
                     branchChat.outputTokens,
                     branchChat.currentWindowSize
                 )
-                
+
                 delay(200)
                 onScrollToBottom()
             }
@@ -617,7 +617,7 @@ class ChatHistoryDelegate(
             context.getString(R.string.new_conversation)
         }
     }
-    
+
     /**
      *
      *
@@ -819,7 +819,7 @@ class ChatHistoryDelegate(
     /*
     suspend fun summarizeMemory(messages: List<ChatMessage>) { ... }
     */
-    
+
     /**
      */
     fun findProperSummaryPosition(messages: List<ChatMessage>): Int {

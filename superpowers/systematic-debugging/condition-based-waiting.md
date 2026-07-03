@@ -27,7 +27,7 @@ digraph when_to_use {
 - Tests timeout when run in parallel
 - Waiting for async operations to complete
 
-**Don't use when:**
+**Do Not use when:**
 - Testing actual timing behavior (debounce, throttle intervals)
 - Always document WHY if using arbitrary timeout
 

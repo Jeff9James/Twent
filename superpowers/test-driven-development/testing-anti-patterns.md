@@ -38,14 +38,14 @@ test('renders sidebar', () => {
 
 **The fix:**
 ```typescript
-// ✅ GOOD: Test real component or don't mock it
+// ✅ GOOD: Test real component or Do Not mock it
 test('renders sidebar', () => {
-  render(<Page />);  // Don't mock sidebar
+  render(<Page />);  // Do Not mock sidebar
   expect(screen.getByRole('navigation')).toBeInTheDocument();
 });
 
 // OR if sidebar must be mocked for isolation:
-// Don't assert on the mock - test Page's behavior with sidebar present
+// Do Not assert on the mock - test Page's behavior with sidebar present
 ```
 
 ### Gate Function
@@ -106,7 +106,7 @@ BEFORE adding any method to production class:
   Ask: "Is this only used by tests?"
 
   IF yes:
-    STOP - Don't add it
+    STOP - Do Not add it
     Put it in test utilities instead
 
   Ask: "Does this class own this resource's lifecycle?"
@@ -127,7 +127,7 @@ test('detects duplicate server', () => {
   }));
 
   await addServer(config);
-  await addServer(config);  // Should throw - but won't!
+  await addServer(config);  // Should throw - but Will Not!
 });
 ```
 
@@ -152,7 +152,7 @@ test('detects duplicate server', () => {
 
 ```
 BEFORE mocking any method:
-  STOP - Don't mock yet
+  STOP - Do Not mock yet
 
   1. Ask: "What side effects does the real method have?"
   2. Ask: "Does this test depend on any of those side effects?"
@@ -297,4 +297,3 @@ TDD cycle:
 If TDD reveals you're testing mock behavior, you've gone wrong.
 
 Fix: Test real behavior or question why you're mocking at all.
-

@@ -100,7 +100,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 }
 ```
 
-Don't forget to register it in `build-logic/convention/build.gradle.kts`:
+Do Not forget to register it in `build-logic/convention/build.gradle.kts`:
 
 ```kotlin
 gradlePlugin {

@@ -137,7 +137,7 @@ class MiniAppJsInterface(
 
     /**
      * Open the app's settings page so the user can manually grant denied
-     * permissions. Useful as a fallback when the user has selected "Don't
+     * permissions. Useful as a fallback when the user has selected "Do Not
      * ask again" on a permission dialog.
      */
     @JavascriptInterface
@@ -603,7 +603,7 @@ fun createMiniAppWebView(
         javaScriptCanOpenWindowsAutomatically = true
         domStorageEnabled = true
         databaseEnabled = true
-        // Cache so subsequent navigations don't re-download everything
+        // Cache so subsequent navigations Do Not re-download everything
         cacheMode = WebSettings.LOAD_DEFAULT
         // Multi-window / popup support
         setSupportMultipleWindows(true)
@@ -627,7 +627,7 @@ fun createMiniAppWebView(
 
         // Smooth scrolling for content taller than the viewport
         setEnableSmoothTransition(true)
-        // Don't auto-focus on load — the mini-app can focus its own inputs
+        // Do Not auto-focus on load — the mini-app can focus its own inputs
         setNeedInitialFocus(false)
 
         // Allow the page to play media without a user gesture (mini-apps may
@@ -670,7 +670,7 @@ fun createMiniAppWebView(
     // `requestFocus()` 100ms after attach. That caused the WebView to
     // capture all touch events in a way that broke scroll-start gestures
     // on some devices. Keep focusable so the soft keyboard works when
-    // the user taps a text field, but DON'T pre-focus — the user must
+    // the user taps a text field, but Do Not pre-focus — the user must
     // tap to focus.
     webView.isFocusable = true
     webView.isFocusableInTouchMode = true
@@ -680,7 +680,7 @@ fun createMiniAppWebView(
     // the WebView. Explicitly enable it.
     webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
-    // Edge-to-edge: don't apply any system-bar insets to the WebView —
+    // Edge-to-edge: Do Not apply any system-bar insets to the WebView —
     // the page is responsible for its own safe-area handling (we inject
     // viewport-fit=cover in LocalWebServer).
     webView.fitsSystemWindows = false

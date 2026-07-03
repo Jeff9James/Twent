@@ -18,7 +18,7 @@ import java.io.FileOutputStream
 
 /**
  * Dedicated manager for capturing screenshots using Android's MediaProjection API.
- * This is used for Standard permission level users who don't have ADB access.
+ * This is used for Standard permission level users who Do Not have ADB access.
  */
 class MediaProjectionCaptureManager(private val context: Context, private val mediaProjection: MediaProjection) {
 
@@ -31,13 +31,13 @@ class MediaProjectionCaptureManager(private val context: Context, private val me
 
     private val callbackHandler = Handler(Looper.getMainLooper())
     private var projectionCallback: MediaProjection.Callback? = null
-    
+
     /**
      * Set up the virtual display using the MediaProjection token.
      */
     fun setupDisplay() {
         if (virtualDisplay != null) return
-        
+
         try {
             ensureProjectionCallbackRegistered()
 
@@ -66,7 +66,7 @@ class MediaProjectionCaptureManager(private val context: Context, private val me
                     null,
                     null
             )
-            
+
             AppLogger.d(TAG, "Created MediaProjection virtual display: ${width}x${height}")
         } catch (e: Exception) {
             try {
@@ -117,7 +117,7 @@ class MediaProjectionCaptureManager(private val context: Context, private val me
 
             val width = image.width
             val height = image.height
-            
+
             val plane = image.planes[0]
             val buffer = plane.buffer
             val pixelStride = plane.pixelStride
@@ -132,13 +132,13 @@ class MediaProjectionCaptureManager(private val context: Context, private val me
             bitmap.copyPixelsFromBuffer(buffer)
 
             val cropped = Bitmap.createBitmap(bitmap, 0, 0, width, height)
-            
+
             FileOutputStream(file).use { out ->
                 cropped.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
             bitmap.recycle()
             if (cropped != bitmap) cropped.recycle()
-            
+
             true
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error capturing frame from MediaProjection", e)

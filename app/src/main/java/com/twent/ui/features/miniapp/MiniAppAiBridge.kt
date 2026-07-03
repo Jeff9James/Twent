@@ -328,7 +328,7 @@ class MiniAppAiBridge(
      * Build the JSON-serializable capabilities descriptor that the JS layer
      * can read via `OperitMiniApp.ai.capabilities()`. Includes a per-feature
      * "available" boolean so the JS code can avoid calling methods that
-     * wouldn't work.
+     * Would Not work.
      */
     suspend fun capabilitiesJson(): String {
         val caps = capabilities()

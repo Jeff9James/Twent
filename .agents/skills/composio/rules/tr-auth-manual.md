@@ -12,7 +12,7 @@ Use `session.authorize()` to explicitly control when users authenticate toolkits
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Mix auto and manual auth without clear purpose
+// Do Not: Mix auto and manual auth without clear purpose
 const session = await composio.create('user_123', {
   toolkits: ['gmail'],
   manageConnections: true // Agent handles auth
@@ -24,7 +24,7 @@ await session.authorize('gmail');
 ```
 
 ```python
-# DON'T: Mix auto and manual auth without clear purpose
+# Do Not: Mix auto and manual auth without clear purpose
 session = composio.create(
     user_id="user_123",
     toolkits=["gmail"],

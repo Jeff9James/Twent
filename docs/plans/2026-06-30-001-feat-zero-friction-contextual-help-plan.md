@@ -12,7 +12,7 @@
 
 - Each **U-N** is one logical commit's worth of work. Ship U1, then U2, etc.
 - **U-IDs are stable.** If you split a unit, the original ID stays on the original concept.
-- **Test scenarios** are written into the unit. Don't ship a unit until its scenarios pass.
+- **Test scenarios** are written into the unit. Do Not ship a unit until its scenarios pass.
 - **Deferred items** at the bottom are real but explicitly out of scope. Do them after MVP ships.
 
 ---

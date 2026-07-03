@@ -12,7 +12,7 @@ Tool Router sessions should be **short-lived and disposable**. Create new sessio
 ## ❌ Incorrect
 
 ```typescript
-// DON'T: Cache and reuse sessions across messages
+// Do Not: Cache and reuse sessions across messages
 class AgentService {
   private sessionCache = new Map<string, ToolRouterSession>();
 
@@ -27,7 +27,7 @@ class AgentService {
       this.sessionCache.set(userId, session);
     }
 
-    // ❌ Configuration changes won't be reflected
+    // ❌ Configuration changes Will Not be reflected
     // ❌ Logs mixed across different conversations
     // ❌ Stale toolkit connections
     const tools = await session.tools();
@@ -36,7 +36,7 @@ class AgentService {
 ```
 
 ```python
-# DON'T: Cache and reuse sessions across messages
+# Do Not: Cache and reuse sessions across messages
 class AgentService:
     def __init__(self):
         self.session_cache = {}
@@ -52,7 +52,7 @@ class AgentService:
 
         session = self.session_cache[user_id]
 
-        # ❌ Configuration changes won't be reflected
+        # ❌ Configuration changes Will Not be reflected
         # ❌ Logs mixed across different conversations
         # ❌ Stale toolkit connections
         tools = session.tools()
@@ -372,7 +372,7 @@ export class ConversationSession {
 
 ## Key Principles
 
-1. **Don't cache sessions** - Create new ones as needed
+1. **Do Not cache sessions** - Create new ones as needed
 2. **Session = Unit of work** - One session per task or conversation
 3. **Short-lived is better** - Fresh state, clean logs, easier debugging
 4. **Session ID = Trace ID** - Use for log correlation and debugging

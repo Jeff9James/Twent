@@ -95,7 +95,7 @@ IF reviewer suggests "implementing properly":
   IF used: Then implement properly
 ```
 
-**your human partner's rule:** "You and reviewer both report to me. If we don't need this feature, don't add it."
+**your human partner's rule:** "You and reviewer both report to me. If we Do Not need this feature, Do Not add it."
 
 ## Implementation Order
 
@@ -211,4 +211,3 @@ When replying to inline review comments on GitHub, reply in the comment thread (
 Verify. Question. Then implement.
 
 No performative agreement. Technical rigor always.
-

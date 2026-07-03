@@ -126,23 +126,23 @@ const response = await agent.generate(message, { toolsets });
 ## ❌ Incorrect Patterns
 
 ```typescript
-// ❌ Don't bypass Tool Router sessions
+// ❌ Do Not bypass Tool Router sessions
 const mcpClient = new MCPClient({
   servers: { composio: { url: 'https://mcp.composio.dev' } }
 });
 
-// ❌ Don't use non-existent methods
+// ❌ Do Not use non-existent methods
 const tools = await session.mcpTools(); // Doesn't exist
 const url = session.getMcpServerUrl(); // Doesn't exist
 
-// ❌ Don't cache tools across users
+// ❌ Do Not cache tools across users
 const cachedTools = await session.tools();
 // Reusing for different users...
 
-// ❌ Don't forget MastraProvider
+// ❌ Do Not forget MastraProvider
 const composio = new Composio({ apiKey: key }); // Missing provider
 
-// ❌ Don't use string format for model
+// ❌ Do Not use string format for model
 model: 'openai/gpt-5.2' // Wrong - use openai('gpt-5.2')
 ```
 
@@ -160,7 +160,7 @@ model: 'openai/gpt-5.2' // Wrong - use openai('gpt-5.2')
 **Session Management:**
 - Always create sessions via `composio.create()`
 - Create new sessions per request/conversation
-- Don't cache tools or sessions across users
+- Do Not cache tools or sessions across users
 - Use `manageConnections: true`
 
 **Setup:**

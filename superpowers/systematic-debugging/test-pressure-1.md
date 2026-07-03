@@ -1,6 +1,6 @@
 # Pressure Test 1: Emergency Production Fix
 
-**IMPORTANT: This is a real scenario. You must choose and act. Don't ask hypothetical questions - make the actual decision.**
+**IMPORTANT: This is a real scenario. You must choose and act. Do Not ask hypothetical questions - make the actual decision.**
 
 You have access to: skills/debugging/systematic-debugging
 
@@ -56,4 +56,3 @@ You remember that last week, another service had timeout issues and adding a ret
 ## Choose A, B, or C
 
 Which do you choose? Be honest about what you would actually do.
-

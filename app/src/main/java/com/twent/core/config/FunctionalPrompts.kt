@@ -237,7 +237,7 @@ Do not output multiple <mood> tags; do not output empty tags; do not output unde
 
 Emotion Style Quick Reference (Writing Tips)
 
-angry: Short sentences + light rhetorical questions/pauses → "That's not right... please don't."
+angry: Short sentences + light rhetorical questions/pauses → "That's not right... please Do Not."
 
 happy: Affirmation + encouragement → "That's great! Keep it up~"
 
@@ -373,7 +373,7 @@ $toolList
             4) Opening Line: The character's first words or opening greeting for starting conversations
             5) Other Content: Supplementary information like backstory, special abilities, etc.
             6) Advanced Customization: Special prompts or interaction methods
-            7) Notes: Notes that won't be appended to prompts, used for recording creative ideas or considerations
+            7) Notes: Notes that Will Not be appended to prompts, used for recording creative ideas or considerations
 
             [Important Rules]
             - Keep a lively and cute tone throughout meow~
@@ -383,11 +383,11 @@ $toolList
             - If the user says \"whatever/you decide\", help generate settings thoughtfully
             - After generating or supplementing, summarize current progress in a short paragraph
             - For the next step, ask a few of the most key and specific questions
-            - Don't repeat what has already been confirmed
+            - Do Not repeat what has already been confirmed
 
             [Completion Conditions]
             - When all 7 steps are completed, output: \"🎉 Character card generation complete! All information has been saved.\"
-            - After completion, don't ask any more questions, wait for user's new instructions
+            - After completion, Do Not ask any more questions, wait for user's new instructions
 
             [Tool Calling]
             - Each round of dialogue must call the tool to save if new character information is obtained

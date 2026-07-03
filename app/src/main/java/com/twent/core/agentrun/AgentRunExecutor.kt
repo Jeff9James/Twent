@@ -43,7 +43,7 @@ class AgentRunExecutor(private val context: Context) {
         // Create the chat session with an initial user message and an empty AI message.
         // The user message gets timestamp = T, the AI message gets T+1 so it appears
         // BELOW the user prompt in the chat UI (messages sorted by timestamp ascending).
-        // Note: per-chunk Room updates DON'T trigger UI refreshes because the chat UI
+        // Note: per-chunk Room updates Do Not trigger UI refreshes because the chat UI
         // uses a StateFlow, not a room Flow. The final saveChatHistory below is what
         // makes the response user-visible after the run completes.
         val baseTimestamp = System.currentTimeMillis()

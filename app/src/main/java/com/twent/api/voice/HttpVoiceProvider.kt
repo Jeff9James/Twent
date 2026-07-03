@@ -365,7 +365,7 @@ class HttpVoiceProvider(
 
                 // Replace placeholders in the request body template
                 var requestBody = httpConfig.requestBody
-                    .replace("{text}", text, ignoreCase = true) // Don't encode for JSON body
+                    .replace("{text}", text, ignoreCase = true) // Do Not encode for JSON body
                     .replace("{rate}", encodedRate, ignoreCase = true)
                     .replace("{pitch}", encodedPitch, ignoreCase = true)
 
@@ -542,7 +542,7 @@ class HttpVoiceProvider(
         val paramsString = extraParams.entries.sortedBy { it.key }.joinToString()
         return "${text.hashCode()}_${rate}_${pitch}_${voiceId ?: "default"}_$paramsString"
     }
-    
+
     /**
      */
     private fun clearCache() {
@@ -557,4 +557,4 @@ class HttpVoiceProvider(
             AppLogger.e(TAG, "clearHTTP TTScachefailed", e)
         }
     }
-} 
+}

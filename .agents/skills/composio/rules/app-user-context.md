@@ -148,7 +148,7 @@ await composio.tools.execute('GITHUB_GET_REPO', {
 ### Never Expose User IDs to Frontend
 
 ```typescript
-// ❌ DON'T: Allow frontend to specify userId
+// ❌ Do Not: Allow frontend to specify userId
 app.post('/execute-tool', async (req, res) => {
   await composio.tools.execute(req.body.tool, {
     userId: req.body.userId, // SECURITY RISK

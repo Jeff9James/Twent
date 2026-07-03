@@ -65,7 +65,7 @@ open class Pty(
             }
 
             val fileDescriptor = Reflect.getFileDescriptor(masterFdInt)
-            
+
             // We need a Process object to manage the subprocess lifetime
             val dummyProcess = object : Process() {
                 override fun destroy() {
@@ -75,7 +75,7 @@ open class Pty(
                     } catch (e: Exception) {
                         // Ignore
                     }
-                    
+
                     // Send SIGKILL to ensure the process is dead immediately
                     try {
                         android.os.Process.sendSignal(pid, 9) // SIGKILL
@@ -92,9 +92,9 @@ open class Pty(
                         // sendSignal(pid, 0) checks if the process exists.
                         // If it doesn't throw, the process is still alive.
                         android.os.Process.sendSignal(pid, 0)
-                        throw IllegalThreadStateException("Process hasn't exited")
+                        throw IllegalThreadStateException("Process Has Not exited")
                     } catch (e: Exception) {
-                        // The process is dead. We don't have the exit code without waiting,
+                        // The process is dead. We Do Not have the exit code without waiting,
                         // so we can't fulfill the contract perfectly. Returning 0 is a
                         // reasonable fallback for a terminated process where the specific
                         // exit code isn't available.
@@ -110,14 +110,14 @@ open class Pty(
                     return Companion.waitFor(pid)
                 }
             }
-            
+
             return Pty(dummyProcess, fileDescriptor, masterFdInt)
         }
 
         private external fun createSubprocess(cmdArray: Array<String>, envArray: Array<String>, workingDir: String): IntArray
 
         private external fun waitFor(pid: Int): Int
-        
+
         /**
          * bit 0: ICANON - canonical mode (line-buffered input)
          * bit 1: ECHO - echo input characters
@@ -125,12 +125,12 @@ open class Pty(
          * bit 3: IEXTEN - enable extended input processing
          */
         private external fun getTerminalFlags(fd: Int): Int
-        
+
         /**
          */
         private external fun getAvailableBytes(fd: Int): Int
     }
-    
+
     /**
      * get PTY modeinformation
      */
@@ -144,10 +144,10 @@ open class Pty(
                 availableBytes = 0
             )
         }
-        
+
         val flags = Companion.getTerminalFlags(ptyMaster)
         val availableBytes = Companion.getAvailableBytes(ptyMaster)
-        
+
         return PtyMode(
             isCanonicalMode = (flags and 0x01) != 0,
             isEchoEnabled = (flags and 0x02) != 0,
@@ -156,14 +156,14 @@ open class Pty(
             availableBytes = availableBytes
         )
     }
-    
+
     /**
      */
     open fun setWindowSize(rows: Int, cols: Int): Boolean {
         if (ptyMaster <= 0) {
             return false
         }
-        
+
         val result = setPtyWindowSize(ptyMaster, rows, cols)
         if (result == 0) {
             Log.d("Pty", "PTY window size updated to ${rows}x${cols}")
@@ -173,7 +173,7 @@ open class Pty(
             return false
         }
     }
-    
+
     private external fun setPtyWindowSize(fd: Int, rows: Int, cols: Int): Int
 }
 
@@ -188,17 +188,17 @@ data class PtyMode(
     val availableBytes: Int         // cansection
 ) {
     /**
-     * 
+     *
      */
     fun isWaitingForInput(): Boolean {
         if (!isCanonicalMode && availableBytes == 0) {
             return true
         }
-        
+
         if (availableBytes == 0) {
             return true
         }
-        
+
         return false
     }
 }
@@ -216,4 +216,4 @@ object Reflect {
         }
         return fileDescriptor
     }
-} 
+}

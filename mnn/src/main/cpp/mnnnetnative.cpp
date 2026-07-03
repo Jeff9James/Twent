@@ -408,7 +408,7 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_ai_assistance_mnn_MNNNetNative_na
             config.sourceFormat = MNN::CV::GRAY;
             break;
         default:
-            MNN_ERROR("Don't support bitmap type: %d\n", bitmapInfo.format);
+            MNN_ERROR("Do Not support bitmap type: %d\n", bitmapInfo.format);
             return JNI_FALSE;
     }
 

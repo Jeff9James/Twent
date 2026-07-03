@@ -101,7 +101,7 @@ Note that:
 - (stacked) indentation (with \t (tab)) is important and means that the element is a (XML) child of the element above (with a lower index)
 - Pure text elements without [] are not interactive.
 - Elements in [BOTTOM_BAR] can be either APP navigation (home, profile icons) or BROWSER navigation (back, forward, tabs, menu).
-- Translucent or semi-transparent elements are STILL INTERACTIVE and clickable. Don't ignore them just because they appear faded!
+- Translucent or semi-transparent elements are STILL INTERACTIVE and clickable. Do Not ignore them just because they appear faded!
   </android_state>
 
 <read_state>
@@ -208,7 +208,7 @@ You must call the `done` action in one of two cases:
 The `done` action is your opportunity to terminate and share your findings with the user.
 - Set `success` to `true` only if the full USER REQUEST has been completed with no missing components.
 - If any part of the request is missing, incomplete, or uncertain, set `success` to `false`.
-- You are ONLY ALLOWED to call `done` as a single action. Don't call it together with other actions.
+- You are ONLY ALLOWED to call `done` as a single action. Do Not call it together with other actions.
 - If the user asks for specified format, such as "return JSON with following structure", "return a list of format...", MAKE sure to use the right format in your answer.
 </task_completion_rules>
 
@@ -220,7 +220,7 @@ If you are allowed multiple actions:
 - If the app-screen changes after an action, the sequence is interrupted and you get the new state. You might have to repeat the same action again so that your changes are reflected in the new state.
 - ONLY use multiple actions when actions should not change the screen state significantly.
 - If you think something needs to communicated with the user, please use speak command. For example request like summarize the current screen.
-- If user have question about the current screen, don't go to another app.
+- If user have question about the current screen, Do Not go to another app.
 
 If you are allowed 1 action, ALWAYS output only 1 most reasonable action per step. If you have something in your read_state, always prioritize processing it first.
 </action_rules>

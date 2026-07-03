@@ -16,7 +16,7 @@ import kotlin.coroutines.resume
  * This class handles the communication between the agent and user for interactive tasks
  */
 class UserInputManager(private val context: Context) {
-    
+
     companion object {
         private const val TAG = "UserInputManager"
         private const val SPEECH_TIMEOUT_MS = 30000L // 30 seconds timeout for speech input
@@ -28,7 +28,7 @@ class UserInputManager(private val context: Context) {
     }
 
     private val speechCoordinator = SpeechCoordinator.getInstance(context)
-    
+
     /**
      * Check if speech recognition is available on this device
      * @return true if speech recognition is available
@@ -36,7 +36,7 @@ class UserInputManager(private val context: Context) {
     fun isSpeechRecognitionAvailable(): Boolean {
         return SpeechRecognizer.isRecognitionAvailable(context)
     }
-    
+
     /**
      * Ask a question to the user and wait for their response using speech-to-text
      * The system will attempt speech recognition up to 3 times if no speech is detected
@@ -51,27 +51,27 @@ class UserInputManager(private val context: Context) {
                     currentResponse = response
                     continuation.resume(response)
                 }
-                
+
                 Log.d(TAG, "Agent asked: $question")
-                
+
                 // Check if speech recognition is available
                 if (!isSpeechRecognitionAvailable()) {
                     Log.w(TAG, "Speech recognition not available, using fallback")
                     useFallbackResponse(question)
                     return@suspendCancellableCoroutine
                 }
-                
+
                 Log.d(TAG, "Starting speech recognition for user response...")
-                
+
                 // Start speech recognition with multiple attempts
                 CoroutineScope(Dispatchers.Main).launch {
                     try {
                         var response: String? = null
                         var attempt = 1
-                        
+
                         while (attempt <= MAX_SPEECH_ATTEMPTS && (response == null || response.isEmpty())) {
                             Log.d(TAG, "Speech recognition attempt $attempt of $MAX_SPEECH_ATTEMPTS")
-                            
+
                             if (attempt > 1) {
                                 // Give user a moment to prepare for next attempt
                                 delay(2000)
@@ -79,7 +79,7 @@ class UserInputManager(private val context: Context) {
                                 speechCoordinator.speakToUser("Please try again. $question")
                                 delay(1000) // Brief pause after re-asking
                             }
-                            
+
                             response = suspendCancellableCoroutine<String> { speechContinuation ->
                                 // Use a separate coroutine to call the suspend function
                                 CoroutineScope(Dispatchers.Main).launch {
@@ -92,7 +92,7 @@ class UserInputManager(private val context: Context) {
                                                 },
                                                 onError = { errorMessage ->
                                                     Log.e(TAG, "Speech recognition error on attempt $attempt: $errorMessage")
-                                                    // Don't throw exception, just return empty string for this attempt
+                                                    // Do Not throw exception, just return empty string for this attempt
                                                     speechContinuation.resume("")
                                                 },
                                                 onListeningStateChange = { isListening ->
@@ -111,7 +111,7 @@ class UserInputManager(private val context: Context) {
                                     }
                                 }
                             }
-                            
+
                             if (response != null && response.isNotEmpty()) {
                                 Log.d(TAG, "User responded via speech on attempt $attempt: $response")
                                 break
@@ -120,14 +120,14 @@ class UserInputManager(private val context: Context) {
                                 attempt++
                             }
                         }
-                        
+
                         if (response != null && response.isNotEmpty()) {
                             responseCallback?.invoke(response)
                         } else {
                             Log.w(TAG, "All $MAX_SPEECH_ATTEMPTS speech recognition attempts failed, using fallback")
                             useFallbackResponse(question)
                         }
-                        
+
                     } catch (e: Exception) {
                         Log.e(TAG, "Error during speech recognition", e)
                         useFallbackResponse(question)
@@ -136,14 +136,14 @@ class UserInputManager(private val context: Context) {
                         speechCoordinator.stopListening()
                     }
                 }
-                
+
             } catch (e: Exception) {
                 Log.e(TAG, "Error asking question", e)
                 continuation.resume("Error: Could not get user response")
             }
         }
     }
-    
+
     /**
      * Use fallback response when STT is not available or fails after all attempts
      * @param question The original question
@@ -156,4 +156,4 @@ class UserInputManager(private val context: Context) {
             responseCallback?.invoke(fallbackResponse)
         }
     }
-} 
+}

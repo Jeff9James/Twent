@@ -271,7 +271,7 @@ class McpBridge {
         }
         const serviceInfo = this.serviceRegistry.get(serviceName);
         if (!serviceInfo) {
-            return; // Service unregistered, don't reconnect
+            return; // Service unregistered, Do Not reconnect
         }
         const attempts = (this.restartAttempts.get(serviceName) || 0) + 1;
         this.restartAttempts.set(serviceName, attempts);
@@ -757,7 +757,7 @@ class McpBridge {
                         const helper = this.serviceHelpers.get(serviceToUnspawn);
                         if (helper) {
                             console.log(`[${serviceToUnspawn}] Unspawning service helper...`);
-                            // Don't unregister, just kill the process. The 'exit' handler will clean up the helper map.
+                            // Do Not unregister, just kill the process. The 'exit' handler will clean up the helper map.
                             // Temporarily remove from registry to prevent immediate auto-restart
                             const serviceInfo = this.serviceRegistry.get(serviceToUnspawn);
                             this.serviceRegistry.delete(serviceToUnspawn);
@@ -1530,7 +1530,7 @@ function unsafeStringify(arr, offset = 0) {
 function stringify(arr, offset = 0) {
   const uuid = unsafeStringify(arr, offset); // Consistency check for valid UUID.  If this throws, it's likely due to one
   // of the following:
-  // - One or more input array values don't map to a hex octet (leading to
+  // - One or more input array values Do Not map to a hex octet (leading to
   // "undefined" in the uuid)
   // - Invalid input values for the RFC `version` or `variant` fields
 

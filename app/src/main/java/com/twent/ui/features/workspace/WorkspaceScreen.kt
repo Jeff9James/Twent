@@ -496,7 +496,7 @@ private fun GitTab(
             }
         }
         is WorkspaceUiState.Files -> {
-            // Fallback: shouldn't reach here in Git tab
+            // Fallback: Should Not reach here in Git tab
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Loading Git status...", color = Color.Gray, fontSize = 14.sp)
             }

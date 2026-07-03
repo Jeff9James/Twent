@@ -22,7 +22,7 @@ class AutomationController private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "AutomationController"
-        
+
         @Volatile
         private var INSTANCE: AutomationController? = null
 
@@ -38,12 +38,12 @@ class AutomationController private constructor(private val context: Context) {
     private val semanticParser by lazy { com.twent.core.agent.v2.perception.SemanticParser() }
     private val perception by lazy { Perception(eyes, semanticParser) }
     private val fileSystem by lazy { FileSystem(context) }
-    
+
     private var agent: Agent? = null
     private var isRunning = false
-    
+
     private val agentScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    
+
     private val systemPrompt = """
 You are an automation agent that controls an Android phone. Your ONLY output format is JSON. NO plain text. NO explanations. NO conversational responses.
 
@@ -123,7 +123,7 @@ You receive:
 Use these indices to interact with elements. Numbers in [brackets] are indices.
 
 If no elements match what you need:- Use scroll actions to reveal more elements
-- If you don't see the target, assume it's in a different section - scroll to find it
+- If you Do Not see the target, assume it's in a different section - scroll to find it
 - Keep exploring until you find the correct element
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -178,7 +178,7 @@ Now respond with JSON only. No text.
 
         isRunning = true
         onStatusChange?.invoke("Starting automation: $task")
-        
+
         val modifiedPrompt = systemPrompt.replace("{user_request}", task)
         val messageManager = MemoryManager(
             context = context,
@@ -186,14 +186,14 @@ Now respond with JSON only. No text.
             fileSystem = fileSystem,
             settings = AgentSettings(maxSteps = maxSteps)
         )
-        
+
         val operitLlmApi = OperitLlmApi(
             modelName = "default",
             context = context
         )
-        
+
         val settings = AgentSettings(maxSteps = maxSteps)
-        
+
         agent = Agent(
             settings = settings,
             memoryManager = messageManager,
@@ -242,7 +242,7 @@ Now respond with JSON only. No text.
 
         isRunning = true
         onStatusChange?.invoke("Starting automation: $task")
-        
+
         val modifiedPrompt = systemPrompt.replace("{user_request}", task)
         val messageManager = MemoryManager(
             context = context,
@@ -250,14 +250,14 @@ Now respond with JSON only. No text.
             fileSystem = fileSystem,
             settings = AgentSettings(maxSteps = maxSteps)
         )
-        
+
         val operitLlmApi = OperitLlmApi(
             modelName = "default",
             context = context
         )
-        
+
         val settings = AgentSettings(maxSteps = maxSteps)
-        
+
         agent = Agent(
             settings = settings,
             memoryManager = messageManager,

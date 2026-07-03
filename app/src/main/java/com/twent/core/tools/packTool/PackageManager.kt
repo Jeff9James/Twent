@@ -573,7 +573,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
     }
 
     /**
-     * Disables a package so it won't be loaded or used in AI sessions
+     * Disables a package so it Will Not be loaded or used in AI sessions
      * @param packageName The name of the package to disable
      * @return Success message or error
      */

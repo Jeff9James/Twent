@@ -13,7 +13,7 @@ description: Use when creating new skills, editing existing skills, or verifying
 
 You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
 
-**Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill teaches the right thing.
+**Core principle:** If you didn't watch an agent fail without the skill, you Do Not know if the skill teaches the right thing.
 
 **REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
 
@@ -52,7 +52,7 @@ The entire skill creation process follows RED-GREEN-REFACTOR.
 - Pattern applies broadly (not project-specific)
 - Others would benefit
 
-**Don't create for:**
+**Do Not create for:**
 - One-off solutions
 - Standard practices well-documented elsewhere
 - Project-specific conventions (put in kilocode.md)
@@ -254,9 +254,9 @@ You: Searching...
 ```
 
 **Eliminate redundancy:**
-- Don't repeat what's in cross-referenced skills
-- Don't explain what's obvious from command
-- Don't include multiple examples of same pattern
+- Do Not repeat what's in cross-referenced skills
+- Do Not explain what's obvious from command
+- Do Not include multiple examples of same pattern
 
 **Verification:**
 ```bash
@@ -337,7 +337,7 @@ Choose most relevant language:
 - Shows pattern clearly
 - Ready to adapt (not generic template)
 
-**Don't:**
+**Do Not:**
 - Implement in 5+ languages
 - Create fill-in-the-blank templates
 - Write contrived examples
@@ -386,8 +386,8 @@ Edit skill without testing? Same violation.
 - Not for "simple additions"
 - Not for "just adding a section"
 - Not for "documentation updates"
-- Don't keep untested changes as "reference"
-- Don't "adapt" while running tests
+- Do Not keep untested changes as "reference"
+- Do Not "adapt" while running tests
 - Delete means delete
 
 **REQUIRED BACKGROUND:** The superpowers:test-driven-development skill explains why this matters. Same principles apply to documentation.
@@ -464,7 +464,7 @@ Skills that enforce discipline (like TDD) need to resist rationalization. Agents
 
 ### Close Every Loophole Explicitly
 
-Don't just state the rule - forbid specific workarounds:
+Do Not just state the rule - forbid specific workarounds:
 
 <Bad>
 ```markdown
@@ -477,9 +477,9 @@ Write code before test? Delete it.
 Write code before test? Delete it. Start over.
 
 **No exceptions:**
-- Don't keep it as "reference"
-- Don't "adapt" it while writing tests
-- Don't look at it
+- Do Not keep it as "reference"
+- Do Not "adapt" it while writing tests
+- Do Not look at it
 - Delete means delete
 ```
 </Good>
@@ -545,7 +545,7 @@ This is "watch the test fail" - you must see what agents naturally do before wri
 
 ### GREEN: Write Minimal Skill
 
-Write skill that addresses those specific rationalizations. Don't add extra content for hypothetical cases.
+Write skill that addresses those specific rationalizations. Do Not add extra content for hypothetical cases.
 
 Run same scenarios WITH skill. Agent should now comply.
 

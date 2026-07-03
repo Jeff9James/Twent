@@ -39,7 +39,7 @@ digraph when_to_use {
 - Each problem can be understood without context from others
 - No shared state between investigations
 
-**Don't use when:**
+**Do Not use when:**
 - Failures are related (fix one might fix others)
 - Need to understand full system state
 - Agents would interfere with each other
@@ -60,7 +60,7 @@ Each domain is independent - fixing tool approval doesn't affect abort tests.
 Each agent gets:
 - **Specific scope:** One test file or subsystem
 - **Clear goal:** Make these tests pass
-- **Constraints:** Don't change other code
+- **Constraints:** Do Not change other code
 - **Expected output:** Summary of what you found and fixed
 
 ### 3. Dispatch in Parallel
@@ -77,7 +77,7 @@ Task("Fix tool-approval-race-conditions.test.ts failures")
 
 When agents return:
 - Read each summary
-- Verify fixes don't conflict
+- Verify fixes Do Not conflict
 - Run full test suite
 - Integrate all changes
 
@@ -120,14 +120,14 @@ Return: Summary of what you found and what you fixed.
 **❌ No constraints:** Agent might refactor everything
 **✅ Constraints:** "Do NOT change production code" or "Fix tests only"
 
-**❌ Vague output:** "Fix it" - you don't know what changed
+**❌ Vague output:** "Fix it" - you Do Not know what changed
 **✅ Specific:** "Return summary of root cause and changes"
 
 ## When NOT to Use
 
 **Related failures:** Fixing one might fix others - investigate together first
 **Need full context:** Understanding requires seeing entire system
-**Exploratory debugging:** You don't know what's broken yet
+**Exploratory debugging:** You Do Not know what's broken yet
 **Shared state:** Agents would interfere (editing same files, using same resources)
 
 ## Real Example from Session
@@ -161,7 +161,7 @@ Agent 3 → Fix tool-approval-race-conditions.test.ts
 
 1. **Parallelization** - Multiple investigations happen simultaneously
 2. **Focus** - Each agent has narrow scope, less context to track
-3. **Independence** - Agents don't interfere with each other
+3. **Independence** - Agents Do Not interfere with each other
 4. **Speed** - 3 problems solved in time of 1
 
 ## Verification
@@ -180,4 +180,3 @@ From debugging session (2025-10-03):
 - All investigations completed concurrently
 - All fixes integrated successfully
 - Zero conflicts between agent changes
-

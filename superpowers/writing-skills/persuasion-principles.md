@@ -116,7 +116,7 @@ LLMs respond to the same persuasion principles as humans. Understanding this psy
 **What it is:** Preference for cooperating with those we like.
 
 **How it works:**
-- **DON'T USE for compliance**
+- **Do Not USE for compliance**
 - Conflicts with honest feedback culture
 - Creates sycophancy
 
@@ -183,6 +183,5 @@ When designing a skill, ask:
 1. **What type is it?** (Discipline vs. guidance vs. reference)
 2. **What behavior am I trying to change?**
 3. **Which principle(s) apply?** (Usually authority + commitment for discipline)
-4. **Am I combining too many?** (Don't use all seven)
+4. **Am I combining too many?** (Do Not use all seven)
 5. **Is this ethical?** (Serves user's genuine interests?)
-

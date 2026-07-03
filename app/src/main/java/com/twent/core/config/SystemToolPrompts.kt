@@ -425,7 +425,7 @@ object SystemToolPrompts {
             "  - add_native_apis / remove_native_apis: CSV of api ids to add/remove\n" +
             "  - add_ai_features / remove_ai_features: CSV of {text_gen, vision, tts, stt} to add/remove\n" +
             "  - name / description: update the manifest\n\n" +
-            "When to call get_mini_app first: when you don't remember the current state of the app (file list, native_apis, etc.). The result includes the full manifest so you can plan the edit.\n\n" +
+            "When to call get_mini_app first: when you Do Not remember the current state of the app (file list, native_apis, etc.). The result includes the full manifest so you can plan the edit.\n\n" +
             "Tip: for complex multi-spot changes, prefer mode=replace_file — emit the full new file in `new`. The LLM often finds this more reliable than a chain of replace_block calls.\n\n" +
             "## Common patterns\n\n" +
             "  - 'Show me my photos in a grid': native_apis=MEDIA_IMAGES, ai_types=text-gen. Call OperitMiniApp.native.media.listImages() and render <img> tags.\n" +
