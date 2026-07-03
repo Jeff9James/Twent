@@ -19,7 +19,7 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace = "com.twent"
-    compileSdk = 34
+    compileSdk = 35
 
     signingConfigs {
         val releaseKeystorePath = localProperties.getProperty("RELEASE_STORE_FILE")
@@ -51,7 +51,7 @@ android {
     defaultConfig {
         applicationId = "com.twent"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 39
         versionName = "1.8.1+1"
 
@@ -84,14 +84,17 @@ android {
         val releaseSigningConfig = signingConfigs.findByName("release")
 
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
             if (releaseSigningConfig != null) {
                 signingConfig = releaseSigningConfig
+            }
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
             }
         }
         debug {
