@@ -23,14 +23,14 @@ object LocalDataManager {
             try {
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
-                        onProgress(context.getString(R.string.data_deletion_status_chats))
+                        onProgress("Clearing chats...")
                     }
                 }
                 ChatHistoryManager.getInstance(context).clearAllChatMessages()
 
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
-                        onProgress(context.getString(R.string.data_deletion_status_memory))
+                        onProgress("Clearing memory...")
                     }
                 }
                 com.twent.voice.data.MemoryManager.getInstance(context).clearAllMemories()
@@ -40,14 +40,14 @@ object LocalDataManager {
 
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
-                        onProgress(context.getString(R.string.data_deletion_status_preferences))
+                        onProgress("Clearing preferences...")
                     }
                 }
                 UserPreferencesManager.getInstance(context).resetPreferences()
 
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
-                        onProgress(context.getString(R.string.data_deletion_status_tokens))
+                        onProgress("Clearing tokens...")
                     }
                 }
                 runCatching { IntegrationPreferences.getInstance(context).clearAll() }
@@ -56,14 +56,14 @@ object LocalDataManager {
 
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
-                        onProgress(context.getString(R.string.data_deletion_status_files))
+                        onProgress("Clearing files...")
                     }
                 }
                 clearOperitRoot(context)
 
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
-                        onProgress(context.getString(R.string.data_deletion_status_terminal_state))
+                        onProgress("Resetting terminal state...")
                     }
                 }
                 com.twent.core.agents.SubagentRunTracker.reset()
