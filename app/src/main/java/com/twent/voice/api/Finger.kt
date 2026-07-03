@@ -44,6 +44,27 @@ class Finger(private val context: Context) {
     }
 
     /**
+     * Open an app by package name using the system launcher intent.
+     */
+    fun openApp(packageName: String): Boolean {
+        Log.d(TAG, "Attempting to open app: $packageName")
+        return try {
+            val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                true
+            } else {
+                Log.e(TAG, "No launch intent for package: $packageName")
+                false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to open app: $packageName", e)
+            false
+        }
+    }
+
+    /**
      * Launch an arbitrary intent safely.
      */
     fun launchIntent(intent: Intent): Boolean {
