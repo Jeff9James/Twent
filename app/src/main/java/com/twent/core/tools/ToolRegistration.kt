@@ -1251,32 +1251,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // installapp
-    handler.registerTool(
-            name = "install_app",
-            dangerCheck = { true },
-            descriptionGenerator = { tool ->
-                val path = tool.parameters.find { it.name == "path" }?.value ?: ""
-                s(R.string.toolreg_install_app_desc, path)
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { systemOperationTools.installApp(tool) }
-            }
-    )
-
-    // uninstallapp
-    handler.registerTool(
-            name = "uninstall_app",
-            dangerCheck = { true },
-            descriptionGenerator = { tool ->
-                val packageName = tool.parameters.find { it.name == "package_name" }?.value ?: ""
-                s(R.string.toolreg_uninstall_app_desc, packageName)
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { systemOperationTools.uninstallApp(tool) }
-            }
-    )
-
     // getinstalledapplist
     handler.registerTool(
             name = "list_installed_apps",
