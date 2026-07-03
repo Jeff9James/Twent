@@ -605,90 +605,18 @@ class MiniAppNativeBridge(
         }
     }
 
-    // ============================================================================
-    // Communication: SMS, call log, phone state
-    // ============================================================================
-
-    @JavascriptInterface
-    fun sendSms(to: String, body: String): String {
-        if (!isDeclared(MiniAppNativeApi.SMS_SEND)) {
-            return errJson("API_NOT_DECLARED", "required" to listOf("SMS_SEND"))
-        }
-        if (!hasPermission(Manifest.permission.SEND_SMS)) {
-            return errJson("PERMISSION_DENIED", "requiredPermissions" to listOf(Manifest.permission.SEND_SMS))
-        }
-        return try {
-            // SECURITY: Open the SMS app with pre-filled message instead of sending
-            // silently via SmsManager. This ensures the user sees and confirms the
-            // message before it is sent — prevents malicious mini-apps from sending
-            // SMS without consent.
-            val uri = Uri.parse("smsto:${Uri.encode(to)}")
-            val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
-                putExtra("sms_body", body)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-            okJson("to" to to, "bodyLength" to body.length, "note" to "Opened SMS app for user confirmation")
-        } catch (e: SecurityException) {
-            errJson("PERMISSION_DENIED", "note" to e.message)
-        } catch (e: Throwable) {
-            errJson("SMS_ERROR", "note" to (e.message ?: e.javaClass.simpleName))
-        }
-    }
-
-    /**
-     * Initiate a phone call via the system dialer. The user must press the
-     * call button to actually start the call. For a fully automated call, a
-     * separate CALL_PHONE permission would be needed — the user can add it
-     * to [MiniAppNativeApi] later if needed.
-     */
-    @JavascriptInterface
-    fun dialNumber(number: String): String {
-        if (!isDeclared(MiniAppNativeApi.SMS_SEND)) {
-            // Reuse the SMS_SEND gate for phone calls — both are communication APIs.
-            // If the mini-app Has Not declared communication permissions, block it.
-            return errJson("API_NOT_DECLARED", "required" to listOf("SMS_SEND"))
-        }
-        return try {
-            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-            okJson("number" to number)
-        } catch (e: Throwable) {
-            errJson("DIAL_ERROR", "note" to (e.message ?: e.javaClass.simpleName))
-        }
-    }
-
-    // ============================================================================
-    // Sensors
-    // ============================================================================
-
-    /**
-     * Read a single value from a sensor. Supports: light, proximity, pressure,
-     * step_counter, accelerometer, gyroscope. Blocks up to [timeoutMs] for the
-     * first reading, then returns the captured value.
-     *
-     * For step counter, returns the cumulative step count since device boot.
-     */
     @JavascriptInterface
     fun getSensorReading(sensorType: String, timeoutMs: Int = 500): String {
         val required: MiniAppNativeApi = when (sensorType.lowercase().trim()) {
             "light" -> MiniAppNativeApi.SENSOR_LIGHT
             "proximity" -> MiniAppNativeApi.SENSOR_PROXIMITY
             "pressure", "barometer" -> MiniAppNativeApi.SENSOR_BAROMETER
-            "step_counter", "steps" -> MiniAppNativeApi.SENSOR_STEP_COUNTER
             "accelerometer" -> MiniAppNativeApi.SENSOR_ACCELEROMETER
             "gyroscope" -> MiniAppNativeApi.SENSOR_GYROSCOPE
-            else -> return errJson("UNKNOWN_SENSOR", "supported" to listOf("light", "proximity", "pressure", "step_counter", "accelerometer", "gyroscope"))
+            else -> return errJson("UNKNOWN_SENSOR", "supported" to listOf("light", "proximity", "pressure", "accelerometer", "gyroscope"))
         }
         if (!isDeclared(required)) {
             return errJson("API_NOT_DECLARED", "required" to listOf(required.id))
-        }
-        if (required.androidPermissions.isNotEmpty() &&
-            required.androidPermissions.any { !hasPermission(it) }
-        ) {
-            return errJson("PERMISSION_DENIED", "requiredPermissions" to required.androidPermissions.toList())
         }
         return try {
             val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -697,7 +625,6 @@ class MiniAppNativeBridge(
                 "light" -> sm.getDefaultSensor(Sensor.TYPE_LIGHT)
                 "proximity" -> sm.getDefaultSensor(Sensor.TYPE_PROXIMITY)
                 "pressure", "barometer" -> sm.getDefaultSensor(Sensor.TYPE_PRESSURE)
-                "step_counter", "steps" -> sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
                 "accelerometer" -> sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
                 "gyroscope" -> sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
                 else -> null
@@ -729,24 +656,6 @@ class MiniAppNativeBridge(
         } catch (e: Throwable) {
             errJson("SENSOR_ERROR", "note" to (e.message ?: e.javaClass.simpleName))
         }
-    }
-
-    // ============================================================================
-    // Health: step count (uses built-in step counter sensor as the simple
-    // primary path; Health Connect can be added later by extending the
-    // permission and adding a HealthConnectClient integration)
-    // ============================================================================
-
-    @JavascriptInterface
-    fun getSteps(sinceMs: Long? = null): String {
-        if (!isDeclared(MiniAppNativeApi.HEALTH_STEPS) && !isDeclared(MiniAppNativeApi.SENSOR_STEP_COUNTER)) {
-            return errJson("API_NOT_DECLARED", "required" to listOf("HEALTH_STEPS", "SENSOR_STEP_COUNTER"))
-        }
-        if (!hasPermission(Manifest.permission.ACTIVITY_RECOGNITION)) {
-            return errJson("PERMISSION_DENIED", "requiredPermissions" to listOf(Manifest.permission.ACTIVITY_RECOGNITION))
-        }
-        // Same implementation as getSensorReading("step_counter")
-        return getSensorReading("step_counter")
     }
 
     // ============================================================================

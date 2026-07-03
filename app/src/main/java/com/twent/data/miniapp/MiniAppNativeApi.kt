@@ -191,34 +191,7 @@ enum class MiniAppNativeApi(
         jsMethod = "add"
     ),
 
-    // ─── SMS / Call ──────────────────────────────────────────────────────────
-    SMS_READ(
-        id = "SMS_READ",
-        displayName = "Read SMS",
-        description = "Read SMS messages from the device inbox.",
-        category = NativeApiCategory.COMMUNICATION,
-        androidPermissions = setOf(Manifest.permission.READ_SMS),
-        jsNamespace = "communication",
-        jsMethod = "readSms"
-    ),
-    SMS_SEND(
-        id = "SMS_SEND",
-        displayName = "Send SMS",
-        description = "Send an SMS message from the device.",
-        category = NativeApiCategory.COMMUNICATION,
-        androidPermissions = setOf(Manifest.permission.SEND_SMS),
-        jsNamespace = "communication",
-        jsMethod = "sendSms"
-    ),
-    CALL_LOG(
-        id = "CALL_LOG",
-        displayName = "Call Log",
-        description = "Read recent call history.",
-        category = NativeApiCategory.COMMUNICATION,
-        androidPermissions = setOf(Manifest.permission.READ_CALL_LOG),
-        jsNamespace = "communication",
-        jsMethod = "readCallLog"
-    ),
+    // ─── Phone ─────────────────────────────────────────────────────────────
     PHONE_STATE(
         id = "PHONE_STATE",
         displayName = "Phone State",
@@ -318,7 +291,7 @@ enum class MiniAppNativeApi(
         displayName = "Accelerometer",
         description = "Read accelerometer (linear acceleration + gravity).",
         category = NativeApiCategory.SENSORS,
-        androidPermissions = setOf(Manifest.permission.HIGH_SAMPLING_RATE_SENSORS),
+        androidPermissions = emptySet(),
         jsNamespace = "sensors",
         jsMethod = "getReading"
     ),
@@ -327,7 +300,7 @@ enum class MiniAppNativeApi(
         displayName = "Gyroscope",
         description = "Read gyroscope (rotation rate).",
         category = NativeApiCategory.SENSORS,
-        androidPermissions = setOf(Manifest.permission.HIGH_SAMPLING_RATE_SENSORS),
+        androidPermissions = emptySet(),
         jsNamespace = "sensors",
         jsMethod = "getReading"
     ),
@@ -357,62 +330,6 @@ enum class MiniAppNativeApi(
         androidPermissions = emptySet(),
         jsNamespace = "sensors",
         jsMethod = "getReading"
-    ),
-    SENSOR_STEP_COUNTER(
-        id = "SENSOR_STEP_COUNTER",
-        displayName = "Step Counter (built-in)",
-        description = "Read the device's built-in step counter sensor. Works without Health Connect on devices that have the sensor.",
-        category = NativeApiCategory.HEALTH,
-        androidPermissions = setOf(Manifest.permission.ACTIVITY_RECOGNITION),
-        jsNamespace = "health",
-        jsMethod = "getStepsFromSensor"
-    ),
-
-    // ─── Health Connect / Google Fit ─────────────────────────────────────────
-    HEALTH_STEPS(
-        id = "HEALTH_STEPS",
-        displayName = "Health: Steps",
-        description = "Read step count from Health Connect (or step counter sensor fallback).",
-        category = NativeApiCategory.HEALTH,
-        androidPermissions = setOf(Manifest.permission.ACTIVITY_RECOGNITION),
-        jsNamespace = "health",
-        jsMethod = "getSteps"
-    ),
-    HEALTH_HEARTRATE(
-        id = "HEALTH_HEARTRATE",
-        displayName = "Health: Heart Rate",
-        description = "Read heart rate samples from Health Connect / BLE heart-rate monitors.",
-        category = NativeApiCategory.HEALTH,
-        androidPermissions = setOf(Manifest.permission.BODY_SENSORS),
-        jsNamespace = "health",
-        jsMethod = "getHeartRate"
-    ),
-    HEALTH_SLEEP(
-        id = "HEALTH_SLEEP",
-        displayName = "Health: Sleep",
-        description = "Read sleep session data from Health Connect.",
-        category = NativeApiCategory.HEALTH,
-        androidPermissions = setOf(Manifest.permission.ACTIVITY_RECOGNITION),
-        jsNamespace = "health",
-        jsMethod = "getSleep"
-    ),
-    HEALTH_DISTANCE(
-        id = "HEALTH_DISTANCE",
-        displayName = "Health: Distance",
-        description = "Read distance walked/run from Health Connect.",
-        category = NativeApiCategory.HEALTH,
-        androidPermissions = setOf(Manifest.permission.ACTIVITY_RECOGNITION),
-        jsNamespace = "health",
-        jsMethod = "getDistance"
-    ),
-    HEALTH_CALORIES(
-        id = "HEALTH_CALORIES",
-        displayName = "Health: Calories",
-        description = "Read active calories burned from Health Connect.",
-        category = NativeApiCategory.HEALTH,
-        androidPermissions = setOf(Manifest.permission.ACTIVITY_RECOGNITION),
-        jsNamespace = "health",
-        jsMethod = "getCalories"
     ),
 
     // ─── System-level ────────────────────────────────────────────────────────

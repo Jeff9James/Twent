@@ -80,3 +80,17 @@
 # Reactor BlockHound integration with Netty
 -dontwarn reactor.blockhound.integration.BlockHoundIntegration
 -dontwarn io.netty.util.internal.Hidden$NettyBlockHoundIntegration
+
+# R8: Missing/desktop-only classes referenced transitively
+-dontwarn com.gemalto.jp2.JP2Decoder
+-dontwarn io.micrometer.context.ContextAccessor
+-dontwarn javax.lang.model.SourceVersion
+-dontwarn javax.lang.model.element.Element
+-dontwarn javax.lang.model.type.TypeMirror
+-dontwarn javax.lang.model.type.TypeVisitor
+-dontwarn javax.lang.model.util.SimpleTypeVisitor8
+-dontwarn javax.management.MBeanException
+-dontwarn javax.management.ReflectionException
+-dontwarn net.i2p.crypto.eddsa.**
+-dontwarn autovalue.shaded.com.squareup.javapoet.$
+-dontwarn org.apache.sshd.common.util.security.eddsa.**

@@ -419,9 +419,6 @@ Common refinement patterns:
 | CONTACTS_WRITE | Add/edit contacts | WRITE_CONTACTS |
 | CALENDAR_READ | Read calendar events | READ_CALENDAR |
 | CALENDAR_WRITE | Add calendar events | WRITE_CALENDAR |
-| SMS_READ | Read SMS | READ_SMS |
-| SMS_SEND | Send SMS | SEND_SMS |
-| CALL_LOG | Read call history | READ_CALL_LOG |
 | PHONE_STATE | Phone state | READ_PHONE_STATE |
 | NOTIFICATIONS | Show system notifications | POST_NOTIFICATIONS (API 33+) |
 | BATTERY | Battery level / charging | (none) |

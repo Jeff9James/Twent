@@ -49,12 +49,6 @@ object PermissionMapper {
         android.Manifest.permission.GET_ACCOUNTS to "Accounts",
         // Phone
         android.Manifest.permission.READ_PHONE_STATE to "Phone state",
-        android.Manifest.permission.READ_CALL_LOG to "Call log",
-        android.Manifest.permission.CALL_PHONE to "Make calls",
-        // SMS
-        android.Manifest.permission.READ_SMS to "SMS (read)",
-        android.Manifest.permission.SEND_SMS to "SMS (send)",
-        android.Manifest.permission.RECEIVE_SMS to "SMS (receive)",
         // Calendar
         android.Manifest.permission.READ_CALENDAR to "Calendar (read)",
         android.Manifest.permission.WRITE_CALENDAR to "Calendar (write)",
@@ -77,10 +71,6 @@ object PermissionMapper {
         android.Manifest.permission.BLUETOOTH_SCAN to "Bluetooth (scan)",
         // NFC
         android.Manifest.permission.NFC to "NFC",
-        // Sensors
-        android.Manifest.permission.ACTIVITY_RECOGNITION to "Activity recognition",
-        android.Manifest.permission.BODY_SENSORS to "Body sensors",
-        android.Manifest.permission.HIGH_SAMPLING_RATE_SENSORS to "High-rate sensors",
         // System
         android.Manifest.permission.VIBRATE to "Vibrate",
         android.Manifest.permission.SCHEDULE_EXACT_ALARM to "Exact alarms",

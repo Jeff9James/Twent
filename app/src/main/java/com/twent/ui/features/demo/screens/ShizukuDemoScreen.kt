@@ -145,29 +145,6 @@ fun ShizukuDemoScreen(
             ) == PackageManager.PERMISSION_GRANTED
         }
 
-    // Call Log permission launcher
-    var hasCallLogPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.READ_CALL_LOG
-            ) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-    val callLogPermissionLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            hasCallLogPermission = isGranted
-            if (!isGranted) {
-                android.widget.Toast.makeText(
-                    context,
-                    "Call log permission denied",
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-
     // Contacts permission launcher
     var hasContactsPermission by remember {
         mutableStateOf(
@@ -190,7 +167,7 @@ fun ShizukuDemoScreen(
                 ).show()
             }
         }
-        // Initialize ViewModel
+
     LaunchedEffect(Unit) {
         viewModel.setLoading(true)
         viewModel.initializeAsync(context)

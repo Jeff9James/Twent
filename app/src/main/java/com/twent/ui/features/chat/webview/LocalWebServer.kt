@@ -480,15 +480,8 @@ private constructor(
                         setFlashlight: function(on) { return callNative('setFlashlight', [!!on]); },
                         setAlarm: function(triggerAt, label) { return callNative('setAlarm', [triggerAt, label || '']); }
                     },
-                    communication: {
-                        sendSms: function(to, body) { return callNative('sendSms', [to, body]); },
-                        dial: function(number) { return callNative('dialNumber', [number]); }
-                    },
                     sensors: {
                         getReading: function(sensor, timeoutMs) { return callNative('getSensorReading', [sensor, timeoutMs || 500]); }
-                    },
-                    health: {
-                        getSteps: function() { return callNative('getSteps', []); }
                     },
                     bluetooth: {
                         getInfo: function() { return callNative('getBluetoothInfo', []); }

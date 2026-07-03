@@ -1357,62 +1357,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
     handler.registerTool(
-            name = "send_sms",
-            dangerCheck = { true },
-            descriptionGenerator = { tool ->
-                val number = tool.parameters.find { it.name == "phone_number" }?.value ?: ""
-                val msg = tool.parameters.find { it.name == "message" }?.value ?: ""
-                val preview = if (msg.length > 30) "${msg.take(30)}..." else msg
-                "Send SMS to $number: $preview"
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.sendSms(tool) }
-            }
-    )
-    handler.registerTool(
-            name = "read_sms",
-            descriptionGenerator = { tool ->
-                val limit = tool.parameters.find { it.name == "limit" }?.value ?: "10"
-                val filter = tool.parameters.find { it.name == "filter_address" }?.value
-                if (filter != null) "Read up to $limit SMS messages from $filter" else "Read up to $limit recent SMS messages"
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.readSms(tool) }
-            }
-    )
-    handler.registerTool(
-            name = "make_call",
-            dangerCheck = { true },
-            descriptionGenerator = { tool ->
-                val number = tool.parameters.find { it.name == "phone_number" }?.value ?: ""
-                "Initiate phone call to $number"
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.makeCall(tool) }
-            }
-    )
-    handler.registerTool(
-            name = "read_call_log",
-            descriptionGenerator = { tool ->
-                val limit = tool.parameters.find { it.name == "limit" }?.value ?: "20"
-                val filter = tool.parameters.find { it.name == "filter_type" }?.value
-                if (filter != null) "Read up to $limit $filter call log entries" else "Read up to $limit recent call log entries"
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.readCallLog(tool) }
-            }
-    )
-    handler.registerTool(
-            name = "search_contacts",
-            descriptionGenerator = { tool ->
-                val query = tool.parameters.find { it.name == "query" }?.value ?: ""
-                "Search contacts matching '$query'"
-            },
-            executor = { tool ->
-                runBlocking(Dispatchers.IO) { deviceControlTools.searchContacts(tool) }
-            }
-    )
-    handler.registerTool(
             name = "ffmpeg_execute",
             dangerCheck = { true }, // yesdanger，becausecancanwillfile
             descriptionGenerator = { tool ->
