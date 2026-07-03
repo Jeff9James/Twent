@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.onSizeChanged
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -511,7 +514,7 @@ private fun WeekView(
                 val dayRuns = runsByDay[dayOff].orEmpty().sortedBy { it.startedAt }
                 val shown = dayRuns.take(3)
                 val dotColor = runStatusColor(shown.lastOrNull()?.status ?: AgentRunStatus.DORMANT)
-                Surface(
+                            Surface(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
@@ -524,7 +527,7 @@ private fun WeekView(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         shown.forEach { run ->
-                            val label = botNameFor(run, bots).take(11).ifEmpty { "subagent" }
+                            val label: String = botNameFor(run, bots).take(11).ifEmpty { "subagent" }
                             Surface(
                                 onClick = { onRunClick(run) },
                                 shape = RoundedCornerShape(8.dp),
@@ -692,7 +695,7 @@ private fun MonthView(
                                                     modifier = Modifier
                                                         .size(5.dp)
                                                         .clip(CircleShape)
-                                                        .background(allDotStatusColors()[it % allDotStatusColors().size]),
+                                                        .background(monthDotColors()[it % monthDotColors().size]),
                                                 )
                                             }
                                         }
@@ -708,14 +711,11 @@ private fun MonthView(
 }
 
 private data class DotColor(val color: Color, val label: String, val status: AgentRunStatus) // unused placeholder
-@Composable
-private fun allDotStatusColors(): List<Color> = remember {
-    listOf(
-        runStatusColor(AgentRunStatus.WAITING_APPROVAL),
-        Color(0xFF64B5F6),
-        Color(0xFF81C784),
-    )
-}
+private fun monthDotColors(): List<Color> = listOf(
+    Color(0xFF9C27B0),
+    Color(0xFF64B5F6),
+    Color(0xFF81C784),
+)
 
 // ── Existing components (unchanged) ──────────────────────────────────────
 
@@ -861,6 +861,10 @@ private fun runStatusColor(status: AgentRunStatus): Color = when (status) {
     AgentRunStatus.FAILED -> Color(0xFFB00020)
     AgentRunStatus.CANCELLED -> MaterialTheme.colorScheme.onSurfaceVariant
     AgentRunStatus.DORMANT -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+private fun botNameFor(run: AgentRun, bots: Map<String, Bot>): String {
+    return run.botId?.let { id -> bots[id]?.name } ?: "(subagent)"
 }
 
 private fun triggerDescription(bot: Bot): String {
