@@ -157,7 +157,10 @@ class SettingsViewModel(
         sourceManager.deleteCustomSource(pm, sourceId)
         if (sourceManager.getSelectedSourceId(pm) == sourceId) {
             val firstBuiltInSource = when (pm) {
+                PackageManagerType.APT -> "official_apt"
+                PackageManagerType.PIP -> "official_pip"
                 PackageManagerType.NPM -> "official_npm"
+                else -> "official_npm"
             }
             updateSource(pm, firstBuiltInSource)
         }

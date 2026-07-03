@@ -95,6 +95,13 @@
     <string name="reset_dialog_item3">• System files and environment settings</string>
     <string name="reset_dialog_warning">After this operation, Ubuntu environment will need to be reinitialized, which may take several minutes.</string>
     <string name="reset_dialog_ftp_warning">The FTP server will also be stopped. Are you sure you want to continue?</string>
+    <!-- Localized Clear Local Data -->
+    <string name="local_first_data_deletion_title">⚠️ Local Data Cleanup</string>
+    <string name="local_first_data_deletion_message">This will clear only local app data and does not directly affect the Ubuntu environment files.</string>
+    <string name="local_first_data_deletion_confirm">Clear Local Data</string>
+    <string name="local_first_data_deletion_in_progress">Clearing local data...</string>
+    <string name="local_first_data_deletion_success">Local data cleared</string>
+
     <string name="reset_confirm">Confirm Reset</string>
     
     <!-- SettingsViewModel -->
