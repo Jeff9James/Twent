@@ -892,7 +892,7 @@ class MainActivity : ComponentActivity() {
 
         val appVersion =
                 try {
-                    packageManager.getPackageInfo(packageName, 0).versionName
+                    packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
                 } catch (e: PackageManager.NameNotFoundException) {
                     getString(R.string.unknown_value)
                 }
