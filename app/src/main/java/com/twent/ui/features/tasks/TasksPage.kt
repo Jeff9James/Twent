@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.onSizeChanged
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -503,58 +502,53 @@ private fun WeekView(
             }
         }
 
-        LazyRow(
+        // Week running schedule: 7 day columns rendered as caps/rows traces
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(vertical = 4.dp),
         ) {
-            items((0..6).toList(), key = { it }) { dayOff ->
-                val dayRuns = runsByDay[dayOff].orEmpty().sortedBy { it.startedAt }
+            dayLabels.forEachIndexed { idx, (dayName, dayNum) ->
+                val dayRuns = runsByDay[idx].orEmpty().sortedBy { it.startedAt }
                 val shown = dayRuns.take(3)
-                val dotColor = runStatusColor(shown.lastOrNull()?.status ?: AgentRunStatus.DORMANT)
-                            Surface(
+
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-                    shape = RoundedCornerShape(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        shown.forEach { run ->
-                            val label: String = botNameFor(run, bots).take(11).ifEmpty { "subagent" }
-                            Surface(
-                                onClick = { onRunClick(run) },
-                                shape = RoundedCornerShape(8.dp),
-                                color = runStatusColor(run.status).copy(alpha = 0.18f),
-                            ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = runStatusColor(run.status),
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
-                                )
-                            }
-                        }
-                        if (dayRuns.isEmpty()) {
+                    shown.forEach { run ->
+                        val label = botNameFor(run, bots).take(11).ifEmpty { "subagent" }
+                        Surface(
+                            onClick = { onRunClick(run) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = runStatusColor(run.status).copy(alpha = 0.18f),
+                        ) {
                             Text(
-                                "No meeting",
+                                label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                                textAlign = TextAlign.Center,
-                            )
-                        } else if (dayRuns.size > 3) {
-                            Text(
-                                "+${dayRuns.size - 3} more",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = runStatusColor(run.status),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
                             )
                         }
+                    }
+                    if (dayRuns.isEmpty()) {
+                        Text(
+                            "No meeting",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            textAlign = TextAlign.Center,
+                        )
+                    } else if (dayRuns.size > 3) {
+                        Text(
+                            "+${dayRuns.size - 3} more",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
