@@ -10,16 +10,13 @@ import com.twent.terminal.TerminalManager
 import com.twent.terminal.data.MirrorSource
 import com.twent.terminal.data.PackageManagerType
 import com.twent.terminal.data.SourceConfig
-import com.twent.terminal.data.SSHConfig
 import com.twent.terminal.utils.SourceManager
-import com.twent.terminal.utils.SSHConfigManager
 import com.twent.terminal.utils.VirtualKeyboardConfigManager
 import com.twent.terminal.utils.VirtualKeyboardLayoutConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
-import java.io.File
 
 class SettingsViewModel(
     application: Application,
@@ -29,7 +26,6 @@ class SettingsViewModel(
     private val updateChecker = UpdateChecker(application)
     private val ftpServerManager = FtpServerManager.getInstance(application)
     private val sourceManager = SourceManager(application)
-    private val sshConfigManager = SSHConfigManager(application)
     private val virtualKeyboardConfigManager = VirtualKeyboardConfigManager.getInstance(application)
     
     // SharedPreferences for shared tmp setting
@@ -65,18 +61,7 @@ class SettingsViewModel(
     private val _sourceConfigs = MutableStateFlow<Map<PackageManagerType, SourceConfig>>(emptyMap())
     val sourceConfigs = _sourceConfigs.asStateFlow()
     
-    private val _sshConfig = MutableStateFlow<SSHConfig?>(null)
-    val sshConfig = _sshConfig.asStateFlow()
-    
-    private val _sshEnabled = MutableStateFlow(false)
-    val sshEnabled = _sshEnabled.asStateFlow()
 
-    private val _showSshToolsMissingDialog = MutableStateFlow(false)
-    val showSshToolsMissingDialog = _showSshToolsMissingDialog.asStateFlow()
-    
-    private val _showOpensshMissingDialog = MutableStateFlow(false)
-    val showOpensshMissingDialog = _showOpensshMissingDialog.asStateFlow()
-    
     // Shared tmp setting state
     private val _sharedTmpEnabled = MutableStateFlow(true)
     val sharedTmpEnabled = _sharedTmpEnabled.asStateFlow()
@@ -94,20 +79,11 @@ class SettingsViewModel(
         checkForUpdates()
         updateFtpServerStatus()
         loadSourceConfigs()
-        loadSSHConfigs()
-        loadSSHEnabled()
         loadSharedTmpSetting()
         loadChrootSetting()
         loadVirtualKeyboardLayout()
     }
 
-    fun onSshToolsMissingDialogDismissed() {
-        _showSshToolsMissingDialog.value = false
-    }
-    
-    fun onOpensshMissingDialogDismissed() {
-        _showOpensshMissingDialog.value = false
-    }
 
     fun clearLocalizedLocalData() {
         viewModelScope.launch {
@@ -125,23 +101,6 @@ class SettingsViewModel(
                 _localizedClearLocalDataStatus.value = getApplication<Application>().getString(com.twent.terminal.R.string.local_first_data_deletion_in_progress) + " " + getApplication<Application>().getString(com.twent.terminal.R.string.environment_reset_failed, e.message ?: "")
             }
         }
-    }
-
-    private fun areSshToolsInstalled(): Boolean {
-        val filesDir = getApplication<Application>().filesDir
-        val ubuntuRoot = File(filesDir, "usr/var/lib/proot-distro/installed-rootfs/ubuntu")
-        
-        val sshExecutable = File(ubuntuRoot, "usr/bin/ssh")
-        val sshpassExecutable = File(ubuntuRoot, "usr/bin/sshpass")
-        
-        return sshExecutable.exists() && sshpassExecutable.exists()
-    }
-    
-    private fun isOpensshServerInstalled(): Boolean {
-        val filesDir = getApplication<Application>().filesDir
-        val ubuntuRoot = File(filesDir, "usr/var/lib/proot-distro/installed-rootfs/ubuntu")
-        val sshdExecutable = File(ubuntuRoot, "usr/sbin/sshd")
-        return sshdExecutable.exists()
     }
 
     private fun loadSourceConfigs() {
@@ -180,16 +139,12 @@ class SettingsViewModel(
                 PackageManagerType.APT -> sourceManager.aptSources.find { it.id == sourceId }
                 PackageManagerType.PIP -> sourceManager.pipSources.find { it.id == sourceId }
                 PackageManagerType.NPM -> sourceManager.npmSources.find { it.id == sourceId }
-                PackageManagerType.RUST -> sourceManager.rustSources.find { it.id == sourceId }
             }
             source?.let {
                 val command = when (pm) {
                     PackageManagerType.APT -> sourceManager.getAptSourceChangeCommand(it)
                     PackageManagerType.PIP -> sourceManager.getPipSourceChangeCommand(it)
                     PackageManagerType.NPM -> sourceManager.getNpmSourceChangeCommand(it)
-                    PackageManagerType.RUST -> {
-                        "echo 'Rustalreadyupdatefor: ${it.name}. downnextinstallRustwhenwillusingthis。'"
-                    }
                 }
                 terminalManager?.sendCommandToSession("default", command)
             }
@@ -207,10 +162,7 @@ class SettingsViewModel(
         sourceManager.deleteCustomSource(pm, sourceId)
         if (sourceManager.getSelectedSourceId(pm) == sourceId) {
             val firstBuiltInSource = when (pm) {
-                PackageManagerType.APT -> "official_apt"
-                PackageManagerType.PIP -> "official_pip"
                 PackageManagerType.NPM -> "official_npm"
-                PackageManagerType.RUST -> "official_rust"
             }
             updateSource(pm, firstBuiltInSource)
         }
@@ -344,53 +296,6 @@ class SettingsViewModel(
         _ftpServerStatus.value = ftpServerManager.getFtpServerInfo()
     }
     
-    
-    private fun loadSSHConfigs() {
-        viewModelScope.launch {
-            _sshConfig.value = sshConfigManager.getConfig()
-        }
-    }
-    
-    private fun loadSSHEnabled() {
-        _sshEnabled.value = sshConfigManager.isEnabled()
-    }
-    
-    fun saveSSHConfig(config: SSHConfig) {
-        viewModelScope.launch {
-            sshConfigManager.saveConfig(config)
-            loadSSHConfigs()
-        }
-    }
-    
-    fun deleteSSHConfig() {
-        viewModelScope.launch {
-            sshConfigManager.deleteConfig()
-            sshConfigManager.setEnabled(false)
-            loadSSHConfigs()
-            loadSSHEnabled()
-        }
-    }
-    
-    fun setSSHEnabled(enabled: Boolean) {
-        if (enabled) {
-            if (!areSshToolsInstalled()) {
-                _showSshToolsMissingDialog.value = true
-                return
-            }
-            
-            val config = _sshConfig.value
-            if (config != null && config.enableReverseTunnel && !isOpensshServerInstalled()) {
-                _showOpensshMissingDialog.value = true
-                return
-            }
-            
-            sshConfigManager.setEnabled(true)
-            loadSSHEnabled()
-        } else {
-            sshConfigManager.setEnabled(false)
-            loadSSHEnabled()
-        }
-    }
     
     
     private fun loadSharedTmpSetting() {

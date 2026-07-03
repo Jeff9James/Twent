@@ -82,35 +82,18 @@ fun SettingsScreen(
     var showFontPathDialog by remember { mutableStateOf(false) }
     var showFontNameDialog by remember { mutableStateOf(false) }
     var showTargetFpsDialog by remember { mutableStateOf(false) }
-    
-    val sshConfig by viewModel.sshConfig.collectAsState()
-    val sshEnabled by viewModel.sshEnabled.collectAsState()
-    var showSshToolsMissingDialog by remember { mutableStateOf(false) }
-    var showOpensshMissingDialog by remember { mutableStateOf(false) }
-    
-    val sharedTmpEnabled by viewModel.sharedTmpEnabled.collectAsState()
-    
-    val chrootEnabled by viewModel.chrootEnabled.collectAsState()
-    
-    var showClearCacheDialog by remember { mutableStateOf(false) }
 
-    val localizedClearLocalDataStatus by viewModel.localizedClearLocalDataStatus.collectAsState()
+    val sharedTmpEnabled by viewModel.sharedTmpEnabled.collectAsState()
+
+    val chrootEnabled by viewModel.chrootEnabled.collectAsState()
+
+    var showClearCacheDialog by remember { mutableStateOf(false) }
     var showLocalizedClearLocalDataDialog by remember { mutableStateOf(false) }
 
     val virtualKeyboardSummary = remember(virtualKeyboardLayout) {
         virtualKeyboardLayout.rows.joinToString(" | ") { row ->
             row.joinToString(" ") { it.label }
         }
-    }
-
-    val showSshToolsMissingDialogState by viewModel.showSshToolsMissingDialog.collectAsState()
-    LaunchedEffect(showSshToolsMissingDialogState) {
-        showSshToolsMissingDialog = showSshToolsMissingDialogState
-    }
-    
-    val showOpensshMissingDialogState by viewModel.showOpensshMissingDialog.collectAsState()
-    LaunchedEffect(showOpensshMissingDialogState) {
-        showOpensshMissingDialog = showOpensshMissingDialogState
     }
 
     Scaffold(
@@ -360,91 +343,6 @@ fun SettingsScreen(
                 colors = CardDefaults.cardColors(containerColor = SettingsTheme.surfaceColor)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // SSH enableonoff
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = context.getString(com.twent.terminal.R.string.ssh_enable_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = SettingsTheme.onSurfaceColor
-                            )
-                            if (sshConfig != null) {
-                            Text(
-                                text = if (sshEnabled) context.getString(com.twent.terminal.R.string.ssh_use_remote_desc) else context.getString(com.twent.terminal.R.string.ssh_use_local_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SettingsTheme.onSurfaceColor.copy(alpha = 0.6f)
-                            )
-                            sshConfig?.let { config ->
-                                if (config.enableReverseTunnel) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = context.getString(com.twent.terminal.R.string.ssh_reverse_mount_enabled),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = SettingsTheme.primaryColor,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = context.getString(com.twent.terminal.R.string.ssh_reverse_mount_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = SettingsTheme.onSurfaceVariant,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                        Switch(
-                            checked = sshEnabled,
-                            onCheckedChange = { enabled ->
-                                viewModel.setSSHEnabled(enabled)
-                            },
-                            enabled = sshConfig != null,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = SettingsTheme.primaryColor,
-                                checkedTrackColor = SettingsTheme.primaryColor.copy(alpha = 0.5f)
-                            )
-                        )
-                    }
-                    
-                    if (sshConfig == null) {
-                        Text(
-                            text = context.getString(com.twent.terminal.R.string.ssh_config_required),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SettingsTheme.onSurfaceColor.copy(alpha = 0.6f),
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                    }
-                    
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = SettingsTheme.onSurfaceColor.copy(alpha = 0.1f)
-                    )
-                    
-                    SSHConfigScreen(
-                        config = sshConfig,
-                        onSave = { config ->
-                            viewModel.saveSSHConfig(config)
-                        },
-                        onDelete = {
-                            viewModel.deleteSSHConfig()
-                        }
-                    )
-                }
-            }
-            
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SettingsTheme.surfaceColor)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -660,119 +558,6 @@ fun SettingsScreen(
             }
             HorizontalDivider(color = SettingsTheme.surfaceColor)
         }
-    }
-    
-    if (showSshToolsMissingDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.onSshToolsMissingDialogDismissed() },
-            title = { 
-                Text(
-                    text = context.getString(com.twent.terminal.R.string.ssh_tools_missing_title), 
-                    color = SettingsTheme.onSurfaceColor, 
-                    fontWeight = FontWeight.Bold
-                ) 
-            },
-            text = { 
-                Text(
-                    text = context.getString(com.twent.terminal.R.string.ssh_tools_missing_message), 
-                    color = SettingsTheme.onSurfaceColor
-                ) 
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.onSshToolsMissingDialogDismissed()
-                        onBack() // backup，userenvironmentconfiguration
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.primaryColor)
-                ) {
-                    Text(context.getString(com.twent.terminal.R.string.go_to_setup))
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { viewModel.onSshToolsMissingDialogDismissed() }
-                ) {
-                    Text(context.getString(com.twent.terminal.R.string.dialog_cancel))
-                }
-            },
-            containerColor = SettingsTheme.surfaceColor
-        )
-    }
-    
-    if (showOpensshMissingDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.onOpensshMissingDialogDismissed() },
-            title = { 
-                Text(
-                    text = context.getString(com.twent.terminal.R.string.openssh_missing_title), 
-                    color = SettingsTheme.onSurfaceColor, 
-                    fontWeight = FontWeight.Bold
-                ) 
-            },
-            text = { 
-                Column {
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_missing_desc), 
-                        color = SettingsTheme.onSurfaceColor,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_local_component),
-                        color = SettingsTheme.primaryColor,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_go_to_install),
-                        color = SettingsTheme.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_remote_component),
-                        color = SettingsTheme.primaryColor,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_remote_install),
-                        color = SettingsTheme.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_install_ubuntu_cmd),
-                        color = SettingsTheme.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                    )
-                    Text(
-                        text = context.getString(com.twent.terminal.R.string.openssh_install_centos_cmd),
-                        color = SettingsTheme.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.onOpensshMissingDialogDismissed()
-                        onBack() // backup，userenvironmentconfiguration
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SettingsTheme.primaryColor)
-                ) {
-                    Text(context.getString(com.twent.terminal.R.string.openssh_install_button))
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { viewModel.onOpensshMissingDialogDismissed() }
-                ) {
-                    Text(context.getString(com.twent.terminal.R.string.cancel))
-                }
-            },
-            containerColor = SettingsTheme.surfaceColor
-        )
     }
 
     if (showFontSizeDialog) {

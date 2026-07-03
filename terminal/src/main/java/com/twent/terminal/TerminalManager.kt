@@ -30,14 +30,11 @@ import kotlinx.coroutines.sync.withLock
 import com.twent.terminal.data.PackageManagerType
 import com.twent.terminal.data.SessionInitState
 import com.twent.terminal.utils.SourceManager
-import com.twent.terminal.utils.SSHConfigManager
-import com.twent.terminal.utils.SSHDServerManager
 import com.twent.terminal.provider.filesystem.FileSystemProvider
 import com.twent.terminal.provider.filesystem.LocalFileSystemProvider
 import com.twent.terminal.provider.type.TerminalProvider
 import com.twent.terminal.provider.type.TerminalType
 import com.twent.terminal.provider.type.LocalTerminalProvider
-import com.twent.terminal.provider.type.SSHTerminalProvider
 import com.twent.terminal.data.TerminalSessionData
 import com.twent.terminal.view.domain.ansi.AnsiTerminalEmulator
 
@@ -76,9 +73,6 @@ class TerminalManager private constructor(
         }
     )
     private val sourceManager = SourceManager(context)
-    private val sshConfigManager = SSHConfigManager(context)
-    private val sshdServerManager = SSHDServerManager.getInstance(context)
-    
     private var terminalProvider: TerminalProvider? = null
     private val providerMutex = Mutex()
 
@@ -118,15 +112,7 @@ class TerminalManager private constructor(
         coroutineScope.launch {
             try {
                 Log.d(TAG, "Creating default session...")
-                val sshConfig = sshConfigManager.getConfig()
-                val isEnabled = sshConfigManager.isEnabled()
-                if (sshConfig != null && isEnabled) {
-                    Log.d(TAG, "Found SSH config, creating SSH session")
-                    createNewSession("SSH")
-                } else {
-                    Log.d(TAG, "No SSH config, creating local session")
-                    createNewSession("Local")
-                }
+                createNewSession("Local")
                 Log.d(TAG, "Default session created successfully")
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to create default session", e)
@@ -142,11 +128,7 @@ class TerminalManager private constructor(
     suspend fun createNewSession(
         title: String? = null
     ): TerminalSessionData {
-        val terminalType = if (sshConfigManager.getConfig() != null && sshConfigManager.isEnabled()) {
-            TerminalType.SSH
-        } else {
-            TerminalType.LOCAL
-        }
+        val terminalType = TerminalType.LOCAL
         
         val newSession = sessionManager.createNewSession(title, terminalType)
 
@@ -425,14 +407,7 @@ class TerminalManager private constructor(
     private suspend fun getTerminalProvider(): TerminalProvider {
         providerMutex.withLock {
             if (terminalProvider == null) {
-                val sshConfig = sshConfigManager.getConfig()
-                val provider = if (sshConfig != null && sshConfigManager.isEnabled()) {
-                    Log.d(TAG, "Creating singleton SSH terminal provider")
-                    SSHTerminalProvider(context, sshConfig, this)
-                } else {
-                    Log.d(TAG, "Creating singleton local terminal provider")
-                    LocalTerminalProvider(context)
-                }
+                val provider = LocalTerminalProvider(context)
                 provider.connect().getOrThrow()
                 terminalProvider = provider
             }
@@ -674,7 +649,6 @@ class TerminalManager private constructor(
         val aptSource = sourceManager.getSelectedSource(PackageManagerType.APT)
         val pipSource = sourceManager.getSelectedSource(PackageManagerType.PIP)
         val npmSource = sourceManager.getSelectedSource(PackageManagerType.NPM)
-        val rustSource = sourceManager.getSelectedSource(PackageManagerType.RUST)
 
         val common = """
         export TMPDIR=$tmpDir
@@ -968,26 +942,12 @@ class TerminalManager private constructor(
         }
         """.trimIndent()
 
-        val sshShell = """
-        ssh_shell(){
-          set -x
-          install_ubuntu
-          configure_sources
-          fix_permissions
-          sleep 1
-          bump_progress
-          
-          login_ubuntu 'echo "Connecting to SSH..."; '"${'$'}SSH_COMMAND"'; echo "SSH connection closed. You are now in local Ubuntu terminal."; /bin/bash -il'
-        }
-        """.trimIndent()
-
         return """
         $common
         $installUbuntu
         $configureSources
         $fixPermissions
         $loginUbuntu
-        $sshShell
         clear_lines
         start_shell(){
           install_ubuntu
@@ -1047,8 +1007,6 @@ class TerminalManager private constructor(
             terminalProvider?.disconnect()
             Log.d(TAG, "Disconnected terminal provider")
             
-            sshdServerManager.stopServer()
-            Log.d(TAG, "Stopped SSHD server")
         }
         terminalProvider = null
         
@@ -1072,5 +1030,4 @@ class TerminalManager private constructor(
     /**
      * 
      */
-    fun getSSHDServerManager(): SSHDServerManager = sshdServerManager
 }

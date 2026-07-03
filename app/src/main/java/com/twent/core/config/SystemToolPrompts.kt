@@ -39,22 +39,6 @@ object SystemToolPrompts {
         categoryName = "File System Tools",
         tools = listOf(
             ToolPrompt(
-                name = "ssh_login",
-                description = "Login to a remote SSH server. After logging in, all file tools with environment=\"linux\" will use this SSH connection instead of the local Ubuntu 24 terminal.",
-                parametersStructured = listOf(
-                    ToolParameterSchema(name = "host", type = "string", description = "SSH server address", required = true),
-                    ToolParameterSchema(name = "port", type = "integer", description = "optional, default 22", required = false, default = "22"),
-                    ToolParameterSchema(name = "username", type = "string", description = "required", required = true),
-                    ToolParameterSchema(name = "password", type = "string", description = "required", required = true),
-                    ToolParameterSchema(name = "enable_reverse_mount", type = "boolean", description = "optional, enables reverse mounting of local storage to remote server", required = false, default = "false")
-                )
-            ),
-            ToolPrompt(
-                name = "ssh_exit",
-                description = "Logout from the SSH connection. After logout, file tools will resume using the local Ubuntu 24 terminal.",
-                parametersStructured = listOf()
-            ),
-            ToolPrompt(
                 name = "list_files",
                 description = "List files in a directory.",
                 parametersStructured = listOf(
@@ -246,15 +230,16 @@ object SystemToolPrompts {
         tools = listOf(
             ToolPrompt(
                 name = "create_mini_app",
-                description = "Create an interactive mini-app (HTML/CSS/JS application) that the user can launch from the app. Mini-apps are full HTML/CSS/JS running in an in-app WebView — no constraints. You can use <script src=\"https://cdn...\"> to load any external library, use any HTML5/CSS/JS feature, and call window.OperitMiniApp.* for native Android APIs and AI features. Use `native_apis` (CSV) to declare which Android APIs the mini-app will use. Use `ai=true` plus `ai_types=...` (CSV of text-gen, vision, tts, stt) to declare which AI features it will use. The AI bridge is a code-level concern — the LLM does not configure the model, provider, or API key.",
+                description = "Create an interactive mini-app (HTML/CSS/JS) in an in-app WebView. You can use <script src=\"https://cdn...\">, any HTML5/CSS/JS feature, and window.OperitMiniApp.* for native Android APIs/AI features. The AI bridge is code-level: do not expose model/provider/key to the LLM.",
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "name", type = "string", description = "Name of the mini-app", required = true),
                     ToolParameterSchema(name = "html", type = "string", description = "Complete HTML content. <style> and <script> tags can be inline or external (src=).", required = true),
                     ToolParameterSchema(name = "type", type = "string", description = "optional, App type: persistent (default, survives app restart) or ephemeral (cleared on app restart).", required = false, default = "persistent"),
                     ToolParameterSchema(name = "css", type = "string", description = "optional, separate CSS content (saved as style.css).", required = false),
-                    ToolParameterSchema(name = "javascript", type = "string", description = "optional, separate JavaScript content (saved as app.js).", required = false),
+                    ToolParameterSchema(name = "javascript", type = "string", description = "optional, separate JS content (saved as app.js).", required = false),
+
                     ToolParameterSchema(name = "description", type = "string", description = "optional, brief description of the mini-app.", required = false),
-                    ToolParameterSchema(name = "icon", type = "string", description = "optional, emoji (e.g. '📍') or base64 PNG.", required = false),
+
                     ToolParameterSchema(
                         name = "native_apis",
                         type = "string",
@@ -274,18 +259,19 @@ object SystemToolPrompts {
                     ToolParameterSchema(name = "mode", type = "string", description = "optional, edit mode: replace_block (default, surgical find-replace) | replace_file (overwrite whole file) | append (add to end) | insert_after (insert after anchor) | delete_block (remove block) | manifest_only (no file edits, only update native_apis/ai_features/name/description).", required = false, default = "replace_block"),
                     ToolParameterSchema(name = "old", type = "string", description = "required for replace_block and delete_block: the exact substring in `file` to find. Whitespace must match exactly.", required = false),
                     ToolParameterSchema(name = "new", type = "string", description = "required for replace_block/replace_file/append/insert_after: the new content to insert.", required = false),
-                    ToolParameterSchema(name = "anchor", type = "string", description = "required for insert_after: the substring to find, then insert `new` immediately after it.", required = false),
-                    ToolParameterSchema(name = "add_native_apis", type = "string", description = "optional, CSV of native API ids to add. Same valid ids as create_mini_app.native_apis.", required = false),
-                    ToolParameterSchema(name = "remove_native_apis", type = "string", description = "optional, CSV of native API ids to remove.", required = false),
-                    ToolParameterSchema(name = "add_ai_features", type = "string", description = "optional, CSV of AI features to add. Valid: text_gen, vision, tts, stt.", required = false),
-                    ToolParameterSchema(name = "remove_ai_features", type = "string", description = "optional, CSV of AI features to remove (e.g. '-tts' to remove tts, or just 'tts' as a remove entry).", required = false),
-                    ToolParameterSchema(name = "name", type = "string", description = "optional, update the mini-app's display name.", required = false),
-                    ToolParameterSchema(name = "description", type = "string", description = "optional, update the mini-app's description.", required = false)
+                    ToolParameterSchema(
+                        name = "native_apis",
+                        type = "string",
+                        description = "optional, CSV of native Android API ids the mini-app will use. Valid ids: LOCATION_FINE, LOCATION_COARSE, CAMERA, MICROPHONE, STORAGE_READ, STORAGE_WRITE, STORAGE_MANAGE, MEDIA_IMAGES, MEDIA_VIDEO, MEDIA_AUDIO, CONTACTS_READ, CONTACTS_WRITE, CALENDAR_READ, CALENDAR_WRITE, SMS_READ, SMS_SEND, CALL_LOG, PHONE_STATE, NOTIFICATIONS, BATTERY, NETWORK_STATE, WIFI_INFO, BLUETOOTH, BLUETOOTH_LE, NFC, SENSOR_ACCELEROMETER, SENSOR_GYROSCOPE, SENSOR_LIGHT, SENSOR_PROXIMITY, SENSOR_BAROMETER, SENSOR_STEP_COUNTER, HEALTH_STEPS, HEALTH_HEARTRATE, HEALTH_SLEEP, HEALTH_DISTANCE, HEALTH_CALORIES, VIBRATE, FLASHLIGHT, ALARM_SET. Each id auto-requests the corresponding Android permission.",
+                        required = false
+                    ),
+                    ToolParameterSchema(name = "ai", type = "boolean", description = "optional, master switch for AI features. Set to true to enable any AI; then specify which features in `ai_types`. Default false. If `ai_types` is set, this can be omitted (it implies true).", required = false, default = "false"),
+                    ToolParameterSchema(name = "ai_types", type = "string", description = "optional, CSV of AI feature names. Valid values: text-gen, vision (also: image-to-text, multimodal, image, images), tts (also: speech, speak), stt (also: listen, speech-to-text). Examples: 'text-gen', 'vision,tts', 'text-gen,vision,tts,stt'. Aliases are accepted. Empty = no AI features. The model/provider/key are auto-configured — do not pass them.", required = false, default = "")
                 )
             ),
             ToolPrompt(
                 name = "get_mini_app",
-                description = "Get the manifest of a single mini-app by ID — name, type, entry file, native_apis, AI features, required Android permissions, and file list. Use this before refine_mini_app to understand the current state of the app.",
+                description = "Retrieve an existing mini-app by ID or name.",
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "app_id", type = "string", description = "The ID of the mini-app to look up.", required = true)
                 )
@@ -304,7 +290,6 @@ object SystemToolPrompts {
             )
         ),
         categoryFooter = "\n" +
-            "## Mini-App Architecture\n\n" +
             "Mini-apps are full HTML/CSS/JS applications served in an in-app WebView at http://localhost:8095/mini_app/{id}/index.html. The host injects a `window.OperitMiniApp` JavaScript namespace into the page; everything else is plain HTML/CSS/JS that the LLM controls completely.\n\n" +
             "## What you can do in a mini-app\n\n" +
             "Anything that runs in Chrome runs in a mini-app. There are NO constraints on HTML/CSS/JS:\n" +

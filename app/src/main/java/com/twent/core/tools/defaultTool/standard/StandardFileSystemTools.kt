@@ -61,7 +61,6 @@ import com.twent.api.chat.enhance.FileBindingService
 import com.twent.data.preferences.ApiPreferences
 import com.twent.terminal.TerminalManager
 import com.twent.terminal.provider.filesystem.FileSystemProvider
-import com.twent.terminal.utils.SSHFileConnectionManager
 import com.twent.core.tools.defaultTool.PathValidator
 import com.twent.api.chat.llmprovider.AIService
 import com.twent.data.model.FunctionType
@@ -96,34 +95,11 @@ open class StandardFileSystemTools(protected val context: Context) {
         ApiPreferences.getInstance(context)
     }
 
-    private val sshFileManager by lazy {
-        SSHFileConnectionManager.getInstance(context)
-    }
-
     private val terminalManager by lazy {
         TerminalManager.getInstance(context)
     }
 
-    private var lastLinuxFileSystemProviderLabel: String? = null
-
-    protected fun getLinuxFileSystem(): FileSystemProvider {
-        val sshProvider = sshFileManager.getFileSystemProvider()
-        
-        // ifSSHalreadylogin，usingSSHfilesystem
-        if (sshProvider != null) {
-            if (lastLinuxFileSystemProviderLabel != "ssh") {
-                AppLogger.d(TAG, "Using SSH file system provider")
-                lastLinuxFileSystemProviderLabel = "ssh"
-            }
-            return sshProvider
-        }
-        
-        if (lastLinuxFileSystemProviderLabel != "local") {
-            AppLogger.d(TAG, "Using local terminal file system provider")
-            lastLinuxFileSystemProviderLabel = "local"
-        }
-        return terminalManager.getFileSystemProvider()
-    }
+    protected fun getLinuxFileSystem(): FileSystemProvider = terminalManager.getFileSystemProvider()
 
     // Linuxfilesystemtoolinstance
     protected val linuxTools: LinuxFileSystemTools by lazy {

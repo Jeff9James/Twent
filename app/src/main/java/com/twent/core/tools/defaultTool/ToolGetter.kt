@@ -123,13 +123,6 @@ object ToolGetter {
     /**
      * @param context appcontext
      */
-    fun getSSHRemoteConnectionTools(context: Context): SSHRemoteConnectionTools {
-        return SSHRemoteConnectionTools(context)
-    }
-
-    /**
-     * @param context appcontext
-     */
     fun getTextToSpeechToolExecutor(context: Context): StandardTextToSpeechToolExecutor {
         return StandardTextToSpeechToolExecutor(context)
     }

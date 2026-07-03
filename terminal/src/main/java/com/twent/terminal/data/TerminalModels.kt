@@ -13,6 +13,7 @@ import java.io.OutputStreamWriter
 import java.util.UUID
 
 /**
+ *
  */
 data class QueuedCommand(
     val id: String,
@@ -20,6 +21,7 @@ data class QueuedCommand(
 )
 
 /**
+ *
  */
 class CommandHistoryItem(
     val id: String,
@@ -62,6 +64,7 @@ class CommandHistoryItem(
 }
 
 /**
+ *
  */
 enum class SessionInitState {
     INITIALIZING,
@@ -71,6 +74,7 @@ enum class SessionInitState {
 }
 
 /**
+ *
  */
 data class TerminalSessionData(
     val id: String = UUID.randomUUID().toString(),
@@ -101,6 +105,7 @@ data class TerminalSessionData(
 }
 
 /**
+ *
  */
 data class TerminalState(
     val sessions: List<TerminalSessionData> = emptyList(),
@@ -115,15 +120,16 @@ data class TerminalState(
 }
 
 /**
+ *
  */
 enum class PackageManagerType(val displayName: String) {
     APT("APT"),
     PIP("Pip/Uv"),
-    NPM("NPM"),
-    RUST("Rust/Cargo")
+    NPM("NPM")
 }
 
 /**
+ *
  */
 @Serializable
 data class MirrorSource(
@@ -134,9 +140,9 @@ data class MirrorSource(
 )
 
 /**
+ *
  */
 data class SourceConfig(
     val packageManager: PackageManagerType,
     val selectedSourceId: String,
     val sources: List<MirrorSource>
-) 

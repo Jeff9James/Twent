@@ -1058,27 +1058,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             }
     )
 
-    // SSHremotefilesystemtool
-    val sshTools = ToolGetter.getSSHRemoteConnectionTools(context)
-
-    handler.registerTool(
-            name = "ssh_login",
-            descriptionGenerator = { tool ->
-                val host = tool.parameters.find { it.name == "host" }?.value ?: ""
-                val username = tool.parameters.find { it.name == "username" }?.value ?: ""
-                val port = tool.parameters.find { it.name == "port" }?.value ?: "22"
-                s(R.string.toolreg_ssh_login_desc, username, host, port)
-            },
-            executor = { tool -> runBlocking(Dispatchers.IO) { sshTools.sshLogin(tool) } }
-    )
-
-    // exitSSH
-    handler.registerTool(
-            name = "ssh_exit",
-            descriptionGenerator = { _ -> s(R.string.toolreg_ssh_exit_desc) },
-            executor = { tool -> runBlocking(Dispatchers.IO) { sshTools.sshExit(tool) } }
-    )
-
     handler.registerTool(
             name = "find_files",
             descriptionGenerator = { tool ->

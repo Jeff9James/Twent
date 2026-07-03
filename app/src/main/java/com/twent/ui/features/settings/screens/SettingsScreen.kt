@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Context
 import androidx.compose.ui.res.stringResource
 import com.twent.R
+import com.twent.data.local.LocalDataManager
 import com.twent.data.preferences.UserPreferencesManager
 import com.twent.ui.twent.components.*
 import com.twent.ui.theme.OrangePrimary
@@ -315,14 +316,11 @@ fun SettingsScreen(
                             scope.launch {
                                 dataDeletionStatus = context.getString(R.string.data_deletion_progress)
                                 try {
-                                    val chatHistoryManager = com.twent.data.repository.ChatHistoryManager.getInstance(context)
-                                    val memoryManager = com.twent.voice.data.MemoryManager.getInstance(context)
-                                    chatHistoryManager.clearAllChatMessages()
-                                    memoryManager.clearAllMemories()
-                                    com.twent.util.TextSegmenter.clearCache()
+                                    com.twent.data.local.LocalDataManager.clearAllLocalData(
+                                        context = context,
+                                        onProgress = { dataDeletionStatus = it }
+                                    )
                                     dataDeletionStatus = context.getString(R.string.data_deletion_success)
-                                    context.getSharedPreferences("__twent_reset_marker__", Context.MODE_PRIVATE)
-                                        .edit().putBoolean("data_cleared", true).apply()
                                 } catch (e: Exception) {
                                     dataDeletionStatus = context.getString(R.string.data_deletion_failed_pretext) + " " + (e.message ?: "unknown")
                                 }

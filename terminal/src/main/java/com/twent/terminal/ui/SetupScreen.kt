@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import com.twent.terminal.TerminalManager
 import com.twent.terminal.data.PackageManagerType
 import com.twent.terminal.utils.SourceManager
-import com.twent.terminal.utils.SSHConfigManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,14 +64,6 @@ fun SetupScreen(
 ) {
     val context = LocalContext.current
     val sourceManager = remember { SourceManager(context) }
-    val sshConfigManager = remember { SSHConfigManager(context) }
-    
-    // checkSSHyesnoenable
-    var isSSHEnabled by remember { mutableStateOf(false) }
-    
-    LaunchedEffect(Unit) {
-        isSSHEnabled = sshConfigManager.isEnabled()
-    }
     
     val packageCategories by remember {
         derivedStateOf {
@@ -103,41 +94,6 @@ PackageCategory(
                     description = context.getString(com.twent.terminal.R.string.category_websearch_desc),
                     packages = listOf(
                         PackageItem("duckduckgo-mcp-server", context.getString(com.twent.terminal.R.string.package_ddgsearch_name), "uv pip install \"duckduckgo-mcp-server[browser]\" --system", context.getString(com.twent.terminal.R.string.package_ddgsearch_desc))
-                    )
-                ),
-                PackageCategory(
-                    id = "ssh",
-                    name = context.getString(com.twent.terminal.R.string.category_ssh_name),
-                    description = context.getString(com.twent.terminal.R.string.category_ssh_desc),
-                    packages = listOf(
-                        PackageItem("ssh", context.getString(com.twent.terminal.R.string.package_ssh_client_name), "ssh", context.getString(com.twent.terminal.R.string.package_ssh_client_desc)),
-                        PackageItem("sshpass", context.getString(com.twent.terminal.R.string.package_sshpass_name), "sshpass", context.getString(com.twent.terminal.R.string.package_sshpass_desc)),
-                        PackageItem("openssh-server", "OpenSSH Server", "openssh-server", "Reverse tunnel filesystem mounting")
-                    )
-                ),
-                PackageCategory(
-                    id = "java", 
-                    name = context.getString(com.twent.terminal.R.string.category_java_name),
-                    description = context.getString(com.twent.terminal.R.string.category_java_desc),
-                    packages = listOf(
-                        PackageItem("openjdk-17", context.getString(com.twent.terminal.R.string.package_openjdk_name), "openjdk-17-jdk", context.getString(com.twent.terminal.R.string.package_openjdk_desc)),
-                        PackageItem("gradle", context.getString(com.twent.terminal.R.string.package_gradle_name), "gradle", context.getString(com.twent.terminal.R.string.package_gradle_desc))
-                    )
-                ),
-                PackageCategory(
-                    id = "rust",
-                    name = context.getString(com.twent.terminal.R.string.category_rust_name),
-                    description = context.getString(com.twent.terminal.R.string.category_rust_desc),
-                    packages = listOf(
-                        PackageItem("rust", context.getString(com.twent.terminal.R.string.package_rust_name), "RUST_INSTALL_COMMAND", context.getString(com.twent.terminal.R.string.package_rust_desc))
-                    )
-                ),
-                PackageCategory(
-                    id = "go",
-                    name = context.getString(com.twent.terminal.R.string.category_go_name),
-                    description = context.getString(com.twent.terminal.R.string.category_go_desc),
-                    packages = listOf(
-                        PackageItem("go", context.getString(com.twent.terminal.R.string.package_go_name), "golang-go", context.getString(com.twent.terminal.R.string.package_go_desc))
                     )
                 ),
                 PackageCategory(
@@ -273,46 +229,6 @@ PackageCategory(
             modifier = Modifier.padding(bottom = 16.dp)
         )
         
-        if (isSSHEnabled) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFFA500).copy(alpha = 0.2f)
-                ),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "⚠️",
-                        fontSize = 20.sp,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Column {
-                        Text(
-                            text = "SSH Mode Warning",
-                            color = Color(0xFFFFA500),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Detection is inaccurate in SSH mode. Configure pnpm and python manually.",
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
-                        )
-                    }
-                }
-            }
-        }
-
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -393,10 +309,6 @@ PackageCategory(
                     val allAptDeps = mutableSetOf<String>()
                     
                     if (selectedCustomCommands.isNotEmpty()) {
-                        if (selectedPackages.getOrDefault("rust", false)) {
-                            allAptDeps.add("curl")
-                            allAptDeps.add("build-essential")
-                        }
                         if (selectedPackages.getOrDefault("nodejs", false)) {
                             allAptDeps.add("curl")
                         }
@@ -614,15 +526,9 @@ private suspend fun checkPackageInstalled(
     scope: CoroutineScope
 ): Boolean {
     val command: String = when (pkg.id) {
-        "rust" -> "command -v rustc"
         "uv" -> "command -v uv"
         "nodejs" -> "node -v 2>/dev/null"
         "pnpm" -> "test -f \"\$(npm prefix -g)/bin/pnpm\" && echo FOUND_PNPM"
-        "go" -> "command -v go"
-        "ssh" -> "command -v ssh"
-        "sshpass" -> "command -v sshpass"
-        "openssh-server" -> "command -v sshd"
-        "gradle" -> "command -v gradle"
         "git" -> "command -v git"
         else -> "dpkg -s ${pkg.command.split(" ").first()}"
     }
@@ -638,7 +544,7 @@ private suspend fun checkPackageInstalled(
             val majorVersion = versionMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
             majorVersion >= 24
         }
-        "rust", "uv", "go", "ssh", "sshpass", "openssh-server", "gradle", "git" -> output.isNotBlank() && !output.contains("not found")
+        "uv", "git" -> output.isNotBlank() && !output.contains("not found")
         "pnpm" -> output.contains("FOUND_PNPM")
         else -> output.contains("Status: install ok installed")
     }

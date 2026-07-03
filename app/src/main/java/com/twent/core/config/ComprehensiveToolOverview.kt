@@ -54,10 +54,6 @@ Here's a complete overview of what you can do:
 
 ════════════════════════════════════════════════════════════════════════
 ### 2. FILE SYSTEM TOOLS
-════════════════════════════════════════════════════════════════════════
-
-• ssh_login - Login to remote SSH server for remote operations
-• read_file - Read file content (supports various file types)
 • write_file - Write content to a file (create or overwrite)
 • append_file - Append content to an existing file
 • download_file - Download files from the internet

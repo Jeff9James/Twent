@@ -3993,8 +3993,6 @@
 <string name="toolreg_get_mini_app_desc">Get mini-app details: {0}</string>
 <string name="toolreg_list_mini_apps_desc">List all available Mini-Apps</string>
 <string name="toolreg_delete_mini_app_desc">DeleteMini-App: {0}</string>
-<string name="toolreg_ssh_exit_desc">Toolreg Ssh Exit Desc</string>
-<string name="toolreg_ssh_login_desc">Toolreg Ssh Login Desc</string>
 <string name="toolreg_start_app_desc">Toolreg Start App Desc</string>
 <string name="toolreg_start_chat_service_desc">Toolreg Start Chat Service Desc</string>
 <string name="toolreg_create_bot_desc">Create a new bot named \'%1$s\' that fires its pre-configured prompt on a trigger. Use for tasks the user wants automated — daily summaries, scheduled posts, webhook-driven handlers. The bot uses the SAME AI Agent, system prompts, and tools as chat; only the initial user message is pre-set by the bot\'s prompt.</string>

@@ -30,7 +30,6 @@ class SessionManager(private val terminalManager: TerminalManager) {
             val sessionCount = currentState.sessions.size + 1
             val defaultTitle = when (terminalType) {
                 TerminalType.LOCAL -> "Ubuntu $sessionCount"
-                TerminalType.SSH -> "SSH $sessionCount"
                 else -> "Terminal $sessionCount"
             }
             newSession = TerminalSessionData(

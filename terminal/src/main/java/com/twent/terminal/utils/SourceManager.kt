@@ -34,7 +34,6 @@ class SourceManager(context: Context) {
             PackageManagerType.APT -> "custom_apt_sources"
             PackageManagerType.PIP -> "custom_pip_sources"
             PackageManagerType.NPM -> "custom_npm_sources"
-            PackageManagerType.RUST -> "custom_rust_sources"
         }
         val jsonString = prefs.getString(key, null) ?: return emptyList()
         return try {
@@ -57,7 +56,6 @@ class SourceManager(context: Context) {
             PackageManagerType.APT -> "custom_apt_sources"
             PackageManagerType.PIP -> "custom_pip_sources"
             PackageManagerType.NPM -> "custom_npm_sources"
-            PackageManagerType.RUST -> "custom_rust_sources"
         }
         prefs.edit().putString(key, json.encodeToString(customSources)).apply()
     }
@@ -70,7 +68,6 @@ class SourceManager(context: Context) {
             PackageManagerType.APT -> "custom_apt_sources"
             PackageManagerType.PIP -> "custom_pip_sources"
             PackageManagerType.NPM -> "custom_npm_sources"
-            PackageManagerType.RUST -> "custom_rust_sources"
         }
         prefs.edit().putString(key, json.encodeToString(customSources)).apply()
     }
@@ -92,8 +89,7 @@ class SourceManager(context: Context) {
             PackageManagerType.APT -> prefs.getString("selected_apt_source", "official_apt") ?: "official_apt"
             PackageManagerType.PIP -> prefs.getString("selected_pip_source", "official_pip") ?: "official_pip"
             PackageManagerType.NPM -> prefs.getString("selected_npm_source", "official_npm") ?: "official_npm"
-            PackageManagerType.RUST -> prefs.getString("selected_rust_source", "official_rust") ?: "official_rust"
-        }
+                }
     }
     
     fun getSelectedSource(pm: PackageManagerType): MirrorSource {
@@ -102,8 +98,7 @@ class SourceManager(context: Context) {
             PackageManagerType.APT -> aptSources.find { it.id == id }!!
             PackageManagerType.PIP -> pipSources.find { it.id == id }!!
             PackageManagerType.NPM -> npmSources.find { it.id == id }!!
-            PackageManagerType.RUST -> rustSources.find { it.id == id }!!
-        }
+                }
     }
 
     fun setSelectedSourceId(pm: PackageManagerType, sourceId: String) {
@@ -112,7 +107,6 @@ class SourceManager(context: Context) {
                 PackageManagerType.APT -> "selected_apt_source"
                 PackageManagerType.PIP -> "selected_pip_source"
                 PackageManagerType.NPM -> "selected_npm_source"
-                PackageManagerType.RUST -> "selected_rust_source"
             },
             sourceId
         ).apply()
