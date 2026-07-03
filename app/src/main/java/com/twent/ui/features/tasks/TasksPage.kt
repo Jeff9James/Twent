@@ -462,13 +462,9 @@ private fun WeekView(
         }
     }
 
-    val todayDayOfWeek = remember(today) {
-        Calendar.getInstance().apply { timeInMillis = today }.get(Calendar.DAY_OF_WEEK)
-    }
-
     Column(modifier = modifier.fillMaxWidth()) {
-        // Header row: day names
-        Row(modifier = Modifier.fillMaxWidth()) {
+        // Day header row
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
             dayLabels.forEachIndexed { idx, (dayName, dayNum) ->
                 val dayCal = Calendar.getInstance().apply {
                     timeInMillis = weekStart + idx * 24L * 60L * 60L * 1000L
@@ -478,24 +474,24 @@ private fun WeekView(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(2.dp),
+                        .padding(vertical = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         dayName,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     )
                     Surface(
                         shape = CircleShape,
                         color = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(26.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 dayNum,
                                 style = MaterialTheme.typography.bodySmall,
-                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -504,156 +500,57 @@ private fun WeekView(
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-
-        // Pre-compute cached values outside LazyColumn (LazyListScope is not @Composable)
-        val allScheduled = remember(bots) {
-            bots.values.filter { it.triggerType == TriggerType.SCHEDULED }
-        }
-        val hasRuns = runsByDay.values.any { it.isNotEmpty() }
-        val liveBots = remember(bots) {
-            bots.values.filter { it.status == AgentRunStatus.LIVE }
-        }
-        val dormantBots = remember(bots) {
-            bots.values.filter { it.status == AgentRunStatus.DORMANT }
-        }
-
-        // Runs grid
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 4.dp),
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(vertical = 4.dp),
         ) {
-            // Upcoming scheduled items
-            if (allScheduled.isNotEmpty()) {
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+            items((0..6).toList(), key = { it }) { dayOff ->
+                val dayRuns = runsByDay[dayOff].orEmpty().sortedBy { it.startedAt }
+                val shown = dayRuns.take(3)
+                val dotColor = runStatusColor(shown.lastOrNull()?.status ?: AgentRunStatus.DORMANT)
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(
-                                "⏰ Upcoming",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            for (bot in allScheduled) {
-                                val nextRun = bot.nextRunAt?.let {
-                                    val sdf = SimpleDateFormat("MMM d HH:mm", Locale.getDefault())
-                                    sdf.format(Date(it))
-                                } ?: "(none)"
-                                Text(
-                                    "${bot.name} — next: $nextRun",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Runs this week
-            if (hasRuns) {
-                item {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        for (dayOff in 0..6) {
-                            val dayRuns = runsByDay[dayOff].orEmpty()
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(2.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                        shown.forEach { run ->
+                            val label = botNameFor(run, bots).take(11).ifEmpty { "subagent" }
+                            Surface(
+                                onClick = { onRunClick(run) },
+                                shape = RoundedCornerShape(8.dp),
+                                color = runStatusColor(run.status).copy(alpha = 0.18f),
                             ) {
-                                for (run in dayRuns.take(5)) {
-                                    val color = runStatusColor(run.status)
-                                    Surface(
-                                        onClick = { onRunClick(run) },
-                                        color = color.copy(alpha = 0.15f),
-                                        shape = RoundedCornerShape(4.dp),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(
-                                            run.botId?.let { bots[it]?.name?.take(12) } ?: "subagent",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = color,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                        )
-                                    }
-                                }
-                                if (dayRuns.size > 5) {
-                                    Text(
-                                        "+${dayRuns.size - 5} more",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // LIVE bots section
-            if (liveBots.isNotEmpty()) {
-                item {
-                    Surface(
-                        color = Color(0xFF1B5E20).copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(
-                                "● Running now",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF1B5E20),
-                            )
-                            for (bot in liveBots) {
                                 Text(
-                                    "${bot.name} — running",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = runStatusColor(run.status),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            // Dormant bots section
-            if (dormantBots.isNotEmpty()) {
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
+                        if (dayRuns.isEmpty()) {
                             Text(
-                                "💤 Dormant (${dormantBots.size})",
+                                "No meeting",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                textAlign = TextAlign.Center,
+                            )
+                        } else if (dayRuns.size > 3) {
+                            Text(
+                                "+${dayRuns.size - 3} more",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            for (bot in dormantBots) {
-                                Text(
-                                    bot.name,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
                     }
                 }
@@ -680,8 +577,7 @@ private fun MonthView(
     }}
 
     val monthTitle = remember(monthOffset) {
-        val sdf = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-        sdf.format(cal.time)
+        SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(cal.time)
     }
 
     val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -731,17 +627,17 @@ private fun MonthView(
             monthTitle,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
 
         // Day name headers
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
             dayNames.forEach { name ->
                 Text(
                     name,
                     style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -757,7 +653,7 @@ private fun MonthView(
             for (row in 0 until rows) {
                 val rowIndex = row
                 item(key = "week_$rowIndex") {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
                         for (col in 0..6) {
                             val cellIndex = rowIndex * 7 + col
                             val dayNum = cellIndex - startPadding + 1
@@ -769,43 +665,36 @@ private fun MonthView(
                                 modifier = Modifier
                                     .weight(1f)
                                     .aspectRatio(1f)
-                                    .then(
-                                        if (isValid) Modifier.clickable { onDayClick(dayNum - 1) }
-                                        else Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
                                     )
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .then(
-                                        if (isToday) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                        else Modifier
-                                    ),
+                                    .then(if (isValid) Modifier.clickable { onDayClick(dayNum - 1) } else Modifier),
                                 contentAlignment = Alignment.TopCenter,
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
                                     Text(
                                         if (isValid) dayNum.toString() else "",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (isToday) MaterialTheme.colorScheme.primary
-                                                else if (isValid) MaterialTheme.colorScheme.onSurface
-                                                else Color.Transparent,
+                                        else if (isValid) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                                     )
                                     if (runCount > 0) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)) {
                                             repeat(minOf(runCount, 3)) {
                                                 Box(
                                                     modifier = Modifier
                                                         .size(5.dp)
                                                         .clip(CircleShape)
-                                                        .background(MaterialTheme.colorScheme.primary)
+                                                        .background(allDotStatusColors()[it % allDotStatusColors().size]),
                                                 )
                                             }
-                                        }
-                                        if (runCount > 3) {
-                                            Text(
-                                                "…",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
                                         }
                                     }
                                 }
@@ -816,6 +705,16 @@ private fun MonthView(
             }
         }
     }
+}
+
+private data class DotColor(val color: Color, val label: String, val status: AgentRunStatus) // unused placeholder
+@Composable
+private fun allDotStatusColors(): List<Color> = remember {
+    listOf(
+        runStatusColor(AgentRunStatus.WAITING_APPROVAL),
+        Color(0xFF64B5F6),
+        Color(0xFF81C784),
+    )
 }
 
 // ── Existing components (unchanged) ──────────────────────────────────────
