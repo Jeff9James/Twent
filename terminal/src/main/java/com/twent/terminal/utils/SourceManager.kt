@@ -24,10 +24,6 @@ class SourceManager(context: Context) {
     private val builtInNpmSources = listOf(
         MirrorSource("official_npm", "Official Source", "https://registry.npmjs.org/", true)
     )
-    
-    private val builtInRustSources = listOf(
-        MirrorSource("official_rust", "Official Source", "https://static.rust-lang.org", true)
-    )
 
     private fun getCustomSources(pm: PackageManagerType): List<MirrorSource> {
         val key = when (pm) {
@@ -81,9 +77,6 @@ class SourceManager(context: Context) {
     val npmSources: List<MirrorSource>
         get() = builtInNpmSources + getCustomSources(PackageManagerType.NPM)
     
-    val rustSources: List<MirrorSource>
-        get() = builtInRustSources + getCustomSources(PackageManagerType.RUST)
-
     fun getSelectedSourceId(pm: PackageManagerType): String {
         return when (pm) {
             PackageManagerType.APT -> prefs.getString("selected_apt_source", "official_apt") ?: "official_apt"
@@ -148,11 +141,4 @@ class SourceManager(context: Context) {
         return "npm config set registry ${sourceUrl}"
     }
     
-    fun getRustSourceEnvCommand(source: MirrorSource): String {
-        val baseUrl = source.url
-        return """
-        export RUSTUP_DIST_SERVER=${baseUrl}
-        export RUSTUP_UPDATE_ROOT=${baseUrl}/rustup
-        """.trimIndent()
-    }
 }

@@ -119,11 +119,6 @@ class SettingsViewModel(
                 PackageManagerType.NPM,
                 sourceManager.getSelectedSourceId(PackageManagerType.NPM),
                 sourceManager.npmSources
-            ),
-            PackageManagerType.RUST to SourceConfig(
-                PackageManagerType.RUST,
-                sourceManager.getSelectedSourceId(PackageManagerType.RUST),
-                sourceManager.rustSources
             )
         )
     }

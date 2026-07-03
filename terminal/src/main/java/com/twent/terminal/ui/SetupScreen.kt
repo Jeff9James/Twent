@@ -287,11 +287,7 @@ PackageCategory(
                     packageCategories.forEach { category ->
                         category.packages.forEach { pkg ->
                             if (selectedPackages[pkg.id] == true && packageStatus[pkg.id] != InstallStatus.INSTALLED) {
-                                if (pkg.id == "rust") {
-                                    val rustSource = sourceManager.getSelectedSource(PackageManagerType.RUST)
-                                    val rustEnvCommand = sourceManager.getRustSourceEnvCommand(rustSource)
-                                    selectedCustomCommands.add("$rustEnvCommand && curl -v --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y")
-} else if (pkg.id == "uv" || pkg.id == "nodejs" || pkg.id == "duckduckgo-mcp-server") {
+                                if (pkg.id == "uv" || pkg.id == "nodejs" || pkg.id == "duckduckgo-mcp-server") {
                                     selectedCustomCommands.add(pkg.command)
                                 } else if (category.id == "nodejs" && pkg.id != "nodejs") {
                                     selectedNpmPackages.add(pkg.command)

@@ -52,5 +52,20 @@ interface TerminalProvider {
      */
     fun getEnvironment(): Map<String, String>
 }
-}
 
+/**
+ * 
+ */
+enum class TerminalType {
+    /**
+     */
+    LOCAL,
+
+    /**
+     */
+    SSH,
+
+    /**
+     */
+    ADB
+}
