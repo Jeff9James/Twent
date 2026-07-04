@@ -56,11 +56,7 @@ object PermissionMapper {
         android.Manifest.permission.READ_EXTERNAL_STORAGE to "Storage (read)",
         android.Manifest.permission.WRITE_EXTERNAL_STORAGE to "Storage (write)",
         android.Manifest.permission.MANAGE_EXTERNAL_STORAGE to "Storage (manage all)",
-        // Media (Android 13+)
-        android.Manifest.permission.READ_MEDIA_IMAGES to "Photos",
-        android.Manifest.permission.READ_MEDIA_VIDEO to "Videos",
-        android.Manifest.permission.READ_MEDIA_AUDIO to "Audio",
-        // Network
+
         android.Manifest.permission.ACCESS_NETWORK_STATE to "Network state",
         android.Manifest.permission.ACCESS_WIFI_STATE to "Wi-Fi state",
         android.Manifest.permission.CHANGE_WIFI_STATE to "Wi-Fi change",

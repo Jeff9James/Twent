@@ -263,6 +263,9 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                 val brain = com.twent.api.chat.brain.TwAgentChatBrain.getForChat(
                     context, handler, chatId
                 )
+
+                brain.registerBrainTools(handler)
+
                 brain.loadedSkillsFlow
             } catch (e: Exception) {
                 android.util.Log.e("AIChatScreen", "Failed to get loaded skills flow", e)

@@ -412,10 +412,10 @@ Common refinement patterns:
 | STORAGE_READ | Read app-internal files | (uses app's private dir) |
 | STORAGE_WRITE | Write app-internal files | (uses app's private dir) |
 | STORAGE_MANAGE | Full storage access | MANAGE_EXTERNAL_STORAGE |
-| MEDIA_IMAGES | Read photo library | READ_MEDIA_IMAGES (API 33+) or READ_EXTERNAL_STORAGE |
-| MEDIA_VIDEO | Read video library | READ_MEDIA_VIDEO (API 33+) |
-| MEDIA_AUDIO | Read audio library | READ_MEDIA_AUDIO (API 33+) |
-| CONTACTS_READ | Read contacts | READ_CONTACTS |
+| MEDIA_IMAGES | Choose photos via system picker/SAF | none |
+| MEDIA_VIDEO | Choose videos via system picker/SAF | none |
+| MEDIA_AUDIO | Choose audio via system picker/SAF | none |
+
 | CONTACTS_WRITE | Add/edit contacts | WRITE_CONTACTS |
 | CALENDAR_READ | Read calendar events | READ_CALENDAR |
 | CALENDAR_WRITE | Add calendar events | WRITE_CALENDAR |

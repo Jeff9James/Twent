@@ -31,11 +31,10 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.CalendarContract
 import android.provider.ContactsContract
-import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.TelephonyManager
 import android.util.Base64
-import android.webkit.JavascriptInterface
+
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.twent.data.miniapp.MiniAppNativeApi
@@ -417,57 +416,6 @@ class MiniAppNativeBridge(
             errJson("PERMISSION_DENIED", "note" to e.message)
         } catch (e: Throwable) {
             errJson("CALENDAR_ERROR", "note" to (e.message ?: e.javaClass.simpleName))
-        }
-    }
-
-    // ============================================================================
-    // Media (read-only — file picker flows live in the WebView itself)
-    // ============================================================================
-
-    @JavascriptInterface
-    fun listImagesJson(limit: Int = 50): String {
-        if (!isDeclared(MiniAppNativeApi.MEDIA_IMAGES)) {
-            return errJson("API_NOT_DECLARED", "required" to listOf("MEDIA_IMAGES"))
-        }
-        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_IMAGES
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
-        if (!hasPermission(permission)) {
-            return errJson("PERMISSION_DENIED", "requiredPermissions" to listOf(permission))
-        }
-        return try {
-            val arr = JSONArray()
-            val projection = arrayOf(
-                MediaStore.Images.Media._ID,
-                MediaStore.Images.Media.DISPLAY_NAME,
-                MediaStore.Images.Media.MIME_TYPE,
-                MediaStore.Images.Media.SIZE
-            )
-            val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC LIMIT $limit"
-            context.contentResolver.query(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, null, null, sortOrder
-            )?.use { c ->
-                val idIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-                val nameIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
-                val mimeIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
-                val sizeIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
-                while (c.moveToNext()) {
-                    val obj = JSONObject()
-                    obj.put("id", c.getLong(idIdx))
-                    obj.put("name", c.getString(nameIdx) ?: "")
-                    obj.put("mime", c.getString(mimeIdx) ?: "")
-                    obj.put("size", c.getLong(sizeIdx))
-                    obj.put("uri", MediaStore.Images.Media.EXTERNAL_CONTENT_URI.buildUpon().appendPath(c.getLong(idIdx).toString()).build().toString())
-                    arr.put(obj)
-                }
-            }
-            okJson("images" to arr, "count" to arr.length())
-        } catch (e: SecurityException) {
-            errJson("PERMISSION_DENIED", "note" to e.message)
-        } catch (e: Throwable) {
-            errJson("MEDIA_ERROR", "note" to (e.message ?: e.javaClass.simpleName))
         }
     }
 

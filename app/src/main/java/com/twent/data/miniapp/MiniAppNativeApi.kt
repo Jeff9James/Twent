@@ -110,43 +110,31 @@ enum class MiniAppNativeApi(
         jsMethod = "listFiles"
     ),
 
-    // ─── Media (Android 13+ scoped) ──────────────────────────────────────────
+    // ─── Media (picker-based; no broad library permission required) ──────────
     MEDIA_IMAGES(
         id = "MEDIA_IMAGES",
-        displayName = "Photos (MediaStore)",
-        description = "Read the user's photo library via MediaStore.Images.",
+        displayName = "Photos (system picker)",
+        description = "Choose photos through the system picker / SAF.",
         category = NativeApiCategory.MEDIA,
-        androidPermissions = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            setOf(Manifest.permission.READ_MEDIA_IMAGES)
-        } else {
-            setOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        },
+        androidPermissions = emptySet(),
         jsNamespace = "media",
         jsMethod = "pickImage"
     ),
     MEDIA_VIDEO(
         id = "MEDIA_VIDEO",
-        displayName = "Videos (MediaStore)",
-        description = "Read the user's video library via MediaStore.Video.",
+        displayName = "Videos (system picker)",
+        description = "Choose videos through the system picker / SAF.",
         category = NativeApiCategory.MEDIA,
-        androidPermissions = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            setOf(Manifest.permission.READ_MEDIA_VIDEO)
-        } else {
-            setOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        },
+        androidPermissions = emptySet(),
         jsNamespace = "media",
         jsMethod = "pickVideo"
     ),
     MEDIA_AUDIO(
         id = "MEDIA_AUDIO",
-        displayName = "Audio (MediaStore)",
-        description = "Read the user's audio library via MediaStore.Audio.",
+        displayName = "Audio (system picker)",
+        description = "Choose audio through the system picker / SAF.",
         category = NativeApiCategory.MEDIA,
-        androidPermissions = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            setOf(Manifest.permission.READ_MEDIA_AUDIO)
-        } else {
-            setOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        },
+        androidPermissions = emptySet(),
         jsNamespace = "media",
         jsMethod = "pickAudio"
     ),
