@@ -79,8 +79,6 @@ open class StandardUITools(protected val context: Context) : ToolImplementations
                         "" to "com.yek.android.kfc.activitys",
                         // Travel
                         "" to "ctrip.android.view",
-                        "12306" to "com.MobileTicket",
-                        "12306" to "com.MobileTicket",
                         "" to "com.Qunar",
                         "" to "com.Qunar",
                         "out" to "com.sdu.did.psnger",
