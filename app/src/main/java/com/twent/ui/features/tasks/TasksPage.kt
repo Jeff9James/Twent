@@ -863,12 +863,6 @@ private fun YearView(
     }
     val currentMonth = Calendar.getInstance().get(Calendar.MONTH)
     val currentYear = Calendar.getInstance().get(Calendar.YEAR)
-    val yearCal = remember(yearOffset) {
-        Calendar.getInstance().apply {
-            timeInMillis = today
-            add(Calendar.YEAR, yearOffset)
-        }
-    }
     val targetYear = yearCal.get(Calendar.YEAR)
 
     Column(modifier = Modifier.fillMaxWidth()) {
