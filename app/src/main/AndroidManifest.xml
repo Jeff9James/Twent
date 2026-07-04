@@ -236,7 +236,7 @@
             android:exported="false"
             android:label="@string/title_activity_crash_report"
             android:process=":crash"
-            </activity>
+            android:theme="@style/Theme.Operit" />
 
         <activity
             android:name=".core.tools.system.ScreenCaptureActivity"
