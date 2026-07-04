@@ -116,6 +116,8 @@ fun ModelApiSettingsSection(
             ApiProviderType.LLAMA_CPP -> ""
             ApiProviderType.PPINFRA -> "gpt-4o-mini"
             ApiProviderType.KILO_GATEWAY -> "kilo-auto/free"
+            ApiProviderType.OPENCODE_ZEN -> "mimo-v2.5-free"
+            ApiProviderType.OPENCODE_GO -> "mimo-v2.5-free"
             ApiProviderType.NVIDIA_NIMS_GATEWAY -> "meta/llama-3.1-405b-instruct"
             ApiProviderType.OTHER -> ""
         }
@@ -339,6 +341,8 @@ fun ModelApiSettingsSection(
             ApiProviderType.LLAMA_CPP -> "" // llama.cpplocalnotneedwantendpoint
             ApiProviderType.PPINFRA -> "https://api.ppinfra.com/openai/v1/chat/completions"
             ApiProviderType.KILO_GATEWAY -> "https://api.kilo.ai/api/gateway/chat/completions"
+            ApiProviderType.OPENCODE_ZEN -> "https://opencode.ai/zen/v1/chat/completions"
+            ApiProviderType.OPENCODE_GO -> "https://opencode.ai/zen/go/v1/chat/completions"
             ApiProviderType.NVIDIA_NIMS_GATEWAY -> "https://integrate.api.nvidia.com/v1/chat/completions"
             ApiProviderType.OPENAI_GENERIC -> ""
             ApiProviderType.OTHER -> ""
@@ -1089,6 +1093,8 @@ private fun getProviderDisplayName(provider: ApiProviderType, context: android.c
         ApiProviderType.LLAMA_CPP -> context.getString(R.string.provider_llama_cpp)
         ApiProviderType.PPINFRA -> context.getString(R.string.provider_ppinfra)
         ApiProviderType.KILO_GATEWAY -> context.getString(R.string.provider_kilo_gateway)
+        ApiProviderType.OPENCODE_ZEN -> context.getString(R.string.provider_opencode_zen)
+        ApiProviderType.OPENCODE_GO -> context.getString(R.string.provider_opencode_go)
         ApiProviderType.NVIDIA_NIMS_GATEWAY -> context.getString(R.string.provider_nvidia_nims_gateway)
         ApiProviderType.OTHER -> context.getString(R.string.provider_other)
     }
@@ -1673,6 +1679,8 @@ private fun getProviderColor(provider: ApiProviderType): androidx.compose.ui.gra
         ApiProviderType.LLAMA_CPP -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.9f)
         ApiProviderType.PPINFRA -> MaterialTheme.colorScheme.primaryContainer
         ApiProviderType.KILO_GATEWAY -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+        ApiProviderType.OPENCODE_ZEN -> MaterialTheme.colorScheme.secondary
+        ApiProviderType.OPENCODE_GO -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.85f)
         ApiProviderType.NVIDIA_NIMS_GATEWAY -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.85f)
         ApiProviderType.OTHER -> MaterialTheme.colorScheme.surfaceVariant
     }

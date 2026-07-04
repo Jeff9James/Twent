@@ -2981,6 +2981,8 @@
 <string name="provider_google">Provider Google</string>
 <string name="provider_infiniai">Provider Infiniai</string>
     <string name="provider_kilo_gateway">Provider Kilo Gateway</string>
+    <string name="provider_opencode_zen">Opencode Zen</string>
+    <string name="provider_opencode_go">Opencode Go</string>
     <string name="provider_nvidia_nims_gateway">NVIDIA NIMS Gateway</string>
 <string name="provider_llama_cpp">Provider Llama Cpp</string>
 <string name="provider_lmstudio">Provider Lmstudio</string>

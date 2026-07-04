@@ -2965,6 +2965,8 @@
     <string name="provider_lmstudio">LM Studio</string>
     <string name="provider_ppinfra">PPInfra Cloud</string>
     <string name="provider_kilo_gateway">Kilo AI Gateway</string>
+    <string name="provider_opencode_zen">Opencode Zen</string>
+    <string name="provider_opencode_go">Opencode Go</string>
     <string name="provider_nvidia_nims_gateway">NVIDIA NIMS Gateway</string>
     <string name="provider_openai_generic">OpenAI (Generic)</string>
     <string name="provider_other">Other Providers</string>

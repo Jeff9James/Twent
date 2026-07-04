@@ -46,7 +46,7 @@ class ModelConfigManager(private val context: Context) {
         const val DEFAULT_CONFIG_NAME = "model_config_default_name"
 
         // Default API provider type
-        private val DEFAULT_API_PROVIDER_TYPE = ApiProviderType.KILO_GATEWAY
+        private val DEFAULT_API_PROVIDER_TYPE = ApiProviderType.OPENCODE_ZEN
     }
 
     private val json = Json {
@@ -78,10 +78,10 @@ class ModelConfigManager(private val context: Context) {
     }
 
     private fun createFreshDefaultConfig(): ModelConfigData {
-        // Kilo Gateway defaults
-        val defaultEndpoint = "https://api.kilo.ai/api/gateway/chat/completions"
-        val defaultModelName = "kilo-auto/free"
-        
+        // OpenCode Zen defaults
+        val defaultEndpoint = "https://opencode.ai/zen/v1/chat/completions"
+        val defaultModelName = "mimo-v2.5-free"
+
         return ModelConfigData(
                 id = DEFAULT_CONFIG_ID,
                 name = context.getString(R.string.model_config_default_name),

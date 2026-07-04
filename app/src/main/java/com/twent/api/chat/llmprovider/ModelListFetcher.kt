@@ -84,6 +84,7 @@ object ModelListFetcher {
                         val baseUrl = extractBaseUrl(apiEndpoint)
                         "$baseUrl/api/gateway/models"
                     }
+                    ApiProviderType.OPENCODE_ZEN, ApiProviderType.OPENCODE_GO -> "${extractBaseUrl(apiEndpoint)}/v1/models"
                     ApiProviderType.NVIDIA_NIMS_GATEWAY -> {
                         "${extractBaseUrl(apiEndpoint)}/v1/models"
                     }
@@ -253,6 +254,8 @@ object ModelListFetcher {
                                     ApiProviderType.LMSTUDIO,
                                     ApiProviderType.PPINFRA,
                                     ApiProviderType.KILO_GATEWAY,
+                                    ApiProviderType.OPENCODE_ZEN,
+                                    ApiProviderType.OPENCODE_GO,
                                     ApiProviderType.NVIDIA_NIMS_GATEWAY -> parseOpenAIModelResponse(context, responseBody)
                                     ApiProviderType.ANTHROPIC,
                                     ApiProviderType.ANTHROPIC_GENERIC -> parseAnthropicModelResponse(context, responseBody)

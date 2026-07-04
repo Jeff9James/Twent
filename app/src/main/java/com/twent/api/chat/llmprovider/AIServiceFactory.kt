@@ -332,6 +332,20 @@ object AIServiceFactory {
                     supportsVideo = supportsVideo,
                     enableToolCall = enableToolCall
                 )
+            ApiProviderType.OPENCODE_ZEN,
+            ApiProviderType.OPENCODE_GO ->
+                OpenAIProvider(
+                    apiEndpoint = config.apiEndpoint,
+                    apiKeyProvider = apiKeyProvider,
+                    modelName = config.modelName,
+                    client = httpClient,
+                    customHeaders = customHeaders,
+                    providerType = config.apiProviderType,
+                    supportsVision = supportsVision,
+                    supportsAudio = supportsAudio,
+                    supportsVideo = supportsVideo,
+                    enableToolCall = enableToolCall
+                )
             ApiProviderType.KILO_GATEWAY ->
                 OpenAIProvider(
                     apiEndpoint = config.apiEndpoint,
@@ -344,7 +358,7 @@ object AIServiceFactory {
                     supportsAudio = supportsAudio,
                     supportsVideo = supportsVideo,
                     enableToolCall = enableToolCall
-                )    
+                )
             ApiProviderType.NVIDIA_NIMS_GATEWAY ->
                 OpenAIProvider(
                     apiEndpoint = config.apiEndpoint,

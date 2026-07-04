@@ -27,8 +27,10 @@ enum class ApiProviderType {
         LMSTUDIO, // LM Studiolocalmodelservice
         MNN, // MNNlocal
         LLAMA_CPP, // llama.cpp local
-        PPINFRA, // 
+        PPINFRA, //
         KILO_GATEWAY, // Kilo AI Gateway (OpenAI)
+        OPENCODE_ZEN, // OpenCode Zen API (OpenAI-compatible)
+        OPENCODE_GO, // OpenCode GO alternative catalog (OpenAI-compatible)
         NVIDIA_NIMS_GATEWAY, // NVIDIA NIMS Gateway (OpenAI)
         OTHER // other（customendpoint）
 }
@@ -52,7 +54,7 @@ data class ModelConfigData(
         val apiKey: String = "",
         val apiEndpoint: String = "",
         val modelName: String = "",
-        val apiProviderType: ApiProviderType = ApiProviderType.KILO_GATEWAY,
+        val apiProviderType: ApiProviderType = ApiProviderType.OPENCODE_ZEN,
 
         val useMultipleApiKeys: Boolean = false, // yesnoenablemanyAPI Keymode
         val apiKeyPool: List<ApiKeyInfo> = emptyList(), // API Key
@@ -117,7 +119,7 @@ data class ModelConfigSummary(
         val name: String,
         val modelName: String = "",
         val apiEndpoint: String = "",
-        val apiProviderType: ApiProviderType = ApiProviderType.KILO_GATEWAY,
+        val apiProviderType: ApiProviderType = ApiProviderType.OPENCODE_ZEN,
         val modelIndex: Int = 0 // whenmodelNameincludingmanymodel（）when，selectmodel（from0start）
 )
 

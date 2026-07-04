@@ -102,6 +102,14 @@ object EndpointCompleter {
                 return endpoint
             }
 
+            ApiProviderType.OPENCODE_ZEN -> {
+                return completeEndpoint(endpoint)
+            }
+
+            ApiProviderType.OPENCODE_GO -> {
+                return completeEndpoint(endpoint)
+            }
+
             ApiProviderType.KILO_GATEWAY -> {
                 val trimmedEndpoint = endpoint.trim()
                 if (trimmedEndpoint.endsWith("#")) {
