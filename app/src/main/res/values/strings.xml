@@ -3942,7 +3942,6 @@
 <string name="toolreg_execute_intent_action_package_desc">Toolreg Execute Intent Action Package Desc</string>
 <string name="toolreg_execute_intent_component_desc">Toolreg Execute Intent Component Desc</string>
 <string name="toolreg_execute_shell_desc">Toolreg Execute Shell Desc</string>
-<string name="toolreg_configure_node_desc">Toolreg Configure Node Desc</string>
 
 <string name="toolreg_find_files_desc">Toolreg Find Files Desc</string>
 <string name="toolreg_get_chat_messages_desc">Toolreg Get Chat Messages Desc</string>
