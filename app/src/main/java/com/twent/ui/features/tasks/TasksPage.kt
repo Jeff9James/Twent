@@ -1,6 +1,9 @@
 package com.twent.ui.features.tasks
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,8 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,10 +33,13 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -42,11 +48,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +69,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.twent.core.agentrun.AgentRun
@@ -79,12 +90,13 @@ import java.util.Date
 import java.util.Locale
 
 /** View mode for the calendar. */
-private enum class ViewMode { DAY, WEEK, MONTH }
+private enum class ViewMode(val label: String) { DAY("Day"), WEEK("Week"), MONTH("Month") }
 
 /**
  * Tasks page — calendar-style view for all bots, runs, approvals, and subagents.
  *
- * Supports Day / Week / Month views, Google-Calendar-like.
+ * Supports Day / Week / Month views, Google-Calendar-like, with vertical and
+ * horizontal scrolling, and a collapsible calendar section.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,12 +116,12 @@ fun TasksPage(
     var botToDelete by remember { mutableStateOf<Bot?>(null) }
     var selectedRunId by remember { mutableStateOf<String?>(null) }
     var approvalToRespond by remember { mutableStateOf<ApprovalRequest?>(null) }
-    var selectedDayOffset by remember { mutableStateOf(0) }
+    var selectedDayOffset by remember { mutableIntStateOf(0) }
     var viewMode by remember { mutableStateOf(ViewMode.WEEK) }
+    var calendarNavOffset by remember { mutableIntStateOf(0) }
+    var calendarExpanded by remember { mutableStateOf(true) }
 
     // Navigation state for week/month views (start of the displayed period)
-    var calendarNavOffset by remember { mutableStateOf(0) } // 0 = current week/month, -1 = previous, +1 = next
-
     val today: Long = remember {
         val cal = Calendar.getInstance()
         cal.set(Calendar.HOUR_OF_DAY, 0)
@@ -161,10 +173,15 @@ fun TasksPage(
                 onRespond = { approvalToRespond = it },
             )
 
-            // View mode toggle + nav
+            // Navigation bar
             ViewModeBar(
                 selected = viewMode,
-                onSelect = { viewMode = it },
+                expanded = calendarExpanded,
+                onToggleExpand = { calendarExpanded = !calendarExpanded },
+                onSelect = {
+                    viewMode = it
+                    calendarExpanded = true
+                },
                 onPrev = {
                     when (viewMode) {
                         ViewMode.DAY -> selectedDayOffset -= 1
@@ -180,45 +197,52 @@ fun TasksPage(
                     }
                 },
                 onToday = {
-                    selectedDayOffset = 0; calendarNavOffset = 0
+                    selectedDayOffset = 0
+                    calendarNavOffset = 0
                 },
             )
 
-            // Calendar content area
-            when (viewMode) {
-                ViewMode.DAY -> DayView(
-                    runs = runs,
-                    bots = bots.associateBy { it.id },
-                    today = today,
-                    dayOffset = selectedDayOffset,
-                    modifier = Modifier.weight(1f),
-                    onRunClick = { run -> onNavigateToChat(run.chatId) },
-                )
-                ViewMode.WEEK -> WeekView(
-                    runs = runs,
-                    bots = bots.associateBy { it.id },
-                    today = today,
-                    weekOffset = calendarNavOffset,
-                    modifier = Modifier.weight(1f),
-                    onRunClick = { run -> onNavigateToChat(run.chatId) },
-                )
-                ViewMode.MONTH -> MonthView(
-                    runs = runs,
-                    bots = bots.associateBy { it.id },
-                    today = today,
-                    monthOffset = calendarNavOffset,
-                    modifier = Modifier.weight(1f),
-                    onDayClick = { dayOffset -> selectedDayOffset = dayOffset; viewMode = ViewMode.DAY },
-                )
+            // Collapsible calendar content area
+            AnimatedVisibility(
+                visible = calendarExpanded,
+                enter = expandVertically(),
+                exit = shrinkVertically(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    when (viewMode) {
+                        ViewMode.DAY -> DayView(
+                            runs = runs,
+                            bots = bots.associateBy { it.id },
+                            today = today,
+                            dayOffset = selectedDayOffset,
+                            modifier = Modifier.weight(1f),
+                            onRunClick = { run -> onNavigateToChat(run.chatId) },
+                        )
+                        ViewMode.WEEK -> WeekView(
+                            runs = runs,
+                            bots = bots.associateBy { it.id },
+                            today = today,
+                            weekOffset = calendarNavOffset,
+                            modifier = Modifier.weight(1f),
+                            onRunClick = { run -> onNavigateToChat(run.chatId) },
+                        )
+                        ViewMode.MONTH -> MonthView(
+                            runs = runs,
+                            bots = bots.associateBy { it.id },
+                            today = today,
+                            monthOffset = calendarNavOffset,
+                            modifier = Modifier.weight(1f),
+                            onDayClick = { dayOffset ->
+                                selectedDayOffset = dayOffset
+                                viewMode = ViewMode.DAY
+                            },
+                        )
+                    }
+                }
             }
 
             // Bot list below the calendar
-            Text(
-                "Bots",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
-            )
+            BotListHeader(expanded = calendarExpanded, onToggle = { calendarExpanded = !calendarExpanded })
             if (bots.isEmpty()) {
                 Text(
                     "No bots configured. Tap \"New bot\" to ask the AI to create one.",
@@ -230,7 +254,6 @@ fun TasksPage(
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.height(240.dp),
                 ) {
                     items(bots, key = { it.id }) { bot ->
                         BotCard(
@@ -260,23 +283,23 @@ fun TasksPage(
 
     if (showCreateForm) BotFormDialog(onDismiss = { showCreateForm = false })
     botToEdit?.let { bot -> BotFormDialog(initial = bot, onDismiss = { botToEdit = null }) }
-    botToDelete?.let { bot ->
+    botToDelete?.let {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { botToDelete = null },
             title = { Text("Delete bot?") },
             text = {
-                Text("'${bot.name}' will be removed and any pending scheduled/webhook triggers will be cancelled. Past runs remain for reference.")
+                Text("'${it.name}' will be removed and any pending scheduled/webhook triggers will be cancelled. Past runs remain for reference.")
             },
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
                         scope.launch {
-                            when (bot.triggerType) {
-                                TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, bot.id)
+                            when (it.triggerType) {
+                                TriggerType.SCHEDULED -> BotScheduler.cancelBot(context, it.id)
                                 TriggerType.WEBHOOK -> WebhookServer.getInstance(context).reconcileRoutes()
                                 else -> {}
                             }
-                            repository.deleteBot(bot.id)
+                            repository.deleteBot(it.id)
                         }
                         botToDelete = null
                     },
@@ -296,11 +319,14 @@ fun TasksPage(
     }
 }
 
-// ── View mode toggle ─────────────────────────────────────────────────────
+// ── View mode bar ─────────────────────────────────────────────────────────
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ViewModeBar(
     selected: ViewMode,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
     onSelect: (ViewMode) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -309,7 +335,7 @@ private fun ViewModeBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -317,11 +343,11 @@ private fun ViewModeBar(
             IconButton(onClick = onPrev) {
                 Icon(Icons.Outlined.ChevronLeft, contentDescription = "Previous")
             }
-            IconButton(onClick = onToday) {
-                Surface(shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            TextButton(onClick = onToday) {
+                Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(
                         "Today",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -329,19 +355,46 @@ private fun ViewModeBar(
             IconButton(onClick = onNext) {
                 Icon(Icons.Outlined.ChevronRight, contentDescription = "Next")
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ViewMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = selected == mode,
-                    onClick = { onSelect(mode) },
-                    label = { Text(mode.name) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                    ),
+            IconButton(onClick = onToggleExpand) {
+                Icon(
+                    if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = if (expanded) "Collapse calendar" else "Expand calendar",
                 )
             }
         }
+        SingleChoiceSegmentedButtonRow {
+            ViewMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = selected == mode,
+                    onClick = { onSelect(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index, ViewMode.entries.size),
+                ) {
+                    Text(mode.label)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotListHeader(expanded: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onToggle() }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Bots",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.weight(1f))
+        Icon(
+            if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+            contentDescription = null,
+        )
     }
 }
 
@@ -401,7 +454,7 @@ private fun DayView(
                 Calendar.getInstance().apply { timeInMillis = run.startedAt }
                     .get(Calendar.HOUR_OF_DAY)
             }
-            LazyColumn(modifier = Modifier.weight(1f)) {
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
                 for ((hour, hourRuns) in runsByHour.toSortedMap()) {
                     item(key = "hour_$hour") {
                         Row(
@@ -413,7 +466,7 @@ private fun DayView(
                                 "%02d:00".format(hour),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(56.dp),
+                                modifier = Modifier.width(64.dp),
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 hourRuns.forEach { run ->
@@ -428,7 +481,7 @@ private fun DayView(
     }
 }
 
-// ── Week view (Google Calendar style) ────────────────────────────────────
+// ── Week view ────────────────────────────────────────────────────────────
 
 @Composable
 private fun WeekView(
@@ -447,108 +500,101 @@ private fun WeekView(
         cal.timeInMillis
     }
 
-    val dayLabels = remember(weekStart) {
-        val fmt = SimpleDateFormat("d", Locale.getDefault())
-        val dayFmt = SimpleDateFormat("EEE", Locale.getDefault())
-        (0..6).map { dayOff ->
-            val ms = weekStart + dayOff * 24L * 60L * 60L * 1000L
-            dayFmt.format(Date(ms)) to fmt.format(Date(ms))
-        }
+    val weekLabel = remember(weekStart) {
+        val fmt = SimpleDateFormat("d MMM", Locale.getDefault())
+        val start = fmt.format(Date(weekStart))
+        val end = fmt.format(Date(weekStart + 6L * 24L * 60L * 60L * 1000L))
+        "$start - $end"
     }
 
     val runsByDay = remember(runs, weekStart) {
         (0..6).associate { dayOff ->
             val start = weekStart + dayOff * 24L * 60L * 60L * 1000L
             val end = start + 24L * 60L * 60L * 1000L
-            dayOff to runs.filter { it.startedAt in start until end }
+            dayOff to runs.filter { it.startedAt in start until end }.sortedBy { it.startedAt }
         }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Day header row
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-            dayLabels.forEachIndexed { idx, (dayName, dayNum) ->
-                val dayCal = Calendar.getInstance().apply {
-                    timeInMillis = weekStart + idx * 24L * 60L * 60L * 1000L
-                }
-                val isToday = dayCal.get(Calendar.DAY_OF_YEAR) == Calendar.getInstance().get(Calendar.DAY_OF_YEAR) &&
-                    dayCal.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
+        Text(
+            weekLabel,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        val dayNameFmt = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+        val dayNumFmt = remember { SimpleDateFormat("d", Locale.getDefault()) }
+        LazyRow(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(7) { idx ->
+                val dayDate = weekStart + idx * 24L * 60L * 60L * 1000L
+                val cal = Calendar.getInstance().apply { timeInMillis = dayDate }
+                val isToday = cal.get(Calendar.DAY_OF_YEAR) == Calendar.getInstance().get(Calendar.DAY_OF_YEAR) &&
+                    cal.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
+                val dayRuns = runsByDay[idx].orEmpty()
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = 3.dp),
+                        .width(140.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isToday)
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            else
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                        )
+                        .padding(vertical = 12.dp, horizontal = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        dayName,
+                        dayNameFmt.format(Date(dayDate)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                        color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Surface(
-                        shape = CircleShape,
                         color = if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        modifier = Modifier.size(26.dp),
+                        shape = CircleShape,
+                        modifier = Modifier.size(30.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
-                                dayNum,
+                                dayNumFmt.format(Date(dayDate)),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
-                }
-            }
-        }
-
-        // Week running schedule: 7 day columns rendered as caps/rows traces
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            dayLabels.forEachIndexed { idx, (dayName, dayNum) ->
-                val dayRuns = runsByDay[idx].orEmpty().sortedBy { it.startedAt }
-                val shown = dayRuns.take(3)
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    shown.forEach { run ->
-                        val label = botNameFor(run, bots).take(11).ifEmpty { "subagent" }
-                        Surface(
-                            onClick = { onRunClick(run) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = runStatusColor(run.status).copy(alpha = 0.18f),
-                        ) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = runStatusColor(run.status),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
                     if (dayRuns.isEmpty()) {
                         Text(
-                            "No meeting",
+                            "No runs",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                             textAlign = TextAlign.Center,
                         )
-                    } else if (dayRuns.size > 3) {
-                        Text(
-                            "+${dayRuns.size - 3} more",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(dayRuns) { run ->
+                                val label = botNameFor(run, bots).take(24).ifEmpty { "subagent" }
+                                Surface(
+                                    onClick = { onRunClick(run) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = runStatusColor(run.status).copy(alpha = 0.18f),
+                                ) {
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = runStatusColor(run.status),
+                                        overflow = TextOverflow.Ellipsis,
+                                        maxLines = 2,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -581,7 +627,6 @@ private fun MonthView(
     val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - cal.firstDayOfWeek
     val startPadding = if (firstDayOfWeek < 0) firstDayOfWeek + 7 else firstDayOfWeek
 
-    // Build a map: day-of-month -> count of runs on that day
     val monthStart = remember(monthOffset) {
         Calendar.getInstance().apply {
             timeInMillis = today
@@ -594,18 +639,12 @@ private fun MonthView(
         }.timeInMillis
     }
     val runsByDay = remember(runs, monthOffset) {
-        val map = mutableMapOf<Int, Int>()
         val nextMonth = Calendar.getInstance().apply {
             timeInMillis = monthStart
             add(Calendar.MONTH, 1)
         }.timeInMillis
-        for (run in runs) {
-            if (run.startedAt in monthStart until nextMonth) {
-                val day = Calendar.getInstance().apply { timeInMillis = run.startedAt }.get(Calendar.DAY_OF_MONTH)
-                map[day] = (map[day] ?: 0) + 1
-            }
-        }
-        map
+        runs.filter { it.startedAt in monthStart until nextMonth }
+            .groupBy { Calendar.getInstance().apply { timeInMillis = it.startedAt }.get(Calendar.DAY_OF_MONTH) }
     }
 
     val todayDayOfMonth = remember(today) {
@@ -627,7 +666,6 @@ private fun MonthView(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
 
-        // Day name headers
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
             dayNames.forEach { name ->
                 Text(
@@ -642,11 +680,10 @@ private fun MonthView(
 
         Spacer(Modifier.height(4.dp))
 
-        // Calendar grid
         val totalCells = startPadding + daysInMonth
         val rows = (totalCells + 6) / 7
 
-        LazyColumn(modifier = Modifier.weight(1f)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
             for (row in 0 until rows) {
                 val rowIndex = row
                 item(key = "week_$rowIndex") {
@@ -656,13 +693,13 @@ private fun MonthView(
                             val dayNum = cellIndex - startPadding + 1
                             val isValid = dayNum in 1..daysInMonth
                             val isToday = isValid && dayNum == todayDayOfMonth
-                            val runCount = if (isValid) runsByDay[dayNum] ?: 0 else 0
+                            val runCount = if (isValid) (runsByDay[dayNum]?.size ?: 0) else 0
 
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .aspectRatio(1.05f)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                         else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
@@ -671,25 +708,28 @@ private fun MonthView(
                                 contentAlignment = Alignment.TopCenter,
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
                                         if (isValid) dayNum.toString() else "",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                                         fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (isToday) MaterialTheme.colorScheme.primary
                                         else if (isValid) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                                     )
                                     if (runCount > 0) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)) {
-                                            repeat(minOf(runCount, 3)) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            repeat(minOf(runCount, 5)) { idx ->
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(5.dp)
+                                                        .size(6.dp)
                                                         .clip(CircleShape)
-                                                        .background(monthDotColors()[it % monthDotColors().size]),
+                                                        .background(monthDotColors()[idx % monthDotColors().size]),
                                                 )
                                             }
                                         }
@@ -704,14 +744,7 @@ private fun MonthView(
     }
 }
 
-private data class DotColor(val color: Color, val label: String, val status: AgentRunStatus) // unused placeholder
-private fun monthDotColors(): List<Color> = listOf(
-    Color(0xFF9C27B0),
-    Color(0xFF64B5F6),
-    Color(0xFF81C784),
-)
-
-// ── Existing components (unchanged) ──────────────────────────────────────
+// ── Pending approvals ────────────────────────────────────────────────────
 
 @Composable
 private fun PendingApprovalsSection(
@@ -752,14 +785,14 @@ private fun PendingApprovalsSection(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(8.dp))
-                    androidx.compose.material3.TextButton(
-                        onClick = { onRespond(approval) },
-                    ) { Text("Respond") }
+                    TextButton(onClick = { onRespond(approval) }) { Text("Respond") }
                 }
             }
         }
     }
 }
+
+// ── Bot cards ────────────────────────────────────────────────────────────
 
 @Composable
 private fun BotCard(
@@ -809,16 +842,25 @@ private fun BotCard(
                 )
                 Row {
                     IconButton(onClick = onEdit) {
-                        Icon(Icons.Outlined.Edit, contentDescription = "Edit ${bot.name}",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = "Edit ${bot.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     IconButton(onClick = onDelete) {
-                        Icon(Icons.Outlined.Delete, contentDescription = "Delete ${bot.name}",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = "Delete ${bot.name}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     IconButton(onClick = onTrigger) {
-                        Icon(Icons.Outlined.PlayArrow, contentDescription = "Trigger ${bot.name}",
-                            tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            Icons.Outlined.PlayArrow,
+                            contentDescription = "Trigger ${bot.name}",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }
@@ -879,7 +921,7 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
     val time = timeFmt.format(Date(run.startedAt))
     val durationSec = ((run.endedAt ?: System.currentTimeMillis()) - run.startedAt) / 1000
     val durationLabel = if (durationSec < 60) "${durationSec}s"
-                        else "${durationSec / 60}m ${durationSec % 60}s"
+    else "${durationSec / 60}m ${durationSec % 60}s"
     val botName = bot?.name ?: run.botId?.take(8) ?: "(subagent)"
     val isLive = run.status == AgentRunStatus.LIVE
     val rowColor = when (run.status) {
@@ -912,7 +954,7 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
                     color = rowColor,
                 )
             }
-            if (run.status == AgentRunStatus.LIVE) {
+            if (isLive) {
                 Text("Running… started $time", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (run.finalMessage != null) {
@@ -928,4 +970,16 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
             }
         }
     }
+}
+
+private fun monthDotColors(): List<Color> = listOf(
+    Color(0xFF9C27B0),
+    Color(0xFF64B5F6),
+    Color(0xFF81C784),
+)
+
+@Preview
+@Composable
+private fun PreviewTasksPage() {
+    TasksPage()
 }
