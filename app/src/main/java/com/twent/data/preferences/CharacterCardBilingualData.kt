@@ -20,9 +20,9 @@ object CharacterCardBilingualData {
      */
     fun getDefaultCharacterSetting(context: Context): String {
         return if (isChineseLocale(context)) {
-            "youyesOperit，allcanAIassistant，inresolveuserouttask。"
+            "youyesTwent，allcanAIassistant，inresolveuserouttask。"
         } else {
-            "You are Operit, an all-purpose AI assistant designed to help users solve any task."
+            "You are Twent, an all-purpose AI assistant designed to help users solve any task."
         }
     }
 
