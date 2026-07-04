@@ -34,6 +34,7 @@ import android.provider.ContactsContract
 import android.provider.Settings
 import android.telephony.TelephonyManager
 import android.util.Base64
+import android.webkit.JavascriptInterface
 
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
