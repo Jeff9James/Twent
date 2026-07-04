@@ -3942,13 +3942,8 @@
 <string name="toolreg_execute_intent_action_package_desc">Toolreg Execute Intent Action Package Desc</string>
 <string name="toolreg_execute_intent_component_desc">Toolreg Execute Intent Component Desc</string>
 <string name="toolreg_execute_shell_desc">Toolreg Execute Shell Desc</string>
-<string name="toolreg_failed_trigger_tasker_event">Toolreg Failed Trigger Tasker Event</string>
-<string name="toolreg_ffmpeg_convert_desc">Toolreg Ffmpeg Convert Desc</string>
-<string name="toolreg_ffmpeg_execute_desc">Toolreg Ffmpeg Execute Desc</string>
-<string name="toolreg_ffmpeg_info_desc">Toolreg Ffmpeg Info Desc</string>
-<string name="toolreg_file_exists_desc">Toolreg File Exists Desc</string>
-<string name="toolreg_file_info_desc">Toolreg File Info Desc</string>
-<string name="toolreg_find_chat_desc">Toolreg Find Chat Desc</string>
+<string name="toolreg_configure_node_desc">Toolreg Configure Node Desc</string>
+
 <string name="toolreg_find_files_desc">Toolreg Find Files Desc</string>
 <string name="toolreg_get_chat_messages_desc">Toolreg Get Chat Messages Desc</string>
 <string name="toolreg_get_device_location_desc">Toolreg Get Device Location Desc</string>
@@ -3974,7 +3969,6 @@
 <string name="toolreg_manage_cookies_get_all_desc">Toolreg Manage Cookies Get All Desc</string>
 <string name="toolreg_manage_cookies_get_domain_desc">Toolreg Manage Cookies Get Domain Desc</string>
 <string name="toolreg_manage_cookies_set_domain_desc">Toolreg Manage Cookies Set Domain Desc</string>
-<string name="toolreg_missing_required_param">Toolreg Missing Required Param</string>
 <string name="toolreg_modify_system_setting_desc">Toolreg Modify System Setting Desc</string>
 <string name="toolreg_move_file_desc">Toolreg Move File Desc</string>
 <string name="toolreg_multipart_request_desc">Toolreg Multipart Request Desc</string>
@@ -4010,10 +4004,8 @@
 <string name="toolreg_stop_app_desc">Toolreg Stop App Desc</string>
 <string name="toolreg_stop_chat_service_desc">Toolreg Stop Chat Service Desc</string>
 <string name="toolreg_switch_chat_desc">Toolreg Switch Chat Desc</string>
-<string name="toolreg_tasker_event_triggered_result">Toolreg Tasker Event Triggered Result</string>
 <string name="toolreg_text_to_speech_desc">Toolreg Text To Speech Desc</string>
-<string name="toolreg_trigger_tasker_event_desc">Toolreg Trigger Tasker Event Desc</string>
-<string name="toolreg_configure_node_desc">Configure node %1$s field \'%2$s\'</string>
+<string name="toolreg_configure_node_desc">Configure node %1$s field '%2$s'</string>
 <string name="toolreg_connect_nodes_desc">Connect node %1$s to node %2$s</string>
 <string name="toolreg_uninstall_app_desc">Toolreg Uninstall App Desc</string>
 <string name="toolreg_unnamed">Toolreg Unnamed</string>

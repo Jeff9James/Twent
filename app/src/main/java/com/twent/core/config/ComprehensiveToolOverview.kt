@@ -214,12 +214,6 @@ Example - Connect a GitHub account:
 • agent_status - Check chat processing status
 
 ═══════════════════════════════════════════════════════════════════════
-### 11. TASKER INTEGRATION
-═══════════════════════════════════════════════════════════════════════
-
-• trigger_tasker_event - Trigger Tasker events for automation
-
-═══════════════════════════════════════════════════════════════════════
 ### 12. MEDIA PROCESSING
 ════════════════════════════════════════════════════════════════════════
 

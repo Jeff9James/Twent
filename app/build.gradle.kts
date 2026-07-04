@@ -328,9 +328,6 @@ dependencies {
     // Navigation Compose
     implementation(libs.navigation.compose)
 
-    // Tasker Plugin Library
-    implementation("com.joaomgcd:taskerpluginlibrary:0.4.10")
-
     // WorkManager for scheduled workflows
     implementation(libs.work.runtime.ktx)
 

@@ -236,17 +236,7 @@
             android:exported="false"
             android:label="@string/title_activity_crash_report"
             android:process=":crash"
-            android:theme="@style/Theme.Operit" />
-
-        <activity
-            android:name=".integrations.tasker.ActivityConfigAIAgentAction"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="AI Agent Action">
-            <intent-filter>
-                <action android:name="net.dinglisch.android.tasker.ACTION_EDIT_EVENT" />
-            </intent-filter>
-        </activity>
+            </activity>
 
         <activity
             android:name=".core.tools.system.ScreenCaptureActivity"

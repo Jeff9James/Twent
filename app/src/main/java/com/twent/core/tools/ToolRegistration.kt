@@ -9,7 +9,6 @@ import com.twent.core.tools.mcp.MCPToolExecutor
 import com.twent.data.model.AITool
 import com.twent.data.model.ToolResult
 import com.twent.core.tools.StringResultData
-import com.twent.integrations.tasker.triggerAIAgentAction
 import com.twent.services.FloatingChatService
 import com.twent.ui.common.displays.VirtualDisplayOverlay
 import kotlinx.coroutines.Dispatchers
@@ -392,57 +391,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 deviceInfoTool.invoke(tool)
             }
     )
-    
-    // Taskereventtriggertool
-    handler.registerTool(
-            name = "trigger_tasker_event",
-            descriptionGenerator = { tool ->
-                val taskType = tool.parameters.find { it.name == "task_type" }?.value ?: ""
-                val args = tool.parameters.filter { it.name.startsWith("arg1") }.joinToString(",")
-                s(R.string.toolreg_trigger_tasker_event_desc, taskType, args)
-            },
-            executor = { tool ->
-                val params = tool.parameters.associate { it.name to it.value }
-                val taskType = params["task_type"]
-                if (taskType.isNullOrBlank()) {
-                    ToolResult(
-                        toolName = tool.name,
-                        success = false,
-                        result = StringResultData(""),
-                        error = s(R.string.toolreg_missing_required_param, "task_type")
-                    )
-                } else {
-                    val args = params.filterKeys { it != "task_type" }
-                    try {
-                        context.triggerAIAgentAction(
-                            taskType,
-                            args
-                        )
-                        ToolResult(
-                            toolName = tool.name,
-                            success = true,
-                            result =
-                                    StringResultData(
-                                            s(R.string.toolreg_tasker_event_triggered_result, taskType)
-                                    )
-                        )
-                    } catch (e: Exception) {
-                        ToolResult(
-                            toolName = tool.name,
-                            success = false,
-                            result = StringResultData(""),
-                            error =
-                                    s(
-                                            R.string.toolreg_failed_trigger_tasker_event,
-                                            e.message ?: ""
-                                    )
-                        )
-                    }
-                }
-            }
-    )
 
-    
     val chatManagerTool = ToolGetter.getChatManagerTool(context)
 
     val botTools = com.twent.core.bots.BotTools(context)

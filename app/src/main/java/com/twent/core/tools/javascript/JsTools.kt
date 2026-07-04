@@ -229,12 +229,6 @@ fun getJsToolsDefinition(): String {
                     return toolCall("send_broadcast", options);
                 }
             },
-            // Tasker event
-            Tasker: {
-                triggerEvent: (params) => {
-                    return toolCall("trigger_tasker_event", params || {});
-                }
-            },
             UI: {
                 getPageInfo: () => toolCall("get_page_info"),
                 tap: (x, y) => toolCall("tap", { x, y }),

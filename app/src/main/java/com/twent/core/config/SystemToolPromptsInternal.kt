@@ -384,61 +384,6 @@ object SystemToolPromptsInternal {
                     )
             ),
             SystemToolPromptCategory(
-                categoryName = "Tasker Tools",
-                tools =
-                    listOf(
-                        ToolPrompt(
-                            name = "trigger_tasker_event",
-                            description = "Trigger a Tasker event.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "task_type",
-                                        type = "string",
-                                        description = "Tasker event type",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg1",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg2",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg3",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg4",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg5",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "args_json",
-                                        type = "string",
-                                        description = "optional, JSON object string",
-                                        required = false
-                                    )
-                                )
-                        )
-                    )
-            ),
-            SystemToolPromptCategory(
                 categoryName = "Chat Tools",
                 tools =
                     listOf(
@@ -1635,61 +1580,6 @@ object SystemToolPromptsInternal {
                                 ToolParameterSchema(name = "path", type = "string", description = "file path", required = true),
                                 ToolParameterSchema(name = "title", type = "string", description = "optionaltitle", required = false, default = "\"Share File\"")
                             )
-                        )
-                    )
-            ),
-            SystemToolPromptCategory(
-                categoryName = "Tasker tool",
-                tools =
-                    listOf(
-                        ToolPrompt(
-                            name = "trigger_tasker_event",
-                            description = "trigger Tasker event。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "task_type",
-                                        type = "string",
-                                        description = "Tasker eventtype",
-                                        required = true
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg1",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg2",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg3",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg4",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "arg5",
-                                        type = "string",
-                                        description = "optional",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "args_json",
-                                        type = "string",
-                                        description = "optional，JSON objectstring",
-                                        required = false
-                                    )
-                                )
                         )
                     )
             ),
