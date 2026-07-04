@@ -459,8 +459,9 @@ private fun DayView(
             1 -> "Tomorrow"
             else -> ""
         }
-        val fmt = SimpleDateFormat("EEEE, d MMM", Locale.getDefault())
-        "$fmt · ${Calendar.getInstance().apply { timeInMillis = dayStart }.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault())}"
+        val formattedLabel = SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(Date(dayStart))
+        val dayName = Calendar.getInstance().apply { timeInMillis = dayStart }.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault())
+        "$formattedLabel  •  $dayName"
     }
 
     val runsByHour = remember(dayRuns) {
@@ -486,25 +487,40 @@ private fun DayView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                if (isCurrentHour)
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                else Color.Transparent
+                               when {
+                                    isCurrentHour -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                    hour % 2 == 0 -> MaterialTheme.colorScheme.surface.copy(alpha = 0.30f)
+                                    else -> Color.Transparent
+                                }
                             )
                             .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.Top,
                     ) {
-                        Text(
-                            "%02d:00".format(hour),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (isCurrentHour) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(56.dp),
-                        )
+                        Column(
+                            modifier = Modifier
+                                .width(64.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (isCurrentHour)
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                    else
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalAlignment = Alignment.End,
+                        ) {
+                            Text(
+                                "%02d:00".format(hour),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isCurrentHour) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isCurrentHour) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Divider(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .width(1.dp)
                                 .padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                            color = if (isCurrentHour) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
                         )
                         Column(
                             modifier = Modifier
@@ -513,11 +529,18 @@ private fun DayView(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             if (hourRuns.isEmpty()) {
-                                Text(
-                                    "—",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(28.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    Text(
+                                        "—",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                    )
+                                }
                             } else {
                                 hourRuns.forEach { run ->
                                     RunTimelineRow(run = run, bot = bots[run.botId], onClick = { onRunClick(run) })
@@ -835,6 +858,19 @@ private fun YearView(
         map
     }
 
+    val monthNames = remember {
+        (0 until 12).map { SimpleDateFormat("MMMM", Locale.getDefault()).format(Calendar.getInstance().apply { set(Calendar.MONTH, it); set(Calendar.DAY_OF_MONTH, 1) }.time) }
+    }
+    val currentMonth = Calendar.getInstance().get(Calendar.MONTH)
+    val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+    val yearCal = remember(yearOffset) {
+        Calendar.getInstance().apply {
+            timeInMillis = today
+            add(Calendar.YEAR, yearOffset)
+        }
+    }
+    val targetYear = yearCal.get(Calendar.YEAR)
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             yearLabel,
@@ -842,39 +878,142 @@ private fun YearView(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val months = (0 until 12).chunked(3)
-            items(months) { rowMonths ->
+
+        Divider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+
+        LazyColumn(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 10.dp)) {
+
+            items(12) { month ->
+                val isCurrent = targetYear == currentYear && month == currentMonth
+                val weekCounts = remember(monthCounts, month, targetYear) {
+                    val start = Calendar.getInstance().apply {
+                        timeInMillis = today
+                        set(Calendar.YEAR, targetYear)
+                        set(Calendar.MONTH, month)
+                        set(Calendar.DAY_OF_MONTH, 1)
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                    val end = Calendar.getInstance().apply { timeInMillis = start; add(Calendar.MONTH, 1) }.timeInMillis
+                    val mapped = mutableMapOf<Int, Int>()
+                    for (i in 1..31) {
+                        mapped[i] = 0
+                    }
+                    for (run in runs) {
+                        if (run.startedAt in start until end) {
+                            val day = Calendar.getInstance().apply { timeInMillis = run.startedAt }.get(Calendar.DAY_OF_MONTH)
+                            mapped[day] = (mapped[day] ?: 0) + 1
+                        }
+                    }
+                    val weeks = mutableListOf<Pair<Int, Int>>()
+                    var day = 1
+                    val daysInMonth = Calendar.getInstance().apply { timeInMillis = start }.getActualMaximum(Calendar.DAY_OF_MONTH)
+                    while (day <= daysInMonth) {
+                        var count = 0
+                        val weekEnd = minOf(day + 6, daysInMonth)
+                        for (d in day..weekEnd) {
+                            count += mapped[d] ?: 0
+                        }
+                        weeks.add(day to count)
+                        day = weekEnd + 1
+                    }
+                    weeks
+                }
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    for (month in rowMonths) {
-                        val label = SimpleDateFormat("MMM", Locale.getDefault()).format(
-                            Calendar.getInstance().apply { set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, 1) }.time
+                    Column(modifier = Modifier.width(64.dp), horizontalAlignment = Alignment.End) {
+                        Text(
+                            monthNames[month].take(3).uppercase(Locale.getDefault()),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
-                        val hasRuns = (monthCounts[month] ?: 0) > 0
-                        Surface(
-                            onClick = { onMonthClick(month) },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                            modifier = Modifier.weight(1f),
+                        Text(
+                            "${month + 1}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+
+                    Divider(
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp)
+                            .width(1.dp)
+                            .height(36.dp),
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            Text(
+                                monthNames[month],
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            val total = monthCounts[month] ?: 0
+                            Surface(
+                                color = if (total > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.4f),
+                                shape = CircleShape,
+                                modifier = Modifier.size(28.dp),
                             ) {
-                                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                if (hasRuns) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                        shape = CircleShape,
-                                        modifier = Modifier.size(10.dp),
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "$total",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (total > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (weekCounts.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(18.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                for ((weekStartDay, count) in weekCounts) {
+                                    val daysInWeek = if (weekCounts.last() == (weekStartDay to count)) {
+                                        Calendar.getInstance().apply { timeInMillis = today; set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH) - weekStartDay + 1
+                                    } else 7
+                                    val intensity = minOf(count.toFloat() / 3f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(daysInWeek.toFloat())
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(
+                                                if (count > 0) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f + intensity * 0.7f)
+                                                else Color.Transparent
+                                            )
+                                            .then(if (count > 0) Modifier.padding(2.dp) else Modifier),
+                                        contentAlignment = Alignment.Center
                                     ) {}
                                 }
                             }
