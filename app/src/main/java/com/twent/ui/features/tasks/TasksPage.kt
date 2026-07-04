@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,8 +49,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,8 +94,8 @@ private enum class ViewMode(val label: String) { DAY("Day"), WEEK("Week"), MONTH
 /**
  * Tasks page — calendar-style view for all bots, runs, approvals, and subagents.
  *
- * Supports Day / Week / Month views, Google-Calendar-like, with vertical and
- * horizontal scrolling, and a collapsible calendar section.
+ * Supports Day/Week/Month views with vertical + horizontal scroll, and a
+ * collapsible calendar section.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,7 +120,6 @@ fun TasksPage(
     var calendarNavOffset by remember { mutableIntStateOf(0) }
     var calendarExpanded by remember { mutableStateOf(true) }
 
-    // Navigation state for week/month views (start of the displayed period)
     val today: Long = remember {
         val cal = Calendar.getInstance()
         cal.set(Calendar.HOUR_OF_DAY, 0)
@@ -131,18 +129,13 @@ fun TasksPage(
         cal.timeInMillis
     }
 
-    // Reactive load
     val reloadSignal = remember { MutableStateFlow(0) }
     LaunchedEffect(Unit) {
-        scope.launch {
-            repository.botUpdateEvents.collect { reloadSignal.value = reloadSignal.value + 1 }
-        }
-        scope.launch {
-            approvalRepository.events.collect { reloadSignal.value = reloadSignal.value + 1 }
-        }
+        scope.launch { repository.botUpdateEvents.collect { reloadSignal.value++ } }
+        scope.launch { approvalRepository.events.collect { reloadSignal.value++ } }
         scope.launch {
             com.twent.core.agentrun.AgentRunRepository
-                .getInstance(context).runUpdateEvents.collect { reloadSignal.value = reloadSignal.value + 1 }
+                .getInstance(context).runUpdateEvents.collect { reloadSignal.value++ }
         }
     }
     LaunchedEffect(reloadSignal.value) {
@@ -166,14 +159,12 @@ fun TasksPage(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            // Pending approvals section
             PendingApprovalsSection(
                 approvals = pendingApprovals,
                 bots = bots.associateBy { it.id },
                 onRespond = { approvalToRespond = it },
             )
 
-            // Navigation bar
             ViewModeBar(
                 selected = viewMode,
                 expanded = calendarExpanded,
@@ -202,7 +193,6 @@ fun TasksPage(
                 },
             )
 
-            // Collapsible calendar content area
             AnimatedVisibility(
                 visible = calendarExpanded,
                 enter = expandVertically(),
@@ -215,7 +205,7 @@ fun TasksPage(
                             bots = bots.associateBy { it.id },
                             today = today,
                             dayOffset = selectedDayOffset,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             onRunClick = { run -> onNavigateToChat(run.chatId) },
                         )
                         ViewMode.WEEK -> WeekView(
@@ -223,7 +213,7 @@ fun TasksPage(
                             bots = bots.associateBy { it.id },
                             today = today,
                             weekOffset = calendarNavOffset,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             onRunClick = { run -> onNavigateToChat(run.chatId) },
                         )
                         ViewMode.MONTH -> MonthView(
@@ -231,7 +221,7 @@ fun TasksPage(
                             bots = bots.associateBy { it.id },
                             today = today,
                             monthOffset = calendarNavOffset,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             onDayClick = { dayOffset ->
                                 selectedDayOffset = dayOffset
                                 viewMode = ViewMode.DAY
@@ -241,7 +231,6 @@ fun TasksPage(
                 }
             }
 
-            // Bot list below the calendar
             BotListHeader(expanded = calendarExpanded, onToggle = { calendarExpanded = !calendarExpanded })
             if (bots.isEmpty()) {
                 Text(
@@ -319,9 +308,6 @@ fun TasksPage(
     }
 }
 
-// ── View mode bar ─────────────────────────────────────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ViewModeBar(
     selected: ViewMode,
@@ -362,15 +348,17 @@ private fun ViewModeBar(
                 )
             }
         }
-        SingleChoiceSegmentedButtonRow {
-            ViewMode.entries.forEachIndexed { index, mode ->
-                SegmentedButton(
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ViewMode.entries.forEach { mode ->
+                FilterChip(
                     selected = selected == mode,
                     onClick = { onSelect(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, ViewMode.entries.size),
-                ) {
-                    Text(mode.label)
-                }
+                    label = { Text(mode.label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                    ),
+                )
             }
         }
     }
@@ -398,8 +386,6 @@ private fun BotListHeader(expanded: Boolean, onToggle: () -> Unit) {
     }
 }
 
-// ── Day view ─────────────────────────────────────────────────────────────
-
 @Composable
 private fun DayView(
     runs: List<AgentRun>,
@@ -418,14 +404,13 @@ private fun DayView(
     val dayLabel = remember(dayOffset) {
         val cal = Calendar.getInstance()
         cal.timeInMillis = dayStart
-        val sdf = SimpleDateFormat("EEEE, MMM d", Locale.getDefault())
         val suffix = when (dayOffset) {
             0 -> " (Today)"
             -1 -> " (Yesterday)"
             1 -> " (Tomorrow)"
             else -> ""
         }
-        sdf.format(cal.time) + suffix
+        SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(cal.time) + suffix
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -480,8 +465,6 @@ private fun DayView(
         }
     }
 }
-
-// ── Week view ────────────────────────────────────────────────────────────
 
 @Composable
 private fun WeekView(
@@ -602,8 +585,6 @@ private fun WeekView(
     }
 }
 
-// ── Month view ───────────────────────────────────────────────────────────
-
 @Composable
 private fun MonthView(
     runs: List<AgentRun>,
@@ -647,9 +628,7 @@ private fun MonthView(
             .groupBy { Calendar.getInstance().apply { timeInMillis = it.startedAt }.get(Calendar.DAY_OF_MONTH) }
     }
 
-    val todayDayOfMonth = remember(today) {
-        if (monthOffset == 0) Calendar.getInstance().get(Calendar.DAY_OF_MONTH) else -1
-    }
+    val todayDayOfMonth = remember(today) { if (monthOffset == 0) Calendar.getInstance().get(Calendar.DAY_OF_MONTH) else -1 }
 
     val dayNames = remember {
         val fmt = SimpleDateFormat("EEE", Locale.getDefault())
@@ -744,8 +723,6 @@ private fun MonthView(
     }
 }
 
-// ── Pending approvals ────────────────────────────────────────────────────
-
 @Composable
 private fun PendingApprovalsSection(
     approvals: List<ApprovalRequest>,
@@ -791,8 +768,6 @@ private fun PendingApprovalsSection(
         }
     }
 }
-
-// ── Bot cards ────────────────────────────────────────────────────────────
 
 @Composable
 private fun BotCard(
@@ -955,8 +930,7 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
                 )
             }
             if (isLive) {
-                Text("Running… started $time", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Running… started $time", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (run.finalMessage != null) {
                 Text(
                     run.finalMessage.take(160) + if (run.finalMessage.length > 160) "…" else "",
@@ -965,8 +939,7 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
                     maxLines = 2,
                 )
             } else {
-                Text("started $time", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("started $time", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
