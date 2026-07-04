@@ -6,4 +6,4 @@
     android:canRetrieveWindowContent="true"
     android:canPerformGestures="true"
     android:canTakeScreenshot="true"
-    android:isAccessibilityTool="true" />
+    android:isAccessibilityTool="false" />
