@@ -21,6 +21,11 @@ android {
     namespace = "com.twent"
     compileSdk = 35
 
+    kapt {
+        includeCompileClasspath = false
+        correctErrorTypes = true
+    }
+
     signingConfigs {
         val releaseKeystorePath = localProperties.getProperty("RELEASE_STORE_FILE")
         val releaseStorePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
