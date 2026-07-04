@@ -89,12 +89,12 @@ import java.util.Date
 import java.util.Locale
 
 /** View mode for the calendar. */
-private enum class ViewMode(val label: String) { DAY("Day"), WEEK("Week"), MONTH("Month") }
+private enum class ViewMode(val label: String) { DAY("Day"), WEEK("Week"), MONTH("Month"), YEAR("Year") }
 
 /**
  * Tasks page — calendar-style view for all bots, runs, approvals, and subagents.
  *
- * Supports Day/Week/Month views with vertical + horizontal scroll, and a
+ * Supports Day/Week/Month/Year views with vertical + horizontal scroll, and a
  * collapsible calendar section.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,6 +118,7 @@ fun TasksPage(
     var selectedDayOffset by remember { mutableIntStateOf(0) }
     var viewMode by remember { mutableStateOf(ViewMode.WEEK) }
     var calendarNavOffset by remember { mutableIntStateOf(0) }
+    var yearOffset by remember { mutableIntStateOf(0) }
     var calendarExpanded by remember { mutableStateOf(true) }
 
     val today: Long = remember {
@@ -168,6 +169,39 @@ fun TasksPage(
             ViewModeBar(
                 selected = viewMode,
                 expanded = calendarExpanded,
+                todayLabel = remember(viewMode, selectedDayOffset, calendarNavOffset, yearOffset) {
+                    when (viewMode) {
+                        ViewMode.DAY -> {
+                            val c = Calendar.getInstance().apply { timeInMillis = today + selectedDayOffset * 24L * 60L * 60L * 1000L }
+                            SimpleDateFormat("d MMM", Locale.getDefault()).format(c.time)
+                        }
+                        ViewMode.WEEK -> {
+                            val c = Calendar.getInstance().apply {
+                                timeInMillis = today
+                                firstDayOfWeek = firstDayOfWeek
+                            }
+                            c.set(Calendar.DAY_OF_WEEK, c.firstDayOfWeek)
+                            c.add(Calendar.WEEK_OF_YEAR, calendarNavOffset)
+                            SimpleDateFormat("d MMM", Locale.getDefault()).format(c.time)
+                        }
+                        ViewMode.MONTH -> {
+                            val c = Calendar.getInstance().apply {
+                                timeInMillis = today
+                                set(Calendar.DAY_OF_MONTH, 1)
+                                add(Calendar.MONTH, calendarNavOffset)
+                            }
+                            SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(c.time)
+                        }
+                        ViewMode.YEAR -> {
+                            val c = Calendar.getInstance().apply {
+                                timeInMillis = today
+                                set(Calendar.DAY_OF_YEAR, 1)
+                                add(Calendar.YEAR, yearOffset)
+                            }
+                            SimpleDateFormat("yyyy", Locale.getDefault()).format(c.time)
+                        }
+                    }
+                },
                 onToggleExpand = { calendarExpanded = !calendarExpanded },
                 onSelect = {
                     viewMode = it
@@ -178,6 +212,7 @@ fun TasksPage(
                         ViewMode.DAY -> selectedDayOffset -= 1
                         ViewMode.WEEK -> calendarNavOffset -= 1
                         ViewMode.MONTH -> calendarNavOffset -= 1
+                        ViewMode.YEAR -> yearOffset -= 1
                     }
                 },
                 onNext = {
@@ -185,11 +220,14 @@ fun TasksPage(
                         ViewMode.DAY -> selectedDayOffset += 1
                         ViewMode.WEEK -> calendarNavOffset += 1
                         ViewMode.MONTH -> calendarNavOffset += 1
+                        ViewMode.YEAR -> yearOffset += 1
                     }
                 },
                 onToday = {
+                    viewMode = ViewMode.MONTH
                     selectedDayOffset = 0
                     calendarNavOffset = 0
+                    yearOffset = 0
                 },
             )
 
@@ -225,6 +263,15 @@ fun TasksPage(
                             onDayClick = { dayOffset ->
                                 selectedDayOffset = dayOffset
                                 viewMode = ViewMode.DAY
+                            },
+                        )
+                        ViewMode.YEAR -> YearView(
+                            runs = runs,
+                            today = today,
+                            yearOffset = yearOffset,
+                            onMonthClick = { monthOff ->
+                                calendarNavOffset = monthOff
+                                viewMode = ViewMode.MONTH
                             },
                         )
                     }
@@ -312,6 +359,7 @@ fun TasksPage(
 private fun ViewModeBar(
     selected: ViewMode,
     expanded: Boolean,
+    todayLabel: String,
     onToggleExpand: () -> Unit,
     onSelect: (ViewMode) -> Unit,
     onPrev: () -> Unit,
@@ -332,7 +380,7 @@ private fun ViewModeBar(
             TextButton(onClick = onToday) {
                 Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(
-                        "Today",
+                        todayLabel,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -405,12 +453,20 @@ private fun DayView(
         val cal = Calendar.getInstance()
         cal.timeInMillis = dayStart
         val suffix = when (dayOffset) {
-            0 -> " (Today)"
-            -1 -> " (Yesterday)"
-            1 -> " (Tomorrow)"
+            0 -> "Today"
+            -1 -> "Yesterday"
+            1 -> "Tomorrow"
             else -> ""
         }
-        SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(cal.time) + suffix
+        val fmt = SimpleDateFormat("EEEE, d MMM", Locale.getDefault())
+        "$fmt · ${Calendar.getInstance().apply { timeInMillis = dayStart }.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault())}"
+    }
+
+    val runsByHour = remember(dayRuns) {
+        dayRuns.groupBy { run ->
+            Calendar.getInstance().apply { timeInMillis = run.startedAt }
+                .get(Calendar.HOUR_OF_DAY)
+        }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -420,40 +476,48 @@ private fun DayView(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        if (dayRuns.isEmpty()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    "No runs on this day.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        } else {
-            val runsByHour = dayRuns.groupBy { run ->
-                Calendar.getInstance().apply { timeInMillis = run.startedAt }
-                    .get(Calendar.HOUR_OF_DAY)
-            }
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                for ((hour, hourRuns) in runsByHour.toSortedMap()) {
-                    item(key = "hour_$hour") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                "%02d:00".format(hour),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(64.dp),
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            for (hour in 0..23) {
+                val hourRuns = runsByHour[hour].orEmpty()
+                item(key = "hour_$hour") {
+                    val isCurrentHour = hour == Calendar.getInstance().get(Calendar.HOUR_OF_DAY) && dayOffset == 0
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                if (isCurrentHour)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                else Color.Transparent
                             )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(
+                            "%02d:00".format(hour),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isCurrentHour) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(56.dp),
+                        )
+                        Divider(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(1.dp)
+                                .padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            if (hourRuns.isEmpty()) {
+                                Text(
+                                    "—",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                )
+                            } else {
                                 hourRuns.forEach { run ->
                                     RunTimelineRow(run = run, bot = bots[run.botId], onClick = { onRunClick(run) })
                                 }
@@ -713,6 +777,104 @@ private fun MonthView(
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YearView(
+    runs: List<AgentRun>,
+    today: Long,
+    yearOffset: Int,
+    onMonthClick: (Int) -> Unit,
+) {
+    val yearCal = remember(yearOffset) {
+        Calendar.getInstance().apply {
+            timeInMillis = today
+            set(Calendar.DAY_OF_YEAR, 1)
+            add(Calendar.YEAR, yearOffset)
+        }
+    }
+    val year = yearCal.get(Calendar.YEAR)
+    val yearLabel = remember(year) { SimpleDateFormat("yyyy", Locale.getDefault()).format(yearCal.time) }
+
+    val monthCounts = remember(runs, yearOffset) {
+        val target = Calendar.getInstance().apply {
+            timeInMillis = today
+            set(Calendar.DAY_OF_YEAR, 1)
+            add(Calendar.YEAR, yearOffset)
+        }
+        val start = Calendar.getInstance().apply {
+            timeInMillis = today
+            set(Calendar.YEAR, target.get(Calendar.YEAR))
+            set(Calendar.MONTH, Calendar.JANUARY)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val end = Calendar.getInstance().apply {
+            timeInMillis = start
+            add(Calendar.YEAR, 1)
+        }.timeInMillis
+        val map = mutableMapOf<Int, Int>()
+        for (run in runs) {
+            if (run.startedAt in start until end) {
+                val m = Calendar.getInstance().apply { timeInMillis = run.startedAt }.get(Calendar.MONTH)
+                map[m] = (map[m] ?: 0) + 1
+            }
+        }
+        map
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            yearLabel,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val months = (0 until 12).chunked(3)
+            items(months) { rowMonths ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    for (month in rowMonths) {
+                        val label = SimpleDateFormat("MMM", Locale.getDefault()).format(
+                            Calendar.getInstance().apply { set(Calendar.MONTH, month); set(Calendar.DAY_OF_MONTH, 1) }.time
+                        )
+                        val hasRuns = (monthCounts[month] ?: 0) > 0
+                        Surface(
+                            onClick = { onMonthClick(month) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                if (hasRuns) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(10.dp),
+                                    ) {}
                                 }
                             }
                         }
