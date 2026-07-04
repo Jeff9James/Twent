@@ -52,14 +52,14 @@ android {
         applicationId = "com.twent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 41
+        versionCode = 44
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
-        
+
         ndk {
             // Explicitly specify the ABIs to support. This ensures that native libraries
             // for both 32-bit and 64-bit ARM devices are included in the APK,
@@ -137,7 +137,7 @@ android {
         aidl = true
         buildConfig = true
     }
-    
+
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.10"
     }
@@ -146,7 +146,7 @@ android {
         checkReleaseBuilds = false
     }
     packaging {
-        
+
         jniLibs {
             useLegacyPackaging = true
         }
@@ -156,7 +156,7 @@ android {
             excludes += "LICENSE-EPL-1.0.txt"
             excludes += "/META-INF/LICENSE-EDL-1.0.txt"
             excludes += "LICENSE-EDL-1.0.txt"
-            
+
             // Resolve merge conflicts for document libraries
             excludes += "/META-INF/DEPENDENCIES"
             excludes += "/META-INF/LICENSE"
@@ -171,11 +171,11 @@ android {
             excludes += "/META-INF/*.RSA"
             excludes += "/META-INF/*.kotlin_module"
             excludes += "META-INF/versions/9/module-info.class"
-            
+
             // Fix for duplicate Netty files
             excludes += "META-INF/io.netty.versions.properties"
             excludes += "META-INF/INDEX.LIST"
-            
+
             // Fix for any other potential duplicate files
             pickFirsts += "**/*.so"
         }
@@ -211,61 +211,61 @@ dependencies {
     implementation(libs.mlkit.text.japanese)
     implementation(libs.mlkit.text.korean)
     implementation(libs.mlkit.text.devanagari)
-    
+
     implementation(libs.zxing.core)
-    
+
     // diff
     implementation(libs.java.diff.utils)
-    
+
     // APKparseand
     implementation(libs.android.apksig) // APKsignaturetool
     implementation(libs.apk.parser) // used forparseandprocessAndroidManifest.xml
     implementation(libs.sable.axml) // used forAndroidintoXML
     implementation(libs.zipalign.java) // used forprocessZIPfilepair
-    
+
     // ZIPprocess - used forAPKdecompressand
     implementation(libs.commons.compress)
     implementation(libs.commons.io) // addApache Commons IO
-    
+
     // imageprocess
     implementation(libs.glide) // used forprocessgraph
-    
+
     // XMLprocess
     implementation(libs.androidx.core.ktx)
-    
+
     // Add missing SVG support
     implementation(libs.androidsvg)
-    
+
     // Add missing GIF support for Markwon
     implementation(libs.android.gif)
-    
+
     // Image Cropper for background image cropping
     implementation(libs.image.cropper)
-    
+
     // ExoPlayer for video background
     implementation(libs.exoplayer)
     implementation(libs.exoplayer.core)
     implementation(libs.exoplayer.ui)
-    
+
     // Material 3 Window Size Class
     implementation(libs.material3.window)
-    
+
     // Window metrics library for foldables and adaptive layouts
     implementation(libs.window)
-    
+
     // Document conversion libraries
     implementation(libs.itextg)
     implementation(libs.pdfbox)
     implementation(libs.zip4j)
-    
+
     // image
     implementation(libs.coil)
     implementation(libs.coil.compose)
-    
+
     // LaTeX rendering libraries
     implementation(libs.jlatexmath)
     implementation(libs.renderx) // RenderX library for LaTeX rendering
-    
+
     // Base Android dependencies
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -274,10 +274,10 @@ dependencies {
 
     // Kotlin Serialization
     implementation(libs.kotlinx.serialization)
-    
+
     // UUID dependencies
     implementation(libs.uuid)
-    
+
     // Gson for JSON parsing
     implementation(libs.gson)
 
@@ -290,11 +290,11 @@ dependencies {
     //  - levelactuallynow，Android
     implementation(libs.hnswlib.core)
     implementation(libs.hnswlib.utils)
-    
+
     // used forTF Lite (ifneedwantcustom)
     implementation(libs.tensorflow.lite)
     implementation(libs.mediapipe.tasks.text)
-    
+
     // ONNX Runtime for Android - supportmorelargemanyEmbeddingmodel
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.17.1")
 
@@ -325,7 +325,7 @@ dependencies {
 
     // Tasker Plugin Library
     implementation("com.joaomgcd:taskerpluginlibrary:0.4.10")
-    
+
     // WorkManager for scheduled workflows
     implementation(libs.work.runtime.ktx)
 
@@ -360,13 +360,13 @@ dependencies {
 
     // Color picker for theme customization
     implementation(libs.colorpicker)
-    
+
     // NanoHTTPD for local web server
     implementation(libs.nanohttpd)
 
     // addtestdependent
     testImplementation(libs.junit)
-    
+
     // Androidtestdependent
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -374,22 +374,22 @@ dependencies {
     androidTestImplementation(libs.ui.test.junit4)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.rules)
-    
+
     // coroutinetestdependent
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.coroutines.test)
-    
+
     // test - now mockito new mockk
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
     androidTestImplementation(libs.mockito.android)
-    
+
     // // newtestdependent - mockk and kotlin-test
     // testImplementation(libs.mockk)
     // testImplementation(libs.ktor.server.test.host)
     // testImplementation(libs.kotlinx.coroutines.debug)
     // androidTestImplementation(libs.mockk)
-    
+
     implementation(libs.reorderable)
 
     // Swipe to reveal actions
@@ -406,12 +406,12 @@ dependencies {
         exclude(group = "io.ktor", module = "ktor-client-cio")
         exclude(group = "io.ktor", module = "ktor-serialization-kotlinx-json")
     }
-    
+
     // usingversion
     configurations.all {
         resolutionStrategy {
             force("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.1")
-            force("io.ktor:ktor-client-core:2.3.5") 
+            force("io.ktor:ktor-client-core:2.3.5")
             force("io.ktor:ktor-client-cio:2.3.5")
             force("io.ktor:ktor-serialization-kotlinx-json:2.3.5")
             force("org.jetbrains.kotlin:kotlin-bom:1.9.22")
@@ -424,7 +424,7 @@ dependencies {
             force("org.bouncycastle:bcprov-jdk18on:1.78")
         }
     }
-    
+
     // Exclude bcprov-jdk15to18 from all configurations to avoid duplicate classes
     configurations.all {
         exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
@@ -432,7 +432,7 @@ dependencies {
 
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    
+
     // BouncyCastle - explicitly include jdk18on version to avoid conflicts
     implementation("org.bouncycastle:bcprov-jdk18on:1.78")
 
