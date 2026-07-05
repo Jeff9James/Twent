@@ -4032,6 +4032,12 @@
 <string name="toolreg_write_file_desc">Toolreg Write File Desc</string>
 <string name="toolreg_write_file_overwrite_operation">Toolreg Write File Overwrite Operation</string>
 <string name="toolreg_zip_files_desc">Toolreg Zip Files Desc</string>
+<string name="toolreg_find_chat_desc">Find chat: %1$s</string>
+<string name="toolreg_file_exists_desc">Check file exists: %1$s%2$s</string>
+<string name="toolreg_file_info_desc">Get file info: %1$s%2$s</string>
+<string name="toolreg_ffmpeg_execute_desc">Execute FFmpeg command: %1$s</string>
+<string name="toolreg_ffmpeg_info_desc">Get FFmpeg info</string>
+<string name="toolreg_ffmpeg_convert_desc">Convert video: %1$s → %2$s</string>
 <string name="tools_disabled">Tools Disabled</string>
 <string name="tools_group_title_with_count">Tools Group Title With Count</string>
 <string name="tools_load_error">Tools Load Error</string>
