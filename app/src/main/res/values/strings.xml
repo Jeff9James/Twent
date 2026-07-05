@@ -4004,7 +4004,7 @@
 <string name="toolreg_stop_chat_service_desc">Toolreg Stop Chat Service Desc</string>
 <string name="toolreg_switch_chat_desc">Toolreg Switch Chat Desc</string>
 <string name="toolreg_text_to_speech_desc">Toolreg Text To Speech Desc</string>
-<string name="toolreg_configure_node_desc">Configure node %1$s field '%2$s'</string>
+<string name="toolreg_configure_node_desc">Configure node %1$s field \'%2$s\'</string>
 <string name="toolreg_connect_nodes_desc">Connect node %1$s to node %2$s</string>
 <string name="toolreg_uninstall_app_desc">Toolreg Uninstall App Desc</string>
 <string name="toolreg_unnamed">Toolreg Unnamed</string>

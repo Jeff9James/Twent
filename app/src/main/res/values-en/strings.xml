@@ -4208,7 +4208,7 @@
     <string name="toolreg_execute_intent_action_desc">Execute intent: %1$s (type: %2$s)</string>
     <string name="toolreg_execute_android_intent_desc">Execute Android intent (type: %1$s)</string>
     <string name="toolreg_device_info_desc">Get device info</string>
-    <string name="toolreg_configure_node_desc">Configure node %1$s field '%2$s'</string>
+    <string name="toolreg_configure_node_desc">Configure node %1$s field \'%2$s\'</string>
 
 <string name="toolreg_start_chat_service_desc">Start chat service (floating window)</string>
     <string name="toolreg_stop_chat_service_desc">Stop chat service (floating window)</string>
