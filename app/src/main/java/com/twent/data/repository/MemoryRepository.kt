@@ -240,7 +240,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
     /**
      * Returns the total count of memories (excluding document nodes).
      */
-    fun getMemoryCount(): Int {
+    fun getMemoryCount(): Long {
         return memoryBox.query(Memory_.isDocumentNode.equal(false)).build().count()
     }
 

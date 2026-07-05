@@ -33,8 +33,10 @@ import com.twent.data.mcp.MCPLocalServer
 import com.twent.data.repository.ChatHistoryManager
 import com.twent.data.repository.MemoryRepository
 import com.twent.data.skill.SkillRepository
+import com.twent.data.preferences.UserPreferencesManager
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -82,7 +84,7 @@ fun UnifiedExportImportScreen(
     var chatCount by remember { mutableIntStateOf(0) }
     var skillCount by remember { mutableIntStateOf(0) }
     var mcpCount by remember { mutableIntStateOf(0) }
-    var memoryCount by remember { mutableIntStateOf(0) }
+    var memoryCount by remember { mutableLongStateOf(0L) }
 
     // Import file URI
     var importUri by remember { mutableStateOf<Uri?>(null) }
@@ -121,7 +123,8 @@ fun UnifiedExportImportScreen(
                 skillCount = skillsDir.listFiles()?.filter { it.isDirectory }?.size ?: 0
                 val mcpServer = MCPLocalServer.getInstance(context)
                 mcpCount = mcpServer.mcpConfig.value.mcpServers.size
-                val memRepo = MemoryRepository.getInstance(context)
+                val profileId = UserPreferencesManager.getInstance(context).activeProfileIdFlow.first()
+                val memRepo = MemoryRepository(context, profileId)
                 memoryCount = memRepo.getMemoryCount()
             } catch (e: Exception) {
                 AppLogger.e("UnifiedExportImport", "Failed to load counts", e)
@@ -561,7 +564,8 @@ private suspend fun exportMemoryToZip(
     zos: ZipOutputStream,
     context: android.content.Context
 ): Int = withContext(Dispatchers.IO) {
-    val memRepo = MemoryRepository.getInstance(context)
+    val profileId = UserPreferencesManager.getInstance(context).activeProfileIdFlow.first()
+    val memRepo = MemoryRepository(context, profileId)
     val memoryJson = memRepo.exportMemoriesToJson()
     if (memoryJson.isBlank()) return@withContext 0
 
@@ -739,7 +743,8 @@ private suspend fun performImport(
                     entry.name == "memory/memories.json" -> {
                         try {
                             val content = zis.bufferedReader().readText()
-                            val memRepo = MemoryRepository.getInstance(context)
+                            val profileId = UserPreferencesManager.getInstance(context).activeProfileIdFlow.first()
+                            val memRepo = MemoryRepository(context, profileId)
                             val result = memRepo.importMemoriesFromJson(content)
                             memoryImported = result.newMemories + result.updatedMemories
                         } catch (e: Exception) {
