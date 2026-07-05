@@ -85,10 +85,9 @@
 -dontwarn com.gemalto.jp2.JP2Decoder
 -dontwarn io.micrometer.context.ContextAccessor
 -dontwarn javax.lang.model.SourceVersion
--dontwarn javax.lang.model.element.Element
--dontwarn javax.lang.model.type.TypeMirror
--dontwarn javax.lang.model.type.TypeVisitor
--dontwarn javax.lang.model.util.SimpleTypeVisitor8
+-dontwarn javax.lang.model.element.**
+-dontwarn javax.lang.model.type.**
+-dontwarn javax.lang.model.util.**
 -dontwarn javax.management.MBeanException
 -dontwarn javax.management.ReflectionException
 -dontwarn net.i2p.crypto.eddsa.**
