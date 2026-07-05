@@ -3122,6 +3122,7 @@
 <string name="screen_ocr_selection_ocr_header">Screen Ocr Selection Ocr Header</string>
 <string name="screen_ocr_selection_too_small">Screen Ocr Selection Too Small</string>
 <string name="screen_title_chat_backup_settings">Screen Title Chat Backup Settings</string>
+<string name="screen_title_unified_export_import">Export &amp; Import</string>
 <string name="screen_title_chat_history_settings">Screen Title Chat History Settings</string>
 <string name="screen_title_context_summary_settings">Screen Title Context Summary Settings</string>
 <string name="screen_title_custom_headers_settings">Screen Title Custom Headers Settings</string>

@@ -42,6 +42,7 @@ import com.twent.ui.features.packages.screens.SkillManageScreen
 import com.twent.ui.features.packages.screens.SkillPublishScreen
 import com.twent.ui.features.settings.screens.ChatBackupSettingsScreen
 import com.twent.ui.features.settings.screens.ChatHistorySettingsScreen
+import com.twent.ui.features.settings.screens.UnifiedExportImportScreen
 import com.twent.ui.features.settings.screens.ContextSummarySettingsScreen
 import com.twent.ui.features.settings.screens.FunctionalConfigScreen
 import com.twent.ui.features.settings.screens.GlobalDisplaySettingsScreen
@@ -457,7 +458,8 @@ sealed class Screen(
                     navigateToLayoutAdjustmentSettings = { navigateTo(LayoutAdjustmentSettings) },
                     navigateToAssistantThemeSettings = { navigateTo(AssistantThemeSettings) },
                     navigateToAgentPersonalitySettings = { navigateTo(AgentPersonalitySettings) },
-                    navigateToPowerUserModeSettings = { navigateTo(PowerUserModeSettings) }
+                    navigateToPowerUserModeSettings = { navigateTo(PowerUserModeSettings) },
+                    navigateToUnifiedExportImport = { navigateTo(UnifiedExportImport) }
             )
         }
     }
@@ -862,6 +864,23 @@ sealed class Screen(
                 onGestureConsumed: (Boolean) -> Unit
         ) {
             ChatBackupSettingsScreen()
+        }
+    }
+
+    data object UnifiedExportImport :
+            Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_unified_export_import) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            UnifiedExportImportScreen(onNavigateBack = onGoBack)
         }
     }
 

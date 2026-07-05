@@ -62,7 +62,8 @@ fun SettingsScreen(
     navigateToLayoutAdjustmentSettings: () -> Unit,
     navigateToAssistantThemeSettings: () -> Unit,
     navigateToAgentPersonalitySettings: () -> Unit,
-    navigateToPowerUserModeSettings: () -> Unit
+    navigateToPowerUserModeSettings: () -> Unit,
+    navigateToUnifiedExportImport: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -273,6 +274,16 @@ fun SettingsScreen(
                         title = "Power User Mode",
                         subtitle = "Advanced features and developer tools",
                         onClick = navigateToPowerUserModeSettings
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
+                        icon = Icons.Outlined.ImportExport,
+                        title = "Export & Import",
+                        subtitle = "Backup and restore chats, MCP, skills, memory",
+                        onClick = navigateToUnifiedExportImport
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp),
