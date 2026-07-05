@@ -55,13 +55,19 @@ jobs:
           # Add API keys from secrets
           echo "COMPOSIO_API_KEY=${{ secrets.COMPOSIO_API_KEY }}" >> local.properties
 
+      # Clean any stale build caches before release build
+      - name: Clean before release build
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: |
+          ./gradlew clean
+
       # Build the release APK FIRST
       - name: Build Release APK
         env:
           ORG_GRADLE_PROJECT_org_gradle_jvmargs: -Xmx4096m
           GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: |
-          ./gradlew --stop-gradle-daemon || true
           ./gradlew assembleRelease -x test --warning-mode=all --stacktrace
 
       - name: Upload Release APK (artifact)
