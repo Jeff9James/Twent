@@ -1622,7 +1622,7 @@ fun RemoteServerEditDialog(
     var oauthAuthUrl by remember { mutableStateOf(server.oauthConfig?.authorizationUrl ?: "") }
     var oauthTokenUrl by remember { mutableStateOf(server.oauthConfig?.tokenUrl ?: "") }
     var oauthScopes by remember { mutableStateOf(server.oauthConfig?.scopes?.joinToString(" ") ?: "") }
-    var oauthRedirectUri by remember { mutableStateOf(server.oauthConfig?.redirectUri ?: "operit://mcp-oauth-callback") }
+    var oauthRedirectUri by remember { mutableStateOf(server.oauthConfig?.redirectUri ?: "twent://mcp-oauth-callback") }
 
     AlertDialog(
         onDismissRequest = onDismiss,

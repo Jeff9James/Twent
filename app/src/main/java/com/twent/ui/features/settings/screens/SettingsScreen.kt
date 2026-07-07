@@ -29,6 +29,8 @@ import com.twent.data.preferences.UserPreferencesManager
 import com.twent.ui.twent.components.*
 import com.twent.ui.theme.OrangePrimary
 import com.twent.ui.theme.CyanPrimary
+import com.twent.auth.AuthViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import android.content.Intent
 import android.net.Uri
@@ -345,6 +347,21 @@ fun SettingsScreen(
                             Text(text = stringResource(R.string.common_cancel))
                         }
                     }
+                )
+            }
+
+            // Account section - Sign Out
+            Spacer(modifier = Modifier.height(TwentSpacing.xxl))
+            TwentSectionTitle("Account")
+            Spacer(modifier = Modifier.height(TwentSpacing.md))
+
+            val authViewModel: AuthViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+            TwentCard(modifier = Modifier.fillMaxWidth()) {
+                SettingsItem(
+                    icon = Icons.Outlined.Logout,
+                    title = "Sign Out",
+                    subtitle = "Sign out of your account",
+                    onClick = { authViewModel.signOut() }
                 )
             }
 

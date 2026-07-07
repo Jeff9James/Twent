@@ -476,6 +476,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Handle Supabase auth-callback
+        if (uri != null && uri.scheme == "twent" && uri.host == "auth-callback") {
+            pendingOAuthCallback = uri
+            setAppContent()
+            return
+        }
+
         // Handle opened and shared files
         when (intent?.action) {
             Intent.ACTION_VIEW -> {
@@ -839,7 +846,8 @@ class MainActivity : ComponentActivity() {
                                 OperitApp(
                                         initialNavItem = initialNavItem,
                                         toolHandler = toolHandler,
-                                        pendingNavigationDestination = pendingNavigationDestination
+                                        pendingNavigationDestination = pendingNavigationDestination,
+                                        pendingOAuthCallback = pendingOAuthCallback
                                 )
                             }
                         }

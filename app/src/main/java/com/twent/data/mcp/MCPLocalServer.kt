@@ -137,7 +137,7 @@ class MCPLocalServer private constructor(private val context: Context) {
         @SerializedName("scopes")
         val scopes: List<String> = emptyList(),
         @SerializedName("redirectUri")
-        val redirectUri: String = "operit://mcp-oauth-callback",
+        val redirectUri: String = "twent://mcp-oauth-callback",
         // Stored tokens after successful OAuth
         @SerializedName("accessToken")
         val accessToken: String? = null,

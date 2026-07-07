@@ -46,6 +46,9 @@ import com.twent.ui.main.components.ModernNavigationDrawerItem
 import com.twent.ui.main.components.NavigationSectionHeader
 import com.twent.ui.main.components.NavigationDivider
 import com.twent.ui.main.components.NavigationDrawerFooter
+import com.twent.auth.AuthScreen
+import com.twent.auth.AuthViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 val LocalTopBarActions = compositionLocalOf<(@Composable (RowScope.() -> Unit)) -> Unit> { {} }
 
@@ -55,8 +58,34 @@ data class NavGroup(@StringRes val titleResId: Int, val items: List<NavItem>)
 fun OperitApp(
     initialNavItem: NavItem = NavItem.AiChat,
     toolHandler: AIToolHandler? = null,
-    pendingNavigationDestination: String? = null
+    pendingNavigationDestination: String? = null,
+    pendingOAuthCallback: android.net.Uri? = null
 ) {
+    // ── Auth gate ──────────────────────────────────────────────────
+    val authViewModel: AuthViewModel = viewModel()
+    val authUiState by authViewModel.uiState.collectAsState()
+
+    // Handle OAuth callback when it arrives
+    LaunchedEffect(pendingOAuthCallback) {
+        pendingOAuthCallback?.let { uri ->
+            authViewModel.handleOAuthCallback(uri)
+        }
+    }
+
+    if (!authUiState.isLoggedIn) {
+        AuthScreen(
+            uiState = authUiState,
+            onSignIn = authViewModel::signIn,
+            onSignUp = authViewModel::signUp,
+            onResetPassword = authViewModel::resetPassword,
+            onClearError = authViewModel::clearError,
+            onClearEmailSent = authViewModel::clearEmailSent,
+            onGoogleSignIn = authViewModel::signInWithGoogle
+        )
+        return
+    }
+    // ── User is authenticated — proceed to main app ────────────────
+
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()

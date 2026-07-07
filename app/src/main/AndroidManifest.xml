@@ -199,6 +199,15 @@
                 android:scheme="operit"
                 android:host="mcp-oauth-callback" />
         </intent-filter>
+        <!-- Supabase Auth Callback -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data
+                android:scheme="twent"
+                android:host="auth-callback" />
+        </intent-filter>
             <!-- File open and share support -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

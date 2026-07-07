@@ -83,6 +83,8 @@ android {
         buildConfigField("String", "COMPOSIO_API_KEY", "\"${localProperties.getProperty("COMPOSIO_API_KEY")}\"")
         buildConfigField("boolean", "ENABLE_LOGGING", "true")
         buildConfigField("boolean", "SPEAK_INSTRUCTIONS", "true")
+        buildConfigField("String", "SUPABASE_URL", "\"https://cadlhnfgxvyzfddmchxw.supabase.co\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNhZGxobmZneHZ5emZkZG1jaHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzMjE5MjAsImV4cCI6MjA5ODg5NzkyMH0.P4cZvE4xwSJr-Km1_e4K8UPPI5qa2Cmfz-g1ietgnq8\"")
     }
 
     buildTypes {
@@ -205,6 +207,9 @@ dependencies {
     implementation(libs.androidx.animation.android)
     implementation(libs.androidx.ui.android)
     implementation(libs.androidx.activity.ktx)
+
+    // Chrome Custom Tabs for OAuth sign-in
+    implementation("androidx.browser:browser:1.7.0")
 
     // Desugaring support for modern Java APIs on older Android
     coreLibraryDesugaring(libs.desugar.jdk)

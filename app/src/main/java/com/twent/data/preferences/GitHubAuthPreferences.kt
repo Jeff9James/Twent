@@ -42,7 +42,7 @@ class GitHubAuthPreferences(private val context: Context) {
         val GITHUB_CLIENT_ID = BuildConfig.GITHUB_CLIENT_ID
         val GITHUB_CLIENT_SECRET = BuildConfig.GITHUB_CLIENT_SECRET
         const val GITHUB_SCOPE = "public_repo,user:email,read:user"
-        const val GITHUB_REDIRECT_URI = "operit://github-oauth-callback"
+        const val GITHUB_REDIRECT_URI = "twent://github-oauth-callback"
         
         // authenticaterelatedkey
         private val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
