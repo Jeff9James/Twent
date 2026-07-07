@@ -71,7 +71,8 @@ fun UnifiedExportImportScreen(
     val scrollState = rememberScrollState()
 
     val authViewModel: AuthViewModel = viewModel()
-    val isPro by authViewModel.uiState.collectAsState().isPro
+    val authUiState by authViewModel.uiState.collectAsState()
+    val isPro = authUiState.isPro
 
     // --- State ---
     var exportChatHistory by remember { mutableStateOf(true) }

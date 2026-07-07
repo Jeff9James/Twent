@@ -49,7 +49,8 @@ fun AgentPersonalitySettingsScreen() {
     val scope = rememberCoroutineScope()
 
     val authViewModel: AuthViewModel = viewModel()
-    val isPro by authViewModel.uiState.collectAsState().isPro
+    val authUiState by authViewModel.uiState.collectAsState()
+    val isPro = authUiState.isPro
 
     val personalityId by preferencesManager.agentPersonalityId.collectAsState(initial = "default")
     val customName by preferencesManager.customAgentName.collectAsState(initial = null)

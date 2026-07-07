@@ -54,7 +54,8 @@ fun AssistantThemeSettingsScreen() {
 
     // Auth state for subscription gating
     val authViewModel: AuthViewModel = viewModel()
-    val isPro by authViewModel.uiState.collectAsState().isPro
+    val authUiState by authViewModel.uiState.collectAsState()
+    val isPro = authUiState.isPro
 
     // Theme mode state
     val assistantThemeMode by preferencesManager.assistantThemeMode.collectAsState(

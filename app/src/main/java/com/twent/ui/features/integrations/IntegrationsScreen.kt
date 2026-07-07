@@ -53,7 +53,8 @@ fun IntegrationsScreen() {
     val scope = rememberCoroutineScope()
     val composioApi = remember { ComposioApiService.getInstance(context) }
     val authViewModel: AuthViewModel = viewModel()
-    val isPro by authViewModel.uiState.collectAsState().isPro
+    val authUiState by authViewModel.uiState.collectAsState()
+    val isPro = authUiState.isPro
 
     // State
     var toolkits by remember { mutableStateOf<List<ToolkitItem>>(emptyList()) }
