@@ -371,22 +371,6 @@ fun SettingsScreen(
                                 context.startActivity(intent)
                             }
                         )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        )
-                        SettingsItem(
-                            icon = Icons.Outlined.Email,
-                            title = "Priority Support",
-                            subtitle = "Contact jeffrinjames@twent.xyz",
-                            onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_SENDTO,
-                                    Uri.parse("mailto:jeffrinjames@twent.xyz?subject=Twent%20Pro%20Support")
-                                )
-                                context.startActivity(intent)
-                            }
-                        )
                     } else {
                         SettingsItem(
                             icon = Icons.Outlined.Star,
@@ -401,6 +385,22 @@ fun SettingsScreen(
                             }
                         )
                     }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
+                        icon = Icons.Outlined.Email,
+                        title = "Contact Support",
+                        subtitle = if (authUiState.isPro) "Priority support — we respond faster" else "Contact jeffrinjames@twent.xyz",
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_SENDTO,
+                                Uri.parse("mailto:jeffrinjames@twent.xyz?subject=Twent%20Support")
+                            )
+                            context.startActivity(intent)
+                        }
+                    )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
