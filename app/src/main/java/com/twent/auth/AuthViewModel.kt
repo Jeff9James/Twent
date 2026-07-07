@@ -113,6 +113,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val url = repo.getGoogleAuthUrl()
         val customTabsIntent = CustomTabsIntent.Builder().build()
         customTabsIntent.intent.data = Uri.parse(url)
+        customTabsIntent.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         getApplication<Application>().startActivity(customTabsIntent.intent)
     }
 
