@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
 
     private var pendingSharedLinks: List<String>? = null
     private var pendingNavigationDestination by mutableStateOf<String?>(null)
+    private var pendingOAuthCallback: android.net.Uri? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
