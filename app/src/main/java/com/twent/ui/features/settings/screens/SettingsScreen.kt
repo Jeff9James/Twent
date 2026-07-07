@@ -350,19 +350,37 @@ fun SettingsScreen(
                 )
             }
 
-            // Account section - Sign Out
+            // Account section - Upgrade & Sign Out
             Spacer(modifier = Modifier.height(TwentSpacing.xxl))
             TwentSectionTitle("Account")
             Spacer(modifier = Modifier.height(TwentSpacing.md))
 
             val authViewModel: AuthViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
             TwentCard(modifier = Modifier.fillMaxWidth()) {
-                SettingsItem(
-                    icon = Icons.Outlined.Logout,
-                    title = "Sign Out",
-                    subtitle = "Sign out of your account",
-                    onClick = { authViewModel.signOut() }
-                )
+                Column {
+                    SettingsItem(
+                        icon = Icons.Outlined.Star,
+                        title = "Upgrade to Pro",
+                        subtitle = "$15/mo — No ads, workspace, 1000+ tools",
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://twent.xyz/pricing")
+                            )
+                            context.startActivity(intent)
+                        }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
+                        icon = Icons.Outlined.Logout,
+                        title = "Sign Out",
+                        subtitle = "Sign out of your account",
+                        onClick = { authViewModel.signOut() }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(TwentSpacing.xxl))

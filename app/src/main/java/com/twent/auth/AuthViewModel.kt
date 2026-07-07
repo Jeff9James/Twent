@@ -18,7 +18,9 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val emailSent: String? = null,
-    val userEmail: String? = null
+    val userEmail: String? = null,
+    val subscriptionTier: String = "free",
+    val isPro: Boolean = false
 )
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
@@ -144,5 +146,18 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearEmailSent() {
         _uiState.value = _uiState.value.copy(emailSent = null)
+    }
+
+    fun checkSubscription() {
+        viewModelScope.launch {
+            val userId = prefs.userId
+            if (userId != null) {
+                val status = repo.checkSubscription(userId)
+                _uiState.value = _uiState.value.copy(
+                    subscriptionTier = status.tier,
+                    isPro = status.tier == "pro" && status.active
+                )
+            }
+        }
     }
 }

@@ -215,6 +215,37 @@ class SupabaseAuthRepository(
         @SerializedName("error_description") val errorDescription: String? = null,
         @SerializedName("msg") val msg: String? = null
     )
+
+    // ── Subscription Check ─────────────────────────────────────────────
+
+    suspend fun checkSubscription(userId: String): SubscriptionStatus = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url("$baseUrl/rest/v1/rpc/check_subscription?user_id=$userId")
+                .addHeader("apikey", anonKey)
+                .addHeader("Content-Type", "application/json")
+                .get()
+                .build()
+
+            val response = client.newCall(request).execute()
+            val responseBody = response.body?.string() ?: ""
+
+            if (response.isSuccessful) {
+                val status = gson.fromJson(responseBody, SubscriptionStatus::class.java)
+                status
+            } else {
+                SubscriptionStatus(tier = "free", active = false, isPaid = false)
+            }
+        } catch (e: Exception) {
+            SubscriptionStatus(tier = "free", active = false, isPaid = false)
+        }
+    }
+
+    data class SubscriptionStatus(
+        @SerializedName("tier") val tier: String = "free",
+        @SerializedName("active") val active: Boolean = false,
+        @SerializedName("is_paid") val isPaid: Boolean = false
+    )
 }
 
 // ── Result sealed class ─────────────────────────────────────────────
