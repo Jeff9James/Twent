@@ -61,7 +61,6 @@ import com.twent.ui.features.settings.screens.ToolPermissionSettingsScreen
 import com.twent.ui.features.settings.screens.CustomHeadersSettingsScreen
 import com.twent.ui.features.settings.screens.MnnModelDownloadScreen
 import com.twent.ui.features.settings.screens.TokenUsageStatisticsScreen
-import com.twent.ui.features.settings.screens.PowerUserModeSettingsScreen
 import com.twent.ui.features.token.TokenConfigWebViewScreen
 import com.twent.ui.features.update.screens.UpdateScreen
 import com.twent.ui.features.agents.screens.AgentSessionsScreen
@@ -458,7 +457,6 @@ sealed class Screen(
                     navigateToLayoutAdjustmentSettings = { navigateTo(LayoutAdjustmentSettings) },
                     navigateToAssistantThemeSettings = { navigateTo(AssistantThemeSettings) },
                     navigateToAgentPersonalitySettings = { navigateTo(AgentPersonalitySettings) },
-                    navigateToPowerUserModeSettings = { navigateTo(PowerUserModeSettings) },
                     navigateToUnifiedExportImport = { navigateTo(UnifiedExportImport) }
             )
         }
@@ -884,22 +882,6 @@ sealed class Screen(
         }
     }
 
-    data object PowerUserModeSettings :
-            Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.nav_power_user_mode) {
-        @Composable
-        override fun Content(
-                navController: NavController,
-                navigateTo: ScreenNavigationHandler,
-                updateNavItem: NavItemChangeHandler,
-                onGoBack: () -> Unit,
-                hasBackgroundImage: Boolean,
-                onLoading: (Boolean) -> Unit,
-                onError: (String) -> Unit,
-                onGestureConsumed: (Boolean) -> Unit
-        ) {
-            PowerUserModeSettingsScreen(onBackPressed = onGoBack)
-        }
-    }
 
     data object LanguageSettings :
             Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_language_settings) {

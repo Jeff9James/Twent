@@ -190,10 +190,6 @@ fun OperitApp(
     // - 600dp and above: tablet
     val useTabletLayout = screenWidthDp >= 600
 
-    // Power user mode state (needs to be before navGroups)
-    val userPreferencesManager = remember { UserPreferencesManager.getInstance(context) }
-    val isPowerUserMode by userPreferencesManager.powerUserMode.collectAsState(initial = true)
-
     // Navigation items grouped by category - Workspace and Configuration only
     val navGroups = listOf(
         NavGroup(

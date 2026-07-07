@@ -64,7 +64,6 @@ fun SettingsScreen(
     navigateToLayoutAdjustmentSettings: () -> Unit,
     navigateToAssistantThemeSettings: () -> Unit,
     navigateToAgentPersonalitySettings: () -> Unit,
-    navigateToPowerUserModeSettings: () -> Unit,
     navigateToUnifiedExportImport: () -> Unit
 ) {
     val context = LocalContext.current
@@ -272,16 +271,6 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                     )
                     SettingsItem(
-                        icon = Icons.Outlined.Bolt,
-                        title = "Power User Mode",
-                        subtitle = "Advanced features and developer tools",
-                        onClick = navigateToPowerUserModeSettings
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                    )
-                    SettingsItem(
                         icon = Icons.Outlined.ImportExport,
                         title = "Export & Import",
                         subtitle = "Backup and restore chats, MCP, skills, memory",
@@ -365,6 +354,38 @@ fun SettingsScreen(
                             title = "Pro User",
                             subtitle = "You have Twent Pro — thank you!",
                             onClick = { }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                        )
+                        SettingsItem(
+                            icon = Icons.Outlined.Forum,
+                            title = "Private Discord",
+                            subtitle = "Join the Pro community",
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://discord.gg/v7k8RGuRZ")
+                                )
+                                context.startActivity(intent)
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                        )
+                        SettingsItem(
+                            icon = Icons.Outlined.Email,
+                            title = "Priority Support",
+                            subtitle = "Contact jeffrinjames@twent.xyz",
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_SENDTO,
+                                    Uri.parse("mailto:jeffrinjames@twent.xyz?subject=Twent%20Pro%20Support")
+                                )
+                                context.startActivity(intent)
+                            }
                         )
                     } else {
                         SettingsItem(

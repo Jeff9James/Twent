@@ -54,11 +54,9 @@ fun GlobalDisplaySettingsScreen(
 
     val hasBackgroundImage by userPreferences.useBackgroundImage.collectAsState(initial = false)
     val uiAccessibilityMode by userPreferences.uiAccessibilityMode.collectAsState(initial = false)
-    val powerUserMode by userPreferences.powerUserMode.collectAsState(initial = false)
 
     var showSaveSuccessMessage by remember { mutableStateOf(false) }
     var userNameInput by remember { mutableStateOf(globalUserName ?: "") }
-    var showBasicModeWarning by remember { mutableStateOf(false) }
 
     val statusIndicatorPrefs = remember {
         context.getSharedPreferences("floating_chat_prefs", android.content.Context.MODE_PRIVATE)
@@ -240,25 +238,6 @@ fun GlobalDisplaySettingsScreen(
                     scope.launch {
                         userPreferences.saveUiAccessibilityMode(it)
                         showSaveSuccessMessage = true
-                    }
-                },
-                backgroundColor = componentBackgroundColor
-            )
-
-            DisplayToggleItem(
-                title = "Power User Mode [Recommended]",
-                subtitle = "Full access to developer tools and advanced options - Basic Mode restricts some features",
-                checked = powerUserMode,
-                onCheckedChange = {
-                    if (it) {
-                        // Enabling - no warning
-                        scope.launch {
-                            userPreferences.savePowerUserMode(it)
-                            showSaveSuccessMessage = true
-                        }
-                    } else {
-                        // Disabling - show warning dialog
-                        showBasicModeWarning = true
                     }
                 },
                 backgroundColor = componentBackgroundColor
@@ -570,71 +549,6 @@ fun GlobalDisplaySettingsScreen(
             }
         }
 
-        // Warning Dialog when trying to disable Power User Mode
-        if (showBasicModeWarning) {
-            AlertDialog(
-                onDismissRequest = { showBasicModeWarning = false },
-                icon = {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                },
-                title = {
-                    Text(
-                        text = "⚠️ WARNING: Do NOT Switch to Basic Mode",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Column {
-                        Text(
-                            text = "Basic Mode will strip away a significant number of features and severely limit your experience:",
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "❌ Hide Agent CLI tools\n❌ Remove Mini-Apps\n❌ Strip advanced developer options\n❌ Limit customization features",
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "This action is NOT recommended. Are you absolutely sure?",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                userPreferences.savePowerUserMode(false)
-                                showSaveSuccessMessage = true
-                            }
-                            showBasicModeWarning = false
-                        }
-                    ) {
-                        Text(
-                            text = "Yes, Switch Anyway",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = { showBasicModeWarning = false }
-                    ) {
-                        Text(
-                            text = "No, Keep Power Mode",
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            )
-        }
     }
 }
 

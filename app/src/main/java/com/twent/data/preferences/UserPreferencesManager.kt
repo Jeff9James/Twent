@@ -146,7 +146,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val KEY_SHOW_INPUT_PROCESSING_STATUS = booleanPreferencesKey("show_input_processing_status")
         private val KEY_UI_ACCESSIBILITY_MODE = booleanPreferencesKey("ui_accessibility_mode")
         private val KEY_BETA_PLAN_ENABLED = booleanPreferencesKey("beta_plan_enabled")
-        private val KEY_POWER_USER_MODE = booleanPreferencesKey("power_user_mode")
 
         private val KEY_LAST_AUTO_PATCH_PREPARED_VERSION = stringPreferencesKey("last_auto_patch_prepared_version")
 
@@ -249,12 +248,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
-    suspend fun savePowerUserMode(enabled: Boolean) {
-        context.userPreferencesDataStore.edit { preferences ->
-            preferences[KEY_POWER_USER_MODE] = enabled
-        }
-    }
-
     fun isUiAccessibilityModeEnabled(): Boolean {
         return runBlocking {
             uiAccessibilityMode.first()
@@ -264,12 +257,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
     fun isBetaPlanEnabled(): Boolean {
         return runBlocking {
             betaPlanEnabled.first()
-        }
-    }
-
-    fun isPowerUserModeEnabled(): Boolean {
-        return runBlocking {
-            powerUserMode.first()
         }
     }
 
@@ -529,11 +516,6 @@ class UserPreferencesManager private constructor(private val context: Context) {
     val betaPlanEnabled: Flow<Boolean> =
         context.userPreferencesDataStore.data.map { preferences ->
             preferences[KEY_BETA_PLAN_ENABLED] ?: false
-        }
-
-    val powerUserMode: Flow<Boolean> =
-        context.userPreferencesDataStore.data.map { preferences ->
-            preferences[KEY_POWER_USER_MODE] ?: true
         }
 
     val useCustomFont: Flow<Boolean> =
