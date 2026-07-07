@@ -153,7 +153,7 @@ fun PowerUserModeSettingsScreen(
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Full access to all features, developer tools, and advanced options",
+                                text = "Full access to developer tools and advanced options",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
@@ -252,7 +252,7 @@ fun PowerUserModeSettingsScreen(
                     Spacer(modifier = Modifier.height(TwentSpacing.md))
 
                     Text(
-                        text = "Power User Mode (Recommended) provides the complete experience with all features unlocked. Basic Mode severely restricts functionality.",
+                        text = "Power User Mode (Recommended) provides the complete experience with developer tools and advanced options. Basic Mode restricts some functionality.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                     )

@@ -356,20 +356,30 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(TwentSpacing.md))
 
             val authViewModel: AuthViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+            val authUiState by authViewModel.uiState.collectAsState()
             TwentCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    SettingsItem(
-                        icon = Icons.Outlined.Star,
-                        title = "Upgrade to Pro",
-                        subtitle = "$15/mo — No ads, workspace, 1000+ tools",
-                        onClick = {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://twent.xyz/pricing")
-                            )
-                            context.startActivity(intent)
-                        }
-                    )
+                    if (authUiState.isPro) {
+                        SettingsItem(
+                            icon = Icons.Outlined.Star,
+                            title = "Pro User",
+                            subtitle = "You have Twent Pro — thank you!",
+                            onClick = { }
+                        )
+                    } else {
+                        SettingsItem(
+                            icon = Icons.Outlined.Star,
+                            title = "Upgrade to Pro",
+                            subtitle = "$15/mo — No ads, export, themes, 1000+ tools",
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://twent.xyz/pricing")
+                                )
+                                context.startActivity(intent)
+                            }
+                        )
+                    }
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)

@@ -31,6 +31,9 @@ import com.twent.data.integration.model.ToolkitDefinition
 import com.twent.util.AppLogger
 import com.twent.voice.utilities.UserIdManager
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.twent.ui.common.SubscriptionGate
+import com.twent.auth.AuthViewModel
 
 /**
  * Integrations Screen
@@ -49,6 +52,8 @@ fun IntegrationsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val composioApi = remember { ComposioApiService.getInstance(context) }
+    val authViewModel: AuthViewModel = viewModel()
+    val isPro by authViewModel.uiState.collectAsState().isPro
 
     // State
     var toolkits by remember { mutableStateOf<List<ToolkitItem>>(emptyList()) }
@@ -83,6 +88,10 @@ fun IntegrationsScreen() {
     // ── Single scrollable column: header IS the first LazyColumn item ──
     // This ensures the header scrolls WITH the content and the first toolkit card
     // always appears BELOW the header — no overlap possible.
+    SubscriptionGate(
+        isPro = isPro,
+        featureName = "Composio Integrations",
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -218,6 +227,7 @@ fun IntegrationsScreen() {
             )
         }
     }
+    } // SubscriptionGate
 }
 
 /**

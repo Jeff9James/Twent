@@ -338,7 +338,7 @@ private fun WelcomePage(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Your AI assistant is ready to help. Grant the necessary permissions to unlock all features and start automating your digital life.",
+            text = "Your AI assistant is ready to help. Grant the necessary permissions to start automating your digital life.",
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),

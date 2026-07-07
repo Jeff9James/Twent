@@ -102,7 +102,8 @@ fun AppContent(
         canGoBack: Boolean,
         onGoBack: () -> Unit,
         isNavigatingBack: Boolean = false,
-        actions: @Composable RowScope.() -> Unit = {}
+        actions: @Composable RowScope.() -> Unit = {},
+        isPro: Boolean = false
 ) {
     // Get background image state
     val context = LocalContext.current
@@ -305,14 +306,14 @@ fun AppContent(
                         if (!screenCache.containsKey(currentScreenKey)) {
                             screenCache[currentScreenKey] = {
                                 currentScreen.Content(
-                                    navController = navController,
-                                    navigateTo = onScreenChange,
-                                    updateNavItem = onNavItemChange,
-                                    onGoBack = onGoBack,
-                                    hasBackgroundImage = hasBackgroundImage,
-                                    onLoading = onLoading,
-                                    onError = onError,
-                                    onGestureConsumed = if (currentScreen is Screen.AiChat) onGestureConsumed else { _ -> }
+                                        navController = navController,
+                                        navigateTo = onScreenChange,
+                                        updateNavItem = onNavItemChange,
+                                        onGoBack = onGoBack,
+                                        hasBackgroundImage = hasBackgroundImage,
+                                        onLoading = onLoading,
+                                        onError = onError,
+                                        onGestureConsumed = if (currentScreen is Screen.AiChat) onGestureConsumed else { _ -> }
                                 )
                             }
                         }

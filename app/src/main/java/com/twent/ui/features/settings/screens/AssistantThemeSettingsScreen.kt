@@ -26,11 +26,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import com.twent.R
+import com.twent.auth.AuthViewModel
 import com.twent.data.model.AssistantIconStyles
 import com.twent.data.model.AssistantThemes
 import com.twent.data.preferences.UserPreferencesManager
+import com.twent.ui.common.SubscriptionGate
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +51,10 @@ fun AssistantThemeSettingsScreen() {
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val scope = rememberCoroutineScope()
+
+    // Auth state for subscription gating
+    val authViewModel: AuthViewModel = viewModel()
+    val isPro by authViewModel.uiState.collectAsState().isPro
 
     // Theme mode state
     val assistantThemeMode by preferencesManager.assistantThemeMode.collectAsState(
@@ -216,33 +223,35 @@ fun AssistantThemeSettingsScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Theme Selection Section
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.assistant_theme_select),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+        // Theme Selection Section (PRO)
+        SubscriptionGate(isPro = isPro, featureName = "Custom Themes & AI Personalities") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.assistant_theme_select),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                // Theme grid
-                AssistantThemeSelector(
-                    selectedThemeId = assistantCustomThemeId,
-                    onThemeSelected = { themeId ->
-                        scope.launch {
-                            preferencesManager.saveAssistantThemeSettings(
-                                assistantCustomThemeId = themeId
-                            )
+                    // Theme grid
+                    AssistantThemeSelector(
+                        selectedThemeId = assistantCustomThemeId,
+                        onThemeSelected = { themeId ->
+                            scope.launch {
+                                preferencesManager.saveAssistantThemeSettings(
+                                    assistantCustomThemeId = themeId
+                                )
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
 
@@ -382,165 +391,167 @@ fun AssistantThemeSettingsScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Chat Page Wallpaper Section
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.chat_page_wallpaper_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+        // Chat Page Wallpaper Section (PRO)
+        SubscriptionGate(isPro = isPro, featureName = "Custom Wallpapers") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
-
-                Text(
-                    text = stringResource(R.string.chat_page_wallpaper_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                )
-
-                // Enable wallpaper switch
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = stringResource(R.string.chat_page_use_wallpaper),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(R.string.chat_page_wallpaper_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
-                    Switch(
-                        checked = useChatPageWallpaper,
-                        onCheckedChange = { enabled ->
-                            scope.launch {
-                                preferencesManager.saveAssistantThemeSettings(
-                                    useChatPageWallpaper = enabled
-                                )
-                            }
-                        }
+
+                    Text(
+                        text = stringResource(R.string.chat_page_wallpaper_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                     )
-                }
 
-                if (useChatPageWallpaper) {
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Wallpaper preview
-                    if (chatPageWallpaperUri != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        ) {
-                            androidx.compose.foundation.Image(
-                                painter = rememberAsyncImagePainter(model = chatPageWallpaperUri),
-                                contentDescription = "Wallpaper preview",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-
-                            // Remove button
-                            IconButton(
-                                onClick = {
-                                    scope.launch {
-                                        preferencesManager.saveAssistantThemeSettings(
-                                            useChatPageWallpaper = false,
-                                            chatPageWallpaperUri = null
-                                        )
-                                    }
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(4.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "Remove",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    } else {
-                        // Select wallpaper button
-                        OutlinedButton(
-                            onClick = { imagePickerLauncher.launch("image/*") },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.Image, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.theme_select_image))
-                        }
-                    }
-
-                    if (chatPageWallpaperUri != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Opacity slider
+                    // Enable wallpaper switch
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = stringResource(R.string.chat_page_wallpaper_opacity, (chatPageWallpaperOpacity * 100).toInt()),
+                            text = stringResource(R.string.chat_page_use_wallpaper),
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Slider(
-                            value = chatPageWallpaperOpacity,
-                            onValueChange = { value ->
+                        Switch(
+                            checked = useChatPageWallpaper,
+                            onCheckedChange = { enabled ->
                                 scope.launch {
                                     preferencesManager.saveAssistantThemeSettings(
-                                        chatPageWallpaperOpacity = value
+                                        useChatPageWallpaper = enabled
                                     )
                                 }
-                            },
-                            valueRange = 0f..1f,
-                            modifier = Modifier.fillMaxWidth()
+                            }
                         )
+                    }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                    if (useChatPageWallpaper) {
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        // Blur switch
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.chat_page_wallpaper_blur),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Switch(
-                                checked = chatPageWallpaperBlur,
-                                onCheckedChange = { enabled ->
-                                    scope.launch {
-                                        preferencesManager.saveAssistantThemeSettings(
-                                            chatPageWallpaperBlur = enabled
-                                        )
-                                    }
+                        // Wallpaper preview
+                        if (chatPageWallpaperUri != null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    painter = rememberAsyncImagePainter(model = chatPageWallpaperUri),
+                                    contentDescription = "Wallpaper preview",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+
+                                // Remove button
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            preferencesManager.saveAssistantThemeSettings(
+                                                useChatPageWallpaper = false,
+                                                chatPageWallpaperUri = null
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Remove",
+                                        tint = Color.White
+                                    )
                                 }
-                            )
+                            }
+                        } else {
+                            // Select wallpaper button
+                            OutlinedButton(
+                                onClick = { imagePickerLauncher.launch("image/*") },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Image, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.theme_select_image))
+                            }
                         }
 
-                        if (chatPageWallpaperBlur) {
-                            Spacer(modifier = Modifier.height(8.dp))
+                        if (chatPageWallpaperUri != null) {
+                            Spacer(modifier = Modifier.height(16.dp))
 
-                            // Blur radius slider
+                            // Opacity slider
                             Text(
-                                text = stringResource(R.string.chat_page_wallpaper_blur_radius),
+                                text = stringResource(R.string.chat_page_wallpaper_opacity, (chatPageWallpaperOpacity * 100).toInt()),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Slider(
-                                value = chatPageWallpaperBlurRadius,
+                                value = chatPageWallpaperOpacity,
                                 onValueChange = { value ->
                                     scope.launch {
                                         preferencesManager.saveAssistantThemeSettings(
-                                            chatPageWallpaperBlurRadius = value
+                                            chatPageWallpaperOpacity = value
                                         )
                                     }
                                 },
-                                valueRange = 0f..30f,
+                                valueRange = 0f..1f,
                                 modifier = Modifier.fillMaxWidth()
                             )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // Blur switch
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.chat_page_wallpaper_blur),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Switch(
+                                    checked = chatPageWallpaperBlur,
+                                    onCheckedChange = { enabled ->
+                                        scope.launch {
+                                            preferencesManager.saveAssistantThemeSettings(
+                                                chatPageWallpaperBlur = enabled
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+
+                            if (chatPageWallpaperBlur) {
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                // Blur radius slider
+                                Text(
+                                    text = stringResource(R.string.chat_page_wallpaper_blur_radius),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Slider(
+                                    value = chatPageWallpaperBlurRadius,
+                                    onValueChange = { value ->
+                                        scope.launch {
+                                            preferencesManager.saveAssistantThemeSettings(
+                                                chatPageWallpaperBlurRadius = value
+                                            )
+                                        }
+                                    },
+                                    valueRange = 0f..30f,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
                     }
                 }

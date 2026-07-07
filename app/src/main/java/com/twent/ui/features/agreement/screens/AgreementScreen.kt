@@ -125,9 +125,9 @@ fun AgreementScreen(onAgreementAccepted: () -> Unit) {
                         icon = Icons.Default.MonetizationOn,
                         title = "How We Stay Free",
                         content = """
-                            Twent is supported by AI-powered advertisements served through our partners. These ads are designed to be relevant and non-intrusive. By using the app, you consent to the display of these advertisements.
+                            Twent offers a free tier with core features. Pro features are available through an optional $15/month subscription. This helps us maintain and improve the app while keeping it accessible.
 
-                            We do not sell the app, charge for any features, or require payments from users. If you acquired this app through a paid channel, you were not charged by us.
+                            If you acquired this app through a paid channel, you were not charged by us.
                         """.trimIndent()
                     )
 
@@ -233,7 +233,7 @@ fun AgreementScreen(onAgreementAccepted: () -> Unit) {
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Twent is distributed as a free APK. There is no paid version or tier. All agentic OS features are unlocked by default.",
+                                text = "Twent is free to download. Core features are included. Pro features require a subscription.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )

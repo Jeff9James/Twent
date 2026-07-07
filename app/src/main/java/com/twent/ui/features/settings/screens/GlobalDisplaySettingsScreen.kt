@@ -247,7 +247,7 @@ fun GlobalDisplaySettingsScreen(
 
             DisplayToggleItem(
                 title = "Power User Mode [Recommended]",
-                subtitle = "Full access to all features - Basic Mode strips many features",
+                subtitle = "Full access to developer tools and advanced options - Basic Mode restricts some features",
                 checked = powerUserMode,
                 onCheckedChange = {
                     if (it) {

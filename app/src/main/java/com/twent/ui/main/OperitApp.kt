@@ -290,7 +290,8 @@ fun OperitApp(
                     canGoBack = canGoBack,
                     onGoBack = ::goBack,
                     isNavigatingBack = isNavigatingBack,
-                    topBarActions = { topBarActions() }
+                    topBarActions = { topBarActions() },
+                    isPro = authUiState.isPro
                 )
             } else {
                 // Phone layout
@@ -317,7 +318,8 @@ fun OperitApp(
                     canGoBack = canGoBack,
                     onGoBack = ::goBack,
                     isNavigatingBack = isNavigatingBack,
-                    topBarActions = { topBarActions() }
+                    topBarActions = { topBarActions() },
+                    isPro = authUiState.isPro
                 )
             }
         }

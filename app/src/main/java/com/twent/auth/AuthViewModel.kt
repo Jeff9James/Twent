@@ -20,7 +20,8 @@ data class AuthUiState(
     val emailSent: String? = null,
     val userEmail: String? = null,
     val subscriptionTier: String = "free",
-    val isPro: Boolean = false
+    val isPro: Boolean = false,
+    val subscriptionChecked: Boolean = false
 )
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
@@ -31,6 +32,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(AuthUiState(isLoggedIn = prefs.isLoggedIn))
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    init {
+        // Check subscription on app start if already logged in
+        if (prefs.isLoggedIn && prefs.userId != null) {
+            checkSubscription()
+        }
+    }
+
     fun signIn(email: String, password: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null, emailSent = null)
@@ -40,6 +48,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         isLoggedIn = true,
                         userEmail = result.email
                     )
+                    checkSubscription()
                 }
                 is AuthResult.EmailSent -> {
                     _uiState.value = _uiState.value.copy(
@@ -66,6 +75,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         isLoggedIn = true,
                         userEmail = result.email
                     )
+                    checkSubscription()
                 }
                 is AuthResult.EmailSent -> {
                     _uiState.value = _uiState.value.copy(
@@ -128,6 +138,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         isLoggedIn = true,
                         userEmail = result.email
                     )
+                    checkSubscription()
                 }
                 is AuthResult.Error -> {
                     _uiState.value = _uiState.value.copy(
@@ -155,8 +166,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 val status = repo.checkSubscription(userId)
                 _uiState.value = _uiState.value.copy(
                     subscriptionTier = status.tier,
-                    isPro = status.tier == "pro" && status.active
+                    isPro = status.tier == "pro" && status.active,
+                    subscriptionChecked = true
                 )
+            } else {
+                _uiState.value = _uiState.value.copy(subscriptionChecked = true)
             }
         }
     }

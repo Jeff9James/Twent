@@ -66,7 +66,8 @@ fun PhoneLayout(
         canGoBack: Boolean,
         onGoBack: () -> Unit,
         isNavigatingBack: Boolean = false,
-        topBarActions: @Composable RowScope.() -> Unit = {}
+        topBarActions: @Composable RowScope.() -> Unit = {},
+        isPro: Boolean = false
 ) {
         val transition = updateTransition(drawerState.targetValue, label = "drawer_transition")
 
@@ -134,20 +135,21 @@ fun PhoneLayout(
 
         LaunchedEffect(navGroups, currentScreen, selectedItem, isNetworkAvailable, networkType) {
                 cachedDrawerContent = {
-                        DrawerContent(
-                                navGroups = navGroups,
-                                currentScreen = currentScreen,
-                                selectedItem = selectedItem,
-                                isNetworkAvailable = isNetworkAvailable,
-                                networkType = networkType,
-                                scope = scope,
-                                drawerState = drawerState,
-                                onScreenSelected = { screen, item ->
-                                        onScreenChange(screen)
-                                        onNavItemChange(item)
-                                }
-                        )
-                }
+                                DrawerContent(
+                                        navGroups = navGroups,
+                                        currentScreen = currentScreen,
+                                        selectedItem = selectedItem,
+                                        isNetworkAvailable = isNetworkAvailable,
+                                        networkType = networkType,
+                                        scope = scope,
+                                        drawerState = drawerState,
+                                        onScreenSelected = { screen, item ->
+                                                onScreenChange(screen)
+                                                onNavItemChange(item)
+                                        },
+                                        isPro = isPro
+                                )
+                        }
         }
 
         val draggableState = rememberDraggableState { delta ->
@@ -222,7 +224,8 @@ fun PhoneLayout(
                         canGoBack = canGoBack,
                         onGoBack = onGoBack,
                         isNavigatingBack = isNavigatingBack,
-                        actions = topBarActions
+                        actions = topBarActions,
+                        isPro = isPro
                     )
                 }
 

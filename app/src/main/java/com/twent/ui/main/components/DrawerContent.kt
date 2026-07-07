@@ -46,7 +46,8 @@ fun DrawerContent(
     networkType: String,
     scope: CoroutineScope,
     drawerState: androidx.compose.material3.DrawerState,
-    onScreenSelected: (Screen, NavItem) -> Unit
+    onScreenSelected: (Screen, NavItem) -> Unit,
+    isPro: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -113,7 +114,8 @@ fun CollapsedDrawerContent(
     navItems: List<NavItem>,
     selectedItem: NavItem,
     isNetworkAvailable: Boolean,
-    onScreenSelected: (Screen, NavItem) -> Unit
+    onScreenSelected: (Screen, NavItem) -> Unit,
+    isPro: Boolean = false
 ) {
     Column(
         modifier = Modifier

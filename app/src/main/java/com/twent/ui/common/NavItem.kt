@@ -6,48 +6,67 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.twent.R
 
 /**
- * Navigation items with completely different icon set
- * Using Outlined icons instead of Filled to look different from original
+ * Navigation items for the app's bottom navigation and drawer.
+ * Each item has a title resource ID, icon, and route.
+ * NO items are gated — all screens are free.
  */
-
-sealed class NavItem(val route: String, val titleResId: Int, val icon: ImageVector) {
-    // Main pages - completely different icon choices
-    object AiChat : NavItem("ai_chat", R.string.nav_ai_chat, Icons.Outlined.Chat)
-    object AgentCLIs : NavItem("agent_clis", R.string.nav_agent_clis, Icons.Outlined.DeveloperBoard)
-    object Packages : NavItem("packages", R.string.nav_packages, Icons.Outlined.Inventory2)
-    object MemoryBase : NavItem("memory_base", R.string.nav_memory_base, Icons.Outlined.Psychology)
-    object Tasks : NavItem("tasks", R.string.nav_tasks, Icons.Outlined.CalendarMonth)
-    object MiniApps      : NavItem("mini_apps",         R.string.nav_mini_apps,         Icons.Outlined.Widgets)
-    object Mcp           : NavItem("mcp",               R.string.mcp,                   Icons.Outlined.Hub)
-    object Integrations : NavItem("integrations", R.string.nav_integrations, Icons.Outlined.Extension)
-    object Workspace : NavItem("workspace", R.string.nav_workspace, Icons.Outlined.Folder)
-    object Terminal : NavItem("terminal", R.string.terminal, Icons.Outlined.Code)
-    
-    // Config pages
-    object TokenConfig : NavItem("token_config", R.string.token_config, Icons.Outlined.Key)
-    // System pages
-    object Settings : NavItem("settings", R.string.nav_settings, Icons.Outlined.Settings)
-    object Help : NavItem("help", R.string.nav_help, Icons.Outlined.MenuBook)
-    object About : NavItem("about", R.string.nav_about, Icons.Outlined.Info)
-    object UpdateHistory : NavItem("update_history", R.string.update_history, Icons.Outlined.NewReleases)
-    object PowerUserMode : NavItem("power_user_mode", R.string.nav_power_user_mode, Icons.Outlined.Bolt)
-    
-    // Permission pages
-    object Permissions : NavItem("permissions", R.string.permissions, Icons.Outlined.AdminPanelSettings)
-    object ToolPermissions : NavItem("tool_permissions", R.string.tool_permissions, Icons.Outlined.Security)
-    
-    // User preferences
-    // UserPreferencesGuide removed - over-engineered personalization
-    object UserPreferencesSettings : NavItem(
-        "user_preferences_settings",
-        R.string.user_preferences_settings,
-        Icons.Outlined.ManageAccounts
-    )
-    object ChatHistorySettings : NavItem(
-        "chat_history_settings",
-        R.string.chat_history_settings,
-        Icons.Outlined.History
-    )
-    
-    // Removed: Agreement - no longer in navigation
+sealed class NavItem(
+    val titleResId: Int,
+    val icon: ImageVector,
+    val route: String
+) {
+    data object AiChat : NavItem(R.string.nav_ai_chat, Icons.Outlined.Chat, "ai_chat")
+    data object Settings : NavItem(R.string.nav_settings, Icons.Outlined.Settings, "settings")
+    data object Help : NavItem(R.string.nav_help, Icons.Outlined.Help, "help")
+    data object About : NavItem(R.string.nav_about, Icons.Outlined.Info, "about")
+    data object Packages : NavItem(R.string.nav_packages, Icons.Outlined.Extension, "packages")
+    data object MemoryBase : NavItem(R.string.nav_memory_base, Icons.Outlined.Memory, "memory_base")
+    data object Tasks : NavItem(R.string.nav_tasks, Icons.Outlined.CheckCircle, "tasks")
+    data object TokenConfig : NavItem(R.string.nav_token_config, Icons.Outlined.Key, "token_config")
+    data object UpdateHistory : NavItem(R.string.nav_update_history, Icons.Outlined.History, "update_history")
+    data object AgentCLIs : NavItem(R.string.nav_agent_clis, Icons.Outlined.Terminal, "agent_clis")
+    data object MiniApps : NavItem(R.string.nav_mini_apps, Icons.Outlined.PhoneAndroid, "mini_apps")
+    data object MCP : NavItem(R.string.nav_mcp, Icons.Outlined.AccountTree, "mcp")
+    data object Integrations : NavItem(R.string.nav_integrations, Icons.Outlined.Layers, "integrations")
+    data object Workspace : NavItem(R.string.nav_workspace, Icons.Outlined.FolderOpen, "workspace")
+    data object Terminal : NavItem(R.string.nav_terminal, Icons.Outlined.Code, "terminal")
 }
+
+/**
+ * Navigation groups for organizing items in the navigation drawer.
+ */
+data class NavGroup(
+    val titleResId: Int,
+    val items: List<NavItem>
+)
+
+/**
+ * Default navigation groups for the app.
+ */
+val defaultNavGroups = listOf(
+    NavGroup(
+        titleResId = R.string.nav_group_main,
+        items = listOf(
+            NavItem.AiChat,
+            NavItem.Tasks,
+            NavItem.MemoryBase,
+            NavItem.AgentCLIs,
+            NavItem.Packages,
+            NavItem.MiniApps,
+            NavItem.Integrations,
+            NavItem.MCP,
+            NavItem.Workspace,
+            NavItem.Terminal
+        )
+    ),
+    NavGroup(
+        titleResId = R.string.nav_group_utilities,
+        items = listOf(
+            NavItem.TokenConfig,
+            NavItem.UpdateHistory,
+            NavItem.Settings,
+            NavItem.Help,
+            NavItem.About
+        )
+    )
+)

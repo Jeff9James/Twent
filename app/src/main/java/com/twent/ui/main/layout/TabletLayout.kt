@@ -47,7 +47,8 @@ fun TabletLayout(
         canGoBack: Boolean,
         onGoBack: () -> Unit,
         isNavigatingBack: Boolean = false,
-        topBarActions: @Composable RowScope.() -> Unit = {}
+        topBarActions: @Composable RowScope.() -> Unit = {},
+        isPro: Boolean = false
 ) {
         val animatedSidebarWidth by
                 animateDpAsState(
@@ -96,7 +97,8 @@ fun TabletLayout(
                                         onScreenSelected = { screen, item ->
                                                 onScreenChange(screen)
                                                 onNavItemChange(item)
-                                        }
+                                        },
+                                        isPro = isPro
                                 )
                         } else {
                                 CollapsedDrawerContent(
@@ -106,7 +108,8 @@ fun TabletLayout(
                                         onScreenSelected = { screen, item ->
                                                 onScreenChange(screen)
                                                 onNavItemChange(item)
-                                        }
+                                        },
+                                        isPro = isPro
                                 )
                         }
                 }
@@ -137,7 +140,8 @@ fun TabletLayout(
                                 canGoBack = canGoBack,
                                 onGoBack = onGoBack,
                                 isNavigatingBack = isNavigatingBack,
-                                actions = topBarActions
+                                actions = topBarActions,
+                                isPro = isPro
                         )
                 }
         }
