@@ -30,6 +30,7 @@ sealed class NavItem(
     data object Integrations : NavItem(R.string.nav_integrations, Icons.Outlined.Layers, "integrations")
     data object Workspace : NavItem(R.string.nav_workspace, Icons.Outlined.FolderOpen, "workspace")
     data object Terminal : NavItem(R.string.nav_terminal, Icons.Outlined.Code, "terminal")
+    data object Permissions : NavItem(R.string.nav_permissions, Icons.Outlined.Security, "permissions")
 }
 
 /**
