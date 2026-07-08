@@ -36,7 +36,7 @@ private const val UPGRADE_URL = "https://twent.xyz/pricing"
 
 /**
  * Wraps a feature screen and shows a paywall if the user is not on the required tier.
- * Free users see a locked overlay with an upgrade prompt.
+ * Maker users see a locked overlay with an upgrade prompt.
  */
 @Composable
 fun SubscriptionGate(
@@ -54,7 +54,7 @@ fun SubscriptionGate(
 
 /**
  * Standalone paywall screen — use when the whole screen should be replaced by the gate.
- * Used in AppContent when a non-Pro user navigates to a Pro-only screen.
+ * Used in AppContent when a non-Power User navigates to a gated screen.
  */
 @Composable
 fun SubscriptionGate(
@@ -64,21 +64,23 @@ fun SubscriptionGate(
 }
 
 /**
- * Pro plan benefits — shown on the paywall.
+ * Power User plan benefits — ordered by purchase motivation.
+ * Hero: integrations → portability → convenience → cosmetics.
  */
 private val PRO_BENEFITS = listOf(
-    "No ads — distraction-free experience",
+    "1,000+ integrations — Notion, Slack, GitHub & more",
     "Import & export chats, workflows, skills, memory",
+    "No ads — distraction-free experience",
+    "Direct Discord access to the dev team",
+    "Priority email support",
     "Custom themes, icons & wallpapers",
     "Custom agent voices, names & avatars",
-    "1,000+ Composio integrations",
     "Early access to beta features",
-    "\"Pro User\" badge flair",
-    "Priority email support"
+    "\"Power User\" badge — flex your status"
 )
 
 /**
- * Full-screen paywall shown when a free user tries to access a Pro feature.
+ * Full-screen paywall shown when a Maker user tries to access a Power User feature.
  */
 @Composable
 fun ProPaywall(
@@ -109,7 +111,7 @@ fun ProPaywall(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Pro Feature",
+                text = "Power User Feature",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -118,20 +120,20 @@ fun ProPaywall(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "\"$featureName\" is available with Twent Pro",
+                text = "\"$featureName\" is available with Twent Power User",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Pro benefits list
+            // Power User benefits list
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Pro includes:",
+                    text = "Power User includes:",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -179,7 +181,7 @@ fun ProPaywall(
                 )
             ) {
                 Text(
-                    text = "Upgrade to Pro — $15/mo",
+                    text = "Upgrade to Power User — $15/mo",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )

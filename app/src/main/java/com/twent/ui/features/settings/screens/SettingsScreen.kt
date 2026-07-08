@@ -351,8 +351,8 @@ fun SettingsScreen(
                     if (authUiState.isPro) {
                         SettingsItem(
                             icon = Icons.Outlined.Star,
-                            title = "Pro User",
-                            subtitle = "You have Twent Pro — thank you!",
+                            title = "Power User",
+                            subtitle = "You have Twent Power User — thank you!",
                             onClick = { }
                         )
                         HorizontalDivider(
@@ -361,8 +361,8 @@ fun SettingsScreen(
                         )
                         SettingsItem(
                             icon = Icons.Outlined.Forum,
-                            title = "Private Discord",
-                            subtitle = "Join the Pro community",
+                            title = "Discord Access",
+                            subtitle = "Direct access to the dev team",
                             onClick = {
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,
@@ -374,8 +374,8 @@ fun SettingsScreen(
                     } else {
                         SettingsItem(
                             icon = Icons.Outlined.Star,
-                            title = "Upgrade to Pro",
-                            subtitle = "$15/mo — No ads, export, themes, 1000+ tools",
+                            title = "Upgrade to Power User",
+                            subtitle = "$15/mo — 1,000+ integrations, export, no ads",
                             onClick = {
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,
