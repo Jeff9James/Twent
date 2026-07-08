@@ -16,6 +16,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 /**
@@ -158,15 +162,43 @@ class SupabaseAuthRepository(
 
     // ── Google OAuth ────────────────────────────────────────────────
 
-    /** Build the Google OAuth URL for Supabase. Opens in Chrome Custom Tab. */
-    fun getGoogleAuthUrl(): String {
-        return "$baseUrl/auth/v1/authorize?provider=google&redirect_to=twent://auth-callback"
+    /** Generate a PKCE code_verifier (RFC 7636 §4.1). */
+    private fun generateCodeVerifier(): String {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 
-    /** Handle the OAuth callback — extract tokens from the redirect URL fragment. */
+    /** SHA-256 hash of verifier → code_challenge (RFC 7636 §4.2). */
+    private fun generateCodeChallenge(verifier: String): String {
+        val bytes = verifier.toByteArray(Charsets.US_ASCII)
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest)
+    }
+
+    /** Build the Google OAuth URL for Supabase with PKCE. Opens in Chrome Custom Tab. */
+    fun getGoogleAuthUrl(): String {
+        val verifier = generateCodeVerifier()
+        val challenge = generateCodeChallenge(verifier)
+        // Persist verifier so handleOAuthCallback can exchange the code
+        prefs.saveCodeVerifier(verifier)
+        val encodedRedirect = URLEncoder.encode("twent://auth-callback", "UTF-8")
+        return "$baseUrl/auth/v1/authorize?provider=google" +
+            "&redirect_to=$encodedRedirect" +
+            "&code_challenge=$challenge" +
+            "&code_challenge_method=S256"
+    }
+
+    /** Handle the OAuth callback — supports both PKCE (?code=) and implicit (#access_token=) flows. */
     fun handleOAuthCallback(uri: Uri): AuthResult {
+        // ── PKCE flow: code in query parameter ──────────────────────
+        val code = uri.getQueryParameter("code")
+        if (code != null) {
+            return exchangeCodeForSession(code)
+        }
+
+        // ── Implicit flow: tokens in fragment ───────────────────────
         return try {
-            // Supabase redirects with tokens in the fragment: twent://auth-callback#access_token=...&refresh_token=...
             val fragment = uri.fragment ?: return AuthResult.Error("No tokens in callback")
             val params = fragment.split("&").associate {
                 val (key, value) = it.split("=", limit = 2)
@@ -176,12 +208,10 @@ class SupabaseAuthRepository(
             val accessToken = params["access_token"] ?: return AuthResult.Error("No access_token")
             val refreshToken = params["refresh_token"] ?: return AuthResult.Error("No refresh_token")
 
-            // Decode JWT to extract user_id (sub claim) and email — fragment doesn't include these
             val payload = decodeJwtPayload(accessToken)
             val userId = payload["sub"] ?: ""
             val email = payload["email"] ?: ""
 
-            // Save session (synchronous — must complete before checkSubscription reads userId)
             prefs.saveSession(
                 accessToken = accessToken,
                 refreshToken = refreshToken,
@@ -196,6 +226,58 @@ class SupabaseAuthRepository(
             )
         } catch (e: Exception) {
             AuthResult.Error("Failed to parse OAuth callback: ${e.message}")
+        }
+    }
+
+    /** Exchange PKCE authorization code for tokens via GoTrue. */
+    private fun exchangeCodeForSession(code: String): AuthResult {
+        return try {
+            val codeVerifier = prefs.getCodeVerifier()
+            if (codeVerifier.isNullOrBlank()) {
+                return AuthResult.Error("Missing PKCE code_verifier — cannot exchange code")
+            }
+
+            val formBody = FormBody.Builder()
+                .add("grant_type", "authorization_code")
+                .add("code", code)
+                .add("redirect_uri", "twent://auth-callback")
+                .add("code_verifier", codeVerifier)
+                .build()
+
+            val request = Request.Builder()
+                .url("$baseUrl/auth/v1/token?grant_type=authorization_code")
+                .addHeader("apikey", anonKey)
+                .addHeader("Content-Type", "application/x-www-form-urlencoded")
+                .post(formBody)
+                .build()
+
+            val response = client.newCall(request).execute()
+            val raw = response.body?.string() ?: ""
+
+            if (response.isSuccessful) {
+                val session = gson.fromJson(raw, SessionResponse::class.java)
+                if (session != null && session.accessToken != null) {
+                    prefs.saveSession(
+                        accessToken = session.accessToken,
+                        refreshToken = session.refreshToken ?: "",
+                        userId = session.user?.id ?: "",
+                        email = session.user?.email ?: ""
+                    )
+                    prefs.clearCodeVerifier()
+                    AuthResult.Success(
+                        userId = session.user?.id ?: "",
+                        email = session.user?.email ?: "",
+                        accessToken = session.accessToken
+                    )
+                } else {
+                    AuthResult.Error("Invalid response from token exchange")
+                }
+            } else {
+                val err = gson.fromJson(raw, ErrorResponse::class.java)
+                AuthResult.Error(err.errorDescription ?: err.msg ?: "Token exchange failed")
+            }
+        } catch (e: Exception) {
+            AuthResult.Error("Token exchange error: ${e.message}")
         }
     }
 
@@ -248,12 +330,17 @@ class SupabaseAuthRepository(
             val body = gson.toJson(mapOf("p_user_id" to userId))
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = body.toRequestBody(mediaType)
-            val request = Request.Builder()
+            val builder = Request.Builder()
                 .url("$baseUrl/rest/v1/rpc/check_subscription")
                 .addHeader("apikey", anonKey)
                 .addHeader("Content-Type", "application/json")
                 .post(requestBody)
-                .build()
+            // Include Bearer token if available for authenticated RPC calls
+            val token = prefs.accessToken
+            if (!token.isNullOrBlank()) {
+                builder.addHeader("Authorization", "Bearer $token")
+            }
+            val request = builder.build()
 
             val response = client.newCall(request).execute()
             val responseBody = response.body?.string() ?: ""

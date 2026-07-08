@@ -32,6 +32,33 @@
     public static final ** CREATOR;
 }
 
+-keep class com.twent.data.auth.SupabaseAuthRepository$SessionResponse { *; }
+-keep class com.twent.data.auth.SupabaseAuthRepository$UserResponse { *; }
+-keep class com.twent.data.auth.SupabaseAuthRepository$ErrorResponse { *; }
+-keep class com.twent.data.auth.SupabaseAuthRepository$SubscriptionStatus { *; }
+-keep class com.twent.data.auth.AuthResult { *; }
+-keep class com.twent.data.auth.AuthResult$Success { *; }
+-keep class com.twent.data.auth.AuthResult$EmailSent { *; }
+-keep class com.twent.data.auth.AuthResult$Error { *; }
+
+# Gson general rules
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.google.gson.** { *; }
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# Preserve Gson generic signatures
+-keepclassmembers,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+
+# Chrome Custom Tabs
+-keep class androidx.browser.** { *; }
+
 # Rules to suppress R8 warnings about missing classes
 # SVG Support
 -dontwarn com.caverock.androidsvg.SVG

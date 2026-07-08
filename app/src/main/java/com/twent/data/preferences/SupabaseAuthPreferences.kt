@@ -18,6 +18,7 @@ class SupabaseAuthPreferences(context: Context) {
         private const val KEY_USER_ID = "user_id"
         private const val KEY_USER_EMAIL = "user_email"
         private const val KEY_IS_LOGGED_IN = "is_logged_in"
+        private const val KEY_CODE_VERIFIER = "pkce_code_verifier"
 
         @Volatile
         private var instance: SupabaseAuthPreferences? = null
@@ -69,5 +70,19 @@ class SupabaseAuthPreferences(context: Context) {
             .remove(KEY_USER_EMAIL)
             .putBoolean(KEY_IS_LOGGED_IN, false)
             .apply()
+    }
+
+    // ── PKCE code verifier ─────────────────────────────────────
+
+    fun saveCodeVerifier(verifier: String) {
+        prefs.edit().putString(KEY_CODE_VERIFIER, verifier).apply()
+    }
+
+    fun getCodeVerifier(): String? {
+        return prefs.getString(KEY_CODE_VERIFIER, null)
+    }
+
+    fun clearCodeVerifier() {
+        prefs.edit().remove(KEY_CODE_VERIFIER).apply()
     }
 }
