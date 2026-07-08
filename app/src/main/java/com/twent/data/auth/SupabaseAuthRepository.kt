@@ -243,11 +243,16 @@ class SupabaseAuthRepository(
 
     suspend fun checkSubscription(userId: String): SubscriptionStatus = withContext(Dispatchers.IO) {
         try {
+            val body = gson.toJson(mapOf("p_user_id" to userId))
+            val requestBody = okhttp3.RequestBody.create(
+                okhttp3.MediaType.parse("application/json; charset=utf-8"),
+                body
+            )
             val request = Request.Builder()
-                .url("$baseUrl/rest/v1/rpc/check_subscription?p_user_id=$userId")
+                .url("$baseUrl/rest/v1/rpc/check_subscription")
                 .addHeader("apikey", anonKey)
                 .addHeader("Content-Type", "application/json")
-                .get()
+                .post(requestBody)
                 .build()
 
             val response = client.newCall(request).execute()
