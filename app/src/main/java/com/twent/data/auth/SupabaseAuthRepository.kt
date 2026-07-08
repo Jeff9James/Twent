@@ -221,7 +221,7 @@ class SupabaseAuthRepository(
     suspend fun checkSubscription(userId: String): SubscriptionStatus = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
-                .url("$baseUrl/rest/v1/rpc/check_subscription?user_id=$userId")
+                .url("$baseUrl/rest/v1/rpc/check_subscription?p_user_id=$userId")
                 .addHeader("apikey", anonKey)
                 .addHeader("Content-Type", "application/json")
                 .get()
