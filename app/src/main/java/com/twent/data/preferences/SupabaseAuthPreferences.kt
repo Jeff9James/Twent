@@ -46,7 +46,7 @@ class SupabaseAuthPreferences(context: Context) {
     val userEmail: String?
         get() = prefs.getString(KEY_USER_EMAIL, null)
 
-    suspend fun saveSession(
+    fun saveSession(
         accessToken: String,
         refreshToken: String,
         userId: String,
