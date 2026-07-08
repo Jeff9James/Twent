@@ -174,23 +174,48 @@ class SupabaseAuthRepository(
             val accessToken = params["access_token"] ?: return AuthResult.Error("No access_token")
             val refreshToken = params["refresh_token"] ?: return AuthResult.Error("No refresh_token")
 
+            // Decode JWT to extract user_id (sub claim) and email — fragment doesn't include these
+            val payload = decodeJwtPayload(accessToken)
+            val userId = payload["sub"] ?: ""
+            val email = payload["email"] ?: ""
+
             // Save session
             scope.launch {
                 prefs.saveSession(
                     accessToken = accessToken,
                     refreshToken = refreshToken,
-                    userId = params["user_id"] ?: "",
-                    email = params["email"] ?: ""
+                    userId = userId,
+                    email = email
                 )
             }
 
             AuthResult.Success(
-                userId = params["user_id"] ?: "",
-                email = params["email"] ?: "",
+                userId = userId,
+                email = email,
                 accessToken = accessToken
             )
         } catch (e: Exception) {
             AuthResult.Error("Failed to parse OAuth callback: ${e.message}")
+        }
+    }
+
+    /** Decode JWT payload (base64url) to extract claims like sub (user_id) and email. */
+    private fun decodeJwtPayload(token: String): Map<String, String> {
+        return try {
+            val parts = token.split(".")
+            if (parts.size < 2) return emptyMap()
+            val payloadBytes = android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE)
+            val payloadJson = String(payloadBytes, Charsets.UTF_8)
+            val map = mutableMapOf<String, String>()
+            val json = org.json.JSONObject(payloadJson)
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                map[key] = json.optString(key, "")
+            }
+            map
+        } catch (e: Exception) {
+            emptyMap()
         }
     }
 
