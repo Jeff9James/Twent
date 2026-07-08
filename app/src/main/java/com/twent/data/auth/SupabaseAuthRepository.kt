@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -42,17 +41,17 @@ class SupabaseAuthRepository(
 
     suspend fun signIn(email: String, password: String): AuthResult = withContext(Dispatchers.IO) {
         try {
-            val body = FormBody.Builder()
-                .add("grant_type", "password")
-                .add("email", email)
-                .add("password", password)
-                .build()
+            val jsonBody = gson.toJson(mapOf(
+                "grant_type" to "password",
+                "email" to email,
+                "password" to password
+            )).toRequestBody("application/json".toMediaType())
 
             val request = Request.Builder()
                 .url("$baseUrl/auth/v1/token?grant_type=password")
                 .addHeader("apikey", anonKey)
-                .addHeader("Content-Type", "application/x-www-form-urlencoded")
-                .post(body)
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody)
                 .build()
 
             val response = client.newCall(request).execute()
@@ -86,16 +85,16 @@ class SupabaseAuthRepository(
 
     suspend fun signUp(email: String, password: String): AuthResult = withContext(Dispatchers.IO) {
         try {
-            val body = FormBody.Builder()
-                .add("email", email)
-                .add("password", password)
-                .build()
+            val jsonBody = gson.toJson(mapOf(
+                "email" to email,
+                "password" to password
+            )).toRequestBody("application/json".toMediaType())
 
             val request = Request.Builder()
                 .url("$baseUrl/auth/v1/signup")
                 .addHeader("apikey", anonKey)
-                .addHeader("Content-Type", "application/x-www-form-urlencoded")
-                .post(body)
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody)
                 .build()
 
             val response = client.newCall(request).execute()
@@ -131,15 +130,15 @@ class SupabaseAuthRepository(
 
     suspend fun resetPassword(email: String): AuthResult = withContext(Dispatchers.IO) {
         try {
-            val body = FormBody.Builder()
-                .add("email", email)
-                .build()
+            val jsonBody = gson.toJson(mapOf(
+                "email" to email
+            )).toRequestBody("application/json".toMediaType())
 
             val request = Request.Builder()
                 .url("$baseUrl/auth/v1/recover")
                 .addHeader("apikey", anonKey)
-                .addHeader("Content-Type", "application/x-www-form-urlencoded")
-                .post(body)
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody)
                 .build()
 
             val response = client.newCall(request).execute()
@@ -230,25 +229,25 @@ class SupabaseAuthRepository(
     }
 
     /** Exchange PKCE authorization code for tokens via GoTrue. */
-    private fun exchangeCodeForSession(code: String): AuthResult {
-        return try {
+    private suspend fun exchangeCodeForSession(code: String): AuthResult = withContext(Dispatchers.IO) {
+        try {
             val codeVerifier = prefs.getCodeVerifier()
             if (codeVerifier.isNullOrBlank()) {
-                return AuthResult.Error("Missing PKCE code_verifier — cannot exchange code")
+                return@withContext AuthResult.Error("Missing PKCE code_verifier — cannot exchange code")
             }
 
-            val formBody = FormBody.Builder()
-                .add("grant_type", "authorization_code")
-                .add("code", code)
-                .add("redirect_uri", "twent://auth-callback")
-                .add("code_verifier", codeVerifier)
-                .build()
+            val jsonBody = gson.toJson(mapOf(
+                "grant_type" to "authorization_code",
+                "code" to code,
+                "redirect_uri" to "twent://auth-callback",
+                "code_verifier" to codeVerifier
+            )).toRequestBody("application/json".toMediaType())
 
             val request = Request.Builder()
                 .url("$baseUrl/auth/v1/token?grant_type=authorization_code")
                 .addHeader("apikey", anonKey)
-                .addHeader("Content-Type", "application/x-www-form-urlencoded")
-                .post(formBody)
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody)
                 .build()
 
             val response = client.newCall(request).execute()
