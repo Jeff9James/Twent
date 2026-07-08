@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -236,17 +237,17 @@ class SupabaseAuthRepository(
                 return@withContext AuthResult.Error("Missing PKCE code_verifier — cannot exchange code")
             }
 
-            val jsonBody = gson.toJson(mapOf(
-                "code" to code,
-                "redirect_uri" to "twent://auth-callback",
-                "code_verifier" to codeVerifier
-            )).toRequestBody("application/json".toMediaType())
+            val formBody = FormBody.Builder()
+                .add("grant_type", "pkce")
+                .add("code", code)
+                .add("redirect_uri", "twent://auth-callback")
+                .add("code_verifier", codeVerifier)
+                .build()
 
             val request = Request.Builder()
-                .url("$baseUrl/auth/v1/token?grant_type=pkce")
+                .url("$baseUrl/auth/v1/token")
                 .addHeader("apikey", anonKey)
-                .addHeader("Content-Type", "application/json")
-                .post(jsonBody)
+                .post(formBody)
                 .build()
 
             val response = client.newCall(request).execute()
