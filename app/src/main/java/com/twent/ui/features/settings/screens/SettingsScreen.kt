@@ -375,7 +375,7 @@ fun SettingsScreen(
                         SettingsItem(
                             icon = Icons.Outlined.Star,
                             title = "Upgrade to Power User",
-                            subtitle = "$15/mo — 1,000+ integrations, export, no ads",
+                            subtitle = "$9.99/mo or $79.99/yr — 1,000+ integrations, export, no ads",
                             onClick = {
                                 val intent = Intent(
                                     Intent.ACTION_VIEW,

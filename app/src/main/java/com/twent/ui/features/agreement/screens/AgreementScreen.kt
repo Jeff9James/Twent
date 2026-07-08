@@ -125,7 +125,7 @@ fun AgreementScreen(onAgreementAccepted: () -> Unit) {
                         icon = Icons.Default.MonetizationOn,
                         title = "How We Stay Free",
                         content = """
-                            Twent offers a free tier with core features. Pro features are available through an optional $15/month subscription. This helps us maintain and improve the app while keeping it accessible.
+                            Twent offers a free tier with core features. Power User features are available through an optional $9.99/month or $79.99/year subscription. This helps us maintain and improve the app while keeping it accessible.
 
                             If you acquired this app through a paid channel, you were not charged by us.
                         """.trimIndent()
