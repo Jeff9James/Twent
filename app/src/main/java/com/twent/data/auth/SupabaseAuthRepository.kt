@@ -237,14 +237,13 @@ class SupabaseAuthRepository(
             }
 
             val jsonBody = gson.toJson(mapOf(
-                "grant_type" to "authorization_code",
                 "code" to code,
                 "redirect_uri" to "twent://auth-callback",
                 "code_verifier" to codeVerifier
             )).toRequestBody("application/json".toMediaType())
 
             val request = Request.Builder()
-                .url("$baseUrl/auth/v1/token?grant_type=authorization_code")
+                .url("$baseUrl/auth/v1/token?grant_type=pkce")
                 .addHeader("apikey", anonKey)
                 .addHeader("Content-Type", "application/json")
                 .post(jsonBody)
