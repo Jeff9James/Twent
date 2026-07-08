@@ -181,7 +181,7 @@ fun ProPaywall(
                 )
             ) {
                 Text(
-                    text = "Upgrade to Power User — $9.99/mo or $79.99/yr",
+                    text = "Upgrade to Power User — $9.99/mo or $79.99/yr (save 33%)",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
