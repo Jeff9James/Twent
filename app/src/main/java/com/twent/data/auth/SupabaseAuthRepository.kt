@@ -190,23 +190,23 @@ class SupabaseAuthRepository(
     }
 
     /** Handle the OAuth callback — supports both PKCE (?code=) and implicit (#access_token=) flows. */
-    fun handleOAuthCallback(uri: Uri): AuthResult {
+    suspend fun handleOAuthCallback(uri: Uri): AuthResult = withContext(Dispatchers.IO) {
         // ── PKCE flow: code in query parameter ──────────────────────
         val code = uri.getQueryParameter("code")
         if (code != null) {
-            return exchangeCodeForSession(code)
+            return@withContext exchangeCodeForSession(code)
         }
 
         // ── Implicit flow: tokens in fragment ───────────────────────
-        return try {
-            val fragment = uri.fragment ?: return AuthResult.Error("No tokens in callback")
+        try {
+            val fragment = uri.fragment ?: return@withContext AuthResult.Error("No tokens in callback")
             val params = fragment.split("&").associate {
                 val (key, value) = it.split("=", limit = 2)
                 key to URLDecoder.decode(value, "UTF-8")
             }
 
-            val accessToken = params["access_token"] ?: return AuthResult.Error("No access_token")
-            val refreshToken = params["refresh_token"] ?: return AuthResult.Error("No refresh_token")
+            val accessToken = params["access_token"] ?: return@withContext AuthResult.Error("No access_token")
+            val refreshToken = params["refresh_token"] ?: return@withContext AuthResult.Error("No refresh_token")
 
             val payload = decodeJwtPayload(accessToken)
             val userId = payload["sub"] ?: ""
