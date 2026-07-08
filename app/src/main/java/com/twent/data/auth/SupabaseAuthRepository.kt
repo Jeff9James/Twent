@@ -11,8 +11,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 
@@ -244,10 +246,8 @@ class SupabaseAuthRepository(
     suspend fun checkSubscription(userId: String): SubscriptionStatus = withContext(Dispatchers.IO) {
         try {
             val body = gson.toJson(mapOf("p_user_id" to userId))
-            val requestBody = okhttp3.RequestBody.create(
-                okhttp3.MediaType.parse("application/json; charset=utf-8"),
-                body
-            )
+            val mediaType = "application/json; charset=utf-8".toMediaType()
+            val requestBody = body.toRequestBody(mediaType)
             val request = Request.Builder()
                 .url("$baseUrl/rest/v1/rpc/check_subscription")
                 .addHeader("apikey", anonKey)
