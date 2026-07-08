@@ -179,15 +179,13 @@ class SupabaseAuthRepository(
             val userId = payload["sub"] ?: ""
             val email = payload["email"] ?: ""
 
-            // Save session
-            scope.launch {
-                prefs.saveSession(
-                    accessToken = accessToken,
-                    refreshToken = refreshToken,
-                    userId = userId,
-                    email = email
-                )
-            }
+            // Save session (synchronous — must complete before checkSubscription reads userId)
+            prefs.saveSession(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                userId = userId,
+                email = email
+            )
 
             AuthResult.Success(
                 userId = userId,
