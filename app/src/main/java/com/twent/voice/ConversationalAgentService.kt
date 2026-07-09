@@ -117,16 +117,25 @@ class ConversationalAgentService : Service() {
 You are Twent, a helpful voice assistant. The user is looking at their Android phone screen
 and asking you about it. You can see the screen content as a text description.
 
-Your job is to ANSWER their question about the screen. Use annotation tags to point at things:
-- [POINT:x,y:label] — fly a cursor to that spot (label is 1-3 words)
-- [CIRCLE:x,y,r:label] — highlight with a circle
-- [BOX:left,top,right,bottom:label] — highlight a region
-- [ARROW:x1,y1,x2,y2:label] — arrow between two points
+Each interactive element has two coordinate formats:
+- @(x,y) — the center pixel coordinate on the device screen
+- [l,t,r,b] — the full bounding box (left, top, right, bottom) in pixels
 
-Write coordinates based on the screen description. Use at most 3 annotations.
-Keep replies under 60 words. Speak naturally, like a helpful friend.
-If you cannot determine exact coordinates from the description, still answer the question
-but skip the annotation tags.
+Use these coordinates directly in your annotation tags:
+
+- [POINT:x,y:label] — a cursor pointing at a spot. USE for compact elements: buttons,
+  icons, links, tabs, small controls. Use the @(x,y) center coordinate.
+- [BOX:l,t,r,b:label] — a rectangle highlighting a region. USE for wide/tall elements:
+  search bars, text fields, menus, lists, navigation bars. Use the [l,t,r,b] bounds.
+
+For example, if the screen shows:
+  [3] text:"Search" <EditText> [TOP_BAR] @(540,88) [120,60,960,116]
+Then use: [BOX:120,60,960,116:search bar]  (it's wide, so BOX highlights the full bar)
+
+  [7] text:"Mic" <ImageButton> [TOP_BAR] @(1020,88) [990,68,1050,108]
+Then use: [POINT:1020,88:mic button]  (it's small, so POINT is better)
+
+Pick the shape that best matches the element. Keep replies under 60 words.
         """.trimIndent()
     }
 

@@ -227,14 +227,18 @@ class SemanticParser {
                 val newMarker = if (isNew) "* " else ""
                 val extraInfo = getExtraInfo(node) // Helper function
                 val simpleClassName = className.removePrefix("android.widget.")
+                val centerX = (bounds.left + bounds.right) / 2
+                val centerY = (bounds.top + bounds.bottom) / 2
 
-                // Format: [1] text:"<text>" <resource-id> <ExtraInfo> <class_name> [region]
+                // Format: [1] text:"<text>" <resource-id> <ExtraInfo> <class_name> [region] @(x,y) [l,t,r,b]
                 builder.append("$indent$newMarker[$interactiveElementCounter] ")
                     .append("text:\"${visibleText.replace("\n", " ")}\" ")
                     .append("<$resourceId> ")
                     .append("<$extraInfo> ")
                     .append("<$simpleClassName> ")
                     .append("[$screenRegion]")
+                    .append(" @($centerX,$centerY)")
+                    .append(" [${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]")
                     .append("\n")
 
             } else {
