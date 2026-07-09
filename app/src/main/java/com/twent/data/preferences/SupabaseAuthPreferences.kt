@@ -75,7 +75,9 @@ class SupabaseAuthPreferences(context: Context) {
     // ── PKCE code verifier ─────────────────────────────────────
 
     fun saveCodeVerifier(verifier: String) {
-        prefs.edit().putString(KEY_CODE_VERIFIER, verifier).apply()
+        // Must use commit() (sync) not apply() (async) — Android can kill the app
+        // process during the OAuth browser flow, losing the async write.
+        prefs.edit().putString(KEY_CODE_VERIFIER, verifier).commit()
     }
 
     fun getCodeVerifier(): String? {
