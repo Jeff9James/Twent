@@ -106,4 +106,3 @@ class BotWorker(
         const val KEY_BOT_ID = "bot_id"
     }
 }
-}
