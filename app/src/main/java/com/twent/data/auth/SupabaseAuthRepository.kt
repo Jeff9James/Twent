@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -237,16 +236,23 @@ class SupabaseAuthRepository(
                 return@withContext AuthResult.Error("Missing PKCE code_verifier — cannot exchange code")
             }
 
-            // GoTrue expects: grant_type=pkce in URL query, form-urlencoded body with code + code_verifier
-            val formBody = FormBody.Builder()
-                .add("code", code)
-                .add("code_verifier", codeVerifier)
-                .build()
+            AppLogger.d(TAG, "exchangeCodeForSession: code=${code.take(10)}..., verifier=${codeVerifier.take(10)}...")
+
+            // GoTrue PKCE endpoint: JSON body with auth_code + code_verifier
+            // NOTE: GoTrue expects "auth_code" NOT "code" in the JSON body!
+            // grant_type=pkce goes in URL query (routes to PKCE handler)
+            val bodyJson = org.json.JSONObject().apply {
+                put("auth_code", code)
+                put("code_verifier", codeVerifier)
+            }
+            val requestBody = bodyJson.toString()
+                .toRequestBody("application/json; charset=utf-8".toMediaType())
 
             val request = Request.Builder()
                 .url("$baseUrl/auth/v1/token?grant_type=pkce")
                 .addHeader("apikey", anonKey)
-                .post(formBody)
+                .addHeader("Content-Type", "application/json")
+                .post(requestBody)
                 .build()
 
             val response = client.newCall(request).execute()
