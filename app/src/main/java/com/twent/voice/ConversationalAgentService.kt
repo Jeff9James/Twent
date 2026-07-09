@@ -112,6 +112,22 @@ class ConversationalAgentService : Service() {
         const val ACTION_STOP_SERVICE = "com.twent.voice.ACTION_STOP_SERVICE"
         var isRunning = false
         const val MEMORY_ENABLED = true
+
+        private const val GUIDE_SYSTEM_PROMPT = """
+You are Twent, a helpful voice assistant. The user is looking at their Android phone screen
+and asking you about it. You can see the screen content as a text description.
+
+Your job is to ANSWER their question about the screen. Use annotation tags to point at things:
+- [POINT:x,y:label] — fly a cursor to that spot (label is 1-3 words)
+- [CIRCLE:x,y,r:label] — highlight with a circle
+- [BOX:left,top,right,bottom:label] — highlight a region
+- [ARROW:x1,y1,x2,y2:label] — arrow between two points
+
+Write coordinates based on the screen description. Use at most 3 annotations.
+Keep replies under 60 words. Speak naturally, like a helpful friend.
+If you cannot determine exact coordinates from the description, still answer the question
+but skip the annotation tags.
+        """.trimIndent()
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -664,7 +680,25 @@ Format your response clearly with headings and bullet points.
                     visualFeedbackManager.updateStatusText("🧠 Processing your request...")
                 }
 
-                // Skip reasoning LLM — always treat as Task (direct delegation)
+                // GUIDE MODE: if the user is asking about the screen, show the cursor
+                // and explain instead of running UI automation.
+                if (isGuideQuery(userInput)) {
+                    Log.d("ConvAgent", "Guide mode detected for: $userInput")
+                    visualFeedbackManager.hideThinkingIndicator()
+                    try {
+                        handleGuideQuery(userInput)
+                    } catch (e: Exception) {
+                        Log.e("ConvAgent", "Guide query failed, falling back to task: ${e.message}", e)
+                        // Fall through to automation on guide failure
+                        AgentService.start(applicationContext, userInput)
+                        val confirmMessage = "On it."
+                        conversationHistory = addResponse("model", confirmMessage, conversationHistory)
+                        gracefulShutdown(confirmMessage, "task_executed")
+                    }
+                    return@launch
+                }
+
+                // AUTOMATION MODE: delegate to the agent for task execution.
                 visualFeedbackManager.hideThinkingIndicator()
 
                 if (AgentService.isRunning) {
@@ -692,6 +726,121 @@ Format your response clearly with headings and bullet points.
                 speakAndThenListen("closing voice mode")
             }
         }
+    }
+
+    // ── Guide Mode ──────────────────────────────────────────────────────
+    // Heuristic intent classifier: returns true when the user is asking
+    // about the screen (where is X, what is X, how do I...) rather than
+    // asking to DO something (open X, search for X, send a message...).
+    private fun isGuideQuery(text: String): Boolean {
+        val lower = text.lowercase().trim()
+        // Strong guide signals — question words + screen-related context
+        val guidePatterns = listOf(
+            Regex("""(?:where|what|which)\s+(?:is|are|was|were|do|does)\s+(?:the\s+|my\s+|a\s+|an\s+)?"""),
+            Regex("""(?:how\s+(?:do|can|should|to|does)\s+(?:I|you|we)\s+)"""),
+            Regex("""(?:explain|describe|tell\s+me\s+about|what(?:'s| is| are)\s+this)"""),
+            Regex("""(?:show\s+me\s+(?:where|what|how))"""),
+            Regex("""(?:what(?:'s| is| are)\s+(?:on|in|at)\s+(?:the\s+)?screen)"""),
+            Regex("""(?:where\s+(?:is|are)\s+(?:the\s+)?(?:search|button|menu|setting|option|icon|tab|bar|field|link|text|image|logo|title|header|nav|back|close|cancel|ok|submit|save|delete|edit|add|new|create|open|share|copy|paste|undo|redo|next|previous|home|more|overflow))"""),
+        )
+        // Strong task signals — action verbs that mean "do it"
+        val taskPatterns = listOf(
+            Regex("""^(?:open|launch|start|go\s+to|navigate\s+to|play|pause|stop|send|call|text|message|email|search\s+for|find\s+me|look\s+up|book|order|buy|download|install|uninstall|delete|remove|create|make|build|set|change|turn\s+(?:on|off)|enable|disable|toggle|adjust|increase|decrease|move|swipe|tap|click|press|scroll|type|enter|input|fill|clear|reset|save|export|import|share|copy|paste|cut|undo|redo|close|exit|quit|log\s+out|sign\s+out|login|sign\s+in)""")
+        )
+        // If it matches a strong task pattern and NOT a question, it's automation
+        if (taskPatterns.any { it.containsMatchIn(lower) } && !lower.contains("?")) {
+            return false
+        }
+        // If it matches a guide pattern, it's a guide query
+        if (guidePatterns.any { it.containsMatchIn(lower) }) {
+            return true
+        }
+        // Questions (ending with ?) that aren't clearly tasks → guide
+        if (lower.endsWith("?") && !taskPatterns.any { it.containsMatchIn(lower) }) {
+            return true
+        }
+        return false
+    }
+
+    /**
+     * Handles a guide-mode query: captures the screen, sends it to the LLM
+     * with the guide system prompt, parses annotation tags from the response,
+     * renders them on the overlay, and speaks the response.
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private suspend fun handleGuideQuery(userInput: String) {
+        // 1. Capture screen + accessibility tree
+        val eyes = Eyes(this)
+        val parser = com.twent.voice.v2.perception.SemanticParser()
+        val perceptionInstance = Perception(eyes, parser)
+        val analysis = perceptionInstance.analyze(all = true)
+
+        // 2. Build guide prompt with screen context
+        val guidePrompt = buildGuidePrompt(userInput, analysis.uiRepresentation)
+
+        // 3. Call LLM with guide system prompt
+        val guideHistory = listOf(
+            "system" to listOf(TextPart(GUIDE_SYSTEM_PROMPT)),
+            "user" to listOf(TextPart(guidePrompt))
+        )
+
+        val llmResponse = try {
+            getReasoningModelApiResponse(guideHistory, this@ConversationalAgentService)
+        } catch (e: Exception) {
+            Log.e("ConvAgent", "Guide LLM call failed", e)
+            speakAndThenListen("Sorry, I couldn't analyze the screen right now.")
+            return
+        }
+
+        if (llmResponse.isNullOrBlank()) {
+            speakAndThenListen("Sorry, I couldn't analyze the screen right now.")
+            return
+        }
+
+        Log.d("ConvAgent", "Guide LLM response: $llmResponse")
+
+        // 4. Parse annotation tags from the response
+        val parsed = com.twent.guide.AnnotationParser.parse(llmResponse)
+
+        // 5. Render annotations on the overlay
+        val automationService = com.twent.services.automation.OperitAutomationService.instance
+        if (automationService != null && parsed.segments.any { it.annotation != null }) {
+            val deviceW = resources.displayMetrics.widthPixels
+            val deviceH = resources.displayMetrics.heightPixels
+            val scaler = com.twent.guide.CoordinateScaler(deviceW, deviceH, deviceW, deviceH)
+            for (segment in parsed.segments) {
+                segment.annotation?.let { automationService.guideOverlay.showAnnotation(it, scaler) }
+            }
+            // Auto-clear annotations after 15 seconds
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                automationService.guideOverlay.clear()
+            }, 15_000L)
+        }
+
+        // 6. Speak the response (strip annotation tags for clean speech)
+        val spokenText = parsed.spokenText.ifBlank { llmResponse }
+        speakAndThenListen(spokenText)
+
+        // 7. Log to chat history
+        conversationHistory = addResponse("model", spokenText, conversationHistory)
+        val agentMsg = ChatMessage(
+            sender = "agent",
+            content = spokenText,
+            timestamp = System.currentTimeMillis()
+        )
+        overlayChatMessageList.add(agentMsg)
+    }
+
+    private fun buildGuidePrompt(userInput: String, screenContext: String): String {
+        return """
+User said: "$userInput"
+
+Current screen:
+$screenContext
+
+Analyze the screen and answer the user's question. Use annotation tags inline
+to point at things on the screen. Keep your response short and conversational.
+        """.trimIndent()
     }
 
     /**
