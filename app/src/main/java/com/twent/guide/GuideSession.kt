@@ -227,10 +227,10 @@ class GuideSession(
         val start = SystemClock.uptimeMillis()
         // Use a simple polling approach since Twent doesn't track lastEventUptime
         // the same way Tappy does. We'll check if the foreground app changes.
-        val initialPkg = service.currentActivityName
+        val initialPkg = service.getCurrentActivityName()
         val deadline = start + AWAIT_ACTION_TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
-            val currentPkg = service.currentActivityName
+            val currentPkg = service.getCurrentActivityName()
             if (currentPkg != initialPkg) {
                 // Activity changed — wait for it to settle.
                 val settleDeadline = SystemClock.uptimeMillis() + SETTLE_CAP_MS

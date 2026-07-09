@@ -116,7 +116,7 @@ class GuideScreenObserver(private val service: OperitAutomationService) {
         }
         visited = count
 
-        val pkg = service.currentActivityName
+        val pkg = service.getCurrentActivityName()
         val sparse = interactive < SPARSE_INTERACTIVE || index < SPARSE_TOTAL
 
         AppLogger.d(
