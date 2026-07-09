@@ -29,6 +29,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import com.twent.guide.GuideOverlayController
 import com.twent.services.OperitAccessibilityService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -72,6 +73,10 @@ class OperitAutomationService : AccessibilityService() {
         const val DEBUG_SHOW_BOUNDING_BOXES = false
     }
 
+    /** Guide overlay for the "explain what's on screen" feature. */
+    lateinit var guideOverlay: GuideOverlayController
+        private set
+
     private var windowManager: WindowManager? = null
     private var statusBarHeight = -1
     private var currentActivityName: String? = null
@@ -85,6 +90,7 @@ class OperitAutomationService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         OperitAccessibilityService.setInstance(this)
+        guideOverlay = GuideOverlayController(this)
         this.windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         Log.d("OperitAutomation", "Accessibility Service connected.")
     }
@@ -562,6 +568,7 @@ class OperitAutomationService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::guideOverlay.isInitialized) guideOverlay.destroy()
         clearBoundingBoxes()
         clearGlowBorder()
         instance = null
