@@ -113,7 +113,7 @@ class ConversationalAgentService : Service() {
         var isRunning = false
         const val MEMORY_ENABLED = true
 
-        private const val GUIDE_SYSTEM_PROMPT = """
+        private val GUIDE_SYSTEM_PROMPT = """
 You are Twent, a helpful voice assistant. The user is looking at their Android phone screen
 and asking you about it. You can see the screen content as a text description.
 
