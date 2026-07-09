@@ -236,8 +236,6 @@ class SupabaseAuthRepository(
                 return@withContext AuthResult.Error("Missing PKCE code_verifier — cannot exchange code")
             }
 
-            AppLogger.d(TAG, "exchangeCodeForSession: code=${code.take(10)}..., verifier=${codeVerifier.take(10)}...")
-
             // GoTrue PKCE endpoint: JSON body with auth_code + code_verifier
             // NOTE: GoTrue expects "auth_code" NOT "code" in the JSON body!
             // grant_type=pkce goes in URL query (routes to PKCE handler)
