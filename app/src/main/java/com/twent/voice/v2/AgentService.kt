@@ -350,6 +350,7 @@ class AgentService : Service() {
 
         Log.i(TAG, "Task queue empty or stop requested. Cleaning up.")
         currentTask = null
+        isRunning = false
 
         if (!isFollowUpShowing) {
             // Task completed naturally — hide controls and show follow-up input
