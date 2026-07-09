@@ -129,13 +129,32 @@ object McpEventDispatcher {
             } == true
         }
         for (bot in matching) {
-            val run = AgentRun(
-                botId = bot.id,
-                initialMessage = bot.prompt + "\n\n[mcp event]\n" + (event.payload?.toString() ?: ""),
-                isSubTask = false,
-            )
             AppLogger.d(TAG, "MCP_EVENT bot ${bot.id} fired by ${event.serverId}/${event.name}")
             scope.launch {
+                // OVERLAY agent: launch the overlay voice agent
+                if (bot.agentType == AgentType.OVERLAY) {
+                    val overlayPrompt = bot.prompt + "\n\n[mcp event]\n" + (event.payload?.toString() ?: "")
+                    val serviceIntent = android.content.Intent(ctx, com.twent.voice.ConversationalAgentService::class.java).apply {
+                        action = BotTools.ACTION_START_OVERLAY_BOT
+                        putExtra(BotTools.EXTRA_INITIAL_PROMPT, overlayPrompt)
+                        putExtra(BotTools.EXTRA_BOT_ID, bot.id)
+                        putExtra(BotTools.EXTRA_BOT_NAME, bot.name)
+                    }
+                    try {
+                        androidx.core.content.ContextCompat.startForegroundService(ctx, serviceIntent)
+                        AppLogger.d(TAG, "MCP_EVENT: overlay launched for bot ${bot.id}")
+                    } catch (e: Exception) {
+                        AppLogger.e(TAG, "MCP_EVENT: failed to launch overlay for bot ${bot.id}", e)
+                    }
+                    return@launch
+                }
+
+                // AI_CHAT agent: existing path
+                val run = AgentRun(
+                    botId = bot.id,
+                    initialMessage = bot.prompt + "\n\n[mcp event]\n" + (event.payload?.toString() ?: ""),
+                    isSubTask = false,
+                )
                 runCatching { executor.execute(run).collect { /* drain */ } }
                     .onFailure { e -> AppLogger.e(TAG, "MCP bot run failed", e) }
             }

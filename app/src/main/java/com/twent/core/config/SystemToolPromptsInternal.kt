@@ -612,7 +612,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / Composio event / manual.",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / Composio event / manual. Each bot runs through a specific agent type: AI_CHAT (standard text-in/text-out chat agent) or OVERLAY (the voice/screen-observing overlay agent activated via home/power-button-long-press/voice). When an OVERLAY bot is triggered, the overlay opens and the bot's prompt is auto-inserted for immediate execution.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -638,6 +638,13 @@ object SystemToolPromptsInternal {
                                         type = "string",
                                         description = "EXACT JSON for trigger_type. For MANUAL: {\"type\":\"None\"}. For SCHEDULED: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. For WEBHOOK: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. For MCP_EVENT: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. For COMPOSIO_EVENT: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. CRITICAL: use EXACTLY these JSON keys — type must be the class name (None/Schedule/Webhook/McpEvent/ComposioEvent), not the trigger_type enum value. Use camelCase field names (cronExpression not cron_expression).",
                                         required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "agent_type",
+                                        type = "string",
+                                        description = "which agent runs this bot: AI_CHAT (default, standard chat agent) or OVERLAY (the voice/screen overlay agent). OVERLAY bots open the overlay and auto-insert the prompt when triggered. Use OVERLAY for tasks that benefit from screen observation and UI automation.",
+                                        required = false,
+                                        default = "AI_CHAT"
                                     )
                                 )
                         ),
@@ -674,7 +681,7 @@ object SystemToolPromptsInternal {
                         ),
                         ToolPrompt(
                             name = "update_bot",
-                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec. Unspecified fields keep their current values.",
+                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec, agent_type. Unspecified fields keep their current values. Changing agent_type to OVERLAY will cause the bot to run through the overlay voice agent instead of the chat agent.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -705,6 +712,12 @@ object SystemToolPromptsInternal {
                                         name = "trigger_spec",
                                         type = "string",
                                         description = "new trigger spec (optional)",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "agent_type",
+                                        type = "string",
+                                        description = "new agent type: AI_CHAT or OVERLAY (optional). OVERLAY runs the bot through the voice/screen overlay agent.",
                                         required = false
                                     )
                                 )
@@ -901,7 +914,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent (Hermes-style). Same system prompts, tools, and LLM config as you; only the initial message differs.",
+                            description = "Delegate a sub-task to a subagent (Hermes-style). Same system prompts, tools, and LLM config as you; only the initial message differs. Use agent_type=OVERLAY to delegate to the voice/screen overlay agent instead of the chat agent — the overlay opens, observes the screen, and executes the task using UI automation.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -915,6 +928,13 @@ object SystemToolPromptsInternal {
                                         type = "string",
                                         description = "current nesting depth (1 for top-level subagent). Omit if you are the head agent.",
                                         required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "agent_type",
+                                        type = "string",
+                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the voice/screen overlay agent). OVERLAY subagents open the overlay and execute the task using screen observation and UI automation.",
+                                        required = false,
+                                        default = "AI_CHAT"
                                     )
                                 )
                         )
@@ -1806,7 +1826,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/Composioevent/manualtrigger。",
+                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/Composioevent/manualtrigger。Eachbotruns through aspecificagent type: AI_CHAT (standardtext-in/text-outchat agent) or OVERLAY (thevoice/screen-observingoverlay agentactivated via home/power-button-long-press/voice)。When anOVERLAYbotistriggered，theoverlayopens andthebot'spromptisauto-insertedforexecution。",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1832,6 +1852,13 @@ object SystemToolPromptsInternal {
                                         type = "string",
                                         description = "MANUALpair: {\"type\":\"None\"}. SCHEDULEDpair: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. WEBHOOKpair: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. MCP_EVENTpair: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. COMPOSIO_EVENTpair: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. note: typevalueyesclass(None/Schedule/Webhook/McpEvent/ComposioEvent)，fieldusing(cronExpression)",
                                         required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "agent_type",
+                                        type = "string",
+                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent) or OVERLAY (thevoice/screenoverlay agent)。OVERLAYbotsopentheoverlayandauto-insertthepromptwhentriggered。",
+                                        required = false,
+                                        default = "AI_CHAT"
                                     )
                                 )
                         ),

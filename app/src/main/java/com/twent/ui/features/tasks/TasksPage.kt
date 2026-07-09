@@ -78,6 +78,7 @@ import com.twent.core.approvals.ApprovalRequest
 import com.twent.core.bots.Bot
 import com.twent.core.bots.BotRepository
 import com.twent.core.bots.BotScheduler
+import com.twent.core.bots.AgentType
 import com.twent.core.bots.TriggerSpec
 import com.twent.core.bots.TriggerType
 import com.twent.core.bots.WebhookServer
@@ -1175,6 +1176,7 @@ private fun botNameFor(run: AgentRun, bots: Map<String, Bot>): String {
 }
 
 private fun triggerDescription(bot: Bot): String {
+    val agentLabel = if (bot.agentType == AgentType.OVERLAY) "overlay" else "chat"
     val type = bot.triggerType.name
     val detail = when (val spec = bot.triggerSpec) {
         is TriggerSpec.None -> ""
@@ -1183,7 +1185,8 @@ private fun triggerDescription(bot: Bot): String {
         is TriggerSpec.McpEvent -> "${spec.mcpServerId}/${spec.eventName}"
         is TriggerSpec.ComposioEvent -> "${spec.toolkit}/${spec.triggerName}"
     }
-    return if (detail.isBlank()) "trigger=$type" else "trigger=$type · $detail"
+    val triggerPart = if (detail.isBlank()) "trigger=$type" else "trigger=$type · $detail"
+    return "agent=$agentLabel · $triggerPart"
 }
 
 @Composable

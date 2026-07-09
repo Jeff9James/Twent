@@ -1,6 +1,8 @@
 package com.twent.core.bots
 
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import com.twent.core.agentrun.AgentRun
 import com.twent.core.agentrun.AgentRunExecutor
 import com.twent.core.tools.StringResultData
@@ -17,26 +19,30 @@ import kotlinx.coroutines.runBlocking
  *
  * Four tools are exposed:
  *
- * - `create_bot(name, prompt, trigger_type, trigger_spec_json)` — creates a new bot. The chat
- *   agent uses this to translate a non-technical user's "remind me to drink water every hour"
- *   into a concrete [Bot] config (SCHEDULED trigger, cron `0 * * * *`).
+ * - `create_bot(name, prompt, trigger_type, trigger_spec_json, agent_type)` — creates a new
+ *   bot. The chat agent uses this to translate a non-technical user's "remind me to drink
+ *   water every hour" into a concrete [Bot] config (SCHEDULED trigger, cron `0 * * * *`).
+ *   When `agent_type` is "OVERLAY", the bot runs through the overlay voice agent instead
+ *   of the AI Chat agent.
  *
- * - `list_bots()` — returns all configured bots as a summary list. Lets the chat agent reason
- *   about what's already configured before creating duplicates.
+ * - `list_bots()` — returns all configured bots as a summary list. Lets the chat agent
+ *   reason about what's already configured before creating duplicates.
  *
  * - `get_bot(bot_id)` — returns a single bot's full config (including trigger spec).
  *
  * - `trigger_bot(bot_id)` — fires a bot immediately, regardless of its trigger type. Per the
- *   user's spec: "regardless of whether or not a 'bot' is manull-trigger-based or not, if the
- *   user or the AI Agent want to trigger a specific bot at any given time, they BOTH are free
- *   to do so."
+ *   user's spec: "regardless of whether or not a 'bot' is manull-trigger-based or not, if
+ *   the user or the AI Agent want to trigger a specific bot at any given time, they BOTH
+ *   are free to do so."
+ *   When the bot's [Bot.agentType] is [AgentType.OVERLAY], the overlay voice agent is
+ *   launched with the bot's prompt auto-inserted instead of running through AgentRunExecutor.
  *
- * Each public method matches the `ToolExecutor.invoke(AITool): ToolResult` signature so it can
- * be passed directly to `handler.registerTool(...)`.
+ * Each public method matches the `ToolExecutor.invoke(AITool): ToolResult` signature so it
+ * can be passed directly to `handler.registerTool(...)`.
  *
  * Why this lives in `core/bots/` (not `core/tools/`): the tools ARE the bots feature's
- * chat-side surface. Co-locating keeps the surface area in one place — adding a new bot-related
- * tool only touches this directory.
+ * chat-side surface. Co-locating keeps the surface area in one place — adding a new
+ * bot-related tool only touches this directory.
  */
 class BotTools(private val context: Context) {
 
@@ -46,13 +52,18 @@ class BotTools(private val context: Context) {
     /**
      * Tool executor: create_bot. Validates the JSON-encoded [TriggerSpec] matches the
      * requested [TriggerType] (the repository will reject mismatches anyway; we surface a
-     * friendlier error here).
+     * friendlier error here). Accepts optional `agent_type` parameter (default AI_CHAT).
      */
     fun createBot(tool: AITool): ToolResult {
         val name = tool.parameters.find { it.name == "name" }?.value ?: ""
         val prompt = tool.parameters.find { it.name == "prompt" }?.value ?: ""
         val triggerTypeStr = tool.parameters.find { it.name == "trigger_type" }?.value ?: ""
         val triggerSpecJson = tool.parameters.find { it.name == "trigger_spec" }?.value ?: "{}"
+        val agentTypeStr = tool.parameters.find { it.name == "agent_type" }?.value ?: "AI_CHAT"
+
+        val agentType = runCatching { AgentType.valueOf(agentTypeStr.uppercase()) }
+            .getOrNull()
+            ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
 
         val triggerType = runCatching { TriggerType.valueOf(triggerTypeStr.uppercase()) }
             .getOrNull()
@@ -67,6 +78,7 @@ class BotTools(private val context: Context) {
         val bot = Bot(
             name = name,
             prompt = prompt,
+            agentType = agentType,
             triggerType = triggerType,
             triggerSpec = triggerSpec,
             createdBy = CreatedBy.AGENT,
@@ -74,7 +86,7 @@ class BotTools(private val context: Context) {
 
         return runBlocking { repository.createBot(bot) }.fold(
             onSuccess = {
-                AppLogger.d(TAG, "create_bot: created ${it.id} (${it.name})")
+                AppLogger.d(TAG, "create_bot: created ${it.id} (${it.name}) agent=${it.agentType}")
                 // If the bot is SCHEDULED, register it with WorkManager immediately so the
                 // user doesn't have to restart the app for the first scheduled run to occur.
                 if (it.triggerType == com.twent.core.bots.TriggerType.SCHEDULED) {
@@ -89,7 +101,8 @@ class BotTools(private val context: Context) {
                     com.twent.core.bots.WebhookServer.getInstance(context)
                         .reconcileRoutes()
                 }
-                success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType}")
+                val agentLabel = if (it.agentType == AgentType.OVERLAY) "overlay" else "chat"
+                success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType} agent=$agentLabel")
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
         )
@@ -103,7 +116,8 @@ class BotTools(private val context: Context) {
         }
         val sb = StringBuilder("Bots (${bots.size}):\n")
         bots.forEach { bot ->
-            sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
+            val agentLabel = if (bot.agentType == AgentType.OVERLAY) "overlay" else "chat"
+            sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  agent=$agentLabel  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
         }
         return success(tool, sb.toString().trim())
     }
@@ -116,15 +130,20 @@ class BotTools(private val context: Context) {
             ?: return failure(tool, "Bot not found: $id")
         val specJson = JsonLenient.encodeToString(TriggerSpec.serializer(), bot.triggerSpec)
         val promptPreview = bot.prompt.take(200) + if (bot.prompt.length > 200) "…" else ""
+        val agentLabel = if (bot.agentType == AgentType.OVERLAY) "overlay" else "chat"
         return success(
             tool,
-            "Bot ${bot.id}\n  name=${bot.name}\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
+            "Bot ${bot.id}\n  name=${bot.name}\n  agent=$agentLabel\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
         )
     }
 
     /**
      * Tool executor: trigger_bot. Fires a bot immediately by starting a new [AgentRun] and
      * collecting the response. Returns the bot's final message.
+     *
+     * When the bot's [Bot.agentType] is [AgentType.OVERLAY], the overlay voice agent is
+     * launched with the bot's prompt auto-inserted via Intent extra, and a status message
+     * is returned (the overlay runs asynchronously).
      *
      * Note: the chat agent's tool call is BLOCKING on this — it awaits the full run. For
      * long-running bots the chat agent should be patient (the LLM runtime handles timeouts
@@ -138,12 +157,18 @@ class BotTools(private val context: Context) {
         val bot = runBlocking { repository.getBotById(id) }.getOrNull()
             ?: return failure(tool, "Bot not found: $id")
 
+        // OVERLAY agent: launch ConversationalAgentService with the bot's prompt
+        if (bot.agentType == AgentType.OVERLAY) {
+            return triggerOverlayBot(tool, bot)
+        }
+
+        // AI_CHAT agent: existing path via AgentRunExecutor
         val run = AgentRun(
             botId = bot.id,
             initialMessage = bot.prompt,
             isSubTask = true,  // bot is triggered from chat — the chat already owns the foreground service slot
         )
-        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId}")
+        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId} via AI_CHAT")
 
         return runCatching {
             runBlocking(Dispatchers.IO) { executor.execute(run).first() }
@@ -158,6 +183,39 @@ class BotTools(private val context: Context) {
             onFailure = { e ->
                 AppLogger.e(TAG, "trigger_bot: ${bot.id} failed", e)
                 failure(tool, "firing bot ${bot.id}: ${e.message ?: "unknown error"}")
+            },
+        )
+    }
+
+    /**
+     * Launches the overlay voice agent with the bot's prompt auto-inserted.
+     * The overlay runs asynchronously — we return immediately with a status message.
+     */
+    private fun triggerOverlayBot(tool: AITool, bot: Bot): ToolResult {
+        AppLogger.d(TAG, "trigger_bot: launching overlay for ${bot.id} (${bot.name})")
+
+        val serviceIntent = Intent(context, com.twent.voice.ConversationalAgentService::class.java).apply {
+            action = ACTION_START_OVERLAY_BOT
+            putExtra(EXTRA_INITIAL_PROMPT, bot.prompt)
+            putExtra(EXTRA_BOT_ID, bot.id)
+            putExtra(EXTRA_BOT_NAME, bot.name)
+        }
+
+        return runCatching {
+            ContextCompat.startForegroundService(context, serviceIntent)
+        }.fold(
+            onSuccess = {
+                AppLogger.d(TAG, "trigger_bot: overlay launched for ${bot.id}")
+                success(
+                    tool,
+                    "Overlay bot fired: id=${bot.id} name=\"${bot.name}\"\n" +
+                        "The overlay voice agent has been launched with the bot's prompt auto-inserted.\n" +
+                        "The overlay will process the prompt and execute the task."
+                )
+            },
+            onFailure = { e ->
+                AppLogger.e(TAG, "trigger_bot: failed to launch overlay for ${bot.id}", e)
+                failure(tool, "Failed to launch overlay agent for bot ${bot.id}: ${e.message ?: "unknown error"}")
             },
         )
     }
@@ -181,6 +239,12 @@ class BotTools(private val context: Context) {
             ?: existing.triggerType.name
         val triggerSpecJson = tool.parameters.find { it.name == "trigger_spec" }?.value
             ?: JsonLenient.encodeToString(TriggerSpec.serializer(), existing.triggerSpec)
+        val agentTypeStr = tool.parameters.find { it.name == "agent_type" }?.value
+            ?: existing.agentType.name
+
+        val agentType = runCatching { AgentType.valueOf(agentTypeStr.uppercase()) }
+            .getOrNull()
+            ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
 
         val triggerType = runCatching { TriggerType.valueOf(triggerTypeStr.uppercase()) }
             .getOrNull()
@@ -195,6 +259,7 @@ class BotTools(private val context: Context) {
         val updated = existing.copy(
             name = name.trim().ifBlank { existing.name },
             prompt = prompt.trim().ifBlank { existing.prompt },
+            agentType = agentType,
             triggerType = triggerType,
             triggerSpec = newSpec,
             updatedAt = System.currentTimeMillis(),
@@ -215,8 +280,9 @@ class BotTools(private val context: Context) {
                     TriggerType.COMPOSIO_EVENT -> ComposioEventDispatcher.start()
                     else -> {}
                 }
-                AppLogger.d(TAG, "update_bot: updated ${it.id} (${it.name})")
-                success(tool, "Bot updated: id=${it.id} name=${it.name} trigger=${it.triggerType}")
+                AppLogger.d(TAG, "update_bot: updated ${it.id} (${it.name}) agent=${it.agentType}")
+                val agentLabel = if (it.agentType == AgentType.OVERLAY) "overlay" else "chat"
+                success(tool, "Bot updated: id=${it.id} name=${it.name} trigger=${it.triggerType} agent=$agentLabel")
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
         )
@@ -303,6 +369,18 @@ class BotTools(private val context: Context) {
 
     companion object {
         private const val TAG = "BotTools"
+
+        /** Intent action to start the overlay voice agent with a bot's initial prompt. */
+        const val ACTION_START_OVERLAY_BOT = "com.twent.voice.ACTION_START_OVERLAY_BOT"
+
+        /** Intent extra key for the initial prompt to inject into the overlay agent. */
+        const val EXTRA_INITIAL_PROMPT = "initial_prompt"
+
+        /** Intent extra key for the bot ID that triggered the overlay. */
+        const val EXTRA_BOT_ID = "bot_id"
+
+        /** Intent extra key for the bot name. */
+        const val EXTRA_BOT_NAME = "bot_name"
 
         /**
          * Lenient JSON parser for trigger_spec inputs from the chat agent. Permits unknown

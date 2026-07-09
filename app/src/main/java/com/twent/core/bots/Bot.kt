@@ -5,10 +5,28 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /**
+ * Which AI Agent variant a bot (or subagent) runs through.
+ *
+ * - [AI_CHAT]: the standard AI Chat page agent — tool-rich, text-in/text-out, runs
+ *   through [com.twent.api.chat.EnhancedAIService] and [AgentRunExecutor].
+ * - [OVERLAY]: the overlay / voice agent — the floating-screen-observing assistant
+ *   activated via home long-press / power-button long-press / voice activation.
+ *   Runs through [com.twent.voice.ConversationalAgentService]. When triggered, the
+ *   overlay opens, the bot's prompt is auto-inserted, and execution starts immediately.
+ */
+enum class AgentType {
+    /** Standard AI Chat page agent. */
+    AI_CHAT,
+
+    /** Overlay voice/screen agent (ConversationalAgentService). */
+    OVERLAY,
+}
+
+/**
  * A bot — persistent, pre-configured AI Agent instance.
  *
  * Per the user's spec:
- * - A bot is "technically the very same AI Agent as the AI Agent in the AI Chat page,
+ * - A bot is "technically the very same AI Agent as the AI Chat page AI Agent,
  *   with the very same system prompts, and very same available tools"
  * - "the ONLY AND ONLY ONE Difference is that these 'bots' have their initial user
  *   message (prompt) sent (determined) by the bot's config (pre-configured)"
@@ -18,6 +36,10 @@ import java.util.UUID
  *
  * [triggerType] selects which variant of [triggerSpec] is meaningful. The data layer
  * rejects mismatches (e.g. SCHEDULED bot with an MCP_EVENT spec).
+ *
+ * [agentType] selects which agent runs the bot's prompt. [AgentType.AI_CHAT] runs via
+ * [com.twent.core.agentrun.AgentRunExecutor]; [AgentType.OVERLAY] launches the overlay
+ * voice agent and auto-inserts the prompt.
  *
  * Any bot — regardless of [triggerType] — can be fired manually by the user (calendar
  * page button) or by the chat AI Agent (`trigger_bot(id)` tool call). This is per the
@@ -34,6 +56,12 @@ data class Bot(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val prompt: String,
+
+    /**
+     * Which agent variant runs this bot's prompt. Defaults to [AgentType.AI_CHAT] for
+     * backward compatibility with existing bots.
+     */
+    val agentType: AgentType = AgentType.AI_CHAT,
 
     /**
      * What causes the bot to fire automatically. MANUAL means "no automatic firing —

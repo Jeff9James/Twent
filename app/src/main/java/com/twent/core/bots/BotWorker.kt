@@ -1,6 +1,8 @@
 package com.twent.core.bots
 
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.twent.core.agentrun.AgentRun
@@ -16,6 +18,10 @@ import kotlinx.coroutines.flow.first
  * executes it via [AgentRunExecutor] (which persists start + completion to
  * [AgentRunRepository] so the Tasks page timeline reflects the run).
  *
+ * If the bot's [Bot.agentType] is [AgentType.OVERLAY], the worker launches the overlay
+ * voice agent via [com.twent.voice.ConversationalAgentService] with the bot's prompt
+ * auto-inserted, instead of running through AgentRunExecutor.
+ *
  * If the bot was deleted between scheduling and firing, this worker is a no-op and succeeds.
  * If the bot's trigger type changed (e.g. to MANUAL), we skip the run and re-schedule
  * nothing — the [BotScheduler.rehydrateAll] call on the next app launch will reconcile.
@@ -27,7 +33,6 @@ class BotWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
-
     override suspend fun doWork(): Result {
         val botId = inputData.getString(KEY_BOT_ID)
         if (botId.isNullOrBlank()) {
@@ -51,7 +56,27 @@ class BotWorker(
             return Result.success()
         }
 
-        AppLogger.d(TAG, "BotWorker: firing bot ${bot.id} (${bot.name})")
+        // OVERLAY agent: launch the overlay voice agent with the bot's prompt
+        if (bot.agentType == AgentType.OVERLAY) {
+            AppLogger.d(TAG, "BotWorker: launching overlay for bot ${bot.id} (${bot.name})")
+            val serviceIntent = Intent(applicationContext, com.twent.voice.ConversationalAgentService::class.java).apply {
+                action = BotTools.ACTION_START_OVERLAY_BOT
+                putExtra(BotTools.EXTRA_INITIAL_PROMPT, bot.prompt)
+                putExtra(BotTools.EXTRA_BOT_ID, bot.id)
+                putExtra(BotTools.EXTRA_BOT_NAME, bot.name)
+            }
+            return try {
+                ContextCompat.startForegroundService(applicationContext, serviceIntent)
+                AppLogger.d(TAG, "BotWorker: overlay launched for bot ${bot.id}")
+                Result.success()
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "BotWorker: failed to launch overlay for bot ${bot.id}", e)
+                Result.retry()
+            }
+        }
+
+        // AI_CHAT agent: existing path via AgentRunExecutor
+        AppLogger.d(TAG, "BotWorker: firing bot ${bot.id} (${bot.name}) via AI_CHAT")
         val run = AgentRun(
             botId = bot.id,
             initialMessage = bot.prompt,
@@ -80,4 +105,5 @@ class BotWorker(
         private const val TAG = "BotWorker"
         const val KEY_BOT_ID = "bot_id"
     }
+}
 }

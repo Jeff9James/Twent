@@ -107,13 +107,32 @@ object ComposioEventDispatcher {
                 } == true
             }
             for (bot in matching) {
-                val run = AgentRun(
-                    botId = bot.id,
-                    initialMessage = bot.prompt + "\n\n[composio event]\n" + event.payload,
-                    isSubTask = false,
-                )
                 AppLogger.d(TAG, "COMPOSIO_EVENT bot ${bot.id} fired by ${event.toolkit}/${event.triggerName}")
                 scope.launch {
+                    // OVERLAY agent: launch the overlay voice agent
+                    if (bot.agentType == AgentType.OVERLAY) {
+                        val overlayPrompt = bot.prompt + "\n\n[composio event]\n" + event.payload
+                        val serviceIntent = android.content.Intent(BotTools.ACTION_START_OVERLAY_BOT).apply {
+                            setPackage(ctx.packageName)
+                            putExtra(BotTools.EXTRA_INITIAL_PROMPT, overlayPrompt)
+                            putExtra(BotTools.EXTRA_BOT_ID, bot.id)
+                            putExtra(BotTools.EXTRA_BOT_NAME, bot.name)
+                        }
+                        try {
+                            androidx.core.content.ContextCompat.startForegroundService(ctx, serviceIntent)
+                            AppLogger.d(TAG, "COMPOSIO_EVENT: overlay launched for bot ${bot.id}")
+                        } catch (e: Exception) {
+                            AppLogger.e(TAG, "COMPOSIO_EVENT: failed to launch overlay for bot ${bot.id}", e)
+                        }
+                        return@launch
+                    }
+
+                    // AI_CHAT agent: existing path
+                    val run = AgentRun(
+                        botId = bot.id,
+                        initialMessage = bot.prompt + "\n\n[composio event]\n" + event.payload,
+                        isSubTask = false,
+                    )
                     runCatching { executor.execute(run).collect { /* drain */ } }
                         .onFailure { e -> AppLogger.e(TAG, "Composio bot run failed", e) }
                 }

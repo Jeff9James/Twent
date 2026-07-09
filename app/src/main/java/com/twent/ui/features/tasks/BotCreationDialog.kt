@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.twent.core.bots.Bot
 import com.twent.core.bots.BotRepository
 import com.twent.core.bots.BotScheduler
+import com.twent.core.bots.AgentType
 import com.twent.core.bots.CreatedBy
 import com.twent.core.bots.CronParser
 import com.twent.core.bots.TriggerSpec
@@ -74,6 +75,7 @@ fun BotFormDialog(
 
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var prompt by remember { mutableStateOf(initial?.prompt ?: "") }
+    var agentType by remember { mutableStateOf(initial?.agentType ?: AgentType.AI_CHAT) }
     var triggerType by remember { mutableStateOf(initial?.triggerType ?: TriggerType.MANUAL) }
     var cronExpression by remember { mutableStateOf(
         (initial?.triggerSpec as? TriggerSpec.Schedule)?.cronExpression ?: "0 9 * * *"
@@ -149,6 +151,7 @@ fun BotFormDialog(
             id = initial?.id ?: java.util.UUID.randomUUID().toString(),
             name = name.trim(),
             prompt = prompt.trim(),
+            agentType = agentType,
             triggerType = triggerType,
             triggerSpec = spec,
             createdBy = initial?.createdBy ?: CreatedBy.USER,
@@ -188,6 +191,31 @@ fun BotFormDialog(
                     maxLines = 8,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Text(
+                    "Agent Type",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    "AI Chat = standard text agent. Overlay = voice/screen agent (opens overlay, observes screen, uses UI automation).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = agentType == AgentType.AI_CHAT,
+                        onClick = { agentType = AgentType.AI_CHAT; error = null },
+                        label = { Text("AI Chat") },
+                    )
+                    FilterChip(
+                        selected = agentType == AgentType.OVERLAY,
+                        onClick = { agentType = AgentType.OVERLAY; error = null },
+                        label = { Text("Overlay") },
+                    )
+                }
                 Text(
                     "Trigger",
                     style = MaterialTheme.typography.labelMedium,

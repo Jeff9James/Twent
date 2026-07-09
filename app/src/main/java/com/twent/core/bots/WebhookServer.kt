@@ -115,6 +115,25 @@ class WebhookServer(
 
             // Dispatch the run asynchronously and return 202 Accepted to the caller.
             scope.launch {
+                // OVERLAY agent: launch the overlay voice agent with the bot's prompt + webhook payload
+                if (bot.agentType == AgentType.OVERLAY) {
+                    val overlayPrompt = bot.prompt + "\n\n[webhook payload]\n" + body
+                    val serviceIntent = android.content.Intent(context, com.twent.voice.ConversationalAgentService::class.java).apply {
+                        action = BotTools.ACTION_START_OVERLAY_BOT
+                        putExtra(BotTools.EXTRA_INITIAL_PROMPT, overlayPrompt)
+                        putExtra(BotTools.EXTRA_BOT_ID, bot.id)
+                        putExtra(BotTools.EXTRA_BOT_NAME, bot.name)
+                    }
+                    try {
+                        androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+                        AppLogger.d(TAG, "Webhook: overlay launched for bot ${bot.id}")
+                    } catch (e: Exception) {
+                        AppLogger.e(TAG, "Webhook: failed to launch overlay for bot ${bot.id}", e)
+                    }
+                    return@launch
+                }
+
+                // AI_CHAT agent: existing path via AgentRunExecutor
                 val run = AgentRun(
                     botId = bot.id,
                     initialMessage = bot.prompt + "\n\n[webhook payload]\n" + body,

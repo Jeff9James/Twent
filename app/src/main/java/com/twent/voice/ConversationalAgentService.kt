@@ -23,6 +23,7 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.twent.core.bots.BotTools
 import com.twent.voice.api.GeminiApi
 import com.twent.voice.utilities.ApiKeyManager
 import com.twent.voice.utilities.SpeechCoordinator
@@ -87,6 +88,10 @@ class ConversationalAgentService : Service() {
     private val stateManager by lazy { OperitStateManager.getInstance(this) }
     private var isTextModeActive = false
     private var actionStatusViewNotShownYet = true
+
+    // Overlay bot/subagent: stores the prompt and bot ID when launched via ACTION_START_OVERLAY_BOT
+    private var pendingInitialPrompt: String? = null
+    private var pendingBotId: String? = null
     private val servicePermissionManager by lazy { ServicePermissionManager(this) }
     private val chatHistoryManager by lazy { ChatHistoryManager.getInstance(this) }
 
@@ -456,6 +461,51 @@ Format your response clearly with headings and bullet points.
             Log.i("ConvAgent", "Received stop action. Stopping service.")
             stopSelf()
             return START_NOT_STICKY
+        }
+
+        // Handle overlay bot/subagent trigger: auto-insert prompt and start execution
+        if (intent?.action == BotTools.ACTION_START_OVERLAY_BOT) {
+            val initialPrompt = intent.getStringExtra(BotTools.EXTRA_INITIAL_PROMPT)
+            val botId = intent.getStringExtra(BotTools.EXTRA_BOT_ID)
+            val botName = intent.getStringExtra(BotTools.EXTRA_BOT_NAME)
+            Log.i("ConvAgent", "Received overlay bot trigger: botId=$botId botName=$botName prompt=${initialPrompt?.take(80)}...")
+
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                Log.e("ConvAgent", "RECORD_AUDIO permission not granted. Cannot start overlay bot.")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            initializeOverlays()
+
+            if (!servicePermissionManager.isMicrophonePermissionGranted()) {
+                Log.e("ConvAgent", "RECORD_AUDIO permission not granted. Shutting down.")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            // Store the initial prompt so it's injected after initialization
+            pendingInitialPrompt = initialPrompt
+            pendingBotId = botId
+
+            serviceScope.launch {
+                Log.d("ConvAgent", "Overlay bot: injecting prompt and starting processing")
+                stateManager.setState(OperitState.PROCESSING)
+
+                if (!hasHeardFirstUtterance) {
+                    hasHeardFirstUtterance = true
+                    try {
+                        updateSystemPromptWithScreenContext()
+                    } catch (e: Exception) {
+                        Log.e("ConvAgent", "Error during overlay bot first-utterance memory extraction", e)
+                    }
+                }
+
+                if (!initialPrompt.isNullOrBlank()) {
+                    processUserInput(initialPrompt)
+                }
+            }
+            return START_STICKY
         }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
