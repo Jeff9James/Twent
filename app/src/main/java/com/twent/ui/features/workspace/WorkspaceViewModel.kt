@@ -181,18 +181,18 @@ class WorkspaceViewModel : ViewModel() {
 
         // Check if git CLI is available
         val gitCheck = executeShellCommand("command -v git")
-        ensureActive()
+        currentCoroutineContext().ensureActive()
         if (gitCheck.isNullOrBlank()) {
             _uiState.value = WorkspaceUiState.GitInstalling
             Log.d("WorkspaceVM", "Git not found, installing...")
             val installResult = executeShellCommand("apt update -y && apt install -y git", timeoutMs = 120000L)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (installResult == null) {
                 _uiState.value = WorkspaceUiState.Error("Git install timed out. Install git via Setup first")
                 return
             }
             val recheck = executeShellCommand("command -v git")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (recheck.isNullOrBlank()) {
                 _uiState.value = WorkspaceUiState.Error("Git install failed. Install git via Setup first")
                 return
@@ -202,7 +202,7 @@ class WorkspaceViewModel : ViewModel() {
 
         // Check if .git exists
         val gitDirCheck = executeShellCommand("test -d \"$dir/.git\" && echo YES || echo NO")
-        ensureActive()
+        currentCoroutineContext().ensureActive()
         val isGitRepo = gitDirCheck?.trim() == "YES"
 
         if (!isGitRepo) {
@@ -215,7 +215,7 @@ class WorkspaceViewModel : ViewModel() {
             "cd \"$dir\" && git branch --show-current 2>/dev/null && echo '==BRANCH_END==' && git status --porcelain",
             timeoutMs = 120000L
         ) ?: ""
-        ensureActive()
+        currentCoroutineContext().ensureActive()
         val parts = combined.split("==BRANCH_END==\n")
         val branch = parts.getOrNull(0)?.trim()?.ifBlank { "unknown" } ?: "unknown"
         val statusRaw = parts.getOrNull(1) ?: ""
@@ -243,7 +243,7 @@ class WorkspaceViewModel : ViewModel() {
             _uiState.value = WorkspaceUiState.Loading
 
             val result = executeShellCommand("cd \"$dir\" && git init", timeoutMs = 30000L)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
 
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Git init failed (timed out or session not ready). Try again.")
@@ -258,7 +258,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("git -C \"$dir\" add \"$filePath\"")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Stage failed for $filePath")
                 return@runGitOp
@@ -271,7 +271,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("git -C \"$dir\" reset HEAD \"$filePath\"")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Unstage failed for $filePath")
                 return@runGitOp
@@ -284,7 +284,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("git -C \"$dir\" add -A")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Stage all failed")
                 return@runGitOp
@@ -300,7 +300,7 @@ class WorkspaceViewModel : ViewModel() {
                 "git -C \"$dir\" commit -m \"${message.replace("\"", "\\\"")}\"",
                 timeoutMs = 120000L
             )
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Commit timed out")
                 return@runGitOp
@@ -315,7 +315,7 @@ class WorkspaceViewModel : ViewModel() {
             val result = executeShellCommand("git -C \"$dir\" diff \"$filePath\"")
                 ?: executeShellCommand("git -C \"$dir\" diff --cached \"$filePath\"")
                 ?: "No diff content"
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             _uiState.value = WorkspaceUiState.Diff(result, filePath)
         }
     }
@@ -327,7 +327,7 @@ class WorkspaceViewModel : ViewModel() {
             val dir = _workspaceDir.value
             _uiState.value = WorkspaceUiState.Loading
             val result = executeShellCommand("cd \"$dir\" && git pull --rebase 2>&1", timeoutMs = 120000L)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Pull timed out")
                 return@runGitOp
@@ -345,7 +345,7 @@ class WorkspaceViewModel : ViewModel() {
             val dir = _workspaceDir.value
             _uiState.value = WorkspaceUiState.Loading
             val result = executeShellCommand("cd \"$dir\" && git push 2>&1", timeoutMs = 120000L)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Push timed out")
                 return@runGitOp
@@ -363,7 +363,7 @@ class WorkspaceViewModel : ViewModel() {
             val dir = _workspaceDir.value
             _uiState.value = WorkspaceUiState.Loading
             val result = executeShellCommand("cd \"$dir\" && git fetch --all 2>&1", timeoutMs = 120000L)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Fetch timed out")
                 return@runGitOp
@@ -382,7 +382,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git checkout -b \"$name\" 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Create branch timed out")
                 return@runGitOp
@@ -399,7 +399,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git checkout \"$name\" 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Switch branch timed out")
                 return@runGitOp
@@ -416,7 +416,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git branch -d \"$name\" 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Delete branch timed out")
                 return@runGitOp
@@ -433,7 +433,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git branch 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("List branches timed out")
                 return@runGitOp
@@ -453,7 +453,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git merge \"$branch\" 2>&1", timeoutMs = 120000L)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Merge timed out")
                 return@runGitOp
@@ -477,7 +477,7 @@ class WorkspaceViewModel : ViewModel() {
                 "cd \"$dir\" && git stash push -m \"${message.replace("\"", "\\\"")}\" 2>&1"
             }
             val result = executeShellCommand(cmd)
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Stash timed out")
                 return@runGitOp
@@ -494,7 +494,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git stash pop 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Stash pop timed out")
                 return@runGitOp
@@ -513,7 +513,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git checkout -- \"$filePath\" 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Discard timed out")
                 return@runGitOp
@@ -530,7 +530,7 @@ class WorkspaceViewModel : ViewModel() {
         runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("cd \"$dir\" && git checkout -- . 2>&1")
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Discard all timed out")
                 return@runGitOp
@@ -548,7 +548,7 @@ class WorkspaceViewModel : ViewModel() {
                 "cd \"$dir\" && git log --oneline -30 --decorate 2>&1",
                 timeoutMs = 30000L
             )
-            ensureActive()
+            currentCoroutineContext().ensureActive()
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Git log timed out")
                 return@runGitOp
