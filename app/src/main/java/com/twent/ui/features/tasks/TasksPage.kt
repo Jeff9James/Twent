@@ -1073,9 +1073,13 @@ private fun BotCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val isOverlay = bot.agentType == AgentType.OVERLAY
+    val accentColor = if (isOverlay) Color(0xFF7C4DFF) else MaterialTheme.colorScheme.primary
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isOverlay) Color(0xFF7C4DFF).copy(alpha = 0.04f) else MaterialTheme.colorScheme.surface
+        ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1084,7 +1088,25 @@ private fun BotCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(bot.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(bot.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        if (isOverlay) {
+                            Surface(
+                                color = Color(0xFF7C4DFF).copy(alpha = 0.15f),
+                                shape = MaterialTheme.shapes.extraSmall,
+                            ) {
+                                Text(
+                                    "overlay",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF7C4DFF),
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(2.dp))
                     Text(
                         triggerDescription(bot),
@@ -1197,11 +1219,14 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
     val durationLabel = if (durationSec < 60) "${durationSec}s"
     else "${durationSec / 60}m ${durationSec % 60}s"
     val botName = bot?.name ?: run.botId?.take(8) ?: "(subagent)"
+    val isOverlay = bot?.agentType == AgentType.OVERLAY
     val isLive = run.status == AgentRunStatus.LIVE
-    val rowColor = when (run.status) {
-        AgentRunStatus.LIVE -> MaterialTheme.colorScheme.primary
-        AgentRunStatus.WAITING_APPROVAL -> MaterialTheme.colorScheme.tertiary
-        AgentRunStatus.FAILED -> Color(0xFFB00020)
+    val rowColor = when {
+        isOverlay && run.status == AgentRunStatus.LIVE -> Color(0xFF7C4DFF)  // deep purple for live overlay
+        isOverlay -> Color(0xFF7C4DFF)                                      // deep purple for overlay
+        run.status == AgentRunStatus.LIVE -> MaterialTheme.colorScheme.primary
+        run.status == AgentRunStatus.WAITING_APPROVAL -> MaterialTheme.colorScheme.tertiary
+        run.status == AgentRunStatus.FAILED -> Color(0xFFB00020)
         else -> MaterialTheme.colorScheme.outline
     }
     Surface(
@@ -1216,12 +1241,30 @@ private fun RunTimelineRow(run: AgentRun, bot: Bot?, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    if (isLive) "● $botName" else botName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = rowColor,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        if (isLive) "● $botName" else botName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = rowColor,
+                    )
+                    if (isOverlay) {
+                        Surface(
+                            color = Color(0xFF7C4DFF).copy(alpha = 0.15f),
+                            shape = MaterialTheme.shapes.extraSmall,
+                        ) {
+                            Text(
+                                "overlay",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF7C4DFF),
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
                 Text(
                     "${run.status.name} · $durationLabel",
                     style = MaterialTheme.typography.labelSmall,
