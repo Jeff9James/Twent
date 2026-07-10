@@ -21,6 +21,8 @@ data class GitStatusEntry(
     val stagedStatus: Char? = null // null if same as status
 )
 
+data class GitBranchInfo(val name: String, val isCurrent: Boolean)
+
 sealed class WorkspaceUiState {
     data object Idle : WorkspaceUiState()
     data object Loading : WorkspaceUiState()
@@ -31,6 +33,8 @@ sealed class WorkspaceUiState {
         val currentDir: String
     ) : WorkspaceUiState()
     data class Diff(val content: String, val filePath: String) : WorkspaceUiState()
+    data class GitLog(val output: String) : WorkspaceUiState()
+    data class GitBranches(val branches: List<GitBranchInfo>) : WorkspaceUiState()
     data class Error(val message: String) : WorkspaceUiState()
     data object GitNotInitialized : WorkspaceUiState()
     data object GitInstalling : WorkspaceUiState()
@@ -52,6 +56,8 @@ class WorkspaceViewModel : ViewModel() {
     private val keyWorkspacePath = "workspace_path"
 
     private val fileStack = mutableListOf<String>()
+    private var isGitLoading = false
+    private var currentGitJob: Job? = null
 
     // Higher timeout for shell commands (git ops can be slow)
     private val commandTimeoutMs = 60000L
@@ -132,12 +138,41 @@ class WorkspaceViewModel : ViewModel() {
 
     // ---------- GIT ----------
 
+    /**
+     * Run a git operation, serializing with any in-flight git work.
+     * Cancels stale refreshes so only the latest result is shown.
+     */
+    private fun runGitOp(block: suspend () -> Unit) {
+        currentGitJob?.cancel()
+        currentGitJob = viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                // Silently ignored — a newer git op superseded this one
+            } catch (e: Exception) {
+                Log.e("WorkspaceVM", "Git operation failed", e)
+                _uiState.value = WorkspaceUiState.Error("Git operation failed: ${e.message}")
+            }
+        }
+    }
+
     fun loadGitStatus() {
+        if (isGitLoading) return
         val dir = _workspaceDir.value
         if (dir.isBlank()) return
-        viewModelScope.launch {
-            refreshGitStatus(dir)
+        isGitLoading = true
+        runGitOp {
+            try {
+                refreshGitStatus(dir)
+            } finally {
+                isGitLoading = false
+            }
         }
+    }
+
+    fun forceRefreshGitStatus() {
+        isGitLoading = false
+        loadGitStatus()
     }
 
     /** Shared git-status refresh logic — cancellable, awaitable. */
@@ -146,15 +181,18 @@ class WorkspaceViewModel : ViewModel() {
 
         // Check if git CLI is available
         val gitCheck = executeShellCommand("command -v git")
+        ensureActive()
         if (gitCheck.isNullOrBlank()) {
             _uiState.value = WorkspaceUiState.GitInstalling
             Log.d("WorkspaceVM", "Git not found, installing...")
             val installResult = executeShellCommand("apt update -y && apt install -y git", timeoutMs = 120000L)
+            ensureActive()
             if (installResult == null) {
                 _uiState.value = WorkspaceUiState.Error("Git install timed out. Install git via Setup first")
                 return
             }
             val recheck = executeShellCommand("command -v git")
+            ensureActive()
             if (recheck.isNullOrBlank()) {
                 _uiState.value = WorkspaceUiState.Error("Git install failed. Install git via Setup first")
                 return
@@ -164,6 +202,7 @@ class WorkspaceViewModel : ViewModel() {
 
         // Check if .git exists
         val gitDirCheck = executeShellCommand("test -d \"$dir/.git\" && echo YES || echo NO")
+        ensureActive()
         val isGitRepo = gitDirCheck?.trim() == "YES"
 
         if (!isGitRepo) {
@@ -176,6 +215,7 @@ class WorkspaceViewModel : ViewModel() {
             "cd \"$dir\" && git branch --show-current 2>/dev/null && echo '==BRANCH_END==' && git status --porcelain",
             timeoutMs = 120000L
         ) ?: ""
+        ensureActive()
         val parts = combined.split("==BRANCH_END==\n")
         val branch = parts.getOrNull(0)?.trim()?.ifBlank { "unknown" } ?: "unknown"
         val statusRaw = parts.getOrNull(1) ?: ""
@@ -185,7 +225,7 @@ class WorkspaceViewModel : ViewModel() {
             if (line.isBlank()) continue
             val xy = line.getOrNull(0) ?: ' '
             val staged = line.getOrNull(1)?.takeIf { it != ' ' }
-            val filePath = line.substring(3).trim()
+            val filePath = if (line.length > 3) line.substring(3).trim() else ""
             entries.add(GitStatusEntry(xy, filePath, staged))
         }
 
@@ -193,70 +233,327 @@ class WorkspaceViewModel : ViewModel() {
     }
 
     fun initGitRepo() {
-        viewModelScope.launch {
+        runGitOp {
             val dir = _workspaceDir.value
             if (dir.isBlank()) {
                 _uiState.value = WorkspaceUiState.Error("No workspace directory selected")
-                return@launch
+                return@runGitOp
             }
 
             _uiState.value = WorkspaceUiState.Loading
 
-            // Only git init — NOT add + commit (those should be separate user actions)
             val result = executeShellCommand("cd \"$dir\" && git init", timeoutMs = 30000L)
+            ensureActive()
 
             if (result == null) {
                 _uiState.value = WorkspaceUiState.Error("Git init failed (timed out or session not ready). Try again.")
-                return@launch
+                return@runGitOp
             }
 
-            // Refresh git status to show the new repo state
             refreshGitStatus(dir)
         }
     }
 
     fun stageFile(filePath: String) {
-        viewModelScope.launch {
+        runGitOp {
             val dir = _workspaceDir.value
-            executeShellCommand("git -C \"$dir\" add \"$filePath\"")
+            val result = executeShellCommand("git -C \"$dir\" add \"$filePath\"")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Stage failed for $filePath")
+                return@runGitOp
+            }
             refreshGitStatus(dir)
         }
     }
 
     fun unstageFile(filePath: String) {
-        viewModelScope.launch {
+        runGitOp {
             val dir = _workspaceDir.value
-            executeShellCommand("git -C \"$dir\" reset HEAD \"$filePath\"")
+            val result = executeShellCommand("git -C \"$dir\" reset HEAD \"$filePath\"")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Unstage failed for $filePath")
+                return@runGitOp
+            }
             refreshGitStatus(dir)
         }
     }
 
     fun stageAll() {
-        viewModelScope.launch {
+        runGitOp {
             val dir = _workspaceDir.value
-            executeShellCommand("git -C \"$dir\" add -A")
+            val result = executeShellCommand("git -C \"$dir\" add -A")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Stage all failed")
+                return@runGitOp
+            }
             refreshGitStatus(dir)
         }
     }
 
     fun commit(message: String) {
-        viewModelScope.launch {
+        runGitOp {
             val dir = _workspaceDir.value
-            executeShellCommand(
+            val result = executeShellCommand(
                 "git -C \"$dir\" commit -m \"${message.replace("\"", "\\\"")}\"",
                 timeoutMs = 120000L
             )
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Commit timed out")
+                return@runGitOp
+            }
             refreshGitStatus(dir)
         }
     }
 
     fun loadDiff(filePath: String) {
-        viewModelScope.launch {
+        runGitOp {
             val dir = _workspaceDir.value
             val result = executeShellCommand("git -C \"$dir\" diff \"$filePath\"")
                 ?: executeShellCommand("git -C \"$dir\" diff --cached \"$filePath\"")
                 ?: "No diff content"
+            ensureActive()
             _uiState.value = WorkspaceUiState.Diff(result, filePath)
+        }
+    }
+
+    // ---------- GIT REMOTE OPERATIONS ----------
+
+    fun pull() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            _uiState.value = WorkspaceUiState.Loading
+            val result = executeShellCommand("cd \"$dir\" && git pull --rebase 2>&1", timeoutMs = 120000L)
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Pull timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Pull failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    fun push() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            _uiState.value = WorkspaceUiState.Loading
+            val result = executeShellCommand("cd \"$dir\" && git push 2>&1", timeoutMs = 120000L)
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Push timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Push failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    fun fetch() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            _uiState.value = WorkspaceUiState.Loading
+            val result = executeShellCommand("cd \"$dir\" && git fetch --all 2>&1", timeoutMs = 120000L)
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Fetch timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Fetch failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    // ---------- GIT BRANCH OPERATIONS ----------
+
+    fun createBranch(name: String) {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git checkout -b \"$name\" 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Create branch timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Create branch failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    fun switchBranch(name: String) {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git checkout \"$name\" 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Switch branch timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Switch branch failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    fun deleteBranch(name: String) {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git branch -d \"$name\" 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Delete branch timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Delete branch failed:\n$result")
+                return@runGitOp
+            }
+            listBranches()
+        }
+    }
+
+    fun listBranches() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git branch 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("List branches timed out")
+                return@runGitOp
+            }
+            val branches = result.lines()
+                .filter { it.isNotBlank() }
+                .map { line ->
+                    val isCurrent = line.startsWith("*")
+                    val name = line.removePrefix("*").trim()
+                    GitBranchInfo(name, isCurrent)
+                }
+            _uiState.value = WorkspaceUiState.GitBranches(branches)
+        }
+    }
+
+    fun merge(branch: String) {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git merge \"$branch\" 2>&1", timeoutMs = 120000L)
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Merge timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Merge failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    // ---------- GIT STASH OPERATIONS ----------
+
+    fun stash(message: String?) {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val cmd = if (message.isNullOrBlank()) {
+                "cd \"$dir\" && git stash 2>&1"
+            } else {
+                "cd \"$dir\" && git stash push -m \"${message.replace("\"", "\\\"")}\" 2>&1"
+            }
+            val result = executeShellCommand(cmd)
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Stash timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Stash failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    fun stashPop() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git stash pop 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Stash pop timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Stash pop failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    // ---------- GIT DISCARD / RESET ----------
+
+    fun discardFile(filePath: String) {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git checkout -- \"$filePath\" 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Discard timed out")
+                return@runGitOp
+            }
+            if (result.contains("error:") || result.contains("fatal:")) {
+                _uiState.value = WorkspaceUiState.Error("Discard failed:\n$result")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    fun discardAll() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand("cd \"$dir\" && git checkout -- . 2>&1")
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Discard all timed out")
+                return@runGitOp
+            }
+            refreshGitStatus(dir)
+        }
+    }
+
+    // ---------- GIT LOG ----------
+
+    fun gitLog() {
+        runGitOp {
+            val dir = _workspaceDir.value
+            val result = executeShellCommand(
+                "cd \"$dir\" && git log --oneline -30 --decorate 2>&1",
+                timeoutMs = 30000L
+            )
+            ensureActive()
+            if (result == null) {
+                _uiState.value = WorkspaceUiState.Error("Git log timed out")
+                return@runGitOp
+            }
+            _uiState.value = WorkspaceUiState.GitLog(result)
         }
     }
 
@@ -270,12 +567,10 @@ class WorkspaceViewModel : ViewModel() {
         command: String,
         timeoutMs: Long = commandTimeoutMs
     ): String? {
-        // Wait for the terminal session to be ready (up to 5s)
         val sid = waitForSession() ?: return null
         val tm = terminalManager ?: return null
 
         val deferred = CompletableDeferred<String>()
-        val output = StringBuilder()
         val commandId = UUID.randomUUID().toString()
         val collectorReady = CompletableDeferred<Unit>()
 
@@ -284,10 +579,13 @@ class WorkspaceViewModel : ViewModel() {
                 .filter { it.sessionId == sid && it.commandId == commandId }
                 .onStart { collectorReady.complete(Unit) }
                 .collect { event ->
-                    output.append(event.outputChunk)
                     if (event.isCompleted) {
+                        // The completion event carries the full accumulated output.
+                        // Intermediate line-by-line chunks are NOT appended here —
+                        // they are already baked into the completion event's outputChunk
+                        // by OutputProcessor.finishCurrentCommand.
                         if (!deferred.isCompleted) {
-                            deferred.complete(output.toString())
+                            deferred.complete(event.outputChunk)
                         }
                     }
                 }
@@ -295,12 +593,11 @@ class WorkspaceViewModel : ViewModel() {
 
         try {
             collectorReady.await()
-            tm.switchToSession(sid)
             tm.sendCommandToSession(sid, command, commandId)
-
-            return withTimeoutOrNull(timeoutMs) {
-                deferred.await()
-            }
+            return withTimeoutOrNull(timeoutMs) { deferred.await() }
+        } catch (e: Exception) {
+            Log.e("WorkspaceVM", "Command failed: $command", e)
+            return null
         } finally {
             job.cancel()
         }

@@ -446,57 +446,216 @@ private fun GitTab(
             }
         }
         is WorkspaceUiState.GitStatus -> {
+            var showMoreMenu by remember { mutableStateOf(false) }
+            var showBranchDialog by remember { mutableStateOf(false) }
+            var showStashDialog by remember { mutableStateOf(false) }
+            var branchDialogMode by remember { mutableStateOf("create") } // "create", "switch", "merge"
+
             Column(Modifier.fillMaxSize()) {
-                // Branch bar + actions
+                // ── ACTION BAR: branch + pull/push/fetch/more ──
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF252525))
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Outlined.AccountTree, null, tint = Color(0xFF4FC3F7), modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(state.branch, color = Color(0xFF4FC3F7), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { viewModel.stageAll() }) {
-                        Text("Stage All", color = Color(0xFF81C784), fontSize = 12.sp)
+                    Icon(Icons.Outlined.AccountTree, null, tint = Color(0xFF4FC3F7), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(state.branch, color = Color(0xFF4FC3F7), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(4.dp))
+                    IconButton(onClick = { viewModel.forceRefreshGitStatus() }, modifier = Modifier.size(24.dp)) {
+                        Icon(Icons.Outlined.Refresh, "Refresh", tint = Color(0xFF90A4AE), modifier = Modifier.size(14.dp))
                     }
-                    TextButton(onClick = showCommitDialog) {
-                        Text("Commit", color = Color(0xFFFFA726), fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+
+                    // Pull
+                    IconButton(onClick = { viewModel.pull() }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Outlined.GetApp, "Pull", tint = Color(0xFF81C784), modifier = Modifier.size(16.dp))
+                    }
+                    // Push
+                    IconButton(onClick = { viewModel.push() }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Outlined.Publish, "Push", tint = Color(0xFF81C784), modifier = Modifier.size(16.dp))
+                    }
+                    // Fetch
+                    IconButton(onClick = { viewModel.fetch() }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Outlined.Sync, "Fetch", tint = Color(0xFF90CAF9), modifier = Modifier.size(16.dp))
+                    }
+                    // More menu
+                    Box {
+                        IconButton(onClick = { showMoreMenu = true }, modifier = Modifier.size(28.dp)) {
+                            Icon(Icons.Outlined.MoreVert, "More", tint = Color(0xFFBDBDBD), modifier = Modifier.size(16.dp))
+                        }
+                        GitMoreMenu(
+                            expanded = showMoreMenu,
+                            onDismiss = { showMoreMenu = false },
+                            onCreateBranch = { branchDialogMode = "create"; showBranchDialog = true; showMoreMenu = false },
+                            onSwitchBranch = { branchDialogMode = "switch"; showBranchDialog = true; showMoreMenu = false },
+                            onMerge = { branchDialogMode = "merge"; showBranchDialog = true; showMoreMenu = false },
+                            onStash = { showStashDialog = true; showMoreMenu = false },
+                            onStashPop = { viewModel.stashPop(); showMoreMenu = false },
+                            onViewLog = { viewModel.gitLog(); showMoreMenu = false },
+                            onListBranches = { viewModel.listBranches(); showMoreMenu = false },
+                            onDiscardAll = { viewModel.discardAll(); showMoreMenu = false }
+                        )
                     }
                 }
 
-                if (state.entries.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Outlined.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(48.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text("Working tree clean, no changes", color = Color.Gray, fontSize = 14.sp)
+                // ── INLINE COMMIT BOX ──
+                var commitMsg by remember { mutableStateOf("") }
+                val hasStaged = state.entries.any { it.stagedStatus != null }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1E1E1E))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = commitMsg,
+                        onValueChange = { commitMsg = it },
+                        placeholder = { Text("Commit message...", color = Color(0xFF666666), fontSize = 13.sp) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF4FC3F7),
+                            unfocusedBorderColor = Color(0xFF333333),
+                            cursorColor = Color.White,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (commitMsg.isNotBlank() && hasStaged) {
+                                viewModel.commit(commitMsg)
+                                commitMsg = ""
+                            }
+                        }),
+                        maxLines = 2,
+                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row {
+                        Button(
+                            onClick = { viewModel.stageAll() },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333)),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Text("Stage All", color = Color(0xFF81C784), fontSize = 11.sp)
                         }
-                    }
-                } else {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        items(state.entries) { entry ->
-                            GitStatusRow(entry, viewModel)
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                if (commitMsg.isNotBlank() && hasStaged) {
+                                    viewModel.commit(commitMsg)
+                                    commitMsg = ""
+                                }
+                            },
+                            enabled = commitMsg.isNotBlank() && hasStaged,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (commitMsg.isNotBlank() && hasStaged) Color(0xFF006400) else Color(0xFF252525),
+                                disabledContainerColor = Color(0xFF252525)
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.height(28.dp)
+                        ) {
+                            Icon(Icons.Default.Check, null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Commit", color = if (commitMsg.isNotBlank() && hasStaged) Color.White else Color.Gray, fontSize = 11.sp)
                         }
                     }
                 }
+
+                // ── FILE SECTIONS ──
+                val unstaged = state.entries.filter { it.stagedStatus == null }
+                val staged = state.entries.filter { it.stagedStatus != null }
+
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    // Unstaged changes
+                    if (unstaged.isNotEmpty()) {
+                        item {
+                            SectionHeader("CHANGES", unstaged.size)
+                        }
+                        items(unstaged) { entry ->
+                            GitStatusRow(entry, viewModel, isStaged = false)
+                        }
+                    }
+
+                    // Staged changes
+                    if (staged.isNotEmpty()) {
+                        item {
+                            SectionHeader("STAGED CHANGES", staged.size)
+                        }
+                        items(staged) { entry ->
+                            GitStatusRow(entry, viewModel, isStaged = true)
+                        }
+                    }
+
+                    // Empty state
+                    if (state.entries.isEmpty()) {
+                        item {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Outlined.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(40.dp))
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("Working tree clean", color = Color.Gray, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── DIALOGS ──
+            if (showBranchDialog) {
+                BranchDialog(
+                    mode = branchDialogMode,
+                    currentBranch = state.branch,
+                    onDismiss = { showBranchDialog = false },
+                    onConfirm = { name ->
+                        when (branchDialogMode) {
+                            "create" -> viewModel.createBranch(name)
+                            "switch" -> viewModel.switchBranch(name)
+                            "merge" -> viewModel.merge(name)
+                        }
+                        showBranchDialog = false
+                    }
+                )
+            }
+            if (showStashDialog) {
+                StashDialog(
+                    onDismiss = { showStashDialog = false },
+                    onConfirm = { msg ->
+                        viewModel.stash(msg)
+                        showStashDialog = false
+                    }
+                )
             }
         }
         is WorkspaceUiState.Diff -> {
             DiffViewer(state, viewModel)
         }
+        is WorkspaceUiState.GitLog -> {
+            GitLogViewer(state, viewModel)
+        }
+        is WorkspaceUiState.GitBranches -> {
+            GitBranchesViewer(state, viewModel)
+        }
         is WorkspaceUiState.Error -> {
-            ErrorState(state.message)
+            ErrorState(state.message, onRetry = { viewModel.forceRefreshGitStatus() })
         }
         is WorkspaceUiState.Idle, is WorkspaceUiState.Loading -> {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF4FC3F7))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Color(0xFF4FC3F7))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Loading Git status...", color = Color.Gray, fontSize = 14.sp)
+                }
             }
         }
         is WorkspaceUiState.Files -> {
-            // Fallback: Should Not reach here in Git tab
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Loading Git status...", color = Color.Gray, fontSize = 14.sp)
             }
@@ -505,73 +664,157 @@ private fun GitTab(
 }
 
 @Composable
+private fun SectionHeader(title: String, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF252525))
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Outlined.KeyboardArrowDown, null, tint = Color(0xFFBDBDBD), modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(title, color = Color(0xFFBDBDBD), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+        Spacer(Modifier.width(6.dp))
+        Text("($count)", color = Color(0xFF666666), fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun GitMoreMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onCreateBranch: () -> Unit,
+    onSwitchBranch: () -> Unit,
+    onMerge: () -> Unit,
+    onStash: () -> Unit,
+    onStashPop: () -> Unit,
+    onViewLog: () -> Unit,
+    onListBranches: () -> Unit,
+    onDiscardAll: () -> Unit
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text("Fetch All", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.Sync, null, modifier = Modifier.size(18.dp)) },
+            onClick = { onDismiss() }
+        )
+        DropdownMenuItem(
+            text = { Text("Create Branch", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.CallSplit, null, modifier = Modifier.size(18.dp)) },
+            onClick = onCreateBranch
+        )
+        DropdownMenuItem(
+            text = { Text("Switch Branch", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.SwapHoriz, null, modifier = Modifier.size(18.dp)) },
+            onClick = onSwitchBranch
+        )
+        DropdownMenuItem(
+            text = { Text("List Branches", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.AccountTree, null, modifier = Modifier.size(18.dp)) },
+            onClick = onListBranches
+        )
+        DropdownMenuItem(
+            text = { Text("Merge Branch", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.MergeType, null, modifier = Modifier.size(18.dp)) },
+            onClick = onMerge
+        )
+        HorizontalDivider(color = Color(0xFF333333))
+        DropdownMenuItem(
+            text = { Text("Stash Changes", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.Archive, null, modifier = Modifier.size(18.dp)) },
+            onClick = onStash
+        )
+        DropdownMenuItem(
+            text = { Text("Pop Stash", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.Unarchive, null, modifier = Modifier.size(18.dp)) },
+            onClick = onStashPop
+        )
+        HorizontalDivider(color = Color(0xFF333333))
+        DropdownMenuItem(
+            text = { Text("View Log", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Outlined.History, null, modifier = Modifier.size(18.dp)) },
+            onClick = onViewLog
+        )
+        HorizontalDivider(color = Color(0xFF333333))
+        DropdownMenuItem(
+            text = { Text("Discard All Changes", fontSize = 13.sp, color = Color(0xFFEF5350)) },
+            leadingIcon = { Icon(Icons.Outlined.DeleteSweep, null, tint = Color(0xFFEF5350), modifier = Modifier.size(18.dp)) },
+            onClick = onDiscardAll
+        )
+    }
+}
+
+@Composable
 private fun GitStatusRow(
     entry: GitStatusEntry,
-    viewModel: WorkspaceViewModel
+    viewModel: WorkspaceViewModel,
+    isStaged: Boolean
 ) {
     val statusColor = when (entry.status) {
-        'M' -> Color(0xFFFFA726)   // modified - orange
-        'A' -> Color(0xFF66BB6A)   // added - green
-        'D' -> Color(0xFFEF5350)   // deleted - red
-        'R' -> Color(0xFF42A5F5)   // renamed - blue
-        'C' -> Color(0xFF42A5F5)   // copied - blue
-        'U' -> Color(0xFFAB47BC)   // unmerged - purple
-        '?' -> Color(0xFFBDBDBD)   // untracked - gray
+        'M' -> Color(0xFFFFA726)
+        'A' -> Color(0xFF66BB6A)
+        'D' -> Color(0xFFEF5350)
+        'R' -> Color(0xFF42A5F5)
+        'C' -> Color(0xFF42A5F5)
+        'U' -> Color(0xFFAB47BC)
+        '?' -> Color(0xFFBDBDBD)
         else -> Color.Gray
     }
 
     val statusLabel = when (entry.status) {
-        'M' -> "M"
-        'A' -> "A"
-        'D' -> "D"
-        'R' -> "R"
-        'C' -> "C"
-        'U' -> "U"
-        '?' -> "?"
-        else -> " "
+        'M' -> "M"; 'A' -> "A"; 'D' -> "D"; 'R' -> "R"
+        'C' -> "C"; 'U' -> "U"; '?' -> "?"; else -> " "
     }
-
-    val isStaged = entry.stagedStatus != null
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 24.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Status badge
         Box(
             modifier = Modifier
-                .background(statusColor.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
+                .background(statusColor.copy(alpha = 0.2f), RoundedCornerShape(3.dp))
+                .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
-            Text(statusLabel, color = statusColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(statusLabel, color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
 
         // File path
         Text(
             text = entry.filePath,
-            color = Color.White,
-            fontSize = 13.sp,
-            modifier = Modifier.weight(1f)
+            color = Color(0xFFE0E0E0),
+            fontSize = 12.sp,
+            modifier = Modifier.weight(1f),
+            maxLines = 1
         )
 
-        // Stage/Unstage button
+        // Action buttons
         if (isStaged) {
-            TextButton(onClick = { viewModel.unstageFile(entry.filePath) }) {
-                Text("Unstage", color = Color(0xFF90A4AE), fontSize = 11.sp)
+            IconButton(onClick = { viewModel.unstageFile(entry.filePath) }, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Outlined.Remove, "Unstage", tint = Color(0xFFEF5350), modifier = Modifier.size(14.dp))
             }
-        } else if (entry.status != '?') {
-            TextButton(onClick = { viewModel.stageFile(entry.filePath) }) {
-                Text("Stage", color = Color(0xFF81C784), fontSize = 11.sp)
+        } else {
+            if (entry.status != '?') {
+                IconButton(onClick = { viewModel.stageFile(entry.filePath) }, modifier = Modifier.size(24.dp)) {
+                    Icon(Icons.Outlined.Add, "Stage", tint = Color(0xFF81C784), modifier = Modifier.size(14.dp))
+                }
+                // Discard (only for tracked modified files, not untracked)
+                if (entry.status == 'M' || entry.status == 'D') {
+                    IconButton(onClick = { viewModel.discardFile(entry.filePath) }, modifier = Modifier.size(24.dp)) {
+                        Icon(Icons.Outlined.Restore, "Discard", tint = Color(0xFFEF5350), modifier = Modifier.size(14.dp))
+                    }
+                }
             }
         }
 
-        // Diff button
+        // Diff button (for all tracked files)
         if (entry.status != '?') {
-            IconButton(onClick = { viewModel.loadDiff(entry.filePath) }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Outlined.FindInPage, "Diff", tint = Color(0xFF90CAF9), modifier = Modifier.size(16.dp))
+            IconButton(onClick = { viewModel.loadDiff(entry.filePath) }, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Outlined.FindInPage, "Diff", tint = Color(0xFF90CAF9), modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -628,12 +871,224 @@ private fun DiffViewer(
 }
 
 @Composable
-private fun ErrorState(message: String) {
+private fun GitLogViewer(state: WorkspaceUiState.GitLog, viewModel: WorkspaceViewModel) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF252525))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { viewModel.loadGitStatus() }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Text("Git Log (last 30)", color = Color(0xFFB0B0B0), fontSize = 13.sp)
+        }
+        LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+            val lines = state.output.lines()
+            items(lines.size) { index ->
+                val line = lines.getOrNull(index) ?: ""
+                val lineColor = when {
+                    line.contains("HEAD ->") -> Color(0xFFFFA726)
+                    line.contains("tag:") -> Color(0xFFAB47BC)
+                    else -> Color(0xFFE0E0E0)
+                }
+                Text(
+                    text = line,
+                    color = lineColor,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(vertical = 1.dp, horizontal = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GitBranchesViewer(state: WorkspaceUiState.GitBranches, viewModel: WorkspaceViewModel) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF252525))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { viewModel.loadGitStatus() }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.ArrowBack, "Back", tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Text("Branches", color = Color(0xFFB0B0B0), fontSize = 13.sp)
+        }
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            items(state.branches) { branch ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (branch.isCurrent) {
+                        Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(16.dp))
+                    } else {
+                        Icon(Icons.Outlined.RadioButtonUnchecked, null, tint = Color(0xFF666666), modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        branch.name,
+                        color = if (branch.isCurrent) Color(0xFF4FC3F7) else Color(0xFFE0E0E0),
+                        fontSize = 13.sp,
+                        fontWeight = if (branch.isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!branch.isCurrent) {
+                        TextButton(onClick = { viewModel.switchBranch(branch.name) }) {
+                            Text("Switch", color = Color(0xFF90CAF9), fontSize = 11.sp)
+                        }
+                        TextButton(onClick = { viewModel.deleteBranch(branch.name) }) {
+                            Text("Delete", color = Color(0xFFEF5350), fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BranchDialog(
+    mode: String, // "create", "switch", "merge"
+    currentBranch: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    val title = when (mode) {
+        "create" -> "Create New Branch"
+        "switch" -> "Switch Branch"
+        "merge" -> "Merge Branch"
+        else -> "Branch"
+    }
+    val label = when (mode) {
+        "create" -> "Branch name"
+        "switch" -> "Branch to switch to"
+        "merge" -> "Branch to merge"
+        else -> "Branch name"
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF2D2D2D),
+        titleContentColor = Color.White,
+        textContentColor = Color.White,
+        title = { Text(title, color = Color.White) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(label, color = Color.Gray) },
+                    placeholder = { Text(if (mode == "switch") "e.g. main, develop" else "e.g. feature/my-branch", color = Color(0xFF555555)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF4FC3F7),
+                        unfocusedBorderColor = Color(0xFF555555),
+                        cursorColor = Color.White,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White
+                    ),
+                    singleLine = true
+                )
+                if (mode == "switch") {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Current: $currentBranch", color = Color(0xFF888888), fontSize = 12.sp)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { if (name.isNotBlank()) onConfirm(name) },
+                enabled = name.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
+            ) {
+                Text("OK", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = Color.Gray)
+            }
+        }
+    )
+}
+
+@Composable
+private fun StashDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit
+) {
+    var message by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF2D2D2D),
+        titleContentColor = Color.White,
+        textContentColor = Color.White,
+        title = { Text("Stash Changes", color = Color.White) },
+        text = {
+            OutlinedTextField(
+                value = message,
+                onValueChange = { message = it },
+                label = { Text("Message (optional)", color = Color.Gray) },
+                placeholder = { Text("Stash description", color = Color(0xFF555555)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF4FC3F7),
+                    unfocusedBorderColor = Color(0xFF555555),
+                    cursorColor = Color.White,
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                ),
+                maxLines = 2
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(message.ifBlank { null }) },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
+            ) {
+                Text("Stash", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = Color.Gray)
+            }
+        }
+    )
+}
+
+@Composable
+private fun ErrorState(message: String, onRetry: (() -> Unit)? = null) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.ErrorOutline, null, tint = Color(0xFFEF5350), modifier = Modifier.size(48.dp))
             Spacer(Modifier.height(12.dp))
             Text(message, color = Color(0xFFEF5350), fontSize = 14.sp)
+            if (onRetry != null) {
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0))
+                ) {
+                    Icon(Icons.Outlined.Refresh, null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Retry")
+                }
+            }
         }
     }
 }
