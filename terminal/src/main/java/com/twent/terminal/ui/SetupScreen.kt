@@ -261,74 +261,7 @@ PackageCategory(
             
             Button(
                 onClick = {
-                    val commands = mutableListOf<String>()
-                    
-                    commands.add("dpkg --configure -a")
-                    commands.add("apt install -f -y")
-
-                    commands.add("apt update -y")
-
-                    // systemupgrade
-                    commands.add("apt upgrade -y")
-                    
-                    // Configure pip/pipx to use official PyPI
-                    commands.add("mkdir -p ~/.config/pip")
-                    commands.add("echo '[global]' > ~/.config/pip/pip.conf")
-                    commands.add("echo 'index-url = https://pypi.org/simple' >> ~/.config/pip/pip.conf")
-                    
-                    // Configure uv/uvx to use official PyPI
-                    commands.add("mkdir -p ~/.config/uv")
-                    commands.add("echo 'index-url = \"https://pypi.org/simple\"' > ~/.config/uv/uv.toml")
-                    
-                    val selectedAptPackages = mutableListOf<String>()
-                    val selectedNpmPackages = mutableListOf<String>()
-                    val selectedCustomCommands = mutableListOf<String>()
-                    
-                    packageCategories.forEach { category ->
-                        category.packages.forEach { pkg ->
-                            if (selectedPackages[pkg.id] == true && packageStatus[pkg.id] != InstallStatus.INSTALLED) {
-                                if (pkg.id == "uv" || pkg.id == "nodejs" || pkg.id == "duckduckgo-mcp-server") {
-                                    selectedCustomCommands.add(pkg.command)
-                                } else if (category.id == "nodejs" && pkg.id != "nodejs") {
-                                    selectedNpmPackages.add(pkg.command)
-                                } else {
-                                    selectedAptPackages.add(pkg.command)
-                                }
-                            }
-                        }
-                    }
-
-                    if (selectedPackages.getOrDefault("duckduckgo-mcp-server", false) && packageStatus["python3-pip"] != InstallStatus.INSTALLED && packageStatus["uv"] != InstallStatus.INSTALLED) {
-                        selectedAptPackages.add("python3-pip")
-                    }
-
-                    val allAptDeps = mutableSetOf<String>()
-                    
-                    if (selectedCustomCommands.isNotEmpty()) {
-                        if (selectedPackages.getOrDefault("nodejs", false)) {
-                            allAptDeps.add("curl")
-                        }
-                    }
-                    
-                    allAptDeps.addAll(selectedAptPackages)
-                    
-                    if (allAptDeps.isNotEmpty()) {
-                        commands.add("apt install -y ${allAptDeps.joinToString(" ")}")
-                    }
-                    
-                    if (selectedCustomCommands.isNotEmpty()) {
-                        commands.addAll(selectedCustomCommands)
-                    }
-                    
-                    if (selectedNpmPackages.isNotEmpty()) {
-                        // Use official npm registry
-                        commands.add("npm config set registry https://registry.npmjs.org/")
-                        // cleanup npm cache
-                        commands.add("npm cache clean --force")
-                        commands.add("corepack enable pnpm || npm install -g pnpm")
-                        commands.add("pnpm add -g ${selectedNpmPackages.joinToString(" ")}")
-                    }
-                    
+                    val commands = buildSetupCommands(selectedPackages, packageStatus, packageCategories)
                     commandsToRun.value = commands
                     showSetupDialog = true
                 },
@@ -339,6 +272,85 @@ PackageCategory(
             }
         }
     }
+}
+
+/**
+ * Build the list of setup commands from selected packages.
+ */
+internal fun buildSetupCommands(
+    selectedPackages: Map<String, Boolean>,
+    packageStatus: Map<String, InstallStatus>,
+    packageCategories: List<PackageCategory>
+): List<String> {
+    val commands = mutableListOf<String>()
+
+    commands.add("dpkg --configure -a")
+    commands.add("apt install -f -y")
+
+    commands.add("apt update -y")
+    
+    // systemupgrade
+    commands.add("apt upgrade -y")
+    
+    // Configure pip/pipx to use official PyPI
+    commands.add("mkdir -p ~/.config/pip")
+    commands.add("echo '[global]' > ~/.config/pip/pip.conf")
+    commands.add("echo 'index-url = https://pypi.org/simple' >> ~/.config/pip/pip.conf")
+    
+    // Configure uv/uvx to use official PyPI
+    commands.add("mkdir -p ~/.config/uv")
+    commands.add("echo 'index-url = \"https://pypi.org/simple\"' > ~/.config/uv/uv.toml")
+    
+    val selectedAptPackages = mutableListOf<String>()
+    val selectedNpmPackages = mutableListOf<String>()
+    val selectedCustomCommands = mutableListOf<String>()
+    
+    packageCategories.forEach { category ->
+        category.packages.forEach { pkg ->
+            if (selectedPackages[pkg.id] == true && packageStatus[pkg.id] != InstallStatus.INSTALLED) {
+                if (pkg.id == "uv" || pkg.id == "nodejs" || pkg.id == "duckduckgo-mcp-server") {
+                    selectedCustomCommands.add(pkg.command)
+                } else if (category.id == "nodejs" && pkg.id != "nodejs") {
+                    selectedNpmPackages.add(pkg.command)
+                } else {
+                    selectedAptPackages.add(pkg.command)
+                }
+            }
+        }
+    }
+
+    if (selectedPackages.getOrDefault("duckduckgo-mcp-server", false) && packageStatus["python3-pip"] != InstallStatus.INSTALLED && packageStatus["uv"] != InstallStatus.INSTALLED) {
+        selectedAptPackages.add("python3-pip")
+    }
+
+    val allAptDeps = mutableSetOf<String>()
+    
+    if (selectedCustomCommands.isNotEmpty()) {
+        if (selectedPackages.getOrDefault("nodejs", false)) {
+            allAptDeps.add("curl")
+        }
+    }
+    
+    allAptDeps.addAll(selectedAptPackages)
+    
+    if (allAptDeps.isNotEmpty()) {
+        commands.add("apt install -y ${allAptDeps.joinToString(" ")}")
+    }
+    
+    if (selectedCustomCommands.isNotEmpty()) {
+        commands.addAll(selectedCustomCommands)
+    }
+    
+    if (selectedNpmPackages.isNotEmpty()) {
+        // Use official npm registry
+        commands.add("npm config set registry https://registry.npmjs.org/")
+        // cleanup npm cache
+        commands.add("npm cache clean --force")
+        commands.add("corepack enable pnpm || npm install -g pnpm")
+        commands.add("pnpm add -g ${selectedNpmPackages.joinToString(" ")}")
+    }
+
+    return commands
 }
 
 @Composable
