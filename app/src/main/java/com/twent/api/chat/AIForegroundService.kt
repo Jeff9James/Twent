@@ -95,14 +95,30 @@ class AIForegroundService : Service() {
         AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u521b\u5efa\u3002")
         createNotificationChannel()
         val notification = createNotification()
-        ForegroundServiceCompat.startForeground(
-            service = this,
-            notificationId = NOTIFICATION_ID,
-            notification = notification,
-            types = ForegroundServiceCompat.buildTypes(dataSync = true)
-        )
-
-        AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u5df2\u542f\u52a8\u3002")
+        try {
+            ForegroundServiceCompat.startForeground(
+                service = this,
+                notificationId = NOTIFICATION_ID,
+                notification = notification,
+                types = ForegroundServiceCompat.buildTypes(dataSync = true)
+            )
+            AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u5df2\u542f\u52a8\u3002")
+        } catch (e: android.app.ForegroundServiceStartNotAllowedException) {
+            // Android 14+ enforces a 6-hour cumulative time limit for dataSync foreground services.
+            // When exhausted, we cannot start as foreground — fall back to non-foreground start.
+            AppLogger.w(TAG, "dataSync time limit exhausted, starting as regular service", e)
+            try {
+                startForeground(NOTIFICATION_ID, notification)
+            } catch (e2: Exception) {
+                AppLogger.e(TAG, "fallback startForeground also failed, stopping service", e2)
+                isRunning.set(false)
+                stopSelf()
+            }
+        } catch (e: SecurityException) {
+            AppLogger.e(TAG, "SecurityException starting foreground service", e)
+            isRunning.set(false)
+            stopSelf()
+        }
     }
 
     private fun hasRecordAudioPermission(): Boolean {
@@ -141,6 +157,9 @@ class AIForegroundService : Service() {
             true
         } catch (e: SecurityException) {
             AppLogger.e(TAG, "promote microphone foreground failed: ${e.message}", e)
+            false
+        } catch (e: android.app.ForegroundServiceStartNotAllowedException) {
+            AppLogger.e(TAG, "promote microphone foreground failed (time limit): ${e.message}", e)
             false
         }
     }
