@@ -90,7 +90,7 @@ internal fun TokenUsageSummarySection(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "¥${String.format("%.2f", totalCost)}",
+                        text = "$${String.format("%.2f", totalCost)}",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
