@@ -161,49 +161,51 @@ fun TokenUsageDashboardScreen(
                         showDatePicker = true
                     },
                     onPreset = { preset ->
-                        val now = System.currentTimeMillis()
-                        val cal = Calendar.getInstance()
-                        when (preset) {
-                            "today" -> {
-                                cal.set(Calendar.HOUR_OF_DAY, 0)
-                                cal.set(Calendar.MINUTE, 0)
-                                cal.set(Calendar.SECOND, 0)
-                                cal.set(Calendar.MILLISECOND, 0)
-                                startDate = cal.timeInMillis
-                                endDate = now
-                            }
-                            "7d" -> {
-                                cal.add(Calendar.DAY_OF_YEAR, -7)
-                                cal.set(Calendar.HOUR_OF_DAY, 0)
-                                cal.set(Calendar.MINUTE, 0)
-                                cal.set(Calendar.SECOND, 0)
-                                cal.set(Calendar.MILLISECOND, 0)
-                                startDate = cal.timeInMillis
-                                endDate = now
-                            }
-                            "30d" -> {
-                                cal.add(Calendar.DAY_OF_YEAR, -30)
-                                cal.set(Calendar.HOUR_OF_DAY, 0)
-                                cal.set(Calendar.MINUTE, 0)
-                                cal.set(Calendar.SECOND, 0)
-                                cal.set(Calendar.MILLISECOND, 0)
-                                startDate = cal.timeInMillis
-                                endDate = now
-                            }
-                            "90d" -> {
-                                cal.add(Calendar.DAY_OF_YEAR, -90)
-                                cal.set(Calendar.HOUR_OF_DAY, 0)
-                                cal.set(Calendar.MINUTE, 0)
-                                cal.set(Calendar.SECOND, 0)
-                                cal.set(Calendar.MILLISECOND, 0)
-                                startDate = cal.timeInMillis
-                                endDate = now
-                            }
-                            "all" -> {
-                                val oldest = dao.getOldestTimestamp()
-                                if (oldest != null) {
-                                    startDate = oldest
+                        scope.launch {
+                            val now = System.currentTimeMillis()
+                            val cal = Calendar.getInstance()
+                            when (preset) {
+                                "today" -> {
+                                    cal.set(Calendar.HOUR_OF_DAY, 0)
+                                    cal.set(Calendar.MINUTE, 0)
+                                    cal.set(Calendar.SECOND, 0)
+                                    cal.set(Calendar.MILLISECOND, 0)
+                                    startDate = cal.timeInMillis
                                     endDate = now
+                                }
+                                "7d" -> {
+                                    cal.add(Calendar.DAY_OF_YEAR, -7)
+                                    cal.set(Calendar.HOUR_OF_DAY, 0)
+                                    cal.set(Calendar.MINUTE, 0)
+                                    cal.set(Calendar.SECOND, 0)
+                                    cal.set(Calendar.MILLISECOND, 0)
+                                    startDate = cal.timeInMillis
+                                    endDate = now
+                                }
+                                "30d" -> {
+                                    cal.add(Calendar.DAY_OF_YEAR, -30)
+                                    cal.set(Calendar.HOUR_OF_DAY, 0)
+                                    cal.set(Calendar.MINUTE, 0)
+                                    cal.set(Calendar.SECOND, 0)
+                                    cal.set(Calendar.MILLISECOND, 0)
+                                    startDate = cal.timeInMillis
+                                    endDate = now
+                                }
+                                "90d" -> {
+                                    cal.add(Calendar.DAY_OF_YEAR, -90)
+                                    cal.set(Calendar.HOUR_OF_DAY, 0)
+                                    cal.set(Calendar.MINUTE, 0)
+                                    cal.set(Calendar.SECOND, 0)
+                                    cal.set(Calendar.MILLISECOND, 0)
+                                    startDate = cal.timeInMillis
+                                    endDate = now
+                                }
+                                "all" -> {
+                                    val oldest = dao.getOldestTimestamp()
+                                    if (oldest != null) {
+                                        startDate = oldest
+                                        endDate = now
+                                    }
                                 }
                             }
                         }
