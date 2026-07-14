@@ -688,4 +688,24 @@ class ApiPreferences private constructor(private val context: Context) {
             preferences[MAX_TEXT_RESULT_LENGTH] = maxTextResultLength
         }
     }
+
+    /**
+     * Record a timestamped token usage entry in the Room database.
+     * Called after each API request to enable the dashboard's time-based analytics.
+     */
+    suspend fun recordTokenUsage(
+        providerModel: String,
+        inputTokens: Int,
+        outputTokens: Int,
+        cachedInputTokens: Int = 0
+    ) {
+        val record = com.twent.data.model.TokenUsageRecord(
+            timestamp = System.currentTimeMillis(),
+            providerModel = providerModel,
+            inputTokens = inputTokens,
+            outputTokens = outputTokens,
+            cachedInputTokens = cachedInputTokens
+        )
+        com.twent.data.db.AppDatabase.getDatabase(context).tokenUsageDao().insert(record)
+    }
 }

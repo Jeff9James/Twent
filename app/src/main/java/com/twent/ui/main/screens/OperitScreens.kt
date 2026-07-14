@@ -61,6 +61,7 @@ import com.twent.ui.features.settings.screens.ToolPermissionSettingsScreen
 import com.twent.ui.features.settings.screens.CustomHeadersSettingsScreen
 import com.twent.ui.features.settings.screens.MnnModelDownloadScreen
 import com.twent.ui.features.settings.screens.TokenUsageStatisticsScreen
+import com.twent.ui.features.settings.screens.TokenUsageDashboardScreen
 import com.twent.ui.features.token.TokenConfigWebViewScreen
 import com.twent.ui.features.update.screens.UpdateScreen
 import com.twent.ui.features.agents.screens.AgentSessionsScreen
@@ -453,6 +454,7 @@ sealed class Screen(
                     navigateToPersonaCardGeneration = { navigateTo(PersonaCardGeneration) },
                     navigateToWaifuModeSettings = { navigateTo(WaifuModeSettings) },
                     navigateToTokenUsageStatistics = { navigateTo(TokenUsageStatistics) },
+                    navigateToTokenUsageDashboard = { navigateTo(TokenUsageDashboard) },
                     navigateToContextSummarySettings = { navigateTo(ContextSummarySettings) },
                     navigateToLayoutAdjustmentSettings = { navigateTo(LayoutAdjustmentSettings) },
                     navigateToAssistantThemeSettings = { navigateTo(AssistantThemeSettings) },
@@ -914,6 +916,23 @@ sealed class Screen(
                 onGestureConsumed: (Boolean) -> Unit
         ) {
             TokenUsageStatisticsScreen(onBackPressed = onGoBack)
+        }
+    }
+
+    data object TokenUsageDashboard :
+            Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.dashboard_title) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            TokenUsageDashboardScreen(onBackPressed = onGoBack)
         }
     }
 

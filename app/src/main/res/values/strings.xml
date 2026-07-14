@@ -4514,4 +4514,12 @@
     <string name="miniapp_more_options">More options</string>
     <string name="miniapp_desktop_mode">Desktop mode</string>
     <string name="microphone_permission_denied_toast">Microphone Permission Denied Toast</string>
+
+    <!-- Token Usage Dashboard -->
+    <string name="dashboard_title">Usage Dashboard</string>
+    <string name="dashboard_summary">Usage Summary</string>
+    <string name="dashboard_usage_over_time">Usage Over Time</string>
+    <string name="dashboard_model_breakdown">Per-Model Breakdown</string>
+    <string name="dashboard_no_data">No usage data yet</string>
+    <string name="dashboard_no_data_hint">Token usage records will appear here once you start using AI models.</string>
 </resources>

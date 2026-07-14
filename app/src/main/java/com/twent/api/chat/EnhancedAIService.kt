@@ -583,6 +583,9 @@ class EnhancedAIService private constructor(private val context: Context) {
                     accumulatedOutputTokenCount += outputTokens
                     apiPreferences.updateTokensForProviderModel(serviceForFunction.providerModel, inputTokens, outputTokens, cachedInputTokens)
 
+                    // Record timestamped usage for dashboard analytics
+                    apiPreferences.recordTokenUsage(serviceForFunction.providerModel, inputTokens, outputTokens, cachedInputTokens)
+
                     // Update request count
                     apiPreferences.incrementRequestCountForProviderModel(serviceForFunction.providerModel)
 
@@ -1097,6 +1100,9 @@ class EnhancedAIService private constructor(private val context: Context) {
                 accumulatedInputTokenCount += inputTokens
                 accumulatedOutputTokenCount += outputTokens
                 apiPreferences.updateTokensForProviderModel(serviceForFunction.providerModel, inputTokens, outputTokens, cachedInputTokens)
+
+                // Record timestamped usage for dashboard analytics
+                apiPreferences.recordTokenUsage(serviceForFunction.providerModel, inputTokens, outputTokens, cachedInputTokens)
 
                 // Update request count
                 apiPreferences.incrementRequestCountForProviderModel(serviceForFunction.providerModel)

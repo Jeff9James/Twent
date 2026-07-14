@@ -9,17 +9,18 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.twent.data.dao.ChatDao
 import com.twent.data.dao.MessageDao
+import com.twent.data.dao.TokenUsageDao
 import com.twent.data.model.ChatEntity
 import com.twent.data.model.MessageEntity
+import com.twent.data.model.TokenUsageRecord
 
 @Database(
-    entities = [ProblemEntity::class, ChatEntity::class, MessageEntity::class],
-    version = 12,
+    entities = [ProblemEntity::class, ChatEntity::class, MessageEntity::class, TokenUsageRecord::class],
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
 abstract class AppDatabase : RoomDatabase() {
-
     abstract fun problemDao(): ProblemDao
 
     /** getchatDAO */
@@ -27,6 +28,9 @@ abstract class AppDatabase : RoomDatabase() {
 
     /** getmessageDAO */
     abstract fun messageDao(): MessageDao
+
+    /** gettokenusagedao */
+    abstract fun tokenUsageDao(): TokenUsageDao
 
     companion object {
         @Volatile
@@ -79,16 +83,34 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
         
-        private val MIGRATION_11_12 =
-            object : Migration(11, 12) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    try {
-                        db.execSQL("ALTER TABLE chats ADD COLUMN `source` TEXT NOT NULL DEFAULT 'ai_chat'")
-                    } catch (_: Exception) {
-
-                    }
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                try {
+                    db.execSQL("ALTER TABLE chats ADD COLUMN `source` TEXT NOT NULL DEFAULT 'ai_chat'")
+                } catch (_: Exception) {
                 }
             }
+        }
+
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `token_usage_records` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `timestamp` INTEGER NOT NULL,
+                        `providerModel` TEXT NOT NULL,
+                        `inputTokens` INTEGER NOT NULL DEFAULT 0,
+                        `outputTokens` INTEGER NOT NULL DEFAULT 0,
+                        `cachedInputTokens` INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_token_usage_records_timestamp` ON `token_usage_records` (`timestamp`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_token_usage_records_providerModel` ON `token_usage_records` (`providerModel`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_token_usage_records_timestamp_providerModel` ON `token_usage_records` (`timestamp`, `providerModel`)")
+            }
+        }
 
         private val MIGRATION_2_3 =
             object : Migration(2, 3) {
@@ -179,7 +201,8 @@ abstract class AppDatabase : RoomDatabase() {
                                 MIGRATION_8_9,
                                 MIGRATION_9_10,
                                 MIGRATION_10_11,
-                                MIGRATION_11_12
+                                MIGRATION_11_12,
+                                MIGRATION_12_13
                             )
                             .build()
                     INSTANCE = instance

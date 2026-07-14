@@ -60,6 +60,7 @@ fun SettingsScreen(
     navigateToPersonaCardGeneration: () -> Unit,
     navigateToWaifuModeSettings: () -> Unit,
     navigateToTokenUsageStatistics: () -> Unit,
+    navigateToTokenUsageDashboard: () -> Unit,
     navigateToContextSummarySettings: () -> Unit,
     navigateToLayoutAdjustmentSettings: () -> Unit,
     navigateToAssistantThemeSettings: () -> Unit,
@@ -181,6 +182,16 @@ fun SettingsScreen(
                         title = "AI API Usage",
                         subtitle = "View API token statistics and costs",
                         onClick = navigateToTokenUsageStatistics
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
+                        icon = Icons.Outlined.BarChart,
+                        title = "Usage Dashboard",
+                        subtitle = "Detailed token usage analytics over time",
+                        onClick = navigateToTokenUsageDashboard
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp),
