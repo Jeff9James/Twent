@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -227,22 +227,25 @@ fun AppContent(
                                 }
                             }
                         ) {
-                            Icon(
-                                if (canGoBack) Icons.Default.ArrowBack
-                                else if (useTabletLayout)
-                                    if (isTabletSidebarExpanded) Icons.Filled.ChevronLeft
-                                    else Icons.Default.Menu
-                                else Icons.Default.Menu,
-                                contentDescription =
-                                when {
-                                    canGoBack -> stringResource(R.string.app_content_navigate_back)
-                                    useTabletLayout ->
-                                        if (isTabletSidebarExpanded) stringResource(R.string.app_content_collapse_sidebar)
-                                        else stringResource(R.string.app_content_expand_sidebar)
-                                    else -> stringResource(id = R.string.menu)
-                                },
-                                tint = appBarContentColor
-                            )
+                            if (canGoBack) {
+                                Icon(
+                                    Icons.Default.ArrowBack,
+                                    contentDescription = stringResource(R.string.app_content_navigate_back),
+                                    tint = appBarContentColor
+                                )
+                            } else if (useTabletLayout && isTabletSidebarExpanded) {
+                                Icon(
+                                    Icons.Filled.ChevronLeft,
+                                    contentDescription = stringResource(R.string.app_content_collapse_sidebar),
+                                    tint = appBarContentColor
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_sidebar_menu),
+                                    contentDescription = stringResource(id = R.string.menu),
+                                    tint = appBarContentColor
+                                )
+                            }
                         }
                     },
                     actions = actions,
