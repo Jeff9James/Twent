@@ -734,7 +734,14 @@ fun AboutScreen(
                         icon = Icons.Default.Email,
                         iconTint = MaterialTheme.colorScheme.primary,
                         title = stringResource(id = R.string.contact),
-                        subtitleText = stringResource(id = R.string.about_contact)
+                        subtitleText = "jeffrinjames@twent.xyz",
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_SENDTO,
+                                Uri.parse("mailto:jeffrinjames@twent.xyz?subject=Twent%20Support")
+                            )
+                            context.startActivity(intent)
+                        }
                     )
 
                     HorizontalDivider(modifier = Modifier.padding(start = 66.dp))
