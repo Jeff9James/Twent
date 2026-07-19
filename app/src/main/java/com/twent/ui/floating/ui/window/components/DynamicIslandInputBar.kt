@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.twent.R
 import com.twent.data.model.PromptFunctionType
+import com.twent.ui.common.animations.CyclingTypewriterPlaceholder
 import com.twent.ui.floating.FloatContext
 import com.twent.ui.floating.ui.window.viewmodel.FloatingChatWindowModeViewModel
 
@@ -217,8 +218,15 @@ fun DynamicIslandInputBar(
                     value = floatContext.userMessage,
                     onValueChange = { floatContext.userMessage = it },
                     placeholder = {
-                        Text(
-                            text = stringResource(R.string.chat_input_hint),
+                        val notchPrompts = listOf(
+                            "check my notifications for 𝕩/twitter",
+                            "fill up this form on the screen",
+                            "where is the search bar here?",
+                            "what is this blog on screen about?"
+                        )
+                        CyclingTypewriterPlaceholder(
+                            prompts = notchPrompts,
+                            isActive = floatContext.userMessage.isEmpty() && !isProcessing,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )

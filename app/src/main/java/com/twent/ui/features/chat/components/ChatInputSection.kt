@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.twent.data.model.AttachmentInfo
+import com.twent.ui.common.animations.CyclingTypewriterPlaceholder
 import com.twent.data.model.InputProcessingState
 import com.twent.data.model.ChatMessage
 import com.twent.core.tools.ToolProgressBus
@@ -418,9 +419,17 @@ fun ChatInputSection(
                     value = userMessage,
                     onValueChange = onUserMessageChange,
                     placeholder = {
-                        Text(
-                            if (isWorkspaceOpen) context.getString(R.string.input_question_with_workspace) else context.getString(R.string.input_question_hint),
-                            style = modernTextStyle
+                        val chatPagePrompts = listOf(
+                            "make a bot that checks my email inbox every morning and sends me a summary.",
+                            "create a calorie tracker mini app",
+                            "install claude code.",
+                            "use the deepwiki mcp server to get info about vercel-labs/deepsec repo."
+                        )
+                        CyclingTypewriterPlaceholder(
+                            prompts = chatPagePrompts,
+                            isActive = userMessage.text.isEmpty() && !isProcessing,
+                            style = modernTextStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
                     },
                     modifier = Modifier
