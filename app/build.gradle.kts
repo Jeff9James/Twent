@@ -19,7 +19,7 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace = "com.twent"
-    compileSdk = 35
+    compileSdk = 36
 
     kapt {
         includeCompileClasspath = false
@@ -56,8 +56,8 @@ android {
     defaultConfig {
         applicationId = "com.twent"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 49
+        targetSdk = 36
+        versionCode = 50
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
