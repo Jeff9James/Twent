@@ -258,7 +258,11 @@
             android:name=".services.FloatingChatService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="dataSync|specialUse" />
+            android:foregroundServiceType="dataSync|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating overlay chat window requiring continuous foreground presence for real-time AI assistant interaction" />
+        </service>
 
         <service
             android:name=".core.tools.system.ScreenCaptureService"
@@ -341,7 +345,11 @@
         <service
             android:name=".services.automation.AutomationForegroundService"
             android:foregroundServiceType="specialUse"
-            android:exported="false"         />
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="UI automation tasks that require continuous foreground execution for accessibility-based screen interaction" />
+        </service>
 
         <!-- Assist Entry Activity - makes app appear as digital assistant option (same as blurr) -->
         <activity
@@ -361,7 +369,11 @@
         <service
             android:name=".voice.v2.AgentService"
             android:exported="false"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="AI agent task executor requiring continuous foreground execution for multi-step phone automation" />
+        </service>
 
         <!-- Conversational Agent Service -->
         <service

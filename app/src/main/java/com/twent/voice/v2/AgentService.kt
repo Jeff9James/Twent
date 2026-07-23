@@ -290,6 +290,8 @@ class AgentService : Service() {
                                 }
                             }
                         )
+                        // Re-add top-left controls on top of the full-screen overlay
+                        visualFeedbackManager.bringTopLeftControlsToFront()
                     }
                 )
             },
@@ -308,6 +310,8 @@ class AgentService : Service() {
                         }
                     }
                 )
+                // Re-add top-left controls on top of the full-screen overlay
+                visualFeedbackManager.bringTopLeftControlsToFront()
             }
         )
 
@@ -325,6 +329,11 @@ class AgentService : Service() {
                 }
             }
         )
+
+        // CRITICAL: Re-add top-left controls ON TOP of the full-screen overlay.
+        // Without this, the full-screen overlay sits above the buttons in z-order
+        // and swallows all touch events. Android 16 enforces z-order strictly.
+        visualFeedbackManager.bringTopLeftControlsToFront()
 
         while (taskQueue.isNotEmpty()) {
             // Check if stop was requested
