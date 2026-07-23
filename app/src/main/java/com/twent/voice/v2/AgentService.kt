@@ -219,7 +219,7 @@ class AgentService : Service() {
             visualFeedbackManager.hideTopLeftTaskControls()
             visualFeedbackManager.hideTaskActiveGlow()
             visualFeedbackManager.hideInputBox()
-            visualFeedbackManager.hideFullScreenTapOverlay()
+            visualFeedbackManager.destroyFullScreenTapOverlay()
             visualFeedbackManager.hideThinkingIndicator()
             OverlayDispatcher.clearAll()
             stopSelf()
@@ -248,7 +248,24 @@ class AgentService : Service() {
             )
         }
 
-        // Show top-left task controls when task starts (along with edge glow)
+        // Show full-screen tap overlay FIRST — it creates the FrameLayout container.
+        // Buttons will be added as children of this container so they share a single
+        // overlay window, letting Android's view-level touch dispatch handle z-order.
+        visualFeedbackManager.showFullScreenTapToStopOverlay(
+            onTap = {
+                if (!isFollowUpShowing) {
+                    // 1st tap: stop task, show follow-up input
+                    Log.i(TAG, "Screen tap detected - stopping task, showing follow-up")
+                    stopTaskAndShowFollowUp()
+                } else {
+                    // 2nd tap: dismiss everything
+                    Log.i(TAG, "Screen tap detected again - dismissing all")
+                    dismissAll()
+                }
+            }
+        )
+
+        // Show top-left task controls — buttons are added as children of the container above
         visualFeedbackManager.showTaskActiveGlow(
             onStopClicked = {
                 if (!isFollowUpShowing) {
@@ -290,8 +307,6 @@ class AgentService : Service() {
                                 }
                             }
                         )
-                        // Re-add top-left controls on top of the full-screen overlay
-                        visualFeedbackManager.bringTopLeftControlsToFront()
                     }
                 )
             },
@@ -310,30 +325,8 @@ class AgentService : Service() {
                         }
                     }
                 )
-                // Re-add top-left controls on top of the full-screen overlay
-                visualFeedbackManager.bringTopLeftControlsToFront()
             }
         )
-
-        // Show full-screen tap overlay - tapping anywhere stops the task
-        visualFeedbackManager.showFullScreenTapToStopOverlay(
-            onTap = {
-                if (!isFollowUpShowing) {
-                    // 1st tap: stop task, show follow-up input
-                    Log.i(TAG, "Screen tap detected - stopping task, showing follow-up")
-                    stopTaskAndShowFollowUp()
-                } else {
-                    // 2nd tap: dismiss everything
-                    Log.i(TAG, "Screen tap detected again - dismissing all")
-                    dismissAll()
-                }
-            }
-        )
-
-        // CRITICAL: Re-add top-left controls ON TOP of the full-screen overlay.
-        // Without this, the full-screen overlay sits above the buttons in z-order
-        // and swallows all touch events. Android 16 enforces z-order strictly.
-        visualFeedbackManager.bringTopLeftControlsToFront()
 
         while (taskQueue.isNotEmpty()) {
             // Check if stop was requested

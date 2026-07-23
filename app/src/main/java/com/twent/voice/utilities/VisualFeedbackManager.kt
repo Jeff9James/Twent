@@ -887,10 +887,11 @@ edgeGlowViewLeft = null
      */
     fun showFullScreenTapToStopOverlay(onTap: () -> Unit) {
         mainHandler.post {
-            // If already shown, update callback
+            // If already shown and attached, just update callback and make visible
             fullScreenTapOverlay?.let { existing ->
                 if (existing.isAttachedToWindow) {
                     onFullScreenTap = onTap
+                    existing.visibility = android.view.View.VISIBLE
                     return@post
                 }
             }
@@ -898,7 +899,6 @@ edgeGlowViewLeft = null
             onFullScreenTap = onTap
 
             try {
-                val density = context.resources.displayMetrics.density
                 val params = WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -912,20 +912,18 @@ edgeGlowViewLeft = null
                     gravity = Gravity.CENTER
                 }
 
-                // Create transparent view that captures all touches
-                fullScreenTapOverlay = android.view.View(context).apply {
+                // Create a FrameLayout container — this serves as BOTH the full-screen tap
+                // overlay AND the parent for the top-left task control buttons.
+                // By having buttons as children of this single overlay window,
+                // Android's view-level touch dispatching ensures touches on buttons
+                // are consumed by button click listeners, while touches elsewhere
+                // fall through to this container's OnTouchListener.
+                fullScreenTapOverlay = android.widget.FrameLayout(context).apply {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
-                    // Set click listener - this captures ANY tap on the screen
-                    setOnClickListener {
-                        Log.d(TAG, "Full-screen tap detected - triggering stop")
-                        onFullScreenTap?.invoke()
-                    }
-
-                    // Also handle touch for better responsiveness
                     setOnTouchListener { _, event ->
                         if (event.action == MotionEvent.ACTION_DOWN) {
-                            Log.d(TAG, "Full-screen touch detected - triggering stop")
+                            Log.d(TAG, "Full-screen tap detected - triggering stop")
                             onFullScreenTap?.invoke()
                             true
                         } else {
@@ -935,7 +933,7 @@ edgeGlowViewLeft = null
                 }
 
                 windowManager.addView(fullScreenTapOverlay, params)
-                Log.d(TAG, "Full-screen tap overlay added - tap anywhere to stop task")
+                Log.d(TAG, "Full-screen tap overlay (FrameLayout container) added")
             } catch (e: Exception) {
                 Log.e(TAG, "Error adding full-screen tap overlay", e)
             }
@@ -950,14 +948,16 @@ edgeGlowViewLeft = null
             fullScreenTapOverlay?.let { view ->
                 if (view.isAttachedToWindow) {
                     try {
-                        windowManager.removeView(view)
-                        Log.d(TAG, "Full-screen tap overlay removed")
+                        // Hide the container (and its button children) instead of removing.
+                        // This preserves the buttons so they remain attached and tappable
+                        // when the overlay is re-shown.
+                        view.visibility = android.view.View.GONE
+                        Log.d(TAG, "Full-screen tap overlay hidden")
                     } catch (e: Exception) {
-                        Log.e(TAG, "Error removing full-screen tap overlay", e)
+                        Log.e(TAG, "Error hiding full-screen tap overlay", e)
                     }
                 }
             }
-            fullScreenTapOverlay = null
             onFullScreenTap = null
         }
     }
@@ -1205,27 +1205,78 @@ edgeGlowViewLeft = null
                 ))
             }
 
-            val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-            }
-            params.x = (16 * density).toInt()
-            params.y = (40 * density).toInt() // Higher: 40dp instead of 100dp
-
             try {
-                windowManager.addView(topLeftControlLayout, params)
-                Log.d(TAG, "Top-left task controls added at edge glow layer.")
+                // Try to add buttons as children of the full-screen FrameLayout container.
+                // This puts them in the same overlay window, so Android's view-level
+                // touch dispatching handles z-order: touches on buttons are consumed by
+                // their click listeners; touches elsewhere fall through to the container.
+                val container = fullScreenTapOverlay
+                if (container is android.widget.FrameLayout && container.isAttachedToWindow) {
+                    val lp = android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        gravity = Gravity.TOP or Gravity.START
+                        marginStart = (16 * density).toInt()
+                        topMargin = (40 * density).toInt()
+                    }
+                    container.addView(topLeftControlLayout, lp)
+                    Log.d(TAG, "Top-left task controls added as child of full-screen container.")
+                } else {
+                    // Fallback: add as separate overlay window (no full-screen overlay)
+                    val params = WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        PixelFormat.TRANSLUCENT
+                    ).apply {
+                        gravity = Gravity.TOP or Gravity.START
+                    }
+                    params.x = (16 * density).toInt()
+                    params.y = (40 * density).toInt()
+                    windowManager.addView(topLeftControlLayout, params)
+                    Log.d(TAG, "Top-left task controls added as separate overlay window (fallback).")
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error adding top-left task controls", e)
                 topLeftControlLayout = null
             }
+        }
+    }
+
+    /**
+     * Completely destroy and remove the full-screen tap overlay from the window.
+     * Used when the service is stopping (dismissAll).
+     */
+    fun destroyFullScreenTapOverlay() {
+        mainHandler.post {
+            // First detach any button children so they don't get destroyed with the container
+            topLeftControlLayout?.let { buttons ->
+                if (buttons.isAttachedToWindow) {
+                    try {
+                        val parent = buttons.parent
+                        if (parent is android.widget.FrameLayout) {
+                            parent.removeView(buttons)
+                        }
+                    } catch (_: Exception) {}
+                }
+            }
+
+            fullScreenTapOverlay?.let { view ->
+                if (view.isAttachedToWindow) {
+                    try {
+                        windowManager.removeView(view)
+                        Log.d(TAG, "Full-screen tap overlay destroyed")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error destroying full-screen tap overlay", e)
+                    }
+                }
+            }
+            fullScreenTapOverlay = null
+            onFullScreenTap = null
         }
     }
 
@@ -1237,8 +1288,15 @@ edgeGlowViewLeft = null
             topLeftControlLayout?.let { view ->
                 if (view.isAttachedToWindow) {
                     try {
-                        windowManager.removeView(view)
-                        Log.d(TAG, "Top-left task controls removed.")
+                        // Check if buttons are a child of the full-screen container
+                        val parent = view.parent
+                        if (parent is android.widget.FrameLayout) {
+                            parent.removeView(view)
+                            Log.d(TAG, "Top-left task controls removed from container.")
+                        } else {
+                            windowManager.removeView(view)
+                            Log.d(TAG, "Top-left task controls removed from window.")
+                        }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error removing top-left task controls", e)
                     }
