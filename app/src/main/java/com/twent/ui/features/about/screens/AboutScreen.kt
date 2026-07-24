@@ -711,6 +711,20 @@ fun AboutScreen(
                     HorizontalDivider(modifier = Modifier.padding(start = 66.dp))
 
                     SettingsRow(
+                        icon = Icons.Default.Star,
+                        iconTint = MaterialTheme.colorScheme.secondary,
+                        title = stringResource(id = R.string.rate_in_play_store),
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/apps/testing/com.twent")).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(intent)
+                        }
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(start = 66.dp))
+
+                    SettingsRow(
                         icon = Icons.Default.History,
                         iconTint = MaterialTheme.colorScheme.secondary,
                         title = stringResource(R.string.update_log),
