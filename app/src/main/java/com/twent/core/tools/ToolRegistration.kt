@@ -1977,7 +1977,8 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                                 error = "Failed to execute tool '$toolName': ${e.message}"
                                         )
                                     }
-                            )
+                                )
+                            }
                         }
                     }
                 } catch (e: Exception) {
