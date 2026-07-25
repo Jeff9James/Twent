@@ -984,6 +984,31 @@ class EnhancedAIService private constructor(private val context: Context) {
         val toolNames = results.joinToString(", ") { it.toolName }
         AppLogger.d(TAG, "startprocesstoolresult: $toolNames, success: ${results.all { it.success }}")
 
+        // ── On-the-fly Composio auth: detect NEEDS_AUTH signal ───────────────
+        // If any tool result carries a NEEDS_AUTH:<toolkit> error, pause the AI
+        // loop and emit a NeedsAuth state so the chat UI can show an auth dialog.
+        val needsAuthResult = results.firstOrNull { result ->
+            !result.success && result.error?.startsWith(
+                com.twent.core.tools.composio.ComposioToolExecutor.NEEDS_AUTH_PREFIX
+            ) == true
+        }
+        if (needsAuthResult != null) {
+            val toolkitSlug = needsAuthResult.error!!.substringAfter(
+                com.twent.core.tools.composio.ComposioToolExecutor.NEEDS_AUTH_PREFIX
+            )
+            AppLogger.d(TAG, "NEEDS_AUTH detected for toolkit '$toolkitSlug' — pausing AI loop for auth")
+
+            // Emit NeedsAuth state so the chat UI shows the auth dialog
+            if (!isSubTask) {
+                withContext(Dispatchers.Main) {
+                    _inputProcessingState.value = InputProcessingState.NeedsAuth(toolkitSlug)
+                }
+            }
+            // Do NOT add tool result to conversation history or send to AI.
+            // The chat UI will handle the auth flow and retry the tool.
+            return
+        }
+
         // Add transition state
         if (!isSubTask) {
         withContext(Dispatchers.Main) {
@@ -1536,6 +1561,94 @@ class EnhancedAIService private constructor(private val context: Context) {
             fullResponse
         } catch (e: Exception) {
             ""
+        }
+    }
+
+    // ── On-the-fly Composio auth retry ──────────────────────────────────────
+    /**
+     * Re-execute a Composio tool after the user completes on-the-fly authentication.
+     * Called by the chat UI after the user returns from the browser auth flow.
+     *
+     * This method:
+     * 1. Re-executes the pending tool via AIToolHandler
+     * 2. Adds the result to conversation history
+     * 3. Sends the result back to the AI to continue the conversation
+     *
+     * @return true if the retry succeeded, false otherwise
+     */
+    suspend fun retryComposioAuth(
+        chatHistory: List<Pair<String, String>>,
+        functionType: FunctionType = FunctionType.CHAT,
+        enableThinking: Boolean = false,
+        enableMemoryQuery: Boolean = true,
+        maxTokens: Int = 4096,
+        tokenUsageThreshold: Double = 0.8,
+        onNonFatalError: suspend (error: String) -> Unit = {},
+        characterName: String? = null,
+        avatarUri: String? = null,
+        roleCardId: String? = null,
+        chatId: String? = null,
+        collector: StreamCollector<String>,
+        stream: Boolean = true
+    ): Boolean {
+        val pendingRetry = com.twent.core.tools.composio.ComposioToolExecutor.pendingAuthRetry
+        if (pendingRetry == null) {
+            AppLogger.w(TAG, "retryComposioAuth: no pending retry found")
+            return false
+        }
+
+        val toolkit = pendingRetry.toolkitSlug
+        val tool = pendingRetry.tool
+        AppLogger.d(TAG, "retryComposioAuth: retrying tool '${tool.name}' for toolkit '$toolkit'")
+
+        // Clear the pending retry before re-executing
+        com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
+
+        // Re-execute the tool
+        val result = toolHandler.executeTool(tool)
+
+        if (!result.success) {
+            AppLogger.w(TAG, "retryComposioAuth: tool re-execution failed: ${result.error}")
+            // Add the failure to conversation history so the AI knows
+            val toolResultMessage = ConversationMarkupManager.formatToolResultForMessage(result)
+            val history = chatHistory.toMutableList()
+            history.add(Pair("tool", toolResultMessage))
+            // Don't send to AI — just return false so the UI can show the error
+            return false
+        }
+
+        // Tool succeeded — add result to conversation history and send to AI
+        val toolResultMessage = ConversationMarkupManager.formatToolResultForMessage(result)
+        val history = chatHistory.toMutableList()
+        history.add(Pair("tool", toolResultMessage))
+
+        AppLogger.d(TAG, "retryComposioAuth: tool succeeded, sending result to AI")
+
+        // Send the tool result back to the AI to continue the conversation
+        try {
+            val aiStream = sendMessage(
+                message = toolResultMessage,
+                chatHistory = history,
+                functionType = functionType,
+                enableThinking = enableThinking,
+                enableMemoryQuery = enableMemoryQuery,
+                maxTokens = maxTokens,
+                tokenUsageThreshold = tokenUsageThreshold,
+                onNonFatalError = onNonFatalError,
+                isSubTask = false,
+                characterName = characterName,
+                avatarUri = avatarUri,
+                roleCardId = roleCardId,
+                chatId = chatId,
+                stream = stream
+            )
+            aiStream.collect { chunk ->
+                collector.emit(chunk)
+            }
+            return true
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "retryComposioAuth: failed to send tool result to AI", e)
+            return false
         }
     }
 }

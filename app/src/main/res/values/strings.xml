@@ -4523,4 +4523,12 @@
     <string name="dashboard_model_breakdown">Per-Model Breakdown</string>
     <string name="dashboard_no_data">No usage data yet</string>
     <string name="dashboard_no_data_hint">Token usage records will appear here once you start using AI models.</string>
+
+    <!-- Composio On-the-fly Auth -->
+    <string name="composio_auth_connect_title">Connect %1$s</string>
+    <string name="composio_auth_connect_message">To use %1$s tools, you need to authorize access. A browser window will open for you to sign in. After you finish, come back here — the tool will retry automatically.</string>
+    <string name="composio_auth_connect_button">Connect</string>
+    <string name="composio_auth_cancel_button">Cancel</string>
+    <string name="composio_auth_timeout">Connection for %1$s was not established. Please try again.</string>
+    <string name="composio_tool_retry_failed">Tool execution failed after authentication: %1$s</string>
 </resources>

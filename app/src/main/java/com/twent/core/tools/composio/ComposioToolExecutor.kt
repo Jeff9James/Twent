@@ -31,6 +31,63 @@ class ComposioToolExecutor(private val context: Context) : ToolExecutor {
 
     companion object {
         private const val TAG = "ComposioToolExecutor"
+
+        /**
+         * Error prefix returned when a toolkit has no connected account.
+         * The chat UI detects this prefix and shows an on-the-fly auth dialog
+         * instead of displaying a raw error to the user.
+         * Format: "NEEDS_AUTH:<toolkit_slug>"
+         */
+        const val NEEDS_AUTH_PREFIX = "NEEDS_AUTH:"
+
+        /**
+         * Pending retry state for on-the-fly auth.
+         * When the user triggers auth from the chat UI, we store the original
+         * AITool + toolkit slug here. After the user completes auth in the browser,
+         * the chat UI calls [completePendingRetry] to re-execute the tool.
+         */
+        data class PendingAuthRetry(
+            val tool: AITool,
+            val toolkitSlug: String,
+            val onRetry: suspend (AITool) -> Unit
+        )
+
+        @Volatile
+        var pendingAuthRetry: PendingAuthRetry? = null
+            private set
+
+        /**
+         * Store a pending retry. Called by the chat UI when the user taps "Connect"
+         * on the NEEDS_AUTH dialog.
+         */
+        fun storePendingRetry(tool: AITool, toolkitSlug: String, onRetry: suspend (AITool) -> Unit) {
+            pendingAuthRetry = PendingAuthRetry(tool, toolkitSlug, onRetry)
+            AppLogger.d(TAG, "Stored pending auth retry for toolkit '$toolkitSlug'")
+        }
+
+        /**
+         * Complete the pending retry by re-executing the tool.
+         * Called by the chat UI after the user returns from browser auth.
+         */
+        suspend fun completePendingRetry(): Boolean {
+            val retry = pendingAuthRetry ?: return false
+            pendingAuthRetry = null
+            AppLogger.d(TAG, "Completing pending auth retry for toolkit '${retry.toolkitSlug}'")
+            return try {
+                retry.onRetry(retry.tool)
+                true
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Failed to complete pending auth retry", e)
+                false
+            }
+        }
+
+        /**
+         * Clear the pending retry (e.g. if user cancels the auth dialog).
+         */
+        fun clearPendingRetry() {
+            pendingAuthRetry = null
+        }
     }
 
     private val composioApi: ComposioApiService by lazy {
@@ -216,12 +273,18 @@ class ComposioToolExecutor(private val context: Context) : ToolExecutor {
         // If there is NO connected account at all, we can't call authenticated tools.
         // (entityId can be blank when no account is found — this is handled by the fallback above.)
         if (accountId == null) {
-            AppLogger.w(TAG, "No connected account found for toolkit '$toolkitParam'. Cannot call authenticated tool.")
+            AppLogger.w(TAG, "No connected account found for toolkit '$toolkitParam'. Returning NEEDS_AUTH signal for on-the-fly auth.")
+            // Return a structured error with NEEDS_AUTH prefix so the chat UI can intercept it
+            // and show an on-the-fly auth dialog instead of a raw error.
+            val toolkitSlug = toolkitParam ?: "unknown"
+            // Store the pending retry so the auth flow can re-execute after the user authenticates.
+            // The onRetry callback re-invokes this executor with the same tool.
+            storePendingRetry(tool, toolkitSlug) { t -> invoke(t) }
             return ToolResult(
                 toolName = tool.name,
                 success = false,
                 result = StringResultData(""),
-                error = "Gmail is not connected. Please go to the Integrations page and connect Gmail first."
+                error = "$NEEDS_AUTH_PREFIX$toolkitSlug"
             )
         }
 

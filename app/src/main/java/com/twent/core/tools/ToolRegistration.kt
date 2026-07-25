@@ -254,12 +254,13 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     }
 
     // Composio Tool - use composio_tool with toolkit="github", tool="github_create_issue", params={"owner": "...", "repo": "...", "title": "..."}
+    // If the toolkit is not connected, the user will be prompted to authenticate on-the-fly.
     handler.registerTool(
             name = "composio_tool",
             descriptionGenerator = { tool ->
                 val toolkit = tool.parameters.find { it.name == "toolkit" }?.value ?: ""
                 val compTool = tool.parameters.find { it.name == "tool" }?.value ?: ""
-                "Call Composio tool '$compTool' on integration '$toolkit'. Tools from connected accounts (GitHub, Gmail, Slack, etc.)"
+                "Call Composio tool '$compTool' on integration '$toolkit'. Tools from connected accounts (GitHub, Gmail, Slack, etc.). If not connected, user will be prompted to authenticate."
             },
             executor = { tool ->
                 val composioExecutor = com.twent.core.tools.composio.ComposioToolExecutor(context)

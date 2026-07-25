@@ -232,6 +232,51 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val errorMessage by actualViewModel.errorMessage.collectAsState()
     val inputProcessingState by actualViewModel.currentChatInputProcessingState.collectAsState()
 
+    // ── On-the-fly Composio auth ────────────────────────────────────────────
+    val composioAuthUrl by actualViewModel.composioAuthUrl.collectAsState()
+    val composioAuthToolkit by actualViewModel.composioAuthToolkit.collectAsState()
+    var showComposioAuthDialog by remember { mutableStateOf(false) }
+    var composioAuthPending by remember { mutableStateOf(false) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+
+    // Auto-trigger auth flow when NeedsAuth state appears
+    LaunchedEffect(inputProcessingState) {
+        if (inputProcessingState is com.twent.data.model.InputProcessingState.NeedsAuth) {
+            val toolkitSlug = (inputProcessingState as com.twent.data.model.InputProcessingState.NeedsAuth).toolkitSlug
+            showComposioAuthDialog = true
+            composioAuthPending = true
+            actualViewModel.startComposioAuthFlow(toolkitSlug)
+        }
+    }
+
+    // Open browser when auth URL is ready
+    LaunchedEffect(composioAuthUrl) {
+        val url = composioAuthUrl
+        if (url != null && showComposioAuthDialog) {
+            try {
+                val customTabsIntent = androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                customTabsIntent.launchUrl(context, android.net.Uri.parse(url))
+            } catch (_: Exception) {
+                // Fallback to regular browser
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                context.startActivity(intent)
+            }
+        }
+    }
+
+    // Detect when user returns from browser auth (app resumes) and poll for connection
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && composioAuthPending) {
+                composioAuthPending = false
+                showComposioAuthDialog = false
+                actualViewModel.completeComposioAuthFlow()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val enableAiPlanning by actualViewModel.enableAiPlanning.collectAsState()
     val enableThinkingMode by actualViewModel.enableThinkingMode.collectAsState() // modestate
     val enableThinkingGuidance by
@@ -1059,6 +1104,61 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                 }
             },
             currentPetSlug = petdexPetSlug
+        )
+    }
+
+    // ── Composio on-the-fly auth dialog ─────────────────────────────────────
+    if (showComposioAuthDialog) {
+        val toolkit = composioAuthToolkit ?: "this service"
+        val displayName = toolkit.replaceFirstChar { it.uppercase() }
+        AlertDialog(
+            onDismissRequest = {
+                showComposioAuthDialog = false
+                composioAuthPending = false
+                actualViewModel.cancelComposioAuthFlow()
+            },
+            title = {
+                Text(stringResource(R.string.composio_auth_connect_title, displayName))
+            },
+            text = {
+                Text(stringResource(R.string.composio_auth_connect_message, displayName))
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        // The LaunchedEffect(composioAuthUrl) will open the browser
+                        // once the URL is generated. If it's already available, open now.
+                        val url = composioAuthUrl
+                        if (url != null) {
+                            try {
+                                val ct = androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                                ct.launchUrl(context, android.net.Uri.parse(url))
+                            } catch (_: Exception) {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(url)
+                                )
+                                context.startActivity(intent)
+                            }
+                        }
+                        // If URL not ready yet, LaunchedEffect(composioAuthUrl) handles it
+                    },
+                    enabled = composioAuthUrl != null
+                ) {
+                    Text(stringResource(R.string.composio_auth_connect_button))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showComposioAuthDialog = false
+                        composioAuthPending = false
+                        actualViewModel.cancelComposioAuthFlow()
+                    }
+                ) {
+                    Text(stringResource(R.string.composio_auth_cancel_button))
+                }
+            }
         )
     }
 }

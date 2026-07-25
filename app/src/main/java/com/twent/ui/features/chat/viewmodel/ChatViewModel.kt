@@ -2102,4 +2102,178 @@ fun sendUserMessage(
         messageCoordinationDelegate.manuallySummarizeConversation()
     }
 
+    // ── On-the-fly Composio auth ────────────────────────────────────────────
+
+    /** Composio auth URL for the current NeedsAuth flow. Set by [startComposioAuthFlow]. */
+    private val _composioAuthUrl = MutableStateFlow<String?>(null)
+    val composioAuthUrl: StateFlow<String?> = _composioAuthUrl.asStateFlow()
+
+    /** Toolkit slug being authenticated. Set by [startComposioAuthFlow]. */
+    private val _composioAuthToolkit = MutableStateFlow<String?>(null)
+    val composioAuthToolkit: StateFlow<String?> = _composioAuthToolkit.asStateFlow()
+
+    /**
+     * Generate a Composio Connect Link for the given toolkit.
+     * The chat UI calls this when it detects a [InputProcessingState.NeedsAuth] state.
+     * After generating the URL, the UI should open it in a browser/Custom Tab.
+     */
+    fun startComposioAuthFlow(toolkitSlug: String) {
+        _composioAuthToolkit.value = toolkitSlug
+        viewModelScope.launch {
+            try {
+                val composioApi = com.twent.data.integration.ComposioApiService.getInstance(context)
+                val userId = com.twent.voice.utilities.UserIdManager(context).getOrCreateUserId()
+
+                // Step 1: Get or create auth config
+                val authConfigResult = composioApi.getOrCreateAuthConfig(toolkitSlug)
+                val authConfigId = authConfigResult.getOrNull()
+                if (authConfigId == null) {
+                    val error = authConfigResult.exceptionOrNull()?.message ?: "Unknown error"
+                    AppLogger.e(TAG, "startComposioAuthFlow: failed to get auth config for '$toolkitSlug': $error")
+                    _composioAuthUrl.value = null
+                    return@launch
+                }
+
+                // Step 2: Create Connect Link
+                val authLinkResult = composioApi.createAuthLink(authConfigId, userId)
+                authLinkResult.fold(
+                    onSuccess = { authLink ->
+                        if (authLink.redirectUrl.isNotBlank()) {
+                            AppLogger.d(TAG, "startComposioAuthFlow: got Connect Link for '$toolkitSlug': ${authLink.redirectUrl}")
+                            _composioAuthUrl.value = authLink.redirectUrl
+                        } else {
+                            AppLogger.e(TAG, "startComposioAuthFlow: empty redirect URL for '$toolkitSlug'")
+                            _composioAuthUrl.value = null
+                        }
+                    },
+                    onFailure = { error ->
+                        AppLogger.e(TAG, "startComposioAuthFlow: failed to create auth link for '$toolkitSlug': ${error.message}")
+                        _composioAuthUrl.value = null
+                    }
+                )
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "startComposioAuthFlow: exception for '$toolkitSlug'", e)
+                _composioAuthUrl.value = null
+            }
+        }
+    }
+
+    /**
+     * Called after the user returns from browser auth.
+     * Polls for the connection, then re-executes the pending tool and continues the AI loop.
+     */
+    fun completeComposioAuthFlow() {
+        val toolkitSlug = _composioAuthToolkit.value ?: return
+        val pendingRetry = com.twent.core.tools.composio.ComposioToolExecutor.pendingAuthRetry ?: return
+
+        AppLogger.d(TAG, "completeComposioAuthFlow: polling for connection '$toolkitSlug'")
+        _composioAuthUrl.value = null
+        _composioAuthToolkit.value = null
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val composioApi = com.twent.data.integration.ComposioApiService.getInstance(context)
+                // Poll for the connection (max 30 seconds, 1 second intervals)
+                var connected = false
+                repeat(30) {
+                    delay(1000)
+                    val connections = composioApi.listConnections().getOrNull().orEmpty()
+                    val normalizedTarget = toolkitSlug.lowercase().removePrefix("composio_")
+                    connected = connections.any { conn ->
+                        val normalizedConn = conn.toolkit.lowercase().removePrefix("composio_")
+                        normalizedConn == normalizedTarget && conn.status == "ACTIVE"
+                    }
+                    if (connected) return@repeat
+                }
+
+                if (!connected) {
+                    AppLogger.w(TAG, "completeComposioAuthFlow: connection for '$toolkitSlug' not found after 30s")
+                    withContext(Dispatchers.Main) {
+                        uiStateDelegate.showErrorMessage(
+                            context.getString(R.string.composio_auth_timeout, toolkitSlug)
+                        )
+                    }
+                    com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
+                    return@launch
+                }
+
+                AppLogger.d(TAG, "completeComposioAuthFlow: connection for '$toolkitSlug' is ACTIVE, retrying tool")
+
+                // Get the tool to re-execute, then clear the pending state
+                val tool = pendingRetry.tool
+                com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
+
+                // Re-execute the tool now that the account is connected
+                val result = toolHandler.executeTool(tool)
+
+                if (!result.success) {
+                    AppLogger.w(TAG, "completeComposioAuthFlow: tool re-execution failed: ${result.error}")
+                    withContext(Dispatchers.Main) {
+                        uiStateDelegate.showErrorMessage(
+                            context.getString(R.string.composio_tool_retry_failed, result.error ?: "Unknown error")
+                        )
+                    }
+                    return@launch
+                }
+
+                // Tool succeeded — format result and send back to AI
+                val toolResultMessage = com.twent.api.chat.enhance.ConversationMarkupManager.formatToolResultForMessage(result)
+                AppLogger.d(TAG, "completeComposioAuthFlow: tool succeeded, sending result to AI")
+
+                // Get the service and current chat context
+                val service = enhancedAiService ?: run {
+                    AppLogger.e(TAG, "completeComposioAuthFlow: enhancedAiService is null")
+                    return@launch
+                }
+                val activeChatId = chatHistoryDelegate.currentChatId.value ?: run {
+                    AppLogger.e(TAG, "completeComposioAuthFlow: no active chat")
+                    return@launch
+                }
+
+                // Get current conversation history and add the tool result
+                val chatHistory = chatHistoryDelegate.getChatHistory(activeChatId)
+                val historyPairs = chatHistory.map { msg ->
+                    msg.sender to msg.content
+                }.toMutableList()
+                historyPairs.add("tool" to toolResultMessage)
+
+                // Send the tool result back to the AI to continue the conversation
+                val roleCardId = try { characterCardManager.activeCharacterCardIdFlow.first() } catch (_: Exception) { "" }
+                val stream = service.sendMessage(
+                    message = toolResultMessage,
+                    chatHistory = historyPairs,
+                    chatId = activeChatId,
+                    functionType = FunctionType.CHAT,
+                    enableThinking = false,
+                    enableMemoryQuery = true,
+                    maxTokens = 4096,
+                    tokenUsageThreshold = 0.8,
+                    characterName = null,
+                    avatarUri = null,
+                    roleCardId = roleCardId,
+                    stream = true
+                )
+
+                // Collect the AI response and forward it to the message processing delegate
+                val responseBuilder = StringBuilder()
+                stream.collect { chunk ->
+                    responseBuilder.append(chunk)
+                }
+
+                AppLogger.d(TAG, "completeComposioAuthFlow: AI responded with ${responseBuilder.length} chars")
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "completeComposioAuthFlow: exception", e)
+                com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
+            }
+        }
+    }
+
+    /**
+     * Cancel the auth flow (e.g. user dismisses the dialog).
+     */
+    fun cancelComposioAuthFlow() {
+        _composioAuthUrl.value = null
+        _composioAuthToolkit.value = null
+        com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
+    }
 }
