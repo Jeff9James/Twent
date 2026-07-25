@@ -289,6 +289,11 @@ class StandardChatManagerTool(private val context: Context) {
                     stateKey = "error"
                     message = state.message
                 }
+                is InputProcessingState.NeedsAuth -> {
+                    stateKey = "needs_auth"
+                    message = "Waiting for ${state.toolkitSlug} authentication"
+                    isProcessing = true
+                }
             }
 
             ToolResult(
