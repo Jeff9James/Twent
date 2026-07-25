@@ -1039,7 +1039,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             if (!retriedResult.success) {
                 AppLogger.w(TAG, "Tool retry after auth failed: ${retriedResult.error}")
                 val errorResult = ConversationMarkupManager.formatToolResultForMessage(retriedResult)
-                collector.emit(ensureEndsWithNewline(errorResult))
+                collector.emit(if (errorResult.endsWith("\n")) errorResult else "$errorResult\n")
                 return
             }
 
