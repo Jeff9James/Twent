@@ -2164,7 +2164,6 @@ fun sendUserMessage(
      */
     fun completeComposioAuthFlow() {
         val toolkitSlug = _composioAuthToolkit.value ?: return
-        val pendingRetry = com.twent.core.tools.composio.ComposioToolExecutor.pendingAuthRetry ?: return
 
         AppLogger.d(TAG, "completeComposioAuthFlow: polling for connection '$toolkitSlug'")
         _composioAuthUrl.value = null
@@ -2193,76 +2192,18 @@ fun sendUserMessage(
                             context.getString(R.string.composio_auth_timeout, toolkitSlug)
                         )
                     }
+                    // Signal deferred with null (auth failed)
+                    com.twent.core.tools.composio.ComposioToolExecutor.authCompletionDeferred?.complete(null)
                     com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
                     return@launch
                 }
 
-                AppLogger.d(TAG, "completeComposioAuthFlow: connection for '$toolkitSlug' is ACTIVE, retrying tool")
-
-                // Get the tool to re-execute, then clear the pending state
-                val tool = pendingRetry.tool
-                com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
-
-                // Re-execute the tool now that the account is connected
-                val result = toolHandler.executeTool(tool)
-
-                if (!result.success) {
-                    AppLogger.w(TAG, "completeComposioAuthFlow: tool re-execution failed: ${result.error}")
-                    withContext(Dispatchers.Main) {
-                        uiStateDelegate.showErrorMessage(
-                            context.getString(R.string.composio_tool_retry_failed, result.error ?: "Unknown error")
-                        )
-                    }
-                    return@launch
-                }
-
-                // Tool succeeded — format result and send back to AI
-                val toolResultMessage = com.twent.api.chat.enhance.ConversationMarkupManager.formatToolResultForMessage(result)
-                AppLogger.d(TAG, "completeComposioAuthFlow: tool succeeded, sending result to AI")
-
-                // Get the service and current chat context
-                val service = enhancedAiService ?: run {
-                    AppLogger.e(TAG, "completeComposioAuthFlow: enhancedAiService is null")
-                    return@launch
-                }
-                val activeChatId = chatHistoryDelegate.currentChatId.value ?: run {
-                    AppLogger.e(TAG, "completeComposioAuthFlow: no active chat")
-                    return@launch
-                }
-
-                // Get current conversation history and add the tool result
-                val chatHistory = chatHistoryDelegate.getChatHistory(activeChatId)
-                val historyPairs = chatHistory.map { msg ->
-                    msg.sender to msg.content
-                }.toMutableList()
-                historyPairs.add("tool" to toolResultMessage)
-
-                // Send the tool result back to the AI to continue the conversation
-                val roleCardId = try { characterCardManager.activeCharacterCardIdFlow.first() } catch (_: Exception) { "" }
-                val stream = service.sendMessage(
-                    message = toolResultMessage,
-                    chatHistory = historyPairs,
-                    chatId = activeChatId,
-                    functionType = FunctionType.CHAT,
-                    enableThinking = false,
-                    enableMemoryQuery = true,
-                    maxTokens = 4096,
-                    tokenUsageThreshold = 0.8,
-                    characterName = null,
-                    avatarUri = null,
-                    roleCardId = roleCardId,
-                    stream = true
-                )
-
-                // Collect the AI response and forward it to the message processing delegate
-                val responseBuilder = StringBuilder()
-                stream.collect { chunk ->
-                    responseBuilder.append(chunk)
-                }
-
-                AppLogger.d(TAG, "completeComposioAuthFlow: AI responded with ${responseBuilder.length} chars")
+                AppLogger.d(TAG, "completeComposioAuthFlow: connection for '$toolkitSlug' is ACTIVE — signaling deferred")
+                // Signal the deferred with the toolkit slug — processToolResults will re-execute the tool
+                com.twent.core.tools.composio.ComposioToolExecutor.authCompletionDeferred?.complete(toolkitSlug)
             } catch (e: Exception) {
                 AppLogger.e(TAG, "completeComposioAuthFlow: exception", e)
+                com.twent.core.tools.composio.ComposioToolExecutor.authCompletionDeferred?.complete(null)
                 com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
             }
         }
@@ -2274,6 +2215,8 @@ fun sendUserMessage(
     fun cancelComposioAuthFlow() {
         _composioAuthUrl.value = null
         _composioAuthToolkit.value = null
+        // Signal deferred with null (auth cancelled)
+        com.twent.core.tools.composio.ComposioToolExecutor.authCompletionDeferred?.complete(null)
         com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
     }
 }

@@ -57,6 +57,13 @@ class ComposioToolExecutor(private val context: Context) : ToolExecutor {
             private set
 
         /**
+         * Deferred that lets processToolResults() suspend until auth completes.
+         * Completed with the toolkit slug on success, or null on cancel/timeout.
+         */
+        @Volatile
+        var authCompletionDeferred: kotlinx.coroutines.CompletableDeferred<String?>? = null
+
+        /**
          * Store a pending retry. Called by the chat UI when the user taps "Connect"
          * on the NEEDS_AUTH dialog.
          */
@@ -87,6 +94,8 @@ class ComposioToolExecutor(private val context: Context) : ToolExecutor {
          */
         fun clearPendingRetry() {
             pendingAuthRetry = null
+            authCompletionDeferred = null
+            AppLogger.d(TAG, "Cleared pending auth retry and completion deferred")
         }
     }
 

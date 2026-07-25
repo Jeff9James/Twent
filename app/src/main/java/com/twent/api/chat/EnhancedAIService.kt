@@ -996,7 +996,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             val toolkitSlug = needsAuthResult.error!!.substringAfter(
                 com.twent.core.tools.composio.ComposioToolExecutor.NEEDS_AUTH_PREFIX
             )
-            AppLogger.d(TAG, "NEEDS_AUTH detected for toolkit '$toolkitSlug' — pausing AI loop for auth")
+            AppLogger.d(TAG, "NEEDS_AUTH detected for toolkit '$toolkitSlug' — suspending AI loop for auth")
 
             // Emit NeedsAuth state so the chat UI shows the auth dialog
             if (!isSubTask) {
@@ -1004,8 +1004,108 @@ class EnhancedAIService private constructor(private val context: Context) {
                     _inputProcessingState.value = InputProcessingState.NeedsAuth(toolkitSlug)
                 }
             }
-            // Do NOT add tool result to conversation history or send to AI.
-            // The chat UI will handle the auth flow and retry the tool.
+
+            // Suspend until auth completes (user finishes browser auth, or cancels/timeout)
+            val deferred = kotlinx.coroutines.CompletableDeferred<String?>()
+            com.twent.core.tools.composio.ComposioToolExecutor.authCompletionDeferred = deferred
+
+            val completedToolkit = deferred.await()
+            com.twent.core.tools.composio.ComposioToolExecutor.authCompletionDeferred = null
+
+            if (completedToolkit == null) {
+                AppLogger.d(TAG, "Auth was cancelled or timed out for toolkit '$toolkitSlug'")
+                if (!isSubTask) {
+                    withContext(Dispatchers.Main) {
+                        _inputProcessingState.value = InputProcessingState.Idle
+                    }
+                }
+                return
+            }
+
+            AppLogger.d(TAG, "Auth completed for toolkit '$completedToolkit' — re-executing tool")
+            if (!isSubTask) {
+                withContext(Dispatchers.Main) {
+                    _inputProcessingState.value = InputProcessingState.ExecutingTool(needsAuthResult.toolName)
+                }
+            }
+
+            // Re-execute the tool that triggered NEEDS_AUTH
+            val pendingRetry = com.twent.core.tools.composio.ComposioToolExecutor.pendingAuthRetry
+            val toolToRetry = pendingRetry?.tool ?: return
+            com.twent.core.tools.composio.ComposioToolExecutor.clearPendingRetry()
+
+            val retriedResult = toolHandler.executeTool(toolToRetry)
+
+            if (!retriedResult.success) {
+                AppLogger.w(TAG, "Tool retry after auth failed: ${retriedResult.error}")
+                val errorResult = ConversationMarkupManager.formatToolResultForMessage(retriedResult)
+                collector.emit(ensureEndsWithNewline(errorResult))
+                return
+            }
+
+            // Tool succeeded — add result to conversation and send back to AI (same as normal flow below)
+            val toolResultMessage = ConversationMarkupManager.formatToolResultForMessage(retriedResult)
+            context.conversationHistory.add(Pair("tool", toolResultMessage))
+            context.roundManager.startNewRound()
+            context.streamBuffer.clear()
+
+            if (!isSubTask) {
+                withContext(Dispatchers.Main) {
+                    _inputProcessingState.value = InputProcessingState.ProcessingToolResult(needsAuthResult.toolName)
+                }
+            }
+            delay(300)
+
+            val currentChatHistory = context.conversationHistory
+            val modelParameters = multiServiceManager.getModelParametersForFunction(functionType)
+            val serviceForFunction = getAIServiceForFunction(functionType)
+            val availableTools = getAvailableToolsForFunction(functionType)
+
+            try {
+                val aiStream = serviceForFunction.sendMessage(
+                    context = this@EnhancedAIService.context,
+                    message = toolResultMessage,
+                    chatHistory = currentChatHistory,
+                    modelParameters = modelParameters,
+                    enableThinking = enableThinking,
+                    stream = stream,
+                    availableTools = availableTools,
+                    onTokensUpdated = { input, cachedInput, output ->
+                        _perRequestTokenCounts.value = Pair(input, output)
+                    },
+                    onNonFatalError = onNonFatalError
+                )
+
+                if (!isSubTask) {
+                    withContext(Dispatchers.Main) {
+                        _inputProcessingState.value = InputProcessingState.Receiving(
+                            this@EnhancedAIService.context.getString(R.string.enhanced_receiving_tool_result)
+                        )
+                    }
+                }
+
+                val responseBuilder = StringBuilder()
+                aiStream.collect { chunk ->
+                    responseBuilder.append(chunk)
+                    try {
+                        collector.emit(chunk)
+                    } catch (_: Exception) {}
+                }
+
+                // Add AI response to conversation history
+                val aiResponse = responseBuilder.toString()
+                if (aiResponse.isNotBlank()) {
+                    context.conversationHistory.add(Pair("assistant", aiResponse))
+                }
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Failed to send tool result to AI after auth", e)
+            }
+
+            if (!isSubTask) {
+                withContext(Dispatchers.Main) {
+                    _inputProcessingState.value = InputProcessingState.Idle
+                }
+            }
             return
         }
 
