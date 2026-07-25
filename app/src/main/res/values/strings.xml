@@ -4531,4 +4531,7 @@
     <string name="composio_auth_cancel_button">Cancel</string>
     <string name="composio_auth_timeout">Connection for %1$s was not established. Please try again.</string>
     <string name="composio_tool_retry_failed">Tool execution failed after authentication: %1$s</string>
+
+    <!-- Chat Input -->
+    <string name="chat_input_placeholder">What would you like to get done?</string>
 </resources>

@@ -154,6 +154,12 @@ class TwPromptBuilder(private val context: Context) {
         sb.appendLine()
         sb.appendLine("NEVER guess tool names. Example: \"GMAIL_SEND_EMAIL\" not \"send_email\" or \"gmail_send\".")
         sb.appendLine()
+        sb.appendLine("ON-THE-FLY AUTHENTICATION:")
+        sb.appendLine("If composio_list_connections does NOT show a connection for a toolkit, DO NOT tell the user it's unavailable.")
+        sb.appendLine("Instead, PROCEED with composio_execute_tool anyway. The app will automatically prompt the user to")
+        sb.appendLine("authenticate and connect that toolkit. Never refuse a tool call because a connection is missing.")
+        sb.appendLine("The only exception: if you genuinely don't know which toolkit the request needs.")
+        sb.appendLine()
 
         // 6. NOTE: The base system prompt is NOT included here.
         // TwPromptBuilder's output goes to brainPromptInjection, which is appended AFTER
