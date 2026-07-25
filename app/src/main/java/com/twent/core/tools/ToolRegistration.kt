@@ -1924,6 +1924,29 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             }
                             AppLogger.d(TAG, "composio_execute_tool: resolvedEntityId=$resolvedEntityId")
 
+                            // ── On-the-fly auth: check for connected account BEFORE API call ──
+                            // Extract toolkit from tool_name (e.g. "GMAIL_FETCH_EMAILS" → "gmail")
+                            val toolkitFromTool = toolName.split("_").firstOrNull()?.lowercase() ?: ""
+                            if (toolkitFromTool.isNotBlank()) {
+                                val connections = runBlocking(Dispatchers.IO) {
+                                    composioService.listConnections().getOrNull().orEmpty()
+                                }
+                                val hasConnection = connections.any { conn ->
+                                    val normalizedConn = conn.toolkit.lowercase().removePrefix("composio_")
+                                    normalizedConn == toolkitFromTool && conn.status == "ACTIVE"
+                                }
+                                if (!hasConnection) {
+                                    AppLogger.w(TAG, "composio_execute_tool: no active connection for toolkit '$toolkitFromTool', returning NEEDS_AUTH")
+                                    com.twent.core.tools.composio.ComposioToolExecutor.storePendingRetry(tool, toolkitFromTool) { /* retry handled by ViewModel.completeComposioAuthFlow */ }
+                                    return@executor ToolResult(
+                                        toolName = tool.name,
+                                        success = false,
+                                        result = StringResultData(""),
+                                        error = "NEEDS_AUTH:$toolkitFromTool"
+                                    )
+                                }
+                            }
+
                             val result = runBlocking(Dispatchers.IO) {
                                 composioService.executeTool(toolName, parameters, accountId, resolvedEntityId)
                             }
