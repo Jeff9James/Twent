@@ -1927,7 +1927,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             // ── On-the-fly auth: check for connected account BEFORE API call ──
                             // Extract toolkit from tool_name (e.g. "GMAIL_FETCH_EMAILS" → "gmail")
                             val toolkitFromTool = toolName.split("_").firstOrNull()?.lowercase() ?: ""
-                            if (toolkitFromTool.isNotBlank()) {
+                            val needsAuth = if (toolkitFromTool.isNotBlank()) {
                                 val connections = runBlocking(Dispatchers.IO) {
                                     composioService.listConnections().getOrNull().orEmpty()
                                 }
@@ -1935,23 +1935,24 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                     val normalizedConn = conn.toolkit.lowercase().removePrefix("composio_")
                                     normalizedConn == toolkitFromTool && conn.status == "ACTIVE"
                                 }
-                                if (!hasConnection) {
-                                    AppLogger.w(TAG, "composio_execute_tool: no active connection for toolkit '$toolkitFromTool', returning NEEDS_AUTH")
-                                    com.twent.core.tools.composio.ComposioToolExecutor.storePendingRetry(tool, toolkitFromTool) { /* retry handled by ViewModel.completeComposioAuthFlow */ }
-                                    return@executor ToolResult(
-                                        toolName = tool.name,
-                                        success = false,
-                                        result = StringResultData(""),
-                                        error = "NEEDS_AUTH:$toolkitFromTool"
-                                    )
+                                !hasConnection
+                            } else false
+
+                            if (needsAuth) {
+                                AppLogger.w(TAG, "composio_execute_tool: no active connection for toolkit '$toolkitFromTool', returning NEEDS_AUTH")
+                                com.twent.core.tools.composio.ComposioToolExecutor.storePendingRetry(tool, toolkitFromTool) { /* retry handled by ViewModel.completeComposioAuthFlow */ }
+                                ToolResult(
+                                    toolName = tool.name,
+                                    success = false,
+                                    result = StringResultData(""),
+                                    error = "NEEDS_AUTH:$toolkitFromTool"
+                                )
+                            } else {
+                                val result = runBlocking(Dispatchers.IO) {
+                                    composioService.executeTool(toolName, parameters, accountId, resolvedEntityId)
                                 }
-                            }
 
-                            val result = runBlocking(Dispatchers.IO) {
-                                composioService.executeTool(toolName, parameters, accountId, resolvedEntityId)
-                            }
-
-                            result.fold(
+                                result.fold(
                                     onSuccess = { response ->
                                         if (response.success) {
                                             ToolResult(
