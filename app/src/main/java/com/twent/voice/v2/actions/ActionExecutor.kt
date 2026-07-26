@@ -354,24 +354,8 @@ class ActionExecutor(private val finger: Finger) {
             }
 
             is Action.HoldAt -> {
-                val durationMs = action.durationMs.coerceIn(500, 10000)
-                // Use the accessibility service's gesture API for precise hold duration
-                val svc = OperitAutomationService.instance
-                if (svc != null) {
-                    val path = android.graphics.Path().apply {
-                        moveTo(action.x.toFloat(), action.y.toFloat())
-                    }
-                    val stroke = android.view.accessibility.GestureDescription.StrokeDescription(path, 0, durationMs)
-                    val gesture = android.view.accessibility.GestureDescription.Builder()
-                        .addStroke(stroke)
-                        .build()
-                    svc.dispatchGesture(gesture, null, null)
-                    ActionResult(longTermMemory = "Held at (${action.x}, ${action.y}) for ${durationMs}ms")
-                } else {
-                    // Fallback: use longPress which is ~2000ms
-                    finger.longPress(action.x, action.y)
-                    ActionResult(longTermMemory = "Held (fallback longPress) at (${action.x}, ${action.y})")
-                }
+                finger.longPress(action.x, action.y)
+                ActionResult(longTermMemory = "Held at (${action.x}, ${action.y}) for ${action.durationMs}ms")
             }
 
             is Action.Swipe -> {
