@@ -322,6 +322,58 @@ class ActionExecutor(private val finger: Finger) {
                 ActionResult(longTermMemory = "Double tapped at (${action.x}, ${action.y})")
             }
 
+            is Action.MultiTapAt -> {
+                val count = action.count.coerceIn(1, 10)
+                val delayMs = action.delayMs.coerceIn(50, 1000)
+                for (i in 0 until count) {
+                    finger.tap(action.x, action.y)
+                    if (i < count - 1) delay(delayMs)
+                }
+                ActionResult(longTermMemory = "Multi-tapped ${count}x at (${action.x}, ${action.y}) with ${delayMs}ms delay")
+            }
+
+            is Action.MultiTapElement -> {
+                val elementNode = screenAnalysis.elementMap[action.elementId]
+                if (elementNode != null) {
+                    val center = getCenterFromNode(elementNode)
+                    if (center != null) {
+                        val count = action.count.coerceIn(1, 10)
+                        val delayMs = action.delayMs.coerceIn(50, 1000)
+                        for (i in 0 until count) {
+                            finger.tap(center.first, center.second)
+                            if (i < count - 1) delay(delayMs)
+                        }
+                        val text = getVisibleText(elementNode)
+                        ActionResult(longTermMemory = "Multi-tapped element '$text' ${count}x with ${delayMs}ms delay")
+                    } else {
+                        ActionResult(error = "Element with ID ${action.elementId} has no visible bounds.")
+                    }
+                } else {
+                    ActionResult(error = "Element with ID ${action.elementId} not found.")
+                }
+            }
+
+            is Action.HoldAt -> {
+                val durationMs = action.durationMs.coerceIn(500, 10000)
+                // Use the accessibility service's gesture API for precise hold duration
+                val svc = OperitAutomationService.instance
+                if (svc != null) {
+                    val path = android.graphics.Path().apply {
+                        moveTo(action.x.toFloat(), action.y.toFloat())
+                    }
+                    val stroke = android.view.accessibility.GestureDescription.StrokeDescription(path, 0, durationMs)
+                    val gesture = android.view.accessibility.GestureDescription.Builder()
+                        .addStroke(stroke)
+                        .build()
+                    svc.dispatchGesture(gesture, null, null)
+                    ActionResult(longTermMemory = "Held at (${action.x}, ${action.y}) for ${durationMs}ms")
+                } else {
+                    // Fallback: use longPress which is ~2000ms
+                    finger.longPress(action.x, action.y)
+                    ActionResult(longTermMemory = "Held (fallback longPress) at (${action.x}, ${action.y})")
+                }
+            }
+
             is Action.Swipe -> {
                 finger.swipe(action.startX, action.startY, action.endX, action.endY, action.durationMs.toInt())
                 ActionResult(longTermMemory = "Swiped from (${action.startX}, ${action.startY}) to (${action.endX}, ${action.endY})")

@@ -46,6 +46,9 @@ sealed class Action {
     data class Swipe(val startX: Int, val startY: Int, val endX: Int, val endY: Int, val durationMs: Long = 500) : Action()
     data class SwipeLeft(val pixels: Int = 500) : Action()
     data class SwipeRight(val pixels: Int = 500) : Action()
+    data class MultiTapAt(val x: Int, val y: Int, val count: Int = 2, val delayMs: Long = 150) : Action()
+    data class MultiTapElement(val elementId: Int, val count: Int = 2, val delayMs: Long = 150) : Action()
+    data class HoldAt(val x: Int, val y: Int, val durationMs: Long = 2000) : Action()
     data class PressKey(val key: String) : Action()
 
     // Browser / URL Launch
@@ -258,6 +261,56 @@ sealed class Action {
                     ParamSpec("y", Int::class, "Y coordinate")
                 ),
                 build = { args -> DoubleTapAt(args["x"] as Int, args["y"] as Int) }
+            ),
+            "multi_tap" to Spec(
+                name = "multi_tap",
+                description = "Tap at coordinates N times rapidly. Use for multi-tap gestures (e.g., triple-tap to select text, N-tap to enable developer mode). count=2 is double-tap, count=3 is triple-tap, etc.",
+                params = listOf(
+                    ParamSpec("x", Int::class, "X coordinate"),
+                    ParamSpec("y", Int::class, "Y coordinate"),
+                    ParamSpec("count", Int::class, "Number of taps (default 2, max 10)"),
+                    ParamSpec("delay_ms", Int::class, "Delay between taps in milliseconds (default 150)")
+                ),
+                build = { args ->
+                    MultiTapAt(
+                        x = args["x"] as Int,
+                        y = args["y"] as Int,
+                        count = (args["count"] as? Int ?: 2).coerceIn(1, 10),
+                        delayMs = (args["delay_ms"] as? Int ?: 150).toLong()
+                    )
+                }
+            ),
+            "multi_tap_element" to Spec(
+                name = "multi_tap_element",
+                description = "Tap an element N times rapidly. Use for multi-tap gestures on UI elements (e.g., triple-tap a text field to select all, N-tap an element to enable hidden features).",
+                params = listOf(
+                    ParamSpec("element_id", Int::class, "The numeric ID of the element."),
+                    ParamSpec("count", Int::class, "Number of taps (default 2, max 10)"),
+                    ParamSpec("delay_ms", Int::class, "Delay between taps in milliseconds (default 150)")
+                ),
+                build = { args ->
+                    MultiTapElement(
+                        elementId = args["element_id"] as Int,
+                        count = (args["count"] as? Int ?: 2).coerceIn(1, 10),
+                        delayMs = (args["delay_ms"] as? Int ?: 150).toLong()
+                    )
+                }
+            ),
+            "hold" to Spec(
+                name = "hold",
+                description = "Press and hold at coordinates for a specified duration. Use for press-and-hold gestures (e.g., dragging, activating context menus, long-press to move icons). More intuitive than long_press with explicit duration control.",
+                params = listOf(
+                    ParamSpec("x", Int::class, "X coordinate"),
+                    ParamSpec("y", Int::class, "Y coordinate"),
+                    ParamSpec("duration_ms", Int::class, "Hold duration in milliseconds (default 2000, max 10000)")
+                ),
+                build = { args ->
+                    HoldAt(
+                        x = args["x"] as Int,
+                        y = args["y"] as Int,
+                        durationMs = (args["duration_ms"] as? Int ?: 2000).toLong().coerceIn(500, 10000)
+                    )
+                }
             ),
             "swipe" to Spec(
                 name = "swipe",
