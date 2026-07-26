@@ -1927,15 +1927,26 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             // ── On-the-fly auth: check for connected account BEFORE API call ──
                             // Extract toolkit from tool_name (e.g. "GMAIL_FETCH_EMAILS" → "gmail")
                             val toolkitFromTool = toolName.split("_").firstOrNull()?.lowercase() ?: ""
+                            // resolvedAccountId: auto-resolve from connection when AI didn't pass account_id
+                            var resolvedAccountId = accountId
                             val needsAuth = if (toolkitFromTool.isNotBlank()) {
                                 val connections = runBlocking(Dispatchers.IO) {
                                     composioService.listConnections().getOrNull().orEmpty()
                                 }
-                                val hasConnection = connections.any { conn ->
+                                val matchingConnection = connections.firstOrNull { conn ->
                                     val normalizedConn = conn.toolkit.lowercase().removePrefix("composio_")
                                     normalizedConn == toolkitFromTool && conn.status == "ACTIVE"
                                 }
-                                !hasConnection
+                                if (matchingConnection == null) {
+                                    true
+                                } else {
+                                    // Auto-resolve accountId from connection if AI didn't provide it
+                                    if (resolvedAccountId.isNullOrBlank()) {
+                                        resolvedAccountId = matchingConnection.id
+                                        AppLogger.d(TAG, "composio_execute_tool: auto-resolved accountId='${matchingConnection.id}' from connection for toolkit '$toolkitFromTool'")
+                                    }
+                                    false
+                                }
                             } else false
 
                             if (needsAuth) {
@@ -1949,7 +1960,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                                 )
                             } else {
                                 val result = runBlocking(Dispatchers.IO) {
-                                    composioService.executeTool(toolName, parameters, accountId, resolvedEntityId)
+                                    composioService.executeTool(toolName, parameters, resolvedAccountId, resolvedEntityId)
                                 }
 
                                 result.fold(
