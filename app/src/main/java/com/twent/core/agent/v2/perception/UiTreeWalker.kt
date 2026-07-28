@@ -1,5 +1,6 @@
 package com.twent.core.agent.v2.perception
 
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import java.security.MessageDigest
 
@@ -106,7 +107,7 @@ object UiTreeWalker {
         if (node.isLongClickable) flags.add("l")
         if (node.isCheckable) flags.add("k")
         if (node.isEditable) flags.add("e")
-        if (node.is_enabled) flags.add("n")
+        if (node.isEnabled) flags.add("n")
         return flags.joinToString(",")
     }
 
