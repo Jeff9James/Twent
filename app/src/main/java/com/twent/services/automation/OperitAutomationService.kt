@@ -81,6 +81,10 @@ class OperitAutomationService : AccessibilityService() {
     private var statusBarHeight = -1
     private var currentActivityName: String? = null
 
+    /** Uptime of the last accessibility event — for event-debounced idle detection. */
+    @Volatile var lastEventUptime: Long = 0L
+        private set
+
     private val boundingBoxViews = mutableListOf<BoundingBoxView>()
     private var glowBorderView: View? = null
 
@@ -547,6 +551,8 @@ class OperitAutomationService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        lastEventUptime = android.os.SystemClock.uptimeMillis()
+
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             val packageName = event.packageName?.toString()
             val className = event.className?.toString()

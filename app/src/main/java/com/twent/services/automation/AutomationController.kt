@@ -14,6 +14,8 @@ import com.twent.core.agent.v2.message.MemoryManager
 import com.twent.core.agent.v2.llm.OperitLlmApi
 import com.twent.core.agent.v2.perception.Perception
 import com.twent.core.agent.v2.perception.ScreenAnalysis
+import com.twent.core.agent.v2.perception.UiTreeWalker
+import com.twent.core.agent.v2.perception.AppCatalog
 import com.twent.core.agent.v2.fs.FileSystem
 import kotlinx.coroutines.*
 
@@ -35,9 +37,9 @@ class AutomationController private constructor(private val context: Context) {
 
     private val eyes by lazy { Eyes(context) }
     private val finger by lazy { Finger(context) }
-    private val semanticParser by lazy { com.twent.core.agent.v2.perception.SemanticParser() }
-    private val perception by lazy { Perception(eyes, semanticParser) }
+    private val perception by lazy { Perception(eyes, UiTreeWalker) }
     private val fileSystem by lazy { FileSystem(context) }
+    private val appCatalog by lazy { AppCatalog(context) }
 
     private var agent: Agent? = null
     private var isRunning = false

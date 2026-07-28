@@ -18,7 +18,8 @@ class MemoryManager(
     private val fileSystem: com.twent.core.agent.v2.fs.FileSystem,
     private val settings: AgentSettings,
     /** Cross-session memory context injected from TwGlobalBrain. */
-    var memoryContext: String = ""
+    var memoryContext: String = "",
+    private val appCatalog: com.twent.core.agent.v2.perception.AppCatalog? = null
 ) {
     private val historyItems = mutableListOf<HistoryItem>()
     private var systemMessage: String = ""
@@ -90,17 +91,15 @@ class MemoryManager(
     }
 
     private fun loadSystemPromptFromAssets(): String {
-        val appsList = installedApps.take(40).joinToString("\n") { (name, pkg) ->
-            "  - $name ($pkg)"
-        }
-        val appsSection = if (installedApps.isNotEmpty()) {
+        // Use AppCatalog for compact app list (Tappy-style)
+        val catalogApps = appCatalog?.generateCatalogString() ?: ""
+        val appsSection = if (catalogApps.isNotEmpty()) {
             """
 
 ## INSTALLED APPLICATIONS (Use these names with open_app action)
 You can open ANY app below by using the open_app action with the app name.
 This includes hidden apps and system apps - no need to navigate app drawer!
-$appsList
-${if (installedApps.size > 40) "  ... and ${installedApps.size - 40} more apps" else ""}
+$catalogApps
             """.trimIndent()
         } else ""
 

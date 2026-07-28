@@ -5,8 +5,8 @@ import kotlin.reflect.KClass
 data class ParamSpec(val name: String, val type: KClass<*>, val description: String)
 
 sealed class Action {
-    data class LongPressElement(val elementId: Int) : Action()
-    data class TapElement(val elementId: Int) : Action()
+    data class LongPressElement(val elementId: String) : Action()
+    data class TapElement(val elementId: String) : Action()
     data object SwitchApp : Action()
     data object Back : Action()
     data object Home : Action()
@@ -17,7 +17,7 @@ sealed class Action {
     data class ScrollDown(val amount: Int) : Action()
     data class ScrollUp(val amount: Int) : Action()
     data class SearchGoogle(val query: String) : Action()
-    data class TapElementInputTextPressEnter(val index: Int, val text: String) : Action()
+    data class TapElementInputTextPressEnter(val elementId: String, val text: String) : Action()
     data class InputText(val text: String) : Action()
     data class WriteFile(val fileName: String, val content: String) : Action()
     data class AppendFile(val fileName: String, val content: String) : Action()
@@ -59,9 +59,9 @@ sealed class Action {
         private val allSpecs: Map<String, Spec> = mapOf(
             "tap_element" to Spec(
                 name = "tap_element",
-                description = "Tap the element with the specified numeric ID.",
-                params = listOf(ParamSpec("element_id", Int::class, "The numeric ID of the element.")),
-                build = { args -> TapElement(args["element_id"] as Int) }
+                description = "Tap the element with the specified stable ID (6-char hex from MD5 hash).",
+                params = listOf(ParamSpec("element_id", String::class, "The stable 6-char hex ID of the element.")),
+                build = { args -> TapElement(args["element_id"] as String) }
             ),
             "tap" to Spec(
                 name = "tap",
@@ -102,9 +102,9 @@ sealed class Action {
             ),
             "long_press_element" to Spec(
                 name = "long_press_element",
-                description = "Press and hold the element with the specified numeric ID.",
-                params = listOf(ParamSpec("element_id", Int::class, "The numeric ID of the element to long press.")),
-                build = { args -> LongPressElement(args["element_id"] as Int) }
+                description = "Press and hold the element with the specified stable ID (6-char hex).",
+                params = listOf(ParamSpec("element_id", String::class, "The stable 6-char hex ID of the element to long press.")),
+                build = { args -> LongPressElement(args["element_id"] as String) }
             ),
             "swipe_up" to Spec(
                 name = "swipe_up",
@@ -122,10 +122,10 @@ sealed class Action {
                 name = "tap_element_input_text_and_enter",
                 description = "Taps an element, inputs text, and presses enter.",
                 params = listOf(
-                    ParamSpec("index", Int::class, "The numerical index of the input element."),
+                    ParamSpec("element_id", String::class, "The stable 6-char hex ID of the input element."),
                     ParamSpec("text", String::class, "The text to be typed into the element.")
                 ),
-                build = { args -> TapElementInputTextPressEnter(args["index"] as Int, args["text"] as String) }
+                build = { args -> TapElementInputTextPressEnter(args["element_id"] as String, args["text"] as String) }
             ),
             "done" to Spec(
                 name = "done",
@@ -241,28 +241,18 @@ sealed class Action {
             ),
             "click_element" to Spec(
                 name = "click_element",
-                description = "Click an element by index, text, or content_description.",
+                description = "Click an element by stable ID (6-char hex).",
                 params = listOf(
-                    ParamSpec("index", Int::class, "Numeric index of the element."),
-                    ParamSpec("text", String::class, "Text of the element to click."),
-                    ParamSpec("content_description", String::class, "Content description of the element.")
+                    ParamSpec("element_id", String::class, "The stable 6-char hex ID of the element.")
                 ),
                 build = { args ->
-                    val index = args["index"] as? Int
-                    if (index != null && index >= 0) {
-                        TapElement(index)
+                    val id = args["element_id"] as? String
+                    if (id != null && id.isNotBlank()) {
+                        TapElement(id)
                     } else {
-                        // Fallback: try to find by text/desc would need screen analysis
-                        // For now, just use element_id 0 as placeholder
-                        TapElement(0)
+                        TapElement("0")
                     }
                 }
-            ),
-            "read_file" to Spec(
-                name = "read_file",
-                description = "Read the entire content of a file.",
-                params = listOf(ParamSpec("file_name", String::class, "The name of the file to read.")),
-                build = { args -> ReadFile(args["file_name"] as String) }
             ),
             "double_tap" to Spec(
                 name = "double_tap",
@@ -308,31 +298,6 @@ sealed class Action {
                 description = "Press a system key.",
                 params = listOf(ParamSpec("key", String::class, "Key to press: enter, back, home.")),
                 build = { args -> PressKey(args["key"] as String) }
-            ),
-            "click_element" to Spec(
-                name = "click_element",
-                description = "Click an element by index, text, or content_description.",
-                params = listOf(
-                    ParamSpec("index", Int::class, "Numeric index of the element."),
-                    ParamSpec("text", String::class, "Text of the element to click."),
-                    ParamSpec("content_description", String::class, "Content description of the element.")
-                ),
-                build = { args ->
-                    val index = args["index"] as? Int
-                    if (index != null && index >= 0) {
-                        TapElement(index)
-                    } else {
-                        // Fallback: try to find by text/desc would need screen analysis
-                        // For now, just use element_id 0 as placeholder
-                        TapElement(0)
-                    }
-                }
-            ),
-            "read_file" to Spec(
-                name = "read_file",
-                description = "Read the entire content of a file.",
-                params = listOf(ParamSpec("file_name", String::class, "The name of the file to read.")),
-                build = { args -> ReadFile(args["file_name"] as String) }
             ),
             "launch_intent" to Spec(
                 name = "launch_intent",

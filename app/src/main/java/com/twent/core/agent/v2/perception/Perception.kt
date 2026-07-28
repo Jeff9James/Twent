@@ -9,117 +9,62 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.async
 
 /**
- * The Perception module is responsible for observing the device screen and
- * creating a structured analysis of the current state.
- *
- * @param eyes An instance of the Eyes class to see the screen (XML, screenshot).
- * @param semanticParser An instance of the SemanticParser to make sense of the XML.
+ * The Perception module observes the device screen and creates a structured
+ * analysis using the NeuralBridge-inspired UiTreeWalker for compact output.
  */
 @RequiresApi(Build.VERSION_CODES.R)
 class Perception(
     private val eyes: Eyes,
-    private val semanticParser: SemanticParser
+    private val uiTreeWalker: UiTreeWalker
 ) {
-
-    /**
-     * Analyzes the current screen to produce a comprehensive ScreenAnalysis object.
-     * This is the main entry point for this module.
-     *
-     * It performs multiple observation actions concurrently for efficiency.
-     *
-     * @param previousState An optional set of node identifiers from the previous state,
-     * used to detect new UI elements.
-     * @return A ScreenAnalysis object containing the complete state of the screen.
-     */
-    suspend fun analyze(previousState: Set<String>? = null, all: Boolean? =  false): ScreenAnalysis {
+    suspend fun analyze(previousState: Set<String>? = null, all: Boolean? = false): ScreenAnalysis {
         Log.d("Perception", "Starting screen analysis...")
         return coroutineScope {
-            val rawDataDeferred = if (all == true) {
-                async { eyes.getAllRawScreenData() }
-            } else {
-                // Use getAllRawScreenData() for more reliable window detection
-                async { eyes.getAllRawScreenData() }
-            }
-        val keyboardStatusDeferred = async { eyes.getKeyBoardStatus() }
-        val currentActivity = async { eyes.getCurrentActivityName() }
-        val rawTree = rawDataDeferred.await() ?: RawScreenData(
-            rootNode = null,
-            activityName = null,
-            pixelsAbove = 0,
-            pixelsBelow = 0,
-            screenWidth = 0,
-            screenHeight = 0
-        )
-        Log.d("Perception", "Raw screen data - rootNode: ${rawTree.rootNode != null}, activity: ${rawTree.activityName}")
-        val isKeyboardOpen = keyboardStatusDeferred.await()
-        val activityName = currentActivity.await()
-        Log.d("Perception", "Activity: $activityName, keyboard: $isKeyboardOpen")
-        val rootNode = rawTree.rootNode
+            val rawDataDeferred = async { eyes.getAllRawScreenData() }
+            val keyboardStatusDeferred = async { eyes.getKeyBoardStatus() }
+            val currentActivity = async { eyes.getCurrentActivityName() }
 
-        // Parse the XML from the raw data
-            if(rootNode != null) {
-                Log.d("Perception", "Parsing node tree...")
-                var (uiRepresentation, elementMap) =
-                    semanticParser.parseNodeTree(
-                        rootNode,
-                        previousState,
-                        rawTree.screenWidth,
-                        rawTree.screenHeight
-                    )
-                
-                Log.d("Perception", "Parsed ${elementMap.size} interactive elements")
-                Log.d("Perception", "First 10 element IDs: ${elementMap.keys.take(10).toList()}")
+            val rawTree = rawDataDeferred.await() ?: RawScreenData(
+                rootNode = null, activityName = null,
+                pixelsAbove = 0, pixelsBelow = 0,
+                screenWidth = 0, screenHeight = 0
+            )
+            val isKeyboardOpen = keyboardStatusDeferred.await()
+            val activityName = currentActivity.await() ?: "Unknown"
 
-                val hasContentAbove = rawTree.pixelsAbove > 0
-                val hasContentBelow = rawTree.pixelsBelow > 0
+            val rootNode = rawTree.rootNode
+            if (rootNode != null) {
+                val walkResult = uiTreeWalker.walk(rootNode, interactiveOnly = true)
+                val map = walkResult.elementMap
 
-                if (uiRepresentation.isNotBlank()) {
-                    if (hasContentAbove) {
-                        uiRepresentation = "... ${rawTree.pixelsAbove} pixels above - scroll up to see more ...\n$uiRepresentation"
-                    } else {
-                        uiRepresentation = "[Start of page]\n$uiRepresentation"
-                    }
-                    if (hasContentBelow) {
-                        uiRepresentation = "$uiRepresentation\n... ${rawTree.pixelsBelow} pixels below - scroll down to see more ..."
-                    } else {
-                        uiRepresentation = "$uiRepresentation\n[End of page]"
-                    }
+                val uiRepresentation = if (walkResult.compactText.isNotEmpty()) {
+                    walkResult.compactText
                 } else {
-                    uiRepresentation = "⚠️ The screen is empty or contains no interactive elements."
-                }
-
-                val normalizedRep = uiRepresentation.lowercase()
-                val isLikelyEmpty = normalizedRep.contains("empty") || 
-                               normalizedRep.contains("no items") ||
-                               normalizedRep.contains("no files") ||
-                               normalizedRep.contains("no folders") ||
-                               normalizedRep.contains("no results") ||
-                               normalizedRep.contains("nothing here")
-
-                if (elementMap.isEmpty() || isLikelyEmpty) {
-                    uiRepresentation = "📭 $uiRepresentation\n➡️ If target items aren't visible, try navigating back or to a different screen."
+                    "⚠️ No interactive elements found on screen."
                 }
 
                 ScreenAnalysis(
                     uiRepresentation = uiRepresentation,
                     isKeyboardOpen = isKeyboardOpen,
                     activityName = activityName,
-                    elementMap = elementMap,
+                    elementMap = map,
                     scrollUp = rawTree.pixelsAbove,
                     scrollDown = rawTree.pixelsBelow,
-                    isLikelyEmpty = elementMap.isEmpty() || isLikelyEmpty
+                    isLikelyEmpty = map.isEmpty(),
+                    compactTree = walkResult.compactText,
+                    interactiveCount = walkResult.interactiveCount,
+                    totalCount = walkResult.totalCount
                 )
-            } else{
+            } else {
                 ScreenAnalysis(
-                    uiRepresentation = "⚠️ Screen analysis returned no data. The app may have crashed or be loading.",
+                    uiRepresentation = "⚠️ Screen analysis returned no data.",
                     isKeyboardOpen = isKeyboardOpen,
                     activityName = activityName,
-                    elementMap = mutableMapOf(),
-                    scrollUp = rawTree.pixelsAbove,
-                    scrollDown = rawTree.pixelsBelow,
+                    elementMap = emptyMap(),
+                    scrollUp = null, scrollDown = null,
                     isLikelyEmpty = true
                 )
             }
-    }
+        }
     }
 }

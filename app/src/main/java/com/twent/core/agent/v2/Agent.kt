@@ -16,6 +16,8 @@ import com.twent.core.agent.v2.message.HistoryItem
 import com.twent.core.agent.v2.message.MemoryManager
 import com.twent.core.agent.v2.perception.Perception
 import com.twent.core.agent.v2.perception.ScreenAnalysis
+import com.twent.core.agent.v2.perception.AppCatalog
+import android.os.SystemClock
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +33,13 @@ class Agent(
     private val llmApi: V2LlmApi,
     private val actionExecutor: ActionExecutor,
     private val fileSystem: FileSystem,
-    private val context: Context
+    private val context: Context,
+    private val appCatalog: AppCatalog? = null
 ) {
+    companion object {
+        private const val QUIET_MS = 600L
+        private const val SETTLE_CAP_MS = 4000L
+    }
     val state: AgentState = AgentState()
     private val TAG = "AgentV2"
     private val historyItems = mutableListOf<HistoryItem>()
@@ -136,6 +143,9 @@ class Agent(
                 state.consecutiveFailures = 0
                 state.lastModelOutput = agentOutput
                 Log.d(TAG, "🤖 LLM decided: ${agentOutput.nextGoal}, actions: ${agentOutput.action.size}")
+
+                // Pre-launch any @-mentioned apps (Tappy-style)
+                preLaunchMentionedApps(agentOutput.toString())
                 
                 // Handle empty actions list - this is also a failure
                 if (agentOutput.action.isEmpty()) {
@@ -210,8 +220,8 @@ class Agent(
                 }
 
                 state.nSteps++
-                // Reduced delay for faster execution - 300ms is enough for screen to update
-                delay(300)
+                // Event-debounced idle: wait for screen to settle after action
+                waitForIdle()
             }
 
             if (state.nSteps > maxSteps) {
@@ -222,6 +232,44 @@ class Agent(
             }
         } finally {
             releaseWakeLock()
+        }
+    }
+
+    /**
+     * Event-debounced idle detection (Tappy-style).
+     * Waits for QUIET_MS of no accessibility events, capped at SETTLE_CAP_MS.
+     */
+    private suspend fun waitForIdle() {
+        val service = com.twent.services.automation.OperitAutomationService.instance ?: run {
+            delay(300)
+            return
+        }
+        val start = SystemClock.uptimeMillis()
+        var lastSeen = service.lastEventUptime
+
+        // Phase 1: Wait for at least one event
+        while (service.lastEventUptime == lastSeen) {
+            delay(50)
+            if (SystemClock.uptimeMillis() - start > SETTLE_CAP_MS) return
+        }
+
+        // Phase 2: Wait for quiet period
+        while (true) {
+            val quietFor = SystemClock.uptimeMillis() - service.lastEventUptime
+            if (quietFor >= QUIET_MS) return
+            if (SystemClock.uptimeMillis() - start > SETTLE_CAP_MS) return
+            delay(50)
+        }
+    }
+
+    /**
+     * Pre-launch apps mentioned in AI output via @-mention (Tappy-style).
+     */
+    private fun preLaunchMentionedApps(output: String) {
+        appCatalog?.let { catalog ->
+            for (token in catalog.extractMentions(output)) {
+                catalog.preLaunchApp(token)
+            }
         }
     }
 }

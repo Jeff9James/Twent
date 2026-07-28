@@ -96,22 +96,11 @@ class ActionExecutor(private val finger: OperitFinger, private val context: Cont
         return when (action) {
             is Action.TapElement -> {
                 val elementId = action.elementId
-                Log.d("ActionExecutor", "TapElement action - looking for element ID $elementId")
+                Log.d("ActionExecutor", "TapElement action - looking for element ID '$elementId'")
                 
-                // First try exact match
-                var elementNode = screenAnalysis.elementMap[elementId]
+                val elementNode = screenAnalysis.elementMap[elementId]
                 
-                // If not found, try +/- 1 (LLM might use 1-based indexing)
-                if (elementNode == null) {
-                    Log.d("ActionExecutor", "Exact match not found, trying offset...")
-                    elementNode = screenAnalysis.elementMap[elementId] 
-                        ?: screenAnalysis.elementMap[elementId + 1]
-                        ?: screenAnalysis.elementMap[elementId - 1]
-                        ?: screenAnalysis.elementMap[elementId + 10]
-                        ?: screenAnalysis.elementMap[elementId - 10]
-                }
-                
-                Log.d("ActionExecutor", "Available element IDs in map: ${screenAnalysis.elementMap.keys.sorted().take(20)}")
+                Log.d("ActionExecutor", "Available element IDs in map: ${screenAnalysis.elementMap.keys.take(20)}")
                 
                 if (elementNode != null) {
                     val text = getVisibleText(elementNode)
@@ -135,8 +124,8 @@ class ActionExecutor(private val finger: OperitFinger, private val context: Cont
                         ActionResult(longTermMemory = "Tapped element '$text' via accessibility API")
                     }
                 } else {
-                    Log.w("ActionExecutor", "Element with ID $elementId not found in elementMap!")
-                    ActionResult(error = "Element with ID $elementId not found.")
+                    Log.w("ActionExecutor", "Element with ID '$elementId' not found in elementMap!")
+                    ActionResult(error = "Element with ID '$elementId' not found.")
                 }
             }
             is Action.Speak -> {
@@ -173,10 +162,10 @@ class ActionExecutor(private val finger: OperitFinger, private val context: Cont
                         elementNode.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
                         ActionResult(longTermMemory = "Long-pressed element text:$text <$resourceId> <$extraInfo> <$className>")
                     } else {
-                        ActionResult(error = "Element with ID ${action.elementId} has no visible bounds.")
+                        ActionResult(error = "Element with ID \"${action.elementId}\" has no visible bounds.")
                     }
                 } else {
-                    ActionResult(error = "Element with ID ${action.elementId} not found in the current screen state.")
+                    ActionResult(error = "Element with ID \"${action.elementId}\" not found in the current screen state.")
                 }
             }
             is Action.OpenApp -> {
@@ -261,7 +250,7 @@ class ActionExecutor(private val finger: OperitFinger, private val context: Cont
                 }
             }
             is Action.TapElementInputTextPressEnter -> {
-                val elementNode = screenAnalysis.elementMap[action.index]
+                val elementNode = screenAnalysis.elementMap[action.elementId]
                 if (elementNode != null) {
                     val text = getVisibleText(elementNode)
                     val resourceId = elementNode.viewIdResourceName ?: ""
@@ -277,10 +266,10 @@ class ActionExecutor(private val finger: OperitFinger, private val context: Cont
                         finger.enter()
                         ActionResult(longTermMemory = "Tapped, typed '${action.text}', and pressed Enter on element: text:$text <$resourceId> <$extraInfo> <$className>.")
                     } else {
-                        ActionResult(error = "Element with ID ${action.index} has no visible bounds.")
-                    }
-                } else {
-                    ActionResult(error = "Element with ID ${action.index} for input not found.")
+                        ActionResult(error = "Element with ID ${action.elementId} has no visible bounds.")
+                        }
+                        } else {
+                        ActionResult(error = "Element with ID ${action.elementId} for input not found.")
                 }
             }
             is Action.LaunchIntent -> {

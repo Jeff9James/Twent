@@ -118,15 +118,16 @@ class OperitLlmApi(
                         Action.TapAt(x, y)
                     } else {
                         // Try element_id (the actual numeric index from screen)
-                        val elementId = params?.optInt("element_id") ?: 0
-                        if (elementId > 0) {
-                            Action.TapElement(elementId)
-                        } else {
-                            // Try index (numeric index)
-                            val index = params?.optInt("index") ?: 0
-                            if (index > 0) {
-                                Action.TapElement(index)
+                        val elementId = params?.optString("element_id") ?: ""
+                            if (elementId.isNotBlank()) {
+                                Action.TapElement(elementId)
                             } else {
+                                // Try x,y coordinates
+                                val x = params?.optInt("x") ?: 0
+                                val y = params?.optInt("y") ?: 0
+                                if (x > 0 && y > 0) {
+                                    Action.TapAt(x, y)
+                                } else {
                                 // DO NOT use hashCode - it Will Not match the real IDs
                                 // Return null so agent can retry with proper element_id
                                 Log.w(TAG, "Tap action requires numeric element_id or x,y coords, got: $params")
@@ -141,14 +142,14 @@ class OperitLlmApi(
                     if (x > 0 && y > 0) {
                         Action.LongPressAt(x, y)
                     } else {
-                        val elementId = params?.optInt("element_id") ?: 0
-                        if (elementId > 0) {
-                            Action.LongPressElement(elementId)
-                        } else {
-                            val index = params?.optInt("index") ?: 0
-                            if (index > 0) {
-                                Action.LongPressElement(index)
-                            } else null
+                        val elementId = params?.optString("element_id") ?: ""
+                            if (elementId.isNotBlank()) {
+                                Action.LongPressElement(elementId)
+                            } else {
+                                val x = params?.optInt("x") ?: 0
+                                val y = params?.optInt("y") ?: 0
+                                if (x > 0 && y > 0) Action.LongPressAt(x, y)
+                                else null
                         }
                     }
                 }
