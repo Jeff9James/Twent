@@ -91,6 +91,20 @@ class AgentService : Service() {
             private set
 
         /**
+         * CompletableDeferred for synchronous delegation from the chat agent.
+         * When the chat agent calls delegate_subagent with agent_type=OVERLAY,
+         * it creates this deferred and waits on it. When the overlay task completes,
+         * the agent's final text is completed into this deferred.
+         *
+         * Null value means the task completed but produced no text output.
+         */
+        var taskCompletionDeferred: kotlinx.coroutines.CompletableDeferred<String?>? = null
+            set(value) {
+                field = value
+                Log.d("AgentService", "taskCompletionDeferred set: ${value != null}")
+            }
+
+        /**
          * A public method to request the service to stop from outside.
          */
         fun stop(context: Context) {
@@ -353,6 +367,18 @@ class AgentService : Service() {
         Log.i(TAG, "Task queue empty or stop requested. Cleaning up.")
         currentTask = null
         isRunning = false
+
+        // Complete the delegation deferred so the chat agent gets the result
+        taskCompletionDeferred?.let { deferred ->
+            if (!deferred.isCompleted) {
+                val finalText = agent.state.lastModelOutput?.nextGoal
+                    ?: agent.state.lastModelOutput?.evaluationPreviousGoal
+                    ?: "Overlay task completed."
+                Log.i(TAG, "Completing taskCompletionDeferred with: ${finalText.take(100)}")
+                deferred.complete(finalText)
+            }
+            taskCompletionDeferred = null
+        }
 
         if (!isFollowUpShowing) {
             // Task completed naturally — hide controls and show follow-up input

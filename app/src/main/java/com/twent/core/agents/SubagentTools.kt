@@ -11,6 +11,10 @@ import com.twent.core.tools.StringResultData
 import com.twent.data.model.AITool
 import com.twent.data.model.ToolResult
 import com.twent.util.AppLogger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -113,10 +117,22 @@ class SubagentTools(private val context: Context) {
 
     /**
      * Launches the overlay voice agent with the subagent's task description auto-inserted.
-     * The overlay runs asynchronously — we return immediately with a status message.
+     * Waits synchronously for the overlay to complete and returns its final message.
+     *
+     * Uses a [CompletableDeferred] set on [com.twent.voice.v2.AgentService.taskCompletionDeferred]
+     * so the overlay signals completion back to this caller. Times out after [OVERLAY_TIMEOUT_MS].
      */
-    private fun delegateOverlaySubagent(tool: AITool, taskDescription: String): ToolResult {
+    private suspend fun delegateOverlaySubagent(tool: AITool, taskDescription: String): ToolResult {
         AppLogger.d(TAG, "delegate_subagent: launching overlay for task=\"${taskDescription.take(80)}...\"")
+
+        // If the overlay is already running, return an error instead of queueing
+        if (com.twent.voice.v2.AgentService.isRunning) {
+            val currentTask = com.twent.voice.v2.AgentService.currentTask ?: "unknown"
+            return failure(tool, "Overlay agent is already running task: \"$currentTask\". Ask the user to wait or stop the current task first.")
+        }
+
+        val deferred = CompletableDeferred<String?>()
+        com.twent.voice.v2.AgentService.taskCompletionDeferred = deferred
 
         val serviceIntent = Intent(context, com.twent.voice.ConversationalAgentService::class.java).apply {
             action = BotTools.ACTION_START_OVERLAY_BOT
@@ -125,24 +141,46 @@ class SubagentTools(private val context: Context) {
             putExtra(BotTools.EXTRA_BOT_NAME, "Subagent")
         }
 
-        return runCatching {
+        return try {
             ContextCompat.startForegroundService(context, serviceIntent)
-        }.fold(
-            onSuccess = {
-                AppLogger.d(TAG, "delegate_subagent: overlay launched for task")
-                success(
-                    tool,
-                    "Overlay subagent launched.\n" +
-                        "Task: \"${taskDescription.take(200)}${if (taskDescription.length > 200) "…" else ""}\"\n" +
-                        "The overlay voice agent has been launched with this task description auto-inserted.\n" +
-                        "It will observe the screen and execute the task using UI automation."
-                )
-            },
-            onFailure = { e ->
-                AppLogger.e(TAG, "delegate_subagent: failed to launch overlay", e)
-                failure(tool, "Failed to launch overlay subagent: ${e.message ?: "unknown error"}")
-            },
-        )
+            AppLogger.d(TAG, "delegate_subagent: overlay launched, waiting for completion...")
+
+            // Wait for the overlay to complete, up to OVERLAY_TIMEOUT_MS
+            val result = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(OVERLAY_TIMEOUT_MS) {
+                    deferred.await()
+                }
+            }
+
+            when {
+                result == null -> {
+                    AppLogger.w(TAG, "delegate_subagent: overlay timed out after ${OVERLAY_TIMEOUT_MS / 1000}s")
+                    success(
+                        tool,
+                        "Overlay subagent timed out after ${OVERLAY_TIMEOUT_MS / 1000} seconds.\n" +
+                            "Task: \"${taskDescription.take(200)}${if (taskDescription.length > 200) "…" else ""}\"\n" +
+                            "The overlay may still be running. The user can check its progress."
+                    )
+                }
+                else -> {
+                    AppLogger.d(TAG, "delegate_subagent: overlay completed with result: ${result.take(200)}")
+                    success(
+                        tool,
+                        "Overlay subagent completed.\n" +
+                            "Task: \"${taskDescription.take(200)}${if (taskDescription.length > 200) "…" else ""}\"\n" +
+                            "Result: $result"
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "delegate_subagent: overlay delegation failed", e)
+            failure(tool, "Overlay delegation failed: ${e.message ?: "unknown error"}")
+        } finally {
+            // Clean up: only clear the deferred if it's still ours
+            if (com.twent.voice.v2.AgentService.taskCompletionDeferred === deferred) {
+                com.twent.voice.v2.AgentService.taskCompletionDeferred = null
+            }
+        }
     }
 
     private fun success(tool: AITool, message: String): ToolResult =
@@ -155,5 +193,7 @@ class SubagentTools(private val context: Context) {
         private const val TAG = "SubagentTools"
         /** Matches the default from the requirements doc. Configurable per-call via parent_depth. */
         const val MAX_DEPTH = 3
+        /** Timeout for overlay delegation: 3 minutes (overlay tasks can involve multiple steps). */
+        const val OVERLAY_TIMEOUT_MS = 180_000L
     }
 }

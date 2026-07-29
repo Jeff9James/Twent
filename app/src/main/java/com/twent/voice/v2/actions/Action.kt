@@ -57,6 +57,15 @@ sealed class Action {
     // Screenshot
     data class CaptureScreenshot(val saveAs: String? = null) : Action()
 
+    // Cross-agent delegation
+    /**
+     * Delegate a task to the AI Chat agent (EnhancedAIService).
+     * The chat agent has MCP, terminal, file ops, web search, skills, integrations,
+     * memory, code writing, generative UI — everything except UI automation.
+     * The task runs synchronously and returns the chat agent's final response.
+     */
+    data class DelegateToChat(val taskDescription: String) : Action()
+
     // Extended UI Automation (bridged through AIToolHandler)
     data class ClickElement(
         val index: Int? = null,
@@ -399,6 +408,16 @@ sealed class Action {
                 description = "Get the current foreground activity name.",
                 params = emptyList(),
                 build = { _ -> GetCurrentActivity }
+            ),
+
+            // ========== Cross-Agent Delegation ==========
+            "delegate_to_chat" to Spec(
+                name = "delegate_to_chat",
+                description = "Delegate a task to the AI Chat agent. The chat agent has access to: MCP servers, web search, terminal commands (full Linux Ubuntu), file read/write, integrations (GitHub, Slack, Gmail, etc.), memory, code writing, mini-app generation, and generative UI. Use this when you need capabilities YOU don't have — like searching the web, running terminal commands, reading files, or calling external APIs. The task runs synchronously and returns the chat agent's final response.",
+                params = listOf(
+                    ParamSpec("task_description", String::class, "A complete, self-contained task description for the chat agent. Include all context it needs — it has no access to the screen or your conversation history.")
+                ),
+                build = { args -> DelegateToChat(args["task_description"] as String) }
             ),
         )
 

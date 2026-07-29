@@ -914,13 +914,13 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent (Hermes-style). Same system prompts, tools, and LLM config as you; only the initial message differs. Use agent_type=OVERLAY to delegate to the voice/screen overlay agent instead of the chat agent — the overlay opens, observes the screen, and executes the task using UI automation.",
+                            description = "Delegate a sub-task to a subagent (Hermes-style). Same system prompts, tools, and LLM config as you; only the initial message differs. Use agent_type=OVERLAY to delegate to the voice/screen overlay agent instead of the chat agent — the overlay opens, observes the screen, and executes the task using UI automation. OVERLAY delegation runs SYNCHRONOUSLY: you will receive the overlay agent's final result before continuing. The overlay agent can also delegate back to you via its delegate_to_chat action if it needs capabilities it lacks (web search, terminal, files, APIs, etc.).",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "task_description",
                                         type = "string",
-                                        description = "the subtask to delegate to the subagent (becomes its initial user message)",
+                                        description = "the subtask to delegate to the subagent (becomes its initial user message). For OVERLAY: write a complete, self-contained task description with all context — the overlay agent sees the screen but has no access to your conversation history.",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -932,7 +932,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the voice/screen overlay agent). OVERLAY subagents open the overlay and execute the task using screen observation and UI automation.",
+                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the voice/screen overlay agent). OVERLAY subagents open the overlay, observe the screen, and execute the task using UI automation. The result is returned synchronously.",
                                         required = false,
                                         default = "AI_CHAT"
                                     )
