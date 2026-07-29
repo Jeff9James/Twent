@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.twent.api.chat.brain.TwMemoryManager
+import com.twent.api.chat.library.BackgroundMemoryUpdater
 import com.twent.data.model.DocumentChunk
 import com.twent.data.model.Memory
 import com.twent.ui.features.memory.screens.graph.model.Edge
@@ -69,6 +70,15 @@ class MemoryViewModel(private val twMemoryManager: TwMemoryManager,
     init {
         loadMemoryGraph()
         loadFolderPaths()
+
+        // Auto-refresh when BackgroundMemoryUpdater writes new memories
+        viewModelScope.launch {
+            BackgroundMemoryUpdater.memoryUpdated.collect {
+                AppLogger.d(TAG, "Memory changed externally, auto-refreshing graph")
+                loadMemoryGraph()
+                loadFolderPaths()
+            }
+        }
     }
 
     private suspend fun refreshGraph(): Graph {

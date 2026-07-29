@@ -55,6 +55,7 @@ import com.twent.data.preferences.UserPreferencesManager
 import com.twent.core.config.SystemToolPrompts
 import com.twent.data.model.ToolPrompt
 import com.twent.util.LocaleUtils
+import com.twent.api.chat.library.BackgroundMemoryUpdater
 
 /**
  * Enhanced AI service that provides advanced conversational capabilities by integrating various
@@ -855,18 +856,22 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
         }
 
-        // REMOVED FOR PERFORMANCE: Problem library save (bloat)
-        // if (enableMemoryQuery) {
-        //     toolProcessingScope.launch {
-        //         com.twent.api.chat.library.ProblemLibrary.saveProblemAsync(
-        //                 this@EnhancedAIService.context,
-        //                 toolHandler,
-        //                 context.conversationHistory,
-        //                 content,
-        //                 multiServiceManager.getServiceForFunction(FunctionType.PROBLEM_LIBRARY)
-        //         )
-        //     }
-        // }
+        // Trigger background memory update (non-blocking, fire-and-forget)
+        if (enableMemoryQuery) {
+            toolProcessingScope.launch {
+                try {
+                    val aiService = multiServiceManager.getServiceForFunction(FunctionType.CHAT)
+                    BackgroundMemoryUpdater.triggerAfterResponse(
+                        context = this@EnhancedAIService.context,
+                        conversationHistory = context.conversationHistory,
+                        aiResponse = content,
+                        aiService = aiService
+                    )
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Background memory update failed", e)
+                }
+            }
+        }
 
         if (!isSubTask) {
         stopAiService(characterName, avatarUri)
@@ -889,7 +894,22 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
         }
 
-        AppLogger.d(TAG, "Wait for user need - skipping problem library analysis")
+        // Trigger background memory update if there's content
+        if (content.isNotBlank()) {
+            toolProcessingScope.launch {
+                try {
+                    val aiService = multiServiceManager.getServiceForFunction(FunctionType.CHAT)
+                    BackgroundMemoryUpdater.triggerAfterResponse(
+                        context = this@EnhancedAIService.context,
+                        conversationHistory = context.conversationHistory,
+                        aiResponse = content,
+                        aiService = aiService
+                    )
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Background memory update failed in waitForUserNeed", e)
+                }
+            }
+        }
         if (!isSubTask) {
         stopAiService(characterName, avatarUri)
         }
