@@ -206,6 +206,7 @@ class Agent(
 
             // 4. ACT: Execute the LLM's planned actions.
             Log.d(TAG,"💪 Executing actions...")
+            Log.d(TAG,"🔧 Actions to execute: ${agentOutput.action.map { it::class.simpleName }}")
             val actionResults = mutableListOf<ActionResult>()
             for (action in agentOutput.action) {
                 // Check for stop/pause BEFORE each action

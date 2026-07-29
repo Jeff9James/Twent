@@ -55,7 +55,7 @@ class AgentLlmAdapter(
 
         return try {
             val result = jsonParser.decodeFromString<AgentOutput>(cleanedJson)
-            Log.d(TAG, "Successfully parsed AgentOutput: nextGoal=${result.nextGoal}, actions=${result.action.size}")
+            Log.d(TAG, "Successfully parsed AgentOutput: nextGoal=${result.nextGoal}, actions=${result.action.size}, actionTypes=${result.action.map { it::class.simpleName }}")
             result
         } catch (e: Exception) {
             Log.e(TAG, "Failed to parse AgentOutput from response. Error: ${e.message}", e)

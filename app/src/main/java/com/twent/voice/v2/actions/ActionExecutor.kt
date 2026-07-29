@@ -450,6 +450,7 @@ class ActionExecutor(private val finger: Finger) {
 
             is Action.DelegateToChat -> {
                 try {
+                    Log.d(TAG, "🔄 delegate_to_chat: Starting delegation...")
                     val executor = AgentRunExecutor(context)
                     val run = AgentRun(
                         initialMessage = action.taskDescription,
