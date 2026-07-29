@@ -14,11 +14,8 @@ import com.twent.voice.utilities.UserInputManager
 import com.twent.voice.v2.ActionResult
 import com.twent.voice.v2.perception.ScreenAnalysis
 import com.twent.voice.intents.IntentRegistry
-import com.twent.core.agentrun.AgentRun
-import com.twent.core.agentrun.AgentRunExecutor
-import kotlinx.coroutines.*
+import com.twent.core.bots.BotTools
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.system.measureTimeMillis
@@ -446,31 +443,6 @@ class ActionExecutor(private val finger: Finger) {
 
             is Action.GetCurrentActivity -> {
                 executeViaAIToolHandler("get_current_activity", emptyMap(), context)
-            }
-
-            is Action.DelegateToChat -> {
-                try {
-                    Log.d(TAG, "🔄 delegate_to_chat: Starting delegation...")
-                    val executor = AgentRunExecutor(context)
-                    val run = AgentRun(
-                        initialMessage = action.taskDescription,
-                        isSubTask = true,
-                        depth = 1,
-                    )
-                    Log.d("ActionExecutor", "delegate_to_chat: delegating to chat agent, run=${run.runId}")
-                    val result = withContext(Dispatchers.IO) {
-                        executor.execute(run).first()
-                    }
-                    Log.d("ActionExecutor", "delegate_to_chat: completed in ${result.durationMs}ms")
-                    ActionResult(
-                        longTermMemory = "Delegated to chat agent: \"${action.taskDescription.take(80)}...\" → Result: ${result.finalMessage.take(200)}",
-                        extractedContent = result.finalMessage,
-                        includeExtractedContentOnlyOnce = true
-                    )
-                } catch (e: Exception) {
-                    Log.e("ActionExecutor", "delegate_to_chat failed", e)
-                    ActionResult(error = "Failed to delegate to chat agent: ${e.message ?: "unknown error"}")
-                }
             }
         }
     }

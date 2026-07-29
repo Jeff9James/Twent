@@ -54,7 +54,31 @@ class SubagentTools(private val context: Context) {
     private val executor = AgentRunExecutor(context)
 
     /**
-     * Tool executor: delegate_subagent. Returns the subagent's final message as the tool
+     * Per-session delegation counter to prevent infinite re-delegation loops.
+     * When the chat agent's LLM gets a bad subagent result and keeps re-delegating
+     * the same task, this counter stops it after [MAX_DELEGATIONS_PER_SESSION] calls.
+     * Resets after [DELEGATION_COOLDOWN_MS] of inactivity.
+     */
+    private var delegationCount = 0
+    private var lastDelegationTime = 0L
+
+    private fun checkDelegationLimit(): String? {
+        val now = System.currentTimeMillis()
+        // Reset counter if enough time has passed (fresh conversation)
+        if (now - lastDelegationTime > DELEGATION_COOLDOWN_MS) {
+            delegationCount = 0
+        }
+        delegationCount++
+        lastDelegationTime = now
+        if (delegationCount > MAX_DELEGATIONS_PER_SESSION) {
+            return "Delegation limit reached ($MAX_DELEGATIONS_PER_SESSION per session). " +
+                "You must work with the results you already have. Do NOT call delegate_subagent again."
+        }
+        return null // OK to proceed
+    }
+
+    /**
+     * Tool executor: delegate_subagent.
      * result. The head agent sees only the final message in its own context (not the full
      * transcript) — matches the user's spec: "each subagent must have the exact same system
      * prompt(s) and available tools". The transcript lives in the per-chatId EnhancedAIService
@@ -64,6 +88,13 @@ class SubagentTools(private val context: Context) {
      * description auto-inserted and runs asynchronously via the ConversationalAgentService.
      */
     fun delegateSubagent(tool: AITool): ToolResult {
+        // Enforce per-session delegation limit to prevent infinite re-delegation loops
+        val limitError = checkDelegationLimit()
+        if (limitError != null) {
+            AppLogger.w(TAG, "delegate_subagent: $limitError")
+            return failure(tool, limitError)
+        }
+
         val taskDescription = tool.parameters.find { it.name == "task_description" }?.value ?: ""
         if (taskDescription.isBlank()) return failure(tool, "task_description is required")
 
@@ -196,5 +227,9 @@ class SubagentTools(private val context: Context) {
         const val MAX_DEPTH = 3
         /** Timeout for overlay delegation: 3 minutes (overlay tasks can involve multiple steps). */
         const val OVERLAY_TIMEOUT_MS = 180_000L
+        /** Max delegation calls per session before forcing the LLM to work with existing results. */
+        const val MAX_DELEGATIONS_PER_SESSION = 2
+        /** Reset delegation counter after 5 minutes of inactivity. */
+        const val DELEGATION_COOLDOWN_MS = 300_000L
     }
 }

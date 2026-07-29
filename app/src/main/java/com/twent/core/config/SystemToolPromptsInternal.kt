@@ -914,7 +914,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Use agent_type=OVERLAY for ANY task involving phone UI — opening apps, checking notifications, tapping buttons, reading the screen, sending SMS, or any interaction with the phone's interface. The overlay agent can see the screen and operate the phone. OVERLAY delegation runs SYNCHRONOUSLY: you receive the result before continuing. Use agent_type=AI_CHAT (default) for non-UI subtasks that benefit from a separate focused run.",
+                            description = "Delegate a sub-task to a subagent. Use agent_type=OVERLAY for ANY task involving phone UI — opening apps, checking notifications, tapping buttons, reading the screen, sending SMS, or any interaction with the phone's interface. The overlay agent can see the screen and operate the phone. OVERLAY delegation runs SYNCHRONOUSLY: you receive the result before continuing. Use agent_type=AI_CHAT (default) for non-UI subtasks that benefit from a separate focused run. IMPORTANT: You have a maximum of 2 delegation calls per conversation. If a subagent returns a poor result, do NOT re-delegate the same task — instead, work with what you received or ask the user for clarification.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(

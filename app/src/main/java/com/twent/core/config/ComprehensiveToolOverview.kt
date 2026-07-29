@@ -100,7 +100,6 @@ These tools enable bidirectional delegation between the Chat Agent and the Overl
 • delegate_subagent(task_description, parent_depth?, agent_type?) — Delegate a sub-task to a subagent.
   - agent_type=AI_CHAT (default): Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result.
   - agent_type=OVERLAY: Launches the voice/screen overlay agent. The overlay observes the screen and executes UI automation tasks. Runs SYNCHRONOUSLY — you will receive the overlay's final result before continuing. Timeout: 3 minutes.
-  - The overlay agent can call back to you via its delegate_to_chat action if it needs capabilities it lacks (web search, terminal, files, APIs, etc.).
 
 ════════════════════════════════════════════════════════════════════════
 ### 6. SHELL & TERMINAL TOOLS
