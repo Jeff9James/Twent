@@ -155,7 +155,14 @@ class SubagentTools(private val context: Context) {
      * so the overlay signals completion back to this caller. Times out after [OVERLAY_TIMEOUT_MS].
      */
     private suspend fun delegateOverlaySubagent(tool: AITool, taskDescription: String): ToolResult {
-        AppLogger.d(TAG, "delegate_subagent: launching overlay for task=\"${taskDescription.take(80)}...\"")
+        // Prepend focused task instructions so the overlay doesn't wander off
+        val focusedTask = "[DELEGATED TASK — FOCUS]\n" +
+            "You have ONE specific task. Do EXACTLY what is described below and nothing else.\n" +
+            "Do NOT open extra apps, click extra links, or explore beyond what is needed.\n" +
+            "As soon as you have the information or have completed the action, call 'done' immediately.\n" +
+            "Return the specific result (text, data, confirmation) — not a description of what you did.\n\n" +
+            "TASK: $taskDescription"
+        AppLogger.d(TAG, "delegate_subagent: launching overlay for task=\"${focusedTask.take(80)}...\"")
 
         // If the overlay is already running, return an error instead of queueing
         if (com.twent.voice.v2.AgentService.isRunning) {
@@ -168,7 +175,7 @@ class SubagentTools(private val context: Context) {
 
         val serviceIntent = Intent(context, com.twent.voice.ConversationalAgentService::class.java).apply {
             action = BotTools.ACTION_START_OVERLAY_BOT
-            putExtra(BotTools.EXTRA_INITIAL_PROMPT, taskDescription)
+            putExtra(BotTools.EXTRA_INITIAL_PROMPT, focusedTask)
             putExtra(BotTools.EXTRA_BOT_ID, "")  // subagent, not a bot
             putExtra(BotTools.EXTRA_BOT_NAME, "Subagent")
         }
@@ -200,7 +207,7 @@ class SubagentTools(private val context: Context) {
                         tool,
                         "Overlay subagent completed.\n" +
                             "Task: \"${taskDescription.take(200)}${if (taskDescription.length > 200) "…" else ""}\"\n" +
-                            "Result: $result"
+                            "Result:\n$result"
                     )
                 }
             }

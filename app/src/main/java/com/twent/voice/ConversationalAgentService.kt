@@ -92,6 +92,7 @@ class ConversationalAgentService : Service() {
     // Overlay bot/subagent: stores the prompt and bot ID when launched via ACTION_START_OVERLAY_BOT
     private var pendingInitialPrompt: String? = null
     private var pendingBotId: String? = null
+    private var pendingMaxSteps: Int = 150  // default; subagent gets 10
     private val servicePermissionManager by lazy { ServicePermissionManager(this) }
     private val chatHistoryManager by lazy { ChatHistoryManager.getInstance(this) }
 
@@ -487,6 +488,7 @@ Format your response clearly with headings and bullet points.
             // Store the initial prompt so it's injected after initialization
             pendingInitialPrompt = initialPrompt
             pendingBotId = botId
+            pendingMaxSteps = if (botId.isNullOrEmpty()) 10 else 150  // subagent = focused
 
             serviceScope.launch {
                 Log.d("ConvAgent", "Overlay bot: injecting prompt and starting processing")
@@ -749,7 +751,7 @@ Format your response clearly with headings and bullet points.
                     } catch (e: Exception) {
                         Log.e("ConvAgent", "Guide query failed, falling back to task: ${e.message}", e)
                         // Fall through to automation on guide failure
-                        AgentService.start(applicationContext, userInput)
+                        AgentService.start(applicationContext, userInput, maxSteps = pendingMaxSteps)
                         val confirmMessage = "On it."
                         conversationHistory = addResponse("model", confirmMessage, conversationHistory)
                         gracefulShutdown(confirmMessage, "task_executed")
@@ -774,7 +776,7 @@ Format your response clearly with headings and bullet points.
                 }
 
                 Log.d("ConvAgent", "Direct task delegation (no reasoning): $userInput")
-                AgentService.start(applicationContext, userInput)
+                AgentService.start(applicationContext, userInput, maxSteps = pendingMaxSteps)
                 val confirmMessage = "On it."
                 conversationHistory = addResponse("model", confirmMessage, conversationHistory)
                 gracefulShutdown(confirmMessage, "task_executed")

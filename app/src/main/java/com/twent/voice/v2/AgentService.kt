@@ -63,7 +63,9 @@ class AgentService : Service() {
         private const val NOTIFICATION_CHANNEL_ID = "AgentServiceChannelV2"
         private const val NOTIFICATION_ID = 14
         private const val EXTRA_TASK = "com.twent.voice.v2.EXTRA_TASK"
+        private const val EXTRA_MAX_STEPS = "com.twent.voice.v2.EXTRA_MAX_STEPS"
         private const val ACTION_STOP_SERVICE = "com.twent.voice.v2.ACTION_STOP_SERVICE"
+        const val ACTION_START_OVERLAY_BOT = "com.twent.voice.v2.ACTION_START_OVERLAY_BOT"
 
         @Volatile
         var isRunning: Boolean = false
@@ -104,6 +106,10 @@ class AgentService : Service() {
                 Log.d("AgentService", "taskCompletionDeferred set: ${value != null}")
             }
 
+        /** Max steps for the current delegated task (set by caller, default 150). */
+        @Volatile
+        var currentMaxSteps: Int = 150
+
         /**
          * A public method to request the service to stop from outside.
          */
@@ -132,11 +138,12 @@ class AgentService : Service() {
             isTaskPaused = false
         }
 
-        fun start(context: Context, task: String) {
-            Log.d("AgentService", "Starting service with task: $task")
+        fun start(context: Context, task: String, maxSteps: Int = 150) {
+            Log.d("AgentService", "Starting service with task: $task, maxSteps: $maxSteps")
             isStarting = true
             val intent = Intent(context, AgentService::class.java).apply {
                 putExtra(EXTRA_TASK, task)
+                putExtra(EXTRA_MAX_STEPS, maxSteps)
             }
             context.startService(intent)
         }
@@ -189,6 +196,14 @@ class AgentService : Service() {
             if (it.isNotBlank()) {
                 Log.d(TAG, "Adding task to queue: $it")
                 taskQueue.add(it)
+            }
+        }
+
+        // Read maxSteps from intent (for delegated tasks)
+        intent?.getIntExtra(EXTRA_MAX_STEPS, 150)?.let { steps ->
+            if (steps != 150) {
+                currentMaxSteps = steps
+                Log.d(TAG, "Setting maxSteps to $steps for delegated task")
             }
         }
 
@@ -356,8 +371,8 @@ class AgentService : Service() {
             notificationManager.notify(NOTIFICATION_ID, createNotification("Agent is running task: $task"))
 
             try {
-                Log.i(TAG, "Executing task: $task")
-                agent.run(task)
+                Log.i(TAG, "Executing task: $task (maxSteps=$currentMaxSteps)")
+                agent.run(task, maxSteps = currentMaxSteps)
                 Log.i(TAG, "Task completed successfully: $task")
             } catch (e: Exception) {
                 Log.e(TAG, "Task failed with an exception: $task", e)
@@ -371,10 +386,39 @@ class AgentService : Service() {
         // Complete the delegation deferred so the chat agent gets the result
         taskCompletionDeferred?.let { deferred ->
             if (!deferred.isCompleted) {
-                val finalText = agent.state.lastModelOutput?.nextGoal
-                    ?: agent.state.lastModelOutput?.evaluationPreviousGoal
-                    ?: "Overlay task completed."
-                Log.i(TAG, "Completing taskCompletionDeferred with: ${finalText.take(100)}")
+                // Build a comprehensive result from ALL action results across all steps
+                val allResults = agent.history.history.flatMap { it.result }
+                val extractedContents = allResults
+                    .mapNotNull { it.extractedContent }
+                    .filter { it.isNotBlank() }
+                val longTermMemories = allResults
+                    .mapNotNull { it.longTermMemory }
+                    .filter { it.isNotBlank() }
+                val errors = allResults
+                    .mapNotNull { it.error }
+                    .filter { it.isNotBlank() }
+
+                val finalText = buildString {
+                    if (extractedContents.isNotEmpty()) {
+                        appendLine("=== RESULTS ===")
+                        extractedContents.forEach { appendLine(it) }
+                    }
+                    if (longTermMemories.isNotEmpty()) {
+                        appendLine("=== SUMMARY ===")
+                        longTermMemories.forEach { appendLine(it) }
+                    }
+                    if (errors.isNotEmpty()) {
+                        appendLine("=== ERRORS ===")
+                        errors.forEach { appendLine(it) }
+                    }
+                    // Fallback if nothing was captured
+                    if (isEmpty()) {
+                        append(agent.state.lastModelOutput?.nextGoal
+                            ?: "Overlay task completed.")
+                    }
+                }.trim()
+
+                Log.i(TAG, "Completing taskCompletionDeferred with: ${finalText.take(200)}")
                 deferred.complete(finalText)
             }
             taskCompletionDeferred = null
