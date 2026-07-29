@@ -18,6 +18,7 @@ import com.twent.core.agentrun.AgentRun
 import com.twent.core.agentrun.AgentRunExecutor
 import kotlinx.coroutines.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.system.measureTimeMillis

@@ -74,7 +74,8 @@ class SubagentTools(private val context: Context) {
 
         // OVERLAY agent: launch ConversationalAgentService with the task description
         if (agentType == AgentType.OVERLAY) {
-            return delegateOverlaySubagent(tool, taskDescription)
+            // delegateOverlaySubagent is suspend; bridge from non-suspend executor
+            return kotlinx.coroutines.runBlocking { delegateOverlaySubagent(tool, taskDescription) }
         }
 
         // AI_CHAT agent: existing path via AgentRunExecutor
