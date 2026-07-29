@@ -612,7 +612,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / Composio event / manual. Each bot runs through a specific agent type: AI_CHAT (standard text-in/text-out chat agent) or OVERLAY (the voice/screen-observing overlay agent activated via home/power-button-long-press/voice). When an OVERLAY bot is triggered, the overlay opens and the bot's prompt is auto-inserted for immediate execution.",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. Each bot runs through a specific agent type: AI_CHAT (standard text-in/text-out chat agent) or OVERLAY (the voice/screen-observing overlay agent activated via home/power-button-long-press/voice). When an OVERLAY bot is triggered, the overlay opens and the bot's prompt is auto-inserted for immediate execution.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -630,13 +630,13 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "trigger_type",
                                         type = "string",
-                                        description = "one of: MANUAL, SCHEDULED, WEBHOOK, MCP_EVENT, COMPOSIO_EVENT",
+                                        description = "one of: MANUAL, SCHEDULED, WEBHOOK, MCP_EVENT",
                                         required = true
                                     ),
                                     ToolParameterSchema(
                                         name = "trigger_spec",
                                         type = "string",
-                                        description = "EXACT JSON for trigger_type. For MANUAL: {\"type\":\"None\"}. For SCHEDULED: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. For WEBHOOK: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. For MCP_EVENT: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. For COMPOSIO_EVENT: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. CRITICAL: use EXACTLY these JSON keys — type must be the class name (None/Schedule/Webhook/McpEvent/ComposioEvent), not the trigger_type enum value. Use camelCase field names (cronExpression not cron_expression).",
+                                        description = "EXACT JSON for trigger_type. For MANUAL: {\"type\":\"None\"}. For SCHEDULED: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. For WEBHOOK: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. For MCP_EVENT: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. CRITICAL: use EXACTLY these JSON keys — type must be the class name (None/Schedule/Webhook/McpEvent), not the trigger_type enum value. Use camelCase field names (cronExpression not cron_expression).",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -914,7 +914,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent (Hermes-style). Same system prompts, tools, and LLM config as you; only the initial message differs. Use agent_type=OVERLAY to delegate to the voice/screen overlay agent instead of the chat agent — the overlay opens, observes the screen, and executes the task using UI automation. OVERLAY delegation runs SYNCHRONOUSLY: you will receive the overlay agent's final result before continuing. The overlay agent can also delegate back to you via its delegate_to_chat action if it needs capabilities it lacks (web search, terminal, files, APIs, etc.).",
+                            description = "Delegate a sub-task to a subagent. Use agent_type=OVERLAY for ANY task involving phone UI — opening apps, checking notifications, tapping buttons, reading the screen, sending SMS, or any interaction with the phone's interface. The overlay agent can see the screen and operate the phone. OVERLAY delegation runs SYNCHRONOUSLY: you receive the result before continuing. Use agent_type=AI_CHAT (default) for non-UI subtasks that benefit from a separate focused run.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1826,7 +1826,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/Composioevent/manualtrigger。Eachbotruns through aspecificagent type: AI_CHAT (standardtext-in/text-outchat agent) or OVERLAY (thevoice/screen-observingoverlay agentactivated via home/power-button-long-press/voice)。When anOVERLAYbotistriggered，theoverlayopens andthebot'spromptisauto-insertedforexecution。",
+                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。Eachbotruns through aspecificagent type: AI_CHAT (standardtext-in/text-outchat agent) or OVERLAY (thevoice/screen-observingoverlay agentactivated via home/power-button-long-press/voice)。When anOVERLAYbotistriggered，theoverlayopens andthebot'spromptisauto-insertedforexecution。",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1844,13 +1844,13 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "trigger_type",
                                         type = "string",
-                                        description = "MANUAL/SCHEDULED/WEBHOOK/MCP_EVENT/COMPOSIO_EVENT ",
+                                        description = "MANUAL/SCHEDULED/WEBHOOK/MCP_EVENT",
                                         required = true
                                     ),
                                     ToolParameterSchema(
                                         name = "trigger_spec",
                                         type = "string",
-                                        description = "MANUALpair: {\"type\":\"None\"}. SCHEDULEDpair: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. WEBHOOKpair: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. MCP_EVENTpair: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. COMPOSIO_EVENTpair: {\"type\":\"ComposioEvent\",\"toolkit\":\"...\",\"triggerName\":\"...\"}. note: typevalueyesclass(None/Schedule/Webhook/McpEvent/ComposioEvent)，fieldusing(cronExpression)",
+                                        description = "MANUALpair: {\"type\":\"None\"}. SCHEDULEDpair: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. WEBHOOKpair: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. MCP_EVENTpair: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. note: typevalueyesclass(None/Schedule/Webhook/McpEvent)，fieldusing(cronExpression)",
                                         required = true
                                     ),
                                     ToolParameterSchema(
