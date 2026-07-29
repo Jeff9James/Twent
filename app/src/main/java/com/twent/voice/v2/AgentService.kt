@@ -58,6 +58,7 @@ class AgentService : Service() {
     private lateinit var llmAdapter: AgentLlmAdapter
     private lateinit var actionExecutor: ActionExecutor
     private lateinit var overlayManager: OverlayManager
+    private var agentJob: kotlinx.coroutines.Job? = null
 
     companion object {
         private const val NOTIFICATION_CHANNEL_ID = "AgentServiceChannelV2"
@@ -116,6 +117,7 @@ class AgentService : Service() {
         fun stop(context: Context) {
             Log.d("AgentService", "External stop request received.")
             shouldStopTask = true
+            // Also cancel any running agent coroutine immediately
             val intent = Intent(context, AgentService::class.java).apply {
                 action = ACTION_STOP_SERVICE
             }
@@ -245,6 +247,8 @@ class AgentService : Service() {
             shouldStopTask = true
             isTaskPaused = false
             isFollowUpShowing = false
+            agentJob?.cancel()
+            agentJob = null
             visualFeedbackManager.hideTopLeftTaskControls()
             visualFeedbackManager.hideTaskActiveGlow()
             visualFeedbackManager.hideInputBox()
@@ -259,6 +263,10 @@ class AgentService : Service() {
             shouldStopTask = true
             isTaskPaused = false
             isFollowUpShowing = true
+            // Immediately cancel the running agent coroutine so it stops
+            // mid-operation (screenshot, LLM call, action execution)
+            agentJob?.cancel()
+            agentJob = null
             visualFeedbackManager.hideFullScreenTapOverlay()
             visualFeedbackManager.hideInputBox()
             visualFeedbackManager.hideThinkingIndicator()
@@ -372,8 +380,13 @@ class AgentService : Service() {
 
             try {
                 Log.i(TAG, "Executing task: $task (maxSteps=$currentMaxSteps)")
-                agent.run(task, maxSteps = currentMaxSteps)
+                agentJob = serviceScope.launch {
+                    agent.run(task, maxSteps = currentMaxSteps)
+                }
+                agentJob?.join()
                 Log.i(TAG, "Task completed successfully: $task")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                Log.i(TAG, "Task cancelled by user: $task")
             } catch (e: Exception) {
                 Log.e(TAG, "Task failed with an exception: $task", e)
             }
@@ -478,6 +491,8 @@ class AgentService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         Log.d(TAG, "onDestroy: Service is being destroyed.")
+        agentJob?.cancel()
+        agentJob = null
         OverlayDispatcher.clearAll()
         overlayManager.stopObserving()
         isRunning = false

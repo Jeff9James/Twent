@@ -76,6 +76,9 @@ class Agent(
         Log.d(TAG, "--- Agent starting task: '$initialTask' ---")
 
         while (!state.stopped && state.nSteps <= maxSteps) {
+            // Throw CancellationException immediately if coroutine was cancelled
+            kotlinx.coroutines.ensureActive()
+
             // Check if task was stopped externally (via stop button)
             if (com.twent.voice.v2.AgentService.shouldStopTask) {
                 Log.d(TAG, "--- ⛔ External stop requested - stopping execution ---")
@@ -220,6 +223,8 @@ class Agent(
 
                 val result = try {
                     actionExecutor.execute(action, screenState, context)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e // Re-throw so coroutine cancellation propagates
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Exception executing action '${action::class.simpleName}': ${e.message}", e)
                     ActionResult(error = "Exception during execution: ${e.message}")
