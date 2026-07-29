@@ -795,6 +795,9 @@ Format your response clearly with headings and bullet points.
     // asking to DO something (open X, search for X, send a message...).
     private fun isGuideQuery(text: String): Boolean {
         val lower = text.lowercase().trim()
+        // Delegated tasks are never guide queries — they must go to automation
+        if (lower.startsWith("[delegated task")) return false
+
         // Strong guide signals — question words + screen-related context
         val guidePatterns = listOf(
             Regex("""(?:where|what|which)\s+(?:is|are|was|were|do|does)\s+(?:the\s+|my\s+|a\s+|an\s+)?"""),
