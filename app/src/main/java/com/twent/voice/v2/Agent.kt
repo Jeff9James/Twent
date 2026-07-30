@@ -14,6 +14,7 @@ import com.twent.overlay.OverlayDispatcher
 import com.twent.overlay.OverlayPriority
 import com.twent.overlay.OverlayPosition
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 
 /**
  * The main conductor of the agent.
