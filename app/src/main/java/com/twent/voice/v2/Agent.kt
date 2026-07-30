@@ -13,8 +13,9 @@ import com.twent.voice.utilities.SpeechCoordinator
 import com.twent.overlay.OverlayDispatcher
 import com.twent.overlay.OverlayPriority
 import com.twent.overlay.OverlayPosition
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
 
 /**
  * The main conductor of the agent.
@@ -78,7 +79,7 @@ class Agent(
 
         while (!state.stopped && state.nSteps <= maxSteps) {
             // Throw CancellationException immediately if coroutine was cancelled
-            kotlinx.coroutines.ensureActive()
+            currentCoroutineContext().ensureActive()
 
             // Check if task was stopped externally (via stop button)
             if (com.twent.voice.v2.AgentService.shouldStopTask) {
