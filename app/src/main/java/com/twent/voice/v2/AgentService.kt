@@ -24,6 +24,7 @@ import com.twent.voice.v2.llm.AgentLlmAdapter
 import com.twent.voice.v2.message_manager.MemoryManager
 import com.twent.voice.v2.perception.Perception
 import com.twent.voice.v2.perception.SemanticParser
+import com.twent.core.agent.v2.perception.AppCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,6 +59,7 @@ class AgentService : Service() {
     private lateinit var llmAdapter: AgentLlmAdapter
     private lateinit var actionExecutor: ActionExecutor
     private lateinit var overlayManager: OverlayManager
+    private lateinit var appCatalog: AppCatalog
     private var agentJob: kotlinx.coroutines.Job? = null
 
     companion object {
@@ -171,6 +173,7 @@ class AgentService : Service() {
             maxRetry = 10
         )
         actionExecutor = ActionExecutor(Finger(this))
+        appCatalog = AppCatalog(this)
         agent = Agent(
             settings,
             memoryManager,
@@ -374,6 +377,16 @@ class AgentService : Service() {
 
             val task = taskQueue.poll() ?: continue
             currentTask = task
+            // Tappy-style @-mention pre-launch: scan task for @appName and launch it
+            val mentions = appCatalog.extractMentions(task)
+            if (mentions.isNotEmpty()) {
+                for (mention in mentions) {
+                    if (appCatalog.preLaunchApp(mention)) {
+                        Log.i(TAG, "Pre-launched app: @$mention")
+                        kotlinx.coroutines.delay(500) // Wait for app to start
+                    }
+                }
+            }
 
             // Update notification for the new task
             notificationManager.notify(NOTIFICATION_ID, createNotification("Agent is running task: $task"))

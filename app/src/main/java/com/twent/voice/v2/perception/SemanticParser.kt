@@ -230,16 +230,12 @@ class SemanticParser {
                 val centerX = (bounds.left + bounds.right) / 2
                 val centerY = (bounds.top + bounds.bottom) / 2
 
-                // Format: [1] text:"<text>" <resource-id> <ExtraInfo> <class_name> [region] @(x,y) [l,t,r,b]
-                builder.append("$indent$newMarker[$interactiveElementCounter] ")
-                    .append("text:\"${visibleText.replace("\n", " ")}\" ")
-                    .append("<$resourceId> ")
-                    .append("<$extraInfo> ")
-                    .append("<$simpleClassName> ")
-                    .append("[$screenRegion]")
-                    .append(" @($centerX,$centerY)")
-                    .append(" [${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]")
-                    .append("\n")
+                // NeuralBridge-style compact tabular format (73% token reduction)
+                // Format: index\tresourceId\ttext\tdescription\tflags\tbounds
+                val rid = resourceId.substringAfterLast('.')
+                val flags = buildFlags(node)
+                val boundsStr = "[${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]"
+                builder.appendLine("${interactiveElementCounter}\t${rid}\t${visibleText.replace("\n", " ")}\t\t${flags}\t${boundsStr}")
 
             } else {
                 // Just text
@@ -271,7 +267,6 @@ class SemanticParser {
         val bottomY = bounds.bottom.toFloat()
         val centerY = (topY + bottomY) / 2f
         val relativeY = centerY / screenHeight
-
         return when {
             relativeY < 0.08f -> "TOP_BAR"
             relativeY < 0.15f -> "TOP_SECTION"
@@ -279,6 +274,20 @@ class SemanticParser {
             relativeY < 0.92f -> "BOTTOM_SECTION"
             else -> "BOTTOM_BAR"
         }
+    }
+
+    /** NeuralBridge-style compact flag builder */
+    private fun buildFlags(node: AccessibilityNodeInfo): String {
+        val flags = mutableListOf<String>()
+        if (node.isClickable) flags.add("c")
+        if (node.isFocusable) flags.add("f")
+        if (node.isScrollable) flags.add("s")
+        if (node.isLongClickable) flags.add("l")
+        if (node.isCheckable) flags.add("k")
+        if (node.isEditable) flags.add("e")
+        if (node.isEnabled) flags.add("n")
+        return flags.joinToString(",")
+    }
     }
     // --- Original Public API (Maintained) ---
 

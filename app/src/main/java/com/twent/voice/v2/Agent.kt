@@ -16,6 +16,7 @@ import com.twent.overlay.OverlayPosition
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import android.os.SystemClock
 
 /**
  * The main conductor of the agent.
@@ -38,6 +39,10 @@ class Agent(
     private val actionExecutor: ActionExecutor,
     private val context: Context
 ) {
+    companion object {
+        private const val QUIET_MS = 600L    // Wait 600ms of no accessibility events
+        private const val SETTLE_CAP_MS = 4000L  // Cap at 4s max
+    }
     // The agent's internal state, which is updated at each step.
     val state: AgentState = AgentState()
     private val TAG = "AgentV2"
@@ -179,11 +184,8 @@ class Agent(
                         position = OverlayPosition.TOP
                     )
 
-                    // Speak the LLM's own words (nextGoal)
-                    val nextGoal = agentOutput.nextGoal.orEmpty()
-                    if (nextGoal.isNotBlank() && nextGoal.length in 3..120) {
-                        speechCoordinator.speakToUser(nextGoal)
-                    }
+                    // Don't speak every step — only on completion or failure
+                    // TTS per step adds latency and is noisy for the user
                 }
 
             // 4. ACT: Execute the LLM's planned actions.
@@ -304,7 +306,10 @@ class Agent(
             }
 
             state.nSteps++
-            delay(1000) // A small, polite delay between steps.
+            // Event-debounced idle: wait for screen to settle (Tappy/NeuralBridge style)
+            // Instead of a fixed 1000ms delay, we wait for accessibility events to quiet down.
+            // This is much faster when the UI settles quickly, and still handles slow transitions.
+            waitForIdle()
         }
 
         // --- Loop Finished ---
@@ -316,6 +321,34 @@ class Agent(
             visualFeedbackManager.hideTaskActiveGlow()
         } else {
             Log.d(TAG,"--- 🏁 Agent run finished. ---")
+        }
+    }
+
+    /**
+     * Event-debounced idle detection (Tappy/NeuralBridge style).
+     * Waits for QUIET_MS of no accessibility events, capped at SETTLE_CAP_MS.
+     * This replaces the fixed 1000ms delay with adaptive waiting.
+     */
+    private suspend fun waitForIdle() {
+        val service = com.twent.services.automation.OperitAutomationService.instance ?: run {
+            delay(300)
+            return
+        }
+        val start = SystemClock.uptimeMillis()
+        var lastSeen = service.lastEventUptime
+
+        // Phase 1: Wait for at least one event (screen is changing)
+        while (service.lastEventUptime == lastSeen) {
+            delay(50)
+            if (SystemClock.uptimeMillis() - start > SETTLE_CAP_MS) return
+        }
+
+        // Phase 2: Wait for quiet period (no events for QUIET_MS)
+        while (true) {
+            val quietFor = SystemClock.uptimeMillis() - service.lastEventUptime
+            if (quietFor >= QUIET_MS) return
+            if (SystemClock.uptimeMillis() - start > SETTLE_CAP_MS) return
+            delay(50)
         }
     }
 }

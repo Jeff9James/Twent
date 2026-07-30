@@ -7,7 +7,6 @@ import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.RequiresApi
-import com.twent.services.automation.OperitAutomationService
 import com.twent.voice.api.Finger
 import com.twent.voice.utilities.SpeechCoordinator
 import com.twent.voice.utilities.UserInputManager
@@ -19,7 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlin.system.measureTimeMillis
 import kotlin.text.removePrefix
 
 /**
@@ -107,46 +105,14 @@ class ActionExecutor(private val finger: Finger) {
                 val elementNode = screenAnalysis.elementMap[action.elementId]
                 if (elementNode != null) {
                     val text = getVisibleText(elementNode)
-                    val service = OperitAutomationService.instance
-
-                    var signatureBefore = ""
-                    var signatureAfter = ""
-                    var screenChanged = false
-
-                    // --- START: Time Measurement ---
-                    val diffTime = measureTimeMillis {
-                        // 1. GET SIGNATURE (The entire XML tree)
-                        signatureBefore = service?.getWindowHierarchySignature() ?: ""
-
-                        // 2. ATTEMPT 1: Polite Accessibility Action
-                        elementNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-
-                        // 3. WAIT & VERIFY
-                        // We wait for the app to process the click and update the UI
-                        delay(100)
-
-                        signatureAfter = service?.getWindowHierarchySignature() ?: ""
-
-                        // If the XML strings are different, the screen changed.
-                        screenChanged = signatureBefore != signatureAfter
-                    }
-
-                    // --- LOG THE RESULT ---
-                    Log.d("ActionExecutor", "Signature diff + 100ms delay took ${diffTime}ms. Screen changed: $screenChanged")
-
-                    if (screenChanged) {
-                        ActionResult(longTermMemory = "Clicked element '$text'. Screen updated successfully.")
+                    val center = getCenterFromNode(elementNode)
+                    if (center != null) {
+                        // NeuralBridge-style: always use direct coordinate tap via dispatchGesture
+                        // This is ~2ms vs performAction which is 300-1000ms
+                        finger.tap(center.first, center.second)
+                        ActionResult(longTermMemory = "Tapped element '$text' at ${center.first},${center.second}")
                     } else {
-                        // 4. ESCALATE: BRUTE FORCE TAP
-                        // The XML is identical, so the app ignored the click.
-                        val center = getCenterFromNode(elementNode)
-                        if (center != null) {
-                            finger.tap(center.first, center.second)
-                            delay(500) // Wait for the physical tap to register
-                            ActionResult(longTermMemory = "Accessibility click failed (screen didn't change). Escalated to physical tap at ${center.first},${center.second} on '$text'.")
-                        } else {
-                            ActionResult(error = "Click sent to '$text' but screen did not change, and cannot find coordinates for physical retry.")
-                        }
+                        ActionResult(error = "Element '$text' has no visible bounds for tapping.")
                     }
                 } else {
                     ActionResult(error = "Element with ID ${action.elementId} not found.")
@@ -262,23 +228,18 @@ class ActionExecutor(private val finger: Finger) {
                 val elementNode = screenAnalysis.elementMap[action.index]
                 if (elementNode != null) {
                     val text = getVisibleText(elementNode)
-                    val resourceId = elementNode.viewIdResourceName ?: ""
-                    val extraInfo = getExtraInfo(elementNode)
-                    val className = (elementNode.className ?: "").removePrefix("android.")
-
                     val center = getCenterFromNode(elementNode)
                     if (center != null) {
-                        elementNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                        delay(200)
+                        // NeuralBridge-style: direct coordinate tap, then type
+                        finger.tap(center.first, center.second)
+                        delay(50) // Brief pause for focus
                         finger.type(action.text)
-                        delay(100)
-                        finger.enter()
-                        ActionResult(longTermMemory = "Tapped, typed '${action.text}', and pressed Enter on element: text:$text <$resourceId> <$extraInfo> <$className>.")
+                        ActionResult(longTermMemory = "Tapped, typed '${action.text}' on element: text:$text at ${center.first},${center.second}")
                     } else {
-                        ActionResult(error = "Element with ID ${action.index} has no visible bounds.")
+                        ActionResult(error = "Element '$text' has no visible bounds for tapping.")
                     }
                 } else {
-                    ActionResult(error = "Element with ID ${action.index} for input not found.")
+                    ActionResult(error = "Element with ID ${action.index} not found.")
                 }
             }
 

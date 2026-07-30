@@ -129,7 +129,6 @@ class Finger(private val context: Context) {
             throw IllegalStateException("OperitAutomationService is not connected. Cannot type text.")
         }
         svc.typeTextInFocusedField(text)
-        this.enter()
     }
 
     /**

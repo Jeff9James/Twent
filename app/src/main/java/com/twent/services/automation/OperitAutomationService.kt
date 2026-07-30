@@ -824,8 +824,6 @@ class OperitAutomationService : AccessibilityService() {
         if (wasFloatingVisible) {
             try {
                 floatingService?.setFloatingWindowVisible(false)
-                // Small delay to ensure the window is hidden before capture
-                delay(100)
             } catch (e: Exception) {
                 Log.e("ScreenshotUtil", "Failed to hide floating window", e)
             }
