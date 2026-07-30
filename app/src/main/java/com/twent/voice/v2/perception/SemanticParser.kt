@@ -288,7 +288,6 @@ class SemanticParser {
         if (node.isEnabled) flags.add("n")
         return flags.joinToString(",")
     }
-    }
     // --- Original Public API (Maintained) ---
 
     /**
