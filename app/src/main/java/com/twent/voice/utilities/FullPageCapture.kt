@@ -6,7 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.Log
 import com.twent.services.automation.OperitAutomationService
-import com.twent.voice.api.Finger
+import com.twent.voice.v2.engine.GestureEngine
 import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -32,7 +32,10 @@ class FullPageCapture private constructor(private val context: Context) {
         }
     }
 
-    private val finger by lazy { Finger(context) }
+    private val gestureEngine by lazy {
+        val svc = OperitAutomationService.instance
+        if (svc != null) GestureEngine(svc) else null
+    }
 
     /**
      * Capture full page content by scrolling and taking multiple screenshots.
@@ -51,7 +54,13 @@ class FullPageCapture private constructor(private val context: Context) {
             // Scroll and capture
             for (i in 0 until MAX_SCROLLS) {
                 Log.d(TAG, "Scrolling down: ${i + 1}/$MAX_SCROLLS")
-                finger.scrollDown(SCROLL_AMOUNT)
+                gestureEngine?.let { engine ->
+                    val dm = context.resources.displayMetrics
+                    val x = dm.widthPixels / 2f
+                    val startY = dm.heightPixels * 0.7f
+                    val endY = dm.heightPixels * 0.3f
+                    engine.executeSwipe(x, startY, x, endY, 300L)
+                }
                 delay(SCROLL_DELAY_MS)
 
                 val screenshot = captureCurrentScreen()

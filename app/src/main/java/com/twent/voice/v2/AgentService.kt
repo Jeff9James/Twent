@@ -13,8 +13,11 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.twent.R
-import com.twent.voice.api.Eyes
-import com.twent.voice.api.Finger
+import com.twent.services.automation.OperitAutomationService
+import com.twent.voice.v2.engine.GestureEngine
+import com.twent.voice.v2.engine.InputEngine
+import com.twent.voice.v2.engine.UiTreeWalker
+import com.twent.voice.v2.engine.ScreenshotEngine
 import com.twent.overlay.OverlayDispatcher
 import com.twent.voice.utilities.VisualFeedbackManager
 import com.twent.overlay.OverlayManager
@@ -23,7 +26,6 @@ import com.twent.voice.v2.fs.FileSystem
 import com.twent.voice.v2.llm.AgentLlmAdapter
 import com.twent.voice.v2.message_manager.MemoryManager
 import com.twent.voice.v2.perception.Perception
-import com.twent.voice.v2.perception.SemanticParser
 import com.twent.core.agent.v2.perception.AppCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -167,12 +169,36 @@ class AgentService : Service() {
         settings = AgentSettings() // Use default settings for now
         fileSystem = FileSystem(this,)
         memoryManager = MemoryManager(this, "", fileSystem, settings)
-        perception = Perception(Eyes(this), SemanticParser())
+        val service = OperitAutomationService.instance
+
+        // Lazy initialization — engines are created when first accessed
+        // so the accessibility service has time to connect
+        val gestureEngine by lazy {
+            val svc = OperitAutomationService.instance
+            requireNotNull(svc) { "OperitAutomationService not connected" }
+            GestureEngine(svc)
+        }
+        val inputEngine by lazy {
+            val svc = OperitAutomationService.instance
+            requireNotNull(svc) { "OperitAutomationService not connected" }
+            InputEngine(svc)
+        }
+        val uiTreeWalker by lazy {
+            val svc = OperitAutomationService.instance
+            requireNotNull(svc) { "OperitAutomationService not connected" }
+            UiTreeWalker(svc)
+        }
+
+        // Perception and ActionExecutor use lazy engines — safe to create early
+        perception = Perception(lazy { uiTreeWalker })
+        actionExecutor = ActionExecutor(
+            gestureEngine = lazy { gestureEngine },
+            inputEngine = lazy { inputEngine }
+        )
         llmAdapter = AgentLlmAdapter(
             context = this,
             maxRetry = 10
         )
-        actionExecutor = ActionExecutor(Finger(this))
         appCatalog = AppCatalog(this)
         agent = Agent(
             settings,

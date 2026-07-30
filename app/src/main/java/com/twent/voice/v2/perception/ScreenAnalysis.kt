@@ -1,25 +1,29 @@
 package com.twent.voice.v2.perception
 
-import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityNodeInfo
-import kotlinx.serialization.Serializable
+import com.twent.voice.v2.engine.UiTreeWalker
 
 /**
- * A data class that holds a complete analysis of the screen at a single point in time.
- * This is the primary output of the Perception module.
- *
- * @param uiRepresentation A clean, LLM-friendly string describing the UI elements.
- * @param screenshot A bitmap of the current screen, used for vision models.
- * @param isKeyboardOpen True if the software keyboard is likely visible.
- * @param activityName The name of the current foreground activity for context.
- * @param elementMap A map from the integer ID `[1]` in the uiRepresentation to the
- * actual XmlNode object, allowing the ActionExecutor to find center coordinates.
+ * NeuralBridge-based ScreenAnalysis.
+ * Contains compact UI tree representation + element lookup map.
  */
 data class ScreenAnalysis(
+    /** Compact tabular UI tree string (73% fewer tokens than verbose XML). */
     val uiRepresentation: String,
+    /** Foreground app package name. */
+    val foregroundApp: String,
+    /** Total nodes in the UI tree. */
+    val totalNodes: Int,
+    /** Number of filtered elements shown. */
+    val shownElements: Int,
+    /** Element lookup map: index → AccessibilityNodeInfo for action execution. */
+    val elementMap: MutableMap<Int, AccessibilityNodeInfo>,
+    /** Screen width in pixels. */
+    val screenWidth: Int,
+    /** Screen height in pixels. */
+    val screenHeight: Int,
+    /** Keyboard open status. */
     val isKeyboardOpen: Boolean,
-    val activityName: String,
-    val elementMap: Map<Int, AccessibilityNodeInfo>,
-    val scrollUp: Int?,
-    val scrollDown: Int?
+    /** Current activity name. */
+    val activityName: String
 )

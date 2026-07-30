@@ -48,8 +48,7 @@ import com.twent.voice.data.UserMemory
 import com.twent.voice.utilities.ServicePermissionManager
 import com.twent.voice.utilities.OperitStateManager
 import com.twent.voice.v2.perception.Perception
-import com.twent.voice.v2.perception.SemanticParser
-import com.twent.voice.api.Eyes
+import com.twent.voice.v2.engine.UiTreeWalker
 import com.twent.voice.utilities.FullPageCapture
 import com.twent.data.preferences.ApiPreferences
 import com.twent.data.repository.ChatHistoryManager
@@ -372,8 +371,9 @@ Current Time : {time_context}
 
                     // For images in content, we'll describe them via the perception system
                     // Use the perception to analyze screen structure including images
-                    perception = Perception(Eyes(this), SemanticParser())
-                    val analysis = perception.analyze(all = true)
+                    val service = com.twent.services.automation.OperitAutomationService.instance
+                    perception = Perception(lazy { UiTreeWalker(service!!) })
+                    val analysis = perception.analyze()
 
                     // Combine text content with structural analysis
                     fullContent = "${analysis.uiRepresentation}\n\n--- Full Text Content ---\n\n$screenText"
@@ -834,10 +834,9 @@ Format your response clearly with headings and bullet points.
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun handleGuideQuery(userInput: String) {
         // 1. Capture screen + accessibility tree
-        val eyes = Eyes(this)
-        val parser = com.twent.voice.v2.perception.SemanticParser()
-        val perceptionInstance = Perception(eyes, parser)
-        val analysis = perceptionInstance.analyze(all = true)
+        val service = com.twent.services.automation.OperitAutomationService.instance
+        val perceptionInstance = Perception(lazy { UiTreeWalker(service!!) })
+        val analysis = perceptionInstance.analyze()
 
         // 2. Build guide prompt with screen context
         val guidePrompt = buildGuidePrompt(userInput, analysis.uiRepresentation)
@@ -993,8 +992,9 @@ If the user asks to stop, cancel, or kill this task, you MUST use the "KillTask"
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun updateSystemPromptWithScreenContext() {
         try {
-            perception = Perception(Eyes(this), SemanticParser())
-            val analysis = perception.analyze(all = true)
+            val service = com.twent.services.automation.OperitAutomationService.instance
+            perception = Perception(lazy { UiTreeWalker(service!!) })
+            val analysis = perception.analyze()
             Log.d("ConvAgent", "Screen analysis: ${analysis.uiRepresentation}")
             val currentPrompt = conversationHistory.firstOrNull()?.second
                 ?.filterIsInstance<TextPart>()?.firstOrNull()?.text ?: return

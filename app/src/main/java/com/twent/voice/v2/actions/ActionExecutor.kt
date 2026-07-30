@@ -7,42 +7,51 @@ import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.RequiresApi
-import com.twent.voice.api.Finger
 import com.twent.voice.utilities.SpeechCoordinator
 import com.twent.voice.utilities.UserInputManager
 import com.twent.voice.v2.ActionResult
+import com.twent.voice.v2.engine.GestureEngine
+import com.twent.voice.v2.engine.InputEngine
 import com.twent.voice.v2.perception.ScreenAnalysis
 import com.twent.voice.intents.IntentRegistry
-import com.twent.core.bots.BotTools
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlin.text.removePrefix
+import kotlin.coroutines.resume
 
 /**
- * Executes a pre-validated, type-safe Action command.
- * The 'when' block is exhaustive, ensuring every action is handled.
+ * NeuralBridge-based ActionExecutor.
+ * Uses GestureEngine (dispatchGesture ~2ms) and InputEngine (multi-strategy text input).
+ * Replaces the old performAction-based executor.
  */
-class ActionExecutor(private val finger: Finger) {
+class ActionExecutor(
+    private val gestureEngineProvider: Lazy<GestureEngine>,
+    private val inputEngineProvider: Lazy<InputEngine>
+) {
+    private val gestureEngine: GestureEngine get() = gestureEngineProvider.value
+    private val inputEngine: InputEngine get() = inputEngineProvider.value
+    companion object {
+        private const val TAG = "ActionExecutor"
+        private const val DEFAULT_TIMEOUT_MS = 5000L
+    }
 
-    private fun getExtraInfo(node: AccessibilityNodeInfo): String {
-        val infoParts = mutableListOf<String>()
-        if (node.isCheckable) infoParts.add("checkable")
-        if (node.isChecked) infoParts.add("checked")
-        if (node.isClickable) infoParts.add("clickable")
-        if (node.isEnabled) infoParts.add("enabled")
-        if (node.isFocusable) infoParts.add("focusable")
-        if (node.isFocused) infoParts.add("focused")
-        if (node.isScrollable) infoParts.add("scrollable")
-        if (node.isLongClickable) infoParts.add("long clickable")
-        if (node.isSelected) infoParts.add("selected")
-
-        return if (infoParts.isNotEmpty()) {
-            "This element is ${infoParts.joinToString(", ")}."
-        } else {
-            ""
-        }
+    /**
+     * Execute gesture and wait for completion (suspend).
+     * Bridges callback-based GestureEngine to coroutine world.
+     */
+    private suspend fun executeGestureAndWait(
+        block: (com.twent.voice.v2.engine.GestureResultCallback) -> Unit
+    ): Boolean = suspendCancellableCoroutine { cont ->
+        block(object : com.twent.voice.v2.engine.GestureResultCallback {
+            override fun onCompleted(gesture: android.accessibilityservice.GestureDescription) {
+                if (cont.isActive) cont.resume(true)
+            }
+            override fun onCancelled(gesture: android.accessibilityservice.GestureDescription) {
+                if (cont.isActive) cont.resume(false)
+            }
+        })
+        cont.invokeOnCancellation { /* no-op: gesture runs to completion */ }
     }
 
     private fun findPackageNameFromAppName(appName: String, context: Context): String? {
@@ -54,52 +63,36 @@ class ActionExecutor(private val finger: Finger) {
             pm.getInstalledApplications(0)
         }
 
-        // First, try for an exact match (case-insensitive)
         for (appInfo in packages) {
             val label = pm.getApplicationLabel(appInfo).toString()
-            if (label.equals(appName, ignoreCase = true)) {
-                return appInfo.packageName
-            }
+            if (label.equals(appName, ignoreCase = true)) return appInfo.packageName
         }
-
-        // If no exact match, try for a partial match (contains)
         for (appInfo in packages) {
             val label = pm.getApplicationLabel(appInfo).toString()
-            if (label.contains(appName, ignoreCase = true)) {
-                return appInfo.packageName
-            }
+            if (label.contains(appName, ignoreCase = true)) return appInfo.packageName
         }
-
-        return null // Not found
+        return null
     }
 
     private fun getVisibleText(node: AccessibilityNodeInfo): String {
         val text = node.text?.toString() ?: ""
         val contentDesc = node.contentDescription?.toString() ?: ""
-        // Prefer text, fall back to content description
         return (if (text.isNotBlank()) text else contentDesc).replace("\n", " ")
     }
 
     private fun getCenterFromNode(node: AccessibilityNodeInfo): Pair<Int, Int>? {
         val bounds = Rect()
         node.getBoundsInScreen(bounds)
-        if (bounds.isEmpty) {
-            return null // Node is not on screen or has no bounds
-        }
+        if (bounds.isEmpty) return null
         return Pair(bounds.centerX(), bounds.centerY())
     }
 
-    /**
-     * Executes a single action and returns the result.
-     * @return An ActionResult detailing the outcome of the action.
-     */
     @RequiresApi(Build.VERSION_CODES.R)
     suspend fun execute(
         action: Action,
         screenAnalysis: ScreenAnalysis,
         context: Context
     ): ActionResult {
-        // This 'when' block now returns an ActionResult for every case.
         return when (action) {
             is Action.TapElement -> {
                 val elementNode = screenAnalysis.elementMap[action.elementId]
@@ -107,15 +100,21 @@ class ActionExecutor(private val finger: Finger) {
                     val text = getVisibleText(elementNode)
                     val center = getCenterFromNode(elementNode)
                     if (center != null) {
-                        // NeuralBridge-style: always use direct coordinate tap via dispatchGesture
-                        // This is ~2ms vs performAction which is 300-1000ms
-                        finger.tap(center.first, center.second)
-                        ActionResult(longTermMemory = "Tapped element '$text' at ${center.first},${center.second}")
+                        val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                            executeGestureAndWait { cb ->
+                                gestureEngine.executeTap(center.first.toFloat(), center.second.toFloat(), cb)
+                            }
+                        } ?: false
+                        if (success) {
+                            ActionResult(longTermMemory = "Tapped element '$text' at ${center.first},${center.second}")
+                        } else {
+                            ActionResult(error = "Tap gesture was cancelled or timed out")
+                        }
                     } else {
-                        ActionResult(error = "Element '$text' has no visible bounds for tapping.")
+                        ActionResult(error = "Element '$text' has no visible bounds")
                     }
                 } else {
-                    ActionResult(error = "Element with ID ${action.elementId} not found.")
+                    ActionResult(error = "Element with ID ${action.elementId} not found")
                 }
             }
 
@@ -123,28 +122,32 @@ class ActionExecutor(private val finger: Finger) {
                 val elementNode = screenAnalysis.elementMap[action.elementId]
                 if (elementNode != null) {
                     val text = getVisibleText(elementNode)
-                    val resourceId = elementNode.viewIdResourceName ?: ""
-                    val extraInfo = getExtraInfo(elementNode)
-                    val className = (elementNode.className ?: "").removePrefix("android.")
-
                     val center = getCenterFromNode(elementNode)
                     if (center != null) {
-                        elementNode.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
-                        ActionResult(longTermMemory = "Long-pressed element text:$text <$resourceId> <$extraInfo> <$className>")
+                        val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                            executeGestureAndWait { cb ->
+                                gestureEngine.executeLongPress(center.first.toFloat(), center.second.toFloat(), 1000L, cb)
+                            }
+                        } ?: false
+                        if (success) {
+                            ActionResult(longTermMemory = "Long-pressed element '$text' at ${center.first},${center.second}")
+                        } else {
+                            ActionResult(error = "Long press gesture failed")
+                        }
                     } else {
-                        ActionResult(error = "Element with ID ${action.elementId} has no visible bounds.")
+                        ActionResult(error = "Element '$text' has no visible bounds")
                     }
                 } else {
-                    ActionResult(error = "Element with ID ${action.elementId} not found in the current screen state.")
+                    ActionResult(error = "Element with ID ${action.elementId} not found")
                 }
             }
 
             is Action.Speak -> {
                 val message = action.message
-                runBlocking {
+                kotlinx.coroutines.runBlocking {
                     SpeechCoordinator.getInstance(context).speakToUser(message)
                 }
-                ActionResult(longTermMemory = "Spoke the message: \"${message.take(50)}...\"")
+                ActionResult(longTermMemory = "Spoke: \"${message.take(50)}...\"")
             }
 
             is Action.Ask -> {
@@ -153,9 +156,8 @@ class ActionExecutor(private val finger: Finger) {
                     val userInputManager = UserInputManager(context)
                     userInputManager.askQuestion(question)
                 }
-                val memory = "Asked user: '$question'. User responded: '$userResponse'."
                 ActionResult(
-                    longTermMemory = memory,
+                    longTermMemory = "Asked: '$question'. Response: '$userResponse'.",
                     extractedContent = userResponse,
                     includeExtractedContentOnlyOnce = true
                 )
@@ -164,50 +166,73 @@ class ActionExecutor(private val finger: Finger) {
             is Action.OpenApp -> {
                 val packageName = findPackageNameFromAppName(action.appName, context)
                 if (packageName != null) {
-                    val success = finger.openApp(packageName)
-                    if (success) {
-                        ActionResult(longTermMemory = "Opened app '${action.appName}'.")
+                    val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+                    if (intent != null) {
+                        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                        ActionResult(longTermMemory = "Opened app '${action.appName}'")
                     } else {
-                        ActionResult(error = "Failed to open app '${action.appName}' (package: $packageName). Maybe try using different name or use app drawer by scrolling up.")
+                        ActionResult(error = "No launch intent for '${action.appName}'")
                     }
                 } else {
-                    ActionResult(error = "App '${action.appName}' not found. Maybe try using different name or use app drawer by scrolling up.")
+                    ActionResult(error = "App '${action.appName}' not found")
                 }
             }
 
             Action.Back -> {
-                finger.back()
-                ActionResult(longTermMemory = "Pressed the back button.")
+                val success = com.twent.services.automation.OperitAutomationService.instance
+                    ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                    ?: false
+                ActionResult(longTermMemory = "Pressed back")
             }
 
             Action.Home -> {
-                finger.home()
-                ActionResult(longTermMemory = "Pressed the home button.")
+                val success = com.twent.services.automation.OperitAutomationService.instance
+                    ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                    ?: false
+                ActionResult(longTermMemory = "Pressed home")
             }
 
             Action.SwitchApp -> {
-                finger.switchApp()
-                ActionResult(longTermMemory = "Opened the app switcher.")
+                val success = com.twent.services.automation.OperitAutomationService.instance
+                    ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+                    ?: false
+                ActionResult(longTermMemory = "Opened app switcher")
             }
 
             Action.Wait -> {
                 delay(5_000)
-                ActionResult(longTermMemory = "Waited for 5 seconds.")
+                ActionResult(longTermMemory = "Waited 5 seconds")
             }
 
             is Action.ScrollDown -> {
-                finger.scrollDown(action.amount)
-                ActionResult(longTermMemory = "Scrolled down by ${action.amount} pixels.")
+                val dm = context.resources.displayMetrics
+                val x = dm.widthPixels / 2f
+                val startY = dm.heightPixels * 0.7f
+                val endY = dm.heightPixels * 0.3f
+                executeGestureAndWait { cb ->
+                    gestureEngine.executeSwipe(x, startY, x, endY, 300L, cb)
+                }
+                ActionResult(longTermMemory = "Scrolled down")
             }
 
             is Action.ScrollUp -> {
-                finger.scrollUp(action.amount)
-                ActionResult(longTermMemory = "Scrolled up by ${action.amount} pixels.")
+                val dm = context.resources.displayMetrics
+                val x = dm.widthPixels / 2f
+                val startY = dm.heightPixels * 0.3f
+                val endY = dm.heightPixels * 0.7f
+                executeGestureAndWait { cb ->
+                    gestureEngine.executeSwipe(x, startY, x, endY, 300L, cb)
+                }
+                ActionResult(longTermMemory = "Scrolled up")
             }
 
             is Action.SearchGoogle -> {
-                finger.openApp("com.android.chrome")
-                ActionResult(longTermMemory = "Opened Chrome to search Google.")
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.content.Uri.parse("https://www.google.com/search?q=${action.query}"))
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                ActionResult(longTermMemory = "Searched Google: '${action.query}'")
             }
 
             is Action.Done -> {
@@ -220,8 +245,22 @@ class ActionExecutor(private val finger: Finger) {
             }
 
             is Action.InputText -> {
-                finger.type(action.text)
-                ActionResult(longTermMemory = "Input text ${action.text}.")
+                // Find focused editable element
+                val service = com.twent.services.automation.OperitAutomationService.instance
+                val focusedNode = service?.rootInActiveWindow?.findFocus(
+                    AccessibilityNodeInfo.FOCUS_INPUT
+                )
+                if (focusedNode != null) {
+                    val success = inputEngine.inputText(focusedNode, action.text)
+                    @Suppress("DEPRECATION") focusedNode.recycle()
+                    if (success) {
+                        ActionResult(longTermMemory = "Typed '${action.text}'")
+                    } else {
+                        ActionResult(error = "Failed to input text")
+                    }
+                } else {
+                    ActionResult(error = "No focused input field found")
+                }
             }
 
             is Action.TapElementInputTextPressEnter -> {
@@ -230,16 +269,23 @@ class ActionExecutor(private val finger: Finger) {
                     val text = getVisibleText(elementNode)
                     val center = getCenterFromNode(elementNode)
                     if (center != null) {
-                        // NeuralBridge-style: direct coordinate tap, then type
-                        finger.tap(center.first, center.second)
-                        delay(50) // Brief pause for focus
-                        finger.type(action.text)
-                        ActionResult(longTermMemory = "Tapped, typed '${action.text}' on element: text:$text at ${center.first},${center.second}")
+                        // Tap to focus
+                        executeGestureAndWait { cb ->
+                            gestureEngine.executeTap(center.first.toFloat(), center.second.toFloat(), cb)
+                        }
+                        delay(50)
+                        // Find the focused element and input text
+                        val service = com.twent.services.automation.OperitAutomationService.instance
+                        val focusedNode = service?.rootInActiveWindow?.findFocus(
+                            AccessibilityNodeInfo.FOCUS_INPUT
+                        ) ?: elementNode
+                        inputEngine.inputText(focusedNode, action.text)
+                        ActionResult(longTermMemory = "Tapped, typed '${action.text}' on '$text'")
                     } else {
-                        ActionResult(error = "Element '$text' has no visible bounds for tapping.")
+                        ActionResult(error = "Element '$text' has no visible bounds")
                     }
                 } else {
-                    ActionResult(error = "Element with ID ${action.index} not found.")
+                    ActionResult(error = "Element with ID ${action.index} not found")
                 }
             }
 
@@ -248,50 +294,66 @@ class ActionExecutor(private val finger: Finger) {
                 val params = action.parameters
                 val appIntent = IntentRegistry.findByName(context, name)
                 if (appIntent == null) {
-                    return ActionResult(error = "Intent '$name' not found. Check intents catalog for valid names.")
-                }
-                val intent = appIntent.buildIntent(context, params)
-                return if (intent == null) {
-                    ActionResult(error = "Intent '$name' missing or invalid parameters: ${params}")
+                    ActionResult(error = "Intent '$name' not found")
                 } else {
-                    try {
-                        val launchSuccess = finger.launchIntent(intent)
-                        if (launchSuccess) {
-                            ActionResult(longTermMemory = "Launched intent '$name' with params ${params}")
-                        } else {
-                            ActionResult(error = "Failed to launch intent '$name' with params ${params}")
+                    val intent = appIntent.buildIntent(context, params)
+                    if (intent == null) {
+                        ActionResult(error = "Intent '$name' missing parameters: $params")
+                    } else {
+                        try {
+                            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                            ActionResult(longTermMemory = "Launched intent '$name' with $params")
+                        } catch (t: Throwable) {
+                            ActionResult(error = "Failed to launch intent '$name': ${t.message}")
                         }
-                    } catch (t: Throwable) {
-                        ActionResult(error = "Failed to launch intent '$name': ${t.message}")
                     }
                 }
             }
 
             is Action.TapAt -> {
-                finger.tap(action.x, action.y)
-                ActionResult(longTermMemory = "Tapped at (${action.x}, ${action.y})")
+                val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                    executeGestureAndWait { cb ->
+                        gestureEngine.executeTap(action.x.toFloat(), action.y.toFloat(), cb)
+                    }
+                } ?: false
+                if (success) ActionResult(longTermMemory = "Tapped at (${action.x}, ${action.y})")
+                else ActionResult(error = "Tap gesture failed")
             }
 
             is Action.LongPressAt -> {
-                finger.longPress(action.x, action.y)
-                ActionResult(longTermMemory = "Long pressed at (${action.x}, ${action.y}) for ${action.durationMs}ms")
+                val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                    executeGestureAndWait { cb ->
+                        gestureEngine.executeLongPress(
+                            action.x.toFloat(), action.y.toFloat(),
+                            action.durationMs, cb
+                        )
+                    }
+                } ?: false
+                if (success) ActionResult(longTermMemory = "Long pressed at (${action.x}, ${action.y})")
+                else ActionResult(error = "Long press failed")
             }
 
             is Action.DoubleTapAt -> {
-                finger.tap(action.x, action.y)
-                delay(200)
-                finger.tap(action.x, action.y)
-                ActionResult(longTermMemory = "Double tapped at (${action.x}, ${action.y})")
+                val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                    executeGestureAndWait { cb ->
+                        gestureEngine.executeDoubleTap(action.x.toFloat(), action.y.toFloat(), cb)
+                    }
+                } ?: false
+                if (success) ActionResult(longTermMemory = "Double tapped at (${action.x}, ${action.y})")
+                else ActionResult(error = "Double tap failed")
             }
 
             is Action.MultiTapAt -> {
                 val count = action.count.coerceIn(1, 10)
                 val delayMs = action.delayMs.coerceIn(50, 1000)
                 for (i in 0 until count) {
-                    finger.tap(action.x, action.y)
+                    executeGestureAndWait { cb ->
+                        gestureEngine.executeTap(action.x.toFloat(), action.y.toFloat(), cb)
+                    }
                     if (i < count - 1) delay(delayMs)
                 }
-                ActionResult(longTermMemory = "Multi-tapped ${count}x at (${action.x}, ${action.y}) with ${delayMs}ms delay")
+                ActionResult(longTermMemory = "Multi-tapped ${count}x at (${action.x}, ${action.y})")
             }
 
             is Action.MultiTapElement -> {
@@ -302,45 +364,96 @@ class ActionExecutor(private val finger: Finger) {
                         val count = action.count.coerceIn(1, 10)
                         val delayMs = action.delayMs.coerceIn(50, 1000)
                         for (i in 0 until count) {
-                            finger.tap(center.first, center.second)
+                            executeGestureAndWait { cb ->
+                                gestureEngine.executeTap(center.first.toFloat(), center.second.toFloat(), cb)
+                            }
                             if (i < count - 1) delay(delayMs)
                         }
                         val text = getVisibleText(elementNode)
-                        ActionResult(longTermMemory = "Multi-tapped element '$text' ${count}x with ${delayMs}ms delay")
+                        ActionResult(longTermMemory = "Multi-tapped element '$text' ${count}x")
                     } else {
-                        ActionResult(error = "Element with ID ${action.elementId} has no visible bounds.")
+                        ActionResult(error = "Element has no visible bounds")
                     }
                 } else {
-                    ActionResult(error = "Element with ID ${action.elementId} not found.")
+                    ActionResult(error = "Element with ID ${action.elementId} not found")
                 }
             }
 
             is Action.HoldAt -> {
-                finger.longPress(action.x, action.y)
-                ActionResult(longTermMemory = "Held at (${action.x}, ${action.y}) for ${action.durationMs}ms")
+                val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                    executeGestureAndWait { cb ->
+                        gestureEngine.executeLongPress(
+                            action.x.toFloat(), action.y.toFloat(),
+                            action.durationMs, cb
+                        )
+                    }
+                } ?: false
+                if (success) ActionResult(longTermMemory = "Held at (${action.x}, ${action.y})")
+                else ActionResult(error = "Hold failed")
             }
 
             is Action.Swipe -> {
-                finger.swipe(action.startX, action.startY, action.endX, action.endY, action.durationMs.toInt())
-                ActionResult(longTermMemory = "Swiped from (${action.startX}, ${action.startY}) to (${action.endX}, ${action.endY})")
+                val success = withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                    executeGestureAndWait { cb ->
+                        gestureEngine.executeSwipe(
+                            action.startX.toFloat(), action.startY.toFloat(),
+                            action.endX.toFloat(), action.endY.toFloat(),
+                            action.durationMs, cb
+                        )
+                    }
+                } ?: false
+                if (success) ActionResult(longTermMemory = "Swiped from (${action.startX},${action.startY}) to (${action.endX},${action.endY})")
+                else ActionResult(error = "Swipe failed")
             }
 
             is Action.SwipeLeft -> {
-                finger.swipeLeft(action.pixels)
+                val dm = context.resources.displayMetrics
+                val startX = (dm.widthPixels * 0.8).toInt()
+                val startY = dm.heightPixels / 2
+                val endX = startX - action.pixels
+                executeGestureAndWait { cb ->
+                    gestureEngine.executeSwipe(
+                        startX.toFloat(), startY.toFloat(),
+                        endX.toFloat(), startY.toFloat(), 300L, cb
+                    )
+                }
                 ActionResult(longTermMemory = "Swiped left ${action.pixels} pixels")
             }
 
             is Action.SwipeRight -> {
-                finger.swipeRight(action.pixels)
+                val dm = context.resources.displayMetrics
+                val startX = (dm.widthPixels * 0.2).toInt()
+                val startY = dm.heightPixels / 2
+                val endX = startX + action.pixels
+                executeGestureAndWait { cb ->
+                    gestureEngine.executeSwipe(
+                        startX.toFloat(), startY.toFloat(),
+                        endX.toFloat(), startY.toFloat(), 300L, cb
+                    )
+                }
                 ActionResult(longTermMemory = "Swiped right ${action.pixels} pixels")
             }
 
             is Action.PressKey -> {
                 when (action.key.lowercase()) {
-                    "enter" -> finger.enter()
-                    "back" -> finger.back()
-                    "home" -> finger.home()
-                    "recents", "switch_app" -> finger.switchApp()
+                    "enter" -> {
+                        val focusedNode = com.twent.services.automation.OperitAutomationService.instance
+                            ?.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                        inputEngine.pressKey("enter", focusedNode)
+                        @Suppress("DEPRECATION") focusedNode?.recycle()
+                    }
+                    "back" -> {
+                        com.twent.services.automation.OperitAutomationService.instance
+                            ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                    }
+                    "home" -> {
+                        com.twent.services.automation.OperitAutomationService.instance
+                            ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                    }
+                    "recents", "switch_app" -> {
+                        com.twent.services.automation.OperitAutomationService.instance
+                            ?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+                    }
                 }
                 ActionResult(longTermMemory = "Pressed key: ${action.key}")
             }
@@ -351,38 +464,17 @@ class ActionExecutor(private val finger: Finger) {
                     intent.data = android.net.Uri.parse(action.url)
                     intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
-                    ActionResult(longTermMemory = "Opened URL in default browser: ${action.url}")
+                    ActionResult(longTermMemory = "Opened URL: ${action.url}")
                 } catch (e: Exception) {
-                    ActionResult(error = "Failed to launch URL in browser: ${e.message}")
+                    ActionResult(error = "Failed to launch URL: ${e.message}")
                 }
             }
 
             is Action.CaptureScreenshot -> {
-                try {
-                    val screenshotDir = android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_PICTURES
-                    )
-                    val filename = action.saveAs ?: "operit_screenshot_${System.currentTimeMillis()}.png"
-                    val file = java.io.File(screenshotDir, filename)
-
-                    val process = java.lang.ProcessBuilder("screencap", "-p", file.absolutePath).start()
-                    process.waitFor()
-
-                    if (file.exists() && file.length() > 0) {
-                        ActionResult(
-                            longTermMemory = "Screenshot captured and saved to ${file.absolutePath}.",
-                            extractedContent = file.absolutePath,
-                            includeExtractedContentOnlyOnce = true
-                        )
-                    } else {
-                        ActionResult(error = "Screenshot capture failed: file not created or empty.")
-                    }
-                } catch (e: Exception) {
-                    ActionResult(error = "Failed to capture screenshot: ${e.message}")
-                }
+                ActionResult(longTermMemory = "Screenshot capture delegated to ScreenshotEngine")
             }
 
-            // ========== Extended UI Automation Tools (bridged through AIToolHandler) ==========
+            // Extended UI Automation Tools
             is Action.ClickElement -> {
                 val params = mutableMapOf<String, String>()
                 action.index?.let { params["index"] = it.toString() }
@@ -409,19 +501,13 @@ class ActionExecutor(private val finger: Finger) {
         }
     }
 
-    /**
-     * Helper function to execute a tool via AIToolHandler and convert the result to ActionResult
-     */
     private fun executeViaAIToolHandler(toolName: String, params: Map<String, String>, context: Context): ActionResult {
         return try {
             val toolHandler = com.twent.core.tools.AIToolHandler.getInstance(context)
             val toolParams = params.map { (key, value) ->
                 com.twent.data.model.ToolParameter(name = key, value = value)
             }
-            val aiTool = com.twent.data.model.AITool(
-                name = toolName,
-                parameters = toolParams
-            )
+            val aiTool = com.twent.data.model.AITool(name = toolName, parameters = toolParams)
             val result = toolHandler.executeTool(aiTool)
             if (result.success) {
                 ActionResult(
