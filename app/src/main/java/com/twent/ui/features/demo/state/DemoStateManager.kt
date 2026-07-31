@@ -8,7 +8,6 @@ import android.provider.Settings
 import com.twent.util.AppLogger
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import com.twent.data.repository.UIHierarchyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -336,7 +335,8 @@ suspend fun refreshPermissionsAndStatus(
     updateBatteryOptimizationExemption(hasBatteryOptimizationExemption)
 
     // Check accessibility service status
-    val hasAccessibilityServiceEnabled = UIHierarchyManager.isAccessibilityServiceEnabled(context)
+    val accessibilityManager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+    val hasAccessibilityServiceEnabled = accessibilityManager.isEnabled
     updateAccessibilityServiceEnabled(hasAccessibilityServiceEnabled)
 
     // Check digital assistant permission

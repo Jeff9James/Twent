@@ -1,9 +1,7 @@
 package com.twent.core.tools.defaultTool
 
 import android.content.Context
-import com.twent.core.tools.defaultTool.accessbility.*
 import com.twent.core.tools.defaultTool.standard.*
-import com.twent.data.repository.UIHierarchyManager
 import com.twent.util.AppLogger
 
 object ToolGetter {
@@ -13,7 +11,7 @@ object ToolGetter {
      * @param context appcontext
      */
     fun getFileSystemTools(context: Context): StandardFileSystemTools {
-        return AccessibilityFileSystemTools(context)
+        return StandardFileSystemTools(context)
     }
 
     /**
@@ -28,21 +26,21 @@ object ToolGetter {
      * @param context appcontext
      */
     fun getUITools(context: Context): StandardUITools {
-        return AccessibilityUITools(context)
+        return StandardUITools(context)
     }
 
     /**
      * @param context appcontext
      */
     fun getSystemOperationTools(context: Context): StandardSystemOperationTools {
-        return AccessibilitySystemOperationTools(context)
+        return StandardSystemOperationTools(context)
     }
 
     /**
      * @param context appcontext
      */
     fun getDeviceInfoToolExecutor(context: Context): StandardDeviceInfoToolExecutor {
-        return AccessibilityDeviceInfoToolExecutor(context)
+        return StandardDeviceInfoToolExecutor(context)
     }
 
     /**

@@ -192,30 +192,10 @@ fun BotFormDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "Agent Type",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    "AI Chat = standard text agent. Overlay = voice/screen agent (opens overlay, observes screen, uses UI automation).",
+                    "Agent Type: AI Chat (standard text agent)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = agentType == AgentType.AI_CHAT,
-                        onClick = { agentType = AgentType.AI_CHAT; error = null },
-                        label = { Text("AI Chat") },
-                    )
-                    FilterChip(
-                        selected = agentType == AgentType.OVERLAY,
-                        onClick = { agentType = AgentType.OVERLAY; error = null },
-                        label = { Text("Overlay") },
-                    )
-                }
                 Text(
                     "Trigger",
                     style = MaterialTheme.typography.labelMedium,

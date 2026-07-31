@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.twent.R
 import com.twent.util.AppLogger
-import com.twent.data.repository.UIHierarchyManager
 import kotlin.math.min
 
 /**
