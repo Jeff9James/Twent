@@ -231,7 +231,7 @@ class ActionExecutor(
 
             is Action.SearchGoogle -> {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.content.Uri.parse("https://www.google.com/search?q=${action.query}"))
+                    android.net.Uri.parse("https://www.google.com/search?q=${action.query}"))
                 intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(intent)
                 ActionResult(longTermMemory = "Searched Google: '${action.query}'")
