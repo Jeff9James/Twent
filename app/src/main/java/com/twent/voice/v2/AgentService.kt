@@ -192,8 +192,8 @@ class AgentService : Service() {
         // Perception and ActionExecutor use lazy engines — safe to create early
         perception = Perception(lazy { uiTreeWalker })
         actionExecutor = ActionExecutor(
-            gestureEngine = lazy { gestureEngine },
-            inputEngine = lazy { inputEngine }
+            gestureEngineProvider = lazy { gestureEngine },
+            inputEngineProvider = lazy { inputEngine }
         )
         llmAdapter = AgentLlmAdapter(
             context = this,
