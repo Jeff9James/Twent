@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">Twent</string>
-    <string name="accessibility_service_description">Used to obtain the UI hierarchy, providing faster interface analysis capabilities for AI assistants, and does not collect or store any personal information.</string>
     <!-- Model selector related -->
     <string name="model_selector_title">Select Model Configuration</string>
     <string name="model_selector_toggle">Show Model Selector</string>
@@ -174,7 +173,6 @@
     <string name="screen_content">Screen Content</string>
     <string name="current_notifications">Current Notifications</string>
     <string name="current_location">Current Location</string>
-    <string name="screen_ocr_select">Select OCR</string>
     <!-- Model Suggestion Dialog -->
     <string name="model_suggestion_title">Model Suggestion</string>
     <string name="model_suggestion_message">The current model you are using has limited capabilities and may affect your user experience. We recommend switching to a more powerful model.</string>
@@ -1087,7 +1085,6 @@
     <string name="visit_project">Visit Project</string>
     <string name="no_mirrors_found">No available mirror sources found</string>
     <!-- Accessibility Wizard -->
-    <string name="accessibility_service_label">Twent</string>
     <string name="accessibility_wizard_title">Accessibility Service Setup</string>
     <string name="accessibility_wizard_step2">Enable Service</string>
     <string name="accessibility_wizard_completed">Setup Complete</string>
@@ -4352,15 +4349,7 @@
     <string name="time_minutes_ago">%1$d minutes ago</string>
     <string name="time_hours_ago">%1$d hours ago</string>
     <string name="time_days_ago">%1$d days ago</string>
-    <string name="screen_ocr_capture_failed">Screenshot capture failed</string>
-    <string name="screen_ocr_load_failed">Unable to load screenshot</string>
-    <string name="screen_ocr_selection_too_small">Selection area is too small</string>
-    <string name="screen_ocr_position">[Position] %1$s</string>
-    <string name="screen_ocr_no_text_recognized">No text recognized</string>
-    <string name="screen_ocr_selection_ocr_header">[Selection OCR]\n</string>
     <string name="screen_ocr_inline_instruction" formatted="false">Please do not read the file. Answer directly based on the attachment content and the user question.</string>
-    <string name="screen_ocr_selection_content_captured">Selection content captured</string>
-    <string name="screen_ocr_error_prefix">Error: %1$s</string>
     <!-- Memory Module -->
     <string name="memory_title">Title</string>
     <string name="memory_content">Content</string>

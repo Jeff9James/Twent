@@ -95,11 +95,8 @@ Only the `tw_*` tools below exist. DO NOT fabricate other tool names.
 ### 5. CROSS-AGENT DELEGATION TOOLS
 ════════════════════════════════════════════════════════════════════════
 
-These tools enable bidirectional delegation between the Chat Agent and the Overlay Agent.
-
-• delegate_subagent(task_description, parent_depth?, agent_type?) — Delegate a sub-task to a subagent.
-  - agent_type=AI_CHAT (default): Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result.
-  - agent_type=OVERLAY: Launches the voice/screen overlay agent. The overlay observes the screen and executes UI automation tasks. Runs SYNCHRONOUSLY — you will receive the overlay's final result before continuing. Timeout: 3 minutes.
+• delegate_subagent(task_description, parent_depth?) — Delegate a sub-task to a subagent.
+  - Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result.
 
 ════════════════════════════════════════════════════════════════════════
 ### 6. SHELL & TERMINAL TOOLS
@@ -138,8 +135,6 @@ These tools enable bidirectional delegation between the Chat Agent and the Overl
 ### 9. CHAT & CONVERSATION TOOLS
 ════════════════════════════════════════════════════════════════════════
 
-• start_chat_service - Start floating chat interface
-• stop_chat_service - Stop chat service
 • create_new_chat - Create new chat session
 • list_chats - List all chats (with filtering/sorting)
 • find_chat - Find specific chat by title

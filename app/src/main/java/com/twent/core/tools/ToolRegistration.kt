@@ -9,7 +9,6 @@ import com.twent.core.tools.mcp.MCPToolExecutor
 import com.twent.data.model.AITool
 import com.twent.data.model.ToolResult
 import com.twent.core.tools.StringResultData
-import com.twent.services.FloatingChatService
 import com.twent.ui.common.displays.VirtualDisplayOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -32,30 +31,6 @@ private const val TAG = "ToolRegistration"
  * @param context Application context for tools that need it
  */
 fun registerAllTools(handler: AIToolHandler, context: Context) {
-
-    // Helper function to wrap UI tool execution with visibility changes
-    suspend fun executeUiToolWithVisibility(
-        tool: AITool,
-        showStatusIndicator: Boolean = true,
-        delayMs: Long = 50,
-        action: suspend (AITool) -> ToolResult
-    ): ToolResult {
-        val floatingService = FloatingChatService.getInstance()
-        return try {
-            floatingService?.setFloatingWindowVisible(false)
-            if (showStatusIndicator) {
-                floatingService?.setStatusIndicatorVisible(true)
-            } else {
-                floatingService?.setStatusIndicatorVisible(false)
-            }
-            delay(delayMs)
-            action(tool)
-        } finally {
-            floatingService?.setFloatingWindowVisible(true)
-            floatingService?.setStatusIndicatorVisible(false)
-        }
-    }
-
     fun s(resId: Int, vararg args: Any): String = context.getString(resId, *args)
 
     fun formatEnvInfo(environment: String?): String {
@@ -428,7 +403,6 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             executor = { tool -> subagentTools.delegateSubagent(tool) }
     )
 
-    // createbot
     handler.registerTool(
             name = "create_bot",
             descriptionGenerator = { tool ->
@@ -1903,7 +1877,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             // This mirrors ComposioToolExecutor.findAccountForToolkit() logic.
                             AppLogger.d(TAG, "composio_execute_tool: resolving entityId for accountId=$accountId")
                             val resolvedEntityId = runBlocking(Dispatchers.IO) {
-                                val localUserId = com.twent.voice.utilities.UserIdManager(context).getOrCreateUserId()
+                                val localUserId = java.util.UUID.randomUUID().toString()
                                 if (!accountId.isNullOrBlank()) {
                                     // Try to get user_id from Composio's connection details
                                     val detailResult = composioService.getConnectionDetails(accountId)

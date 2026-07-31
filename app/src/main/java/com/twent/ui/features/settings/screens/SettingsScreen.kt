@@ -70,7 +70,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val chatHistoryManager = remember { com.twent.data.repository.ChatHistoryManager.getInstance(context) }
-    val memoryManager = remember { com.twent.voice.data.MemoryManager.getInstance(context) }
     var dataDeletionStatus by remember { mutableStateOf<String?>(null) }
     var showDataDeletionDialog by remember { mutableStateOf(false) }
 

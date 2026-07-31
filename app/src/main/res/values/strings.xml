@@ -5,8 +5,6 @@
     <string name="perform_task">Perform Task</string>
     <string name="content_filtering">Content Filtering</string>
     <string name="write_things_you_want_to_avoid">Write Things you want to avoid</string>
-    <string name="accessibility_service_label">Twent Accessibility Service</string>
-    <string name="accessibility_service_description">Twent Assistant uses accessibility services to provide voice-controlled device automation. This allows hands-free operation of your phone through AI-powered commands, making technology more accessible. The service reads screen content and performs actions only when actively requested by you.</string>
     <string name="view_source_code_on_github">⭐ See the code on Github</string>
     <string name="hello_sir">Hey, Twent Here</string>
     <string name="assistant_at_nyour_command">Assistant at\nYour Command</string>
@@ -33,7 +31,6 @@
     <string name="speech_permission_required">Microphone permission required for voice input</string>
     <string name="processing_voice_command">Processing voice command…</string>
     <string name="performing_task">I will perform the task: %s</string>
-    <string name="starting_agent_task">Starting agent task for: %s</string>
     <string name="clarification_needed">Clarification needed</string>
     <string name="dialogue_cancelled">Dialogue cancelled</string>
     <string name="submit_answer">Submit Answer</string>
@@ -3117,16 +3114,6 @@
 <string name="scale">Scale</string>
 <string name="scan_color_qr">Scan Color Qr</string>
 <string name="screen_content">Screen Content</string>
-<string name="screen_ocr_capture_failed">Screen Ocr Capture Failed</string>
-<string name="screen_ocr_error_prefix">Screen Ocr Error Prefix</string>
-<string name="screen_ocr_inline_instruction">Screen Ocr Inline Instruction</string>
-<string name="screen_ocr_load_failed">Screen Ocr Load Failed</string>
-<string name="screen_ocr_no_text_recognized">Screen Ocr No Text Recognized</string>
-<string name="screen_ocr_position">Screen Ocr Position</string>
-<string name="screen_ocr_select">Screen Ocr Select</string>
-<string name="screen_ocr_selection_content_captured">Screen Ocr Selection Content Captured</string>
-<string name="screen_ocr_selection_ocr_header">Screen Ocr Selection Ocr Header</string>
-<string name="screen_ocr_selection_too_small">Screen Ocr Selection Too Small</string>
 <string name="screen_title_chat_backup_settings">Screen Title Chat Backup Settings</string>
 <string name="screen_title_unified_export_import">Export &amp; Import</string>
 <string name="screen_title_chat_history_settings">Screen Title Chat History Settings</string>

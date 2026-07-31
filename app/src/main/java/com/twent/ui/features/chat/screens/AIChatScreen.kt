@@ -60,7 +60,6 @@ import com.twent.ui.features.chat.webview.WorkspaceFileSelector
 import com.twent.ui.features.chat.webview.computer.ComputerScreen
 import com.twent.ui.features.chat.util.ConfigurationStateHolder
 import com.twent.ui.features.chat.viewmodel.ChatViewModel
-import com.twent.core.agent.UIAgentModeManager
 import com.twent.ui.main.LocalTopBarActions
 import com.twent.ui.main.components.LocalAppBarContentColor
 import com.twent.ui.main.screens.GestureStateHolder
@@ -562,24 +561,11 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                                     userMessage = userMessage,
                                     onUserMessageChange = { actualViewModel.updateUserMessage(it) },
                                     onSendMessage = {
-                                        // Check if UI Agent mode is enabled
-                                        if (UIAgentModeManager.isEnabled.value) {
-                                            val message = userMessage.text
-                                            // Clear focus and hide keyboard
-                                            focusManager.clearFocus()
-                                            // Start UI automation
-                                            actualViewModel.startUIAutomation(message)
-                                            // Reset attachment panel state
-                                            actualViewModel.resetAttachmentPanelState()
-                                            // Auto scroll to bottom
-                                            autoScrollToBottom = true
-} else {
-                                            // Normal chat mode — enable Twent AI Agent Brain for all AI Chat sends
-                                            focusManager.clearFocus()
-                                            actualViewModel.sendUserMessage(isTwentAgent = true)
-                                            actualViewModel.resetAttachmentPanelState()
-                                            autoScrollToBottom = true
-                                        }
+                                        // Normal chat mode — enable Twent AI Agent Brain for all AI Chat sends
+                                        focusManager.clearFocus()
+                                        actualViewModel.sendUserMessage(isTwentAgent = true)
+                                        actualViewModel.resetAttachmentPanelState()
+                                        autoScrollToBottom = true
                                     },
                                     onCancelMessage = { actualViewModel.cancelCurrentMessage() },
                                     isLoading = isLoading,

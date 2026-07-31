@@ -13,7 +13,6 @@ import com.twent.data.model.AITool
 import com.twent.data.model.ToolResult
 import com.twent.data.model.ToolValidationResult
 import com.twent.data.preferences.ApiPreferences
-import com.twent.voice.utilities.UserIdManager
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
@@ -111,6 +110,21 @@ class ComposioToolExecutor(private val context: Context) : ToolExecutor {
         ApiPreferences.getInstance(context)
     }
 
+    /**
+     * Local user ID for Composio API calls.
+     * Previously delegated to com.twent.voice.utilities.UserIdManager,
+     * which has been deleted. Now uses SharedPreferences for persistence.
+     */
+    private fun getOrCreateUserId(): String {
+        val prefs = context.getSharedPreferences("composio_prefs", Context.MODE_PRIVATE)
+        var userId = prefs.getString("user_id", null)
+        if (userId == null) {
+            userId = "user_${java.util.UUID.randomUUID().toString().take(8)}"
+            prefs.edit().putString("user_id", userId).apply()
+        }
+        return userId
+    }
+
     /** Parse the raw tool parameter string value into appropriate types */
     private fun parseParamValue(value: String, expectedType: String?): Any {
         return when (expectedType?.lowercase()) {
@@ -189,7 +203,7 @@ class ComposioToolExecutor(private val context: Context) : ToolExecutor {
         // without passing a user_id during the OAuth flow — the fallback will NOT match
         // what Composio stored, and the tool will fail with 1811. In that case the user
         // needs to reconnect from the Integrations page so the new auth includes user_id.
-        val localUserId = UserIdManager(context).getOrCreateUserId()
+        val localUserId = getOrCreateUserId()
         val entityId = connection.userId?.takeIf { it.isNotBlank() } ?: run {
             // user_id wasn't in the list response — try fetching the individual connection directly
             AppLogger.w(TAG, "user_id missing from list, fetching connection '${connection.id}' details directly...")

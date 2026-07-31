@@ -33,7 +33,6 @@ object LocalDataManager {
                         onProgress("Clearing memory...")
                     }
                 }
-                com.twent.voice.data.MemoryManager.getInstance(context).clearAllMemories()
                 ObjectBoxManager.closeAll()
                 ObjectBoxManager.delete(context, "default")
                 clearAllProfileObjectBoxStores(context)
@@ -66,7 +65,6 @@ object LocalDataManager {
                         onProgress("Resetting terminal state...")
                     }
                 }
-                com.twent.core.agents.SubagentRunTracker.reset()
             } catch (e: Exception) {
                 AppLogger.e(TAG, "clearAllLocalData failed", e)
                 throw e

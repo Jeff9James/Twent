@@ -29,7 +29,6 @@ import com.twent.data.preferences.ModelConfigManager
 import com.twent.data.model.PromptFunctionType
 import com.twent.R
 import com.twent.ui.features.chat.webview.LocalWebServer
-import com.twent.ui.floating.FloatingMode
 import com.twent.ui.permissions.PermissionLevel
 import com.twent.ui.permissions.ToolPermissionSystem
 import java.io.IOException
@@ -67,7 +66,25 @@ import com.twent.services.core.AttachmentDelegate
 import com.twent.services.core.MessageCoordinationDelegate
 import com.twent.data.model.InputProcessingState
 import com.twent.ui.features.chat.util.MessageImageGenerator
-import com.twent.core.agent.UIAgentModeManager
+
+/** Local replacement for deleted com.twent.ui.floating.FloatingMode */
+enum class FloatingMode { WINDOW, FULLSCREEN, SCREEN_OCR, BALL, VOICE_BALL, RESULT_DISPLAY, DYNAMIC_ISLAND }
+
+/** Minimal stub for deleted FloatingWindowDelegate */
+private class FloatingWindowDelegate(
+    @Suppress("UNUSED_PARAMETER") context: Context,
+    @Suppress("UNUSED_PARAMETER") coroutineScope: kotlinx.coroutines.CoroutineScope,
+    @Suppress("UNUSED_PARAMETER") inputProcessingState: StateFlow<com.twent.data.model.InputProcessingState>,
+    @Suppress("UNUSED_PARAMETER") chatHistoryFlow: StateFlow<List<com.twent.data.model.ChatMessage>>,
+    @Suppress("UNUSED_PARAMETER") chatHistoryDelegate: com.twent.services.core.ChatHistoryDelegate,
+    @Suppress("UNUSED_PARAMETER") onChatStatsUpdate: (String?, Int, Int, Int) -> Unit
+) {
+    val isFloatingMode: StateFlow<Boolean> = MutableStateFlow(false)
+    fun notifyFloatingServiceReload() {}
+    fun toggleFloatingMode(@Suppress("UNUSED_PARAMETER") colorScheme: ColorScheme? = null, @Suppress("UNUSED_PARAMETER") typography: Typography? = null) {}
+    fun launchInMode(@Suppress("UNUSED_PARAMETER") mode: FloatingMode, @Suppress("UNUSED_PARAMETER") colorScheme: ColorScheme? = null, @Suppress("UNUSED_PARAMETER") typography: Typography? = null) {}
+    fun cleanup() {}
+}
 
 enum class ChatHistoryDisplayMode {
     BY_CHARACTER_CARD,
@@ -1220,26 +1237,8 @@ fun sendUserMessage(
     }
 
     fun startUIAutomation(task: String) {
-        viewModelScope.launch {
-            val controller = com.twent.services.automation.AutomationController.getInstance(context)
-            controller.runAutomationTask(
-                task = task,
-                maxSteps = 150,
-                onStatusChange = { status ->
-                    AppLogger.d(TAG, "UI Automation: $status")
-                },
-                onComplete = { success, message ->
-                    AppLogger.d(TAG, "UI Automation complete: success=$success, message=$message")
-                    // Disable UI Agent mode after completion
-                    UIAgentModeManager.setEnabled(false)
-                    UIAgentModeManager.setRunning(false)
-                    // Notify completion
-                    UIAgentModeManager.notifyComplete(success)
-                }
-            )
-            // Mark as running
-            UIAgentModeManager.setRunning(true)
-        }
+        // UI Automation has been removed — this is a no-op stub
+        AppLogger.w(TAG, "startUIAutomation called but UI Automation is disabled: $task")
     }
 
     fun cancelCurrentMessage() {
@@ -2122,7 +2121,10 @@ fun sendUserMessage(
         viewModelScope.launch {
             try {
                 val composioApi = com.twent.data.integration.ComposioApiService.getInstance(context)
-                val userId = com.twent.voice.utilities.UserIdManager(context).getOrCreateUserId()
+                val userId = android.provider.Settings.Secure.getString(
+                    context.contentResolver,
+                    android.provider.Settings.Secure.ANDROID_ID
+                ) ?: "anonymous_user"
 
                 // Step 1: Get or create auth config
                 val authConfigResult = composioApi.getOrCreateAuthConfig(toolkitSlug)

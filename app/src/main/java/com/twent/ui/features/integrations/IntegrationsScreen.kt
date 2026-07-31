@@ -29,7 +29,6 @@ import com.twent.R
 import com.twent.data.integration.ComposioApiService
 import com.twent.data.integration.model.ToolkitDefinition
 import com.twent.util.AppLogger
-import com.twent.voice.utilities.UserIdManager
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.twent.ui.common.SubscriptionGate
@@ -375,7 +374,10 @@ private suspend fun connectToolkit(
     callback: (Boolean, String?) -> Unit
 ) {
     try {
-        val userId = UserIdManager(context).getOrCreateUserId()
+        val userId = android.provider.Settings.Secure.getString(
+            context.contentResolver,
+            android.provider.Settings.Secure.ANDROID_ID
+        ) ?: "anonymous_user"
         AppLogger.d("IntegrationsScreen", "Connecting toolkit '$toolkitSlug' for user '$userId'")
         
         // Step 1: Get or create an auth config, then create a connect link

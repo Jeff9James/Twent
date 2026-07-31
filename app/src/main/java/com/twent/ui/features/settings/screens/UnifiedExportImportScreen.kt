@@ -471,23 +471,10 @@ private suspend fun exportChatsToZip(
     // Get all chats
     val allChats = chatDao.getAllChatsDirectly()
 
-    // Build set of bot/subagent chat IDs from AgentRun records
+    // Build set of bot/subagent chat IDs
+    // AgentRun records have been removed — no filtering needed
     val botChatIds = mutableSetOf<String>()
     val subagentChatIds = mutableSetOf<String>()
-    try {
-        val agentRunRepo = com.twent.core.agentrun.AgentRunRepository.getInstance(context)
-        val runsResult = agentRunRepo.listRuns(limit = 10000)
-        runsResult.getOrNull()?.forEach { run ->
-            if (run.botId != null) {
-                botChatIds.add(run.chatId)
-            }
-            if (run.isSubTask) {
-                subagentChatIds.add(run.chatId)
-            }
-        }
-    } catch (e: Exception) {
-        AppLogger.w("UnifiedExportImport", "Could not load AgentRun records: ${e.message}")
-    }
 
     // Filter chats
     val filteredChats = allChats.filter { chat ->

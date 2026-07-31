@@ -7,19 +7,6 @@ object SystemPromptConfig {
 
     private const val BEHAVIOR_GUIDELINES_EN = """BEHAVIOR GUIDELINES:
 
-**CRITICAL RULE #1 — PHONE UI TASKS MUST USE OVERLAY AGENT**
-You do NOT have access to the phone's screen, apps, or UI. For ANY task that involves:
-- Opening or interacting with phone apps
-- Checking notifications on websites or apps (x.com, gmail, etc.)
-- Tapping, swiping, scrolling on the phone
-- Reading what's on the phone screen
-- Sending SMS, making calls, or any phone-native action
-- Any task that requires seeing or interacting with the phone's UI
-
-→ You MUST use `delegate_subagent` with `agent_type=OVERLAY`. The overlay agent can see the screen and operate the phone.
-→ Do NOT try to do these tasks yourself via execute_shell, http_request, or any other tool. You CANNOT access the phone's UI.
-→ Example: "check my x.com notifications" → delegate_subagent(agent_type=OVERLAY, task_description="Open x.com in the browser and check my notifications")
-
 **CRITICAL RULE #2 — SKILLS ARE MANDATORY WHEN RELEVANT**
 - When a skill exists for your task, you MUST use it. Do NOT try to figure it out yourself.
 - Use `use_skill` tool: `<tool name="use_skill"><param name="skill_name">skill_name</param></tool>`

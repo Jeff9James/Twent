@@ -1,9 +1,6 @@
 package com.twent.ui.features.chat.components
 
 import android.annotation.SuppressLint
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,8 +39,6 @@ import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.FunctionalConfigManager
 import com.twent.data.preferences.ModelConfigManager
 import com.twent.ui.features.chat.viewmodel.ChatViewModel
-import com.twent.ui.floating.FloatingMode
-import com.twent.ui.permissions.PermissionLevel
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,20 +74,6 @@ fun ChatScreenHeader(
     }.collectAsState(initial = null)
 
     val activeStreamingChatIds by actualViewModel.activeStreamingChatIds.collectAsState()
-
-    val permissionLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            if (isGranted) {
-                actualViewModel.launchFloatingModeIn(FloatingMode.WINDOW, colorScheme, typography)
-                // WINDOWmodestartbackminimizeapp
-                (context as? android.app.Activity)?.moveTaskToBack(true)
-            } else {
-                actualViewModel.showToast(context.getString(R.string.microphone_permission_denied))
-            }
-        }
-
 
     Box(
             modifier =

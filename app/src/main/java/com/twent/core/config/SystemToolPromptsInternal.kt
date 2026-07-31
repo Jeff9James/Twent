@@ -388,49 +388,6 @@ object SystemToolPromptsInternal {
                 tools =
                     listOf(
                         ToolPrompt(
-                            name = "start_chat_service",
-                            description = "Start the floating chat service.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "initial_mode",
-                                        type = "string",
-                                        description = "optional, initial floating mode: WINDOW, BALL, VOICE_BALL, FULLSCREEN, RESULT_DISPLAY, SCREEN_OCR",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "auto_enter_voice_chat",
-                                        type = "boolean",
-                                        description = "optional, if true then enter voice mode automatically when opening FULLSCREEN",
-                                        required = false,
-                                        default = "false"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "timeout_ms",
-                                        type = "integer",
-                                        description = "optional, auto close the floating window after this timeout (milliseconds). <=0 disables auto-exit.",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "keep_if_exists",
-                                        type = "boolean",
-                                        description = "optional, if true and service already running, do not force floating window mode change",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "agent_mode",
-                                        type = "string",
-                                        description = "optional, for future use",
-                                        required = false
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "stop_chat_service",
-                            description = "Stop the floating chat service.",
-                            parametersStructured = listOf()
-                        ),
-                        ToolPrompt(
                             name = "create_new_chat",
                             description = "Create a new chat.",
                             parametersStructured =
@@ -612,7 +569,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. Each bot runs through a specific agent type: AI_CHAT (standard text-in/text-out chat agent) or OVERLAY (the voice/screen-observing overlay agent activated via home/power-button-long-press/voice). When an OVERLAY bot is triggered, the overlay opens and the bot's prompt is auto-inserted for immediate execution.",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -639,13 +596,6 @@ object SystemToolPromptsInternal {
                                         description = "EXACT JSON for trigger_type. For MANUAL: {\"type\":\"None\"}. For SCHEDULED: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. For WEBHOOK: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. For MCP_EVENT: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. CRITICAL: use EXACTLY these JSON keys — type must be the class name (None/Schedule/Webhook/McpEvent), not the trigger_type enum value. Use camelCase field names (cronExpression not cron_expression).",
                                         required = true
                                     ),
-                                    ToolParameterSchema(
-                                        name = "agent_type",
-                                        type = "string",
-                                        description = "which agent runs this bot: AI_CHAT (default, standard chat agent) or OVERLAY (the voice/screen overlay agent). OVERLAY bots open the overlay and auto-insert the prompt when triggered. Use OVERLAY for tasks that benefit from screen observation and UI automation.",
-                                        required = false,
-                                        default = "AI_CHAT"
-                                    )
                                 )
                         ),
                         ToolPrompt(
@@ -681,7 +631,7 @@ object SystemToolPromptsInternal {
                         ),
                         ToolPrompt(
                             name = "update_bot",
-                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec, agent_type. Unspecified fields keep their current values. Changing agent_type to OVERLAY will cause the bot to run through the overlay voice agent instead of the chat agent.",
+                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec. Unspecified fields keep their current values.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -717,7 +667,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "new agent type: AI_CHAT or OVERLAY (optional). OVERLAY runs the bot through the voice/screen overlay agent.",
+                                        description = "new agent type: AI_CHAT (optional).",
                                         required = false
                                     )
                                 )
@@ -914,13 +864,13 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Use agent_type=OVERLAY for ANY task involving phone UI — opening apps, checking notifications, tapping buttons, reading the screen, sending SMS, or any interaction with the phone's interface. The overlay agent can see the screen and operate the phone. OVERLAY delegation runs SYNCHRONOUSLY: you receive the result before continuing. Use agent_type=AI_CHAT (default) for non-UI subtasks that benefit from a separate focused run. IMPORTANT: You have a maximum of 2 delegation calls per conversation. If a subagent returns a poor result, do NOT re-delegate the same task — instead, work with what you received or ask the user for clarification.\n\nOVERLAY APP TAGGING: When delegating an OVERLAY task that requires opening a specific app, tag it with @appname in the task description (e.g. 'Open @spotify and play jazz'). The overlay agent will automatically detect the tag and pre-launch the app before starting the task. Supported tags: @spotify, @whatsapp, @gmail, @maps, @youtube, @instagram, @twitter, @facebook, @chrome, @firefox, @settings, @camera, @calculator, @calendar. You can also use the app's name directly — the overlay will match it.",
+                            description = "Delegate a sub-task to a subagent. Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result. IMPORTANT: You have a maximum of 2 delegation calls per conversation. If a subagent returns a poor result, do NOT re-delegate the same task — instead, work with what you received or ask the user for clarification.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "task_description",
                                         type = "string",
-                                        description = "the subtask to delegate to the subagent (becomes its initial user message). For OVERLAY: write a complete, self-contained task description with all context — the overlay agent sees the screen but has no access to your conversation history. Tag apps with @appname (e.g. '@spotify') to have them pre-launched before the overlay starts.",
+                                        description = "the subtask to delegate to the subagent (becomes its initial user message).",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -932,7 +882,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the voice/screen overlay agent). OVERLAY subagents open the overlay, observe the screen, and execute the task using UI automation. The result is returned synchronously.",
+                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent).",
                                         required = false,
                                         default = "AI_CHAT"
                                     )
@@ -945,11 +895,6 @@ object SystemToolPromptsInternal {
                 categoryName = "Internal System Tools",
                 tools =
                     listOf(
-                        ToolPrompt(
-                            name = "close_all_virtual_displays",
-                            description = "Close all virtual display overlays.",
-                            parametersStructured = listOf()
-                        ),
                         ToolPrompt(
                             name = "modify_system_setting",
                             description = "Modify a system setting.",
@@ -1608,43 +1553,6 @@ object SystemToolPromptsInternal {
                 tools =
                     listOf(
                         ToolPrompt(
-                            name = "start_chat_service",
-                            description = "startchatservice（floating window）。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "initial_mode",
-                                        type = "string",
-                                        description = "optional，startmode：WINDOW, BALL, VOICE_BALL, FULLSCREEN, RESULT_DISPLAY, SCREEN_OCR",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "auto_enter_voice_chat",
-                                        type = "boolean",
-                                        description = "optional，for true wheninopen FULLSCREEN whenautointomode",
-                                        required = false,
-                                        default = "false"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "timeout_ms",
-                                        type = "integer",
-                                        description = "optional，timeoutbackautoofffloating window（），<=0 disableautooff",
-                                        required = false
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "keep_if_exists",
-                                        type = "boolean",
-                                        description = "optional，servicealreadyinnotfloating windowmode",
-                                        required = false
-                                    )
-                                )
-                        ),
-                        ToolPrompt(
-                            name = "stop_chat_service",
-                            description = "stopchatservice（floating window）。",
-                            parametersStructured = listOf()
-                        ),
-                        ToolPrompt(
                             name = "create_new_chat",
                             description = "createnewchat。",
                             parametersStructured =
@@ -1826,7 +1734,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。Eachbotruns through aspecificagent type: AI_CHAT (standardtext-in/text-outchat agent) or OVERLAY (thevoice/screen-observingoverlay agentactivated via home/power-button-long-press/voice)。When anOVERLAYbotistriggered，theoverlayopens andthebot'spromptisauto-insertedforexecution。",
+                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1856,7 +1764,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent) or OVERLAY (thevoice/screenoverlay agent)。OVERLAYbotsopentheoverlayandauto-insertthepromptwhentriggered。",
+                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent)。",
                                         required = false,
                                         default = "AI_CHAT"
                                     )

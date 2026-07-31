@@ -43,8 +43,7 @@
     <!-- in<uses-permission>partialaddidentifyneedpermission -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Voice Interaction Service permissions -->
-    <uses-permission android:name="android.permission.BIND_VOICE_INTERACTION" />
+
 
     <!-- Mini-app native APIs (2026-06-16 enhancement) -->
     <!-- Calendar -->
@@ -253,16 +252,7 @@
             android:excludeFromRecents="true"
             android:exported="false" />
 
-        <!-- Floating Chat Service -->
-        <service
-            android:name=".services.FloatingChatService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="dataSync|specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Floating overlay chat window requiring continuous foreground presence for real-time AI assistant interaction" />
-        </service>
+
 
         <service
             android:name=".core.tools.system.ScreenCaptureService"
@@ -322,78 +312,21 @@
         </receiver>
 
 
-        <!-- Automation Accessibility Service -->
-        <service
-            android:name=".services.automation.OperitAutomationService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:label="@string/accessibility_service_label"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
 
-        <!-- Legacy accessibility service alias for backward compatibility -->
-        <service
-            android:name=".services.OperitAccessibilityService"
-            android:exported="false" />
 
-        <!-- Automation Foreground Service -->
-        <service
-            android:name=".services.automation.AutomationForegroundService"
-            android:foregroundServiceType="specialUse"
-            android:exported="false">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="UI automation tasks that require continuous foreground execution for accessibility-based screen interaction" />
-        </service>
 
-        <!-- Assist Entry Activity - makes app appear as digital assistant option (same as blurr) -->
-        <activity
-            android:name=".voice.AssistEntryActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:screenOrientation="portrait"
-            android:taskAffinity="">
-            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
 
-        <!-- Agent v2 Service -->
-        <service
-            android:name=".voice.v2.AgentService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="AI agent task executor requiring continuous foreground execution for multi-step phone automation" />
-        </service>
 
-        <!-- Conversational Agent Service -->
-        <service
-            android:name=".voice.ConversationalAgentService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
 
-        <!-- Overlay File Picker Activity -->
-        <activity
-            android:name=".voice.activities.OverlayFilePickerActivity"
-            android:enabled="true"
-            android:exported="false"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Floating Button Service -->
-        <service
-            android:name=".voice.services.FloatingOperitButtonService"
-            android:enabled="true"
-            android:exported="false" />
+
+
+
+
+
+
+
+
 
     </application>
 

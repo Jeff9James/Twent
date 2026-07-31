@@ -20,10 +20,12 @@ import com.twent.R
 import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.DisplayPreferencesManager
 import com.twent.data.preferences.UserPreferencesManager
-import com.twent.services.floating.StatusIndicatorStyle
 import com.twent.ui.components.CustomScaffold
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** Local replacement for deleted com.twent.services.floating.StatusIndicatorStyle */
+private enum class StatusIndicatorStyle { FULLSCREEN_RAINBOW, TOP_BAR }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

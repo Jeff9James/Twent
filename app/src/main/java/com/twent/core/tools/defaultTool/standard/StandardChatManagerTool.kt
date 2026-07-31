@@ -29,8 +29,6 @@ import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.CharacterCardManager
 import com.twent.data.repository.ChatHistoryManager
 import com.twent.services.ChatServiceCore
-import com.twent.services.FloatingChatService
-import com.twent.ui.floating.FloatingMode
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -406,38 +404,23 @@ class StandardChatManagerTool(private val context: Context) {
     private val appContext = context.applicationContext
 
     private var chatCore: ChatServiceCore? = null
-    private var floatingService: FloatingChatService? = null
     private var isBound = false
     private var connectionDeferred = CompletableDeferred<Boolean>().apply { complete(false) }
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             AppLogger.d(TAG, "Service connected")
-            val binder = service as? FloatingChatService.LocalBinder
-            if (binder != null) {
-                floatingService = binder.getService()
-                chatCore = binder.getChatCore()
-                isBound = true
-                binder.setCloseCallback {
-                    AppLogger.d(TAG, "Received close callback from FloatingChatService")
-                    unbindService()
-                }
-                if (!connectionDeferred.isCompleted) {
-                    connectionDeferred.complete(true)
-                }
-                AppLogger.d(TAG, "ChatServiceCore obtained successfully")
-            } else {
-                AppLogger.e(TAG, "Failed to cast binder")
-                if (!connectionDeferred.isCompleted) {
-                    connectionDeferred.complete(false)
-                }
+            // FloatingChatService has been removed — this path is no longer reachable.
+            // ChatServiceCore cannot be obtained without the floating service binder.
+            AppLogger.w(TAG, "Service binder received but FloatingChatService is removed")
+            if (!connectionDeferred.isCompleted) {
+                connectionDeferred.complete(false)
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             AppLogger.d(TAG, "Service disconnected")
             chatCore = null
-            floatingService = null
             isBound = false
             if (!connectionDeferred.isCompleted) {
                 connectionDeferred.complete(false)
@@ -461,74 +444,13 @@ class StandardChatManagerTool(private val context: Context) {
             return true
         }
 
-        if (startIntent == null && FloatingChatService.getInstance() == null) {
-            AppLogger.w(TAG, "FloatingChatService not running; skip auto-start in ensureServiceConnected")
-            if (!connectionDeferred.isCompleted) {
-                connectionDeferred.complete(false)
-            }
-            return false
-        }
-
-        val prefs = appContext.getSharedPreferences("floating_chat_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("service_disabled_due_to_crashes", false)) {
-            AppLogger.w(TAG, "FloatingChatService is disabled due to frequent crashes")
-            if (!connectionDeferred.isCompleted) {
-                connectionDeferred.complete(false)
-            }
-            return false
-        }
-
+        // FloatingChatService has been removed — the floating chat service
+        // binding path is no longer available. ChatServiceCore cannot be obtained.
+        AppLogger.w(TAG, "FloatingChatService removed; cannot establish service connection")
         if (!connectionDeferred.isCompleted) {
-            return try {
-                withTimeout(SERVICE_CONNECTION_TIMEOUT) {
-                    connectionDeferred.await()
-                }
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Service connection timeout", e)
-                if (!connectionDeferred.isCompleted) {
-                    connectionDeferred.complete(false)
-                }
-                false
-            }
+            connectionDeferred.complete(false)
         }
-
-        return try {
-            connectionDeferred = CompletableDeferred()
-            
-            val intent = startIntent ?: Intent(appContext, FloatingChatService::class.java)
-
-            val bound =
-                withContext(Dispatchers.Main) {
-                    if (startIntent != null) {
-                        // startservice
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            appContext.startForegroundService(intent)
-                        } else {
-                            appContext.startService(intent)
-                        }
-                    }
-
-                    appContext.bindService(
-                        intent,
-                        serviceConnection,
-                        Context.BIND_AUTO_CREATE
-                    )
-                }
-            
-            if (!bound) {
-                AppLogger.e(TAG, "Failed to bind service")
-                connectionDeferred.complete(false)
-                return false
-            }
-
-            withTimeout(SERVICE_CONNECTION_TIMEOUT) {
-                connectionDeferred.await()
-            }
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Failed to ensure service connected", e)
-            connectionDeferred.completeExceptionally(e)
-            false
-        }
+        return false
     }
 
     /**
@@ -544,7 +466,6 @@ class StandardChatManagerTool(private val context: Context) {
 
         isBound = false
         chatCore = null
-        floatingService = null
         connectionDeferred = CompletableDeferred<Boolean>().apply { complete(false) }
         AppLogger.d(TAG, "Service unbound")
     }
@@ -564,9 +485,7 @@ class StandardChatManagerTool(private val context: Context) {
             val initialMode =
                 initialModeParam
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { raw ->
-                        runCatching { FloatingMode.valueOf(raw.uppercase()) }.getOrNull()
-                    }
+                    ?.uppercase()
             if (initialModeParam != null && initialModeParam.isNotBlank() && initialMode == null) {
                 return ToolResult(
                     toolName = tool.name,
@@ -614,28 +533,28 @@ class StandardChatManagerTool(private val context: Context) {
                 )
             }
 
-            val intent = Intent(appContext, FloatingChatService::class.java)
+            val intent = Intent(appContext, com.twent.services.ChatServiceCore::class.java)
             if (initialMode != null) {
-                intent.putExtra("INITIAL_MODE", initialMode.name)
+                intent.putExtra("INITIAL_MODE", initialMode)
             }
             if (autoEnterVoiceChat == true) {
-                intent.putExtra(FloatingChatService.EXTRA_AUTO_ENTER_VOICE_CHAT, true)
+                intent.putExtra("EXTRA_AUTO_ENTER_VOICE_CHAT", true)
             }
             if (timeoutMs != null) {
-                intent.putExtra(FloatingChatService.EXTRA_AUTO_EXIT_AFTER_MS, timeoutMs)
+                intent.putExtra("EXTRA_AUTO_EXIT_AFTER_MS", timeoutMs)
             }
             if (keepIfExists == true) {
-                intent.putExtra(FloatingChatService.EXTRA_KEEP_IF_EXISTS, true)
+                intent.putExtra("EXTRA_KEEP_IF_EXISTS", true)
             }
             if (agentModeParam != null) {
-                intent.putExtra(FloatingChatService.EXTRA_AGENT_MODE, agentModeParam)
+                intent.putExtra("EXTRA_AGENT_MODE", agentModeParam)
             }
 
             val connected = ensureServiceConnected(intent)
             
             if (connected) {
                 try {
-                    floatingService?.setFloatingWindowVisible(true)
+                    // floatingService?.setFloatingWindowVisible(true) — FloatingChatService removed
                 } catch (e: Exception) {
                     AppLogger.e(TAG, "Failed to set floating window visible", e)
                 }
@@ -666,13 +585,12 @@ class StandardChatManagerTool(private val context: Context) {
     suspend fun stopChatService(tool: AITool): ToolResult {
         return try {
             try {
-                floatingService?.setFloatingWindowVisible(false)
+                // floatingService?.setFloatingWindowVisible(false) — FloatingChatService removed
             } catch (_: Exception) {
             }
 
             unbindService()
-
-            val intent = Intent(appContext, FloatingChatService::class.java)
+            val intent = Intent(appContext, com.twent.services.ChatServiceCore::class.java)
             val stopped = runCatching { appContext.stopService(intent) }.getOrDefault(false)
 
             ToolResult(

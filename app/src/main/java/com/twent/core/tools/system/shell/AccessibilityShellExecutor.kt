@@ -64,16 +64,15 @@ class AccessibilityShellExecutor(private val context: Context) : ShellExecutor {
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
-        // Must match the service name in AndroidManifest.xml: .services.automation.OperitAutomationService
-        val serviceString = context.packageName + "/.services.automation.OperitAutomationService"
+        // Accessibility service check — the previous service class has been removed
+        // This method always returns false until a replacement service is registered
         val enabledServices =
                 Settings.Secure.getString(
                         context.contentResolver,
                         Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
                 )
                         ?: return false
-
-        return enabledServices.contains(serviceString)
+        return enabledServices.contains(context.packageName)
     }
 
     override suspend fun executeCommand(

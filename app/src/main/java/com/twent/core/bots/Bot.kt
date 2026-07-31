@@ -9,17 +9,10 @@ import java.util.UUID
  *
  * - [AI_CHAT]: the standard AI Chat page agent — tool-rich, text-in/text-out, runs
  *   through [com.twent.api.chat.EnhancedAIService] and [AgentRunExecutor].
- * - [OVERLAY]: the overlay / voice agent — the floating-screen-observing assistant
- *   activated via home long-press / power-button long-press / voice activation.
- *   Runs through [com.twent.voice.ConversationalAgentService]. When triggered, the
- *   overlay opens, the bot's prompt is auto-inserted, and execution starts immediately.
  */
 enum class AgentType {
     /** Standard AI Chat page agent. */
     AI_CHAT,
-
-    /** Overlay voice/screen agent (ConversationalAgentService). */
-    OVERLAY,
 }
 
 /**
@@ -38,8 +31,7 @@ enum class AgentType {
  * rejects mismatches (e.g. SCHEDULED bot with an MCP_EVENT spec).
  *
  * [agentType] selects which agent runs the bot's prompt. [AgentType.AI_CHAT] runs via
- * [com.twent.core.agentrun.AgentRunExecutor]; [AgentType.OVERLAY] launches the overlay
- * voice agent and auto-inserts the prompt.
+ * [com.twent.core.agentrun.AgentRunExecutor].
  *
  * Any bot — regardless of [triggerType] — can be fired manually by the user (calendar
  * page button) or by the chat AI Agent (`trigger_bot(id)` tool call). This is per the

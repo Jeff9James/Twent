@@ -19,8 +19,6 @@ import com.twent.data.preferences.WaifuPreferences
 import com.twent.data.preferences.FunctionalConfigManager
 import com.twent.data.preferences.ModelConfigManager
 import com.twent.data.preferences.UserPreferencesManager
-import com.twent.services.FloatingChatService
-import com.twent.ui.floating.ui.fullscreen.XmlTextProcessor
 import com.twent.ui.features.chat.webview.workspace.WorkspaceBackupManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -530,7 +528,7 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                         val autoReadBuffer = StringBuilder()
                         var isFirstAutoReadSegment = true
                         val endChars = ".,!?;:，。！？；：\n"
-                        val autoReadStream = XmlTextProcessor.processStreamToText(sharedCharStream)
+                        val autoReadStream = sharedCharStream
 
                         fun flushAutoReadSegment(segment: String, interrupt: Boolean) {
                             val trimmed = segment.trim()

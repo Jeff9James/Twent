@@ -77,7 +77,6 @@ import com.twent.R
 import com.twent.data.model.AITool
 import com.twent.data.model.ToolParameter
 import com.twent.services.ServiceLifecycleOwner
-import com.twent.ui.floating.FloatingWindowTheme
 import kotlinx.coroutines.delay
 
 
@@ -99,7 +98,7 @@ private fun PermissionRequestContent(
         visible = true
     }
 
-    FloatingWindowTheme(colorScheme = colorScheme) {
+    MaterialTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
