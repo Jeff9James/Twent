@@ -41,7 +41,12 @@
         tools:ignore="ForegroundServicePermission" />
 
     <!-- in<uses-permission>partialaddidentifyneedpermission -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+        <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+        <!-- Needed to list installed apps for the agent '@app' tagging and to launch/drive them. -->
+        <uses-permission
+            android:name="android.permission.QUERY_ALL_PACKAGES"
+            tools:ignore="QueryAllPackagesPermission" />
 
 
 
@@ -303,31 +308,99 @@
         </receiver>
 
         <!-- Receive Shower Binder handoff broadcast from the Shower server (Shizuku-style) -->
-        <receiver
-            android:name=".core.tools.agent.ShowerBinderReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.twent.action.SHOWER_BINDER_READY" />
-            </intent-filter>
-        </receiver>
+                <receiver
+                    android:name=".core.tools.agent.ShowerBinderReceiver"
+                    android:exported="true">
+                    <intent-filter>
+                        <action android:name="com.twent.action.SHOWER_BINDER_READY" />
+                    </intent-filter>
+                </receiver>
 
+                <!-- ==================================================================
+                     Twent Agent (ported Tappy engine): accessibility service, the
+                     system-wide voice session / dynamic island, the digital-assistant
+                     registration (home/power long-press), and the quick-settings tile.
+                     ================================================================== -->
 
+                <!-- Engine window into the system: reads + drives the current app. -->
+                <service
+                    android:name=".features.agent.AgentAccessibilityService"
+                    android:exported="true"
+                    android:label="@string/accessibility_service_label"
+                    android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                    <intent-filter>
+                        <action android:name="android.accessibilityservice.AccessibilityService" />
+                    </intent-filter>
+                    <meta-data
+                        android:name="android.accessibilityservice"
+                        android:resource="@xml/accessibility_service_config" />
+                </service>
 
+                <!-- System-wide voice session host (mic + dynamic-island pill over any app). -->
+                <service
+                    android:name=".features.voice.VoiceSessionService"
+                    android:exported="false"
+                    android:foregroundServiceType="microphone" />
 
+                <!-- Invisible trampoline: assistant intents, QS tile, and Samsung
+                     side-key "open app" mappings all land here. -->
+                <activity
+                    android:name=".features.assist.AssistActivity"
+                    android:excludeFromRecents="true"
+                    android:exported="true"
+                    android:launchMode="singleInstance"
+                    android:taskAffinity=""
+                    android:theme="@android:style/Theme.Translucent.NoTitleBar">
+                    <intent-filter>
+                        <action android:name="android.intent.action.ASSIST" />
+                        <category android:name="android.intent.category.DEFAULT" />
+                    </intent-filter>
+                    <intent-filter>
+                        <action android:name="android.intent.action.VOICE_COMMAND" />
+                        <category android:name="android.intent.category.DEFAULT" />
+                    </intent-filter>
+                </activity>
 
+                <!-- Digital-assistant registration: pick Twent under
+                     Settings > Apps > Default apps > Digital assistant app. -->
+                <service
+                    android:name=".features.assist.AgentVoiceInteractionService"
+                    android:exported="true"
+                    android:label="@string/app_name"
+                    android:permission="android.permission.BIND_VOICE_INTERACTION">
+                    <intent-filter>
+                        <action android:name="android.service.voice.VoiceInteractionService" />
+                    </intent-filter>
+                    <meta-data
+                        android:name="android.voice_interaction"
+                        android:resource="@xml/voice_interaction_service" />
+                </service>
+                <service
+                    android:name=".features.assist.AgentVoiceSessionService"
+                    android:exported="true"
+                    android:permission="android.permission.BIND_VOICE_INTERACTION" />
+                <service
+                    android:name=".features.assist.StubRecognitionService"
+                    android:exported="true"
+                    android:label="@string/app_name"
+                    android:permission="android.permission.BIND_SPEECH_RECOGNITION_SERVICE">
+                    <intent-filter>
+                        <action android:name="android.speech.RecognitionService" />
+                    </intent-filter>
+                </service>
 
+                <!-- Quick Settings tile: one tap from anywhere to start/stop voice. -->
+                <service
+                    android:name=".features.assist.VoiceTileService"
+                    android:exported="true"
+                    android:icon="@drawable/ic_tile_mic"
+                    android:label="@string/voice_tile_label"
+                    android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+                    <intent-filter>
+                        <action android:name="android.service.quicksettings.action.QS_TILE" />
+                    </intent-filter>
+                </service>
 
-
-
-
-
-
-
-
-
-
-
-
-    </application>
+</application>
 
 </manifest>

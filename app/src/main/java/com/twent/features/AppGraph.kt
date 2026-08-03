@@ -1,0 +1,68 @@
+package com.twent.features
+
+import android.content.Context
+import com.twent.features.agent.AgentOrchestrator
+import com.twent.features.agent.apps.InstalledApp
+import com.twent.features.agent.apps.InstalledAppsRepository
+import com.twent.features.data.ChatDatabase
+import com.twent.features.data.ChatRepository
+import com.twent.features.settings.AgentSettings
+import com.twent.features.voice.VoiceSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Process-wide wiring for the agent + voice assistant. Replaces Tappy's DI
+ * graph: keeps the agent orchestrator, its repository, the installed-apps
+ * catalog and the voice-session controller as singletons so ask_user pauses
+ * and the dynamic-island UI share state.
+ */
+object AppGraph {
+
+    lateinit var repository: ChatRepository; private set
+    lateinit var settings: AgentSettings; private set
+    lateinit var appsRepository: InstalledAppsRepository; private set
+    lateinit var orchestrator: AgentOrchestrator; private set
+
+    private val _installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
+    val installedApps = _installedApps.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
+    private var initialized = false
+
+    @Synchronized
+    fun init(context: Context) {
+        if (initialized) return
+        val app = context.applicationContext
+        VoiceSessionService.attach(app)
+
+        repository = ChatRepository(ChatDatabase.getInstance(app).messageDao())
+        settings = AgentSettings(app)
+        appsRepository = InstalledAppsRepository(app)
+        orchestrator = AgentOrchestrator(
+            context = app,
+            repository = repository,
+            settings = settings,
+            installedAppsProvider = { _installedApps.value },
+        )
+        // System-wide voice sessions must never yank the user to the chat screen.
+        orchestrator.bringChatForwardOnFinish = false
+
+        initialized = true
+        scope.launch { _installedApps.value = appsRepository.loadApps() }
+    }
+
+    /** Façade for the quick-settings tile and system voice entry points. */
+    val voiceController: VoiceController get() = VoiceController
+
+    object VoiceController {
+        val isActive: Boolean get() = VoiceSessionService.isRunning
+        fun stop() = VoiceSessionService.stop()
+    }
+}

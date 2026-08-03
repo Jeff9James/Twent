@@ -334,9 +334,25 @@ suspend fun refreshPermissionsAndStatus(
         powerManager.isIgnoringBatteryOptimizations(context.packageName)
     updateBatteryOptimizationExemption(hasBatteryOptimizationExemption)
 
-    // Check accessibility service status
-    val accessibilityManager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
-    val hasAccessibilityServiceEnabled = accessibilityManager.isEnabled
+    // Check accessibility service status (ours specifically — the global
+    // isEnabled flag is true whenever ANY service runs, which made this
+    // always appear granted on devices with e.g. a system accessibility
+    // service enabled).
+    val hasAccessibilityServiceEnabled = try {
+        val enabledServices = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty()
+        val cn = android.content.ComponentName(
+            context,
+            com.twent.features.agent.AgentAccessibilityService::class.java,
+        )
+        enabledServices
+            .split(':')
+            .any { it == cn.flattenToString() || it == cn.flattenToShortString() }
+    } catch (e: Exception) {
+        false
+    }
     updateAccessibilityServiceEnabled(hasAccessibilityServiceEnabled)
 
     // Check digital assistant permission

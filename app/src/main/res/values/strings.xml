@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">Twent</string>
+    <string name="accessibility_service_label">Twent Agent</string>
+    <string name="accessibility_service_summary">Lets Twent act on your screen to complete tasks</string>
+    <string name="accessibility_service_description">Twent uses these capabilities to read and drive the current app so it can carry out tasks for you (e.g. filling forms, navigating apps, completing multi-step jobs) when you press and hold Home or Power and then describe what to do.</string>
+    <string name="voice_tile_label">Twent Voice</string>
     <string name="title_activity_crash_report">Application Error</string>
     <string name="input_the_task">Input the Task</string>
     <string name="perform_task">Perform Task</string>
