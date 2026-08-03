@@ -1,0 +1,56 @@
+name: Build APK
+
+# Builds the debug APK of the app on push/PR/manual runs and uploads it as a
+# workflow artifact. The build bakes API keys in from a repo-root .env
+# (see app/build.gradle.kts), so this workflow recreates that file from secrets.
+#
+# Secrets (all optional) in Settings > Secrets and variables > Actions:
+#   - OPENCODE_ZEN_API_KEY (override; falls back to the key baked into this
+#     workflow if the secret is not set)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      # ubuntu-latest images ship the Android SDK with ANDROID_HOME set;
+      # write local.properties so AGP finds it even if the env var is absent.
+      - name: Point Gradle at the Android SDK
+        run: |
+          if [ -n "$ANDROID_HOME" ]; then
+            echo "sdk.dir=$ANDROID_HOME" > local.properties
+          fi
+
+      - name: Write .env with API key
+        run: |
+          cat > .env <<'EOF'
+          OPENCODE_ZEN_API_KEY=${{ secrets.OPENCODE_ZEN_API_KEY || 'sk-5qYY12d6iMEDeL5UShPq6ed06yhYR6C87MmsQSnOLieGZ1AnVhjOVEcH7OChgJRe' }}
+          EOF
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
