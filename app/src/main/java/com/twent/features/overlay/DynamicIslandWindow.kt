@@ -1,0 +1,260 @@
+package com.twent.features.overlay
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.twent.R
+import com.twent.features.voice.VoiceSessionController
+import com.twent.features.voice.VoiceState
+
+/**
+ * Owns the dynamic-island window: a rounded pill pinned just under the status
+ * bar / punch-hole cutout. The pill is an EditText (grey hint, real-time
+ * transcription while listening) with a paper-plane send button, plus the
+ * voice-sound bars at the bottom of the island while the mic is live.
+ *
+ * Plain Android views only — no ComposeView in this window, so the
+ * "ViewTreeLifecycleOwner not found" crash class (which killed the old
+ * Compose island) cannot occur. The window is focusable so tapping the field
+ * pops the on-screen keyboard; taps outside the pill dismiss the assistant
+ * ([MotionEvent.ACTION_OUTSIDE]).
+ */
+class DynamicIslandWindow(
+    private val context: Context,
+    private val controller: VoiceSessionController,
+) {
+
+    private val wm =
+        context.applicationContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+
+    private var container: FrameLayout? = null
+    private var editText: EditText? = null
+    private var barsView: VoiceBarsView? = null
+    private var sendButton: ImageButton? = null
+    private var resultText: TextView? = null
+    private var inputRow: LinearLayout? = null
+
+    private var applyingState = false
+
+    fun show() {
+        if (container != null) return
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+
+        val edit = EditText(context.applicationContext).apply {
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 16f
+            hintTextColor = 0xFF8E8E93.toInt()
+            maxLines = 3
+            setPadding(dp(4), 0, dp(4), 0)
+            setBackgroundColor(0x00000000)
+            setSelectAllOnFocus(false)
+            highlightColor = 0x330A84FF
+            onFocusChangeListener = OnFocusChangeListener { _, focused ->
+                if (focused) {
+                    controller.onTextFocused()
+                    showKeyboard()
+                }
+            }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (applyingState) return
+                    controller.onTextChanged(s?.toString().orEmpty())
+                }
+            })
+        }
+
+        val send = ImageButton(context.applicationContext).apply {
+            setImageResource(R.drawable.ic_send)
+            background = null
+            contentDescription = "Send"
+            setPadding(dp(10), dp(10), dp(6), dp(10))
+            setOnClickListener { controller.send(edit.text?.toString().orEmpty()) }
+        }
+        sendButton = send
+
+        val inputRow = LinearLayout(context.applicationContext).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(edit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(send, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        this.inputRow = inputRow
+
+        val bars = VoiceBarsView(context.applicationContext)
+        barsView = bars
+
+        val column = LinearLayout(context.applicationContext).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(inputRow)
+            addView(bars, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(18)).apply {
+                topMargin = dp(6)
+            })
+        }
+
+        val result = TextView(context.applicationContext).apply {
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 15f
+            typeface = Typeface.DEFAULT
+        }
+        resultText = result
+
+        val pill = FrameLayout(context.applicationContext).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(30).toFloat()
+                setColor(0xFF1C1C1E.toInt())
+            }
+            setPadding(dp(16), dp(12), dp(10), dp(12))
+            addView(column)
+            addView(result, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+
+        val newContainer = FrameLayout(context.applicationContext).apply {
+            setBackgroundColor(0x00000000)
+            setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                    controller.stop()
+                    true
+                } else {
+                    false
+                }
+            }
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            isFocusable = true
+            isFocusableInTouchMode = true
+            addView(
+                pill,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            requestFocus()
+        }
+
+        runCatching { wm.addView(newContainer, islandLayoutParams()) }.onSuccess {
+            container = newContainer
+            editText = edit
+            // Keep focus off the EditText until the user taps it: auto-focus would
+            // fire onTextFocused() (which stops listening) right after long-press.
+            newContainer.post { if (newContainer.isAttachedToWindow) newContainer.requestFocus() }
+            update(VoiceState.Input(hint = VoiceState.HINT_WAKE))
+        }
+    }
+
+    fun hide() {
+        container?.let { c -> runCatching { wm.removeView(c) } }
+        container = null
+        editText = null
+        barsView = null
+        sendButton = null
+        resultText = null
+        inputRow = null
+    }
+
+    fun update(state: VoiceState) {
+        val edit = editText ?: return
+        val bars = barsView ?: return
+        val send = sendButton ?: return
+        val result = resultText ?: return
+        val row = inputRow ?: return
+
+        when (state) {
+            is VoiceState.Input -> {
+                result.visibility = View.GONE
+                row.visibility = View.VISIBLE
+                bars.visibility = if (state.listening) View.VISIBLE else View.GONE
+                edit.hint = state.hint
+                if (!edit.isFocused && edit.text?.toString() != state.text) {
+                    applyingState = true
+                    try {
+                        edit.setText(state.text)
+                        edit.setSelection(state.text.length)
+                    } finally {
+                        applyingState = false
+                    }
+                }
+                val enabled = state.text.isNotBlank()
+                send.isEnabled = enabled
+                send.imageTintList = ColorStateList.valueOf(
+                    if (enabled) 0xFF0A84FF.toInt() else 0xFF48484A.toInt(),
+                )
+            }
+            is VoiceState.Result -> {
+                row.visibility = View.GONE
+                bars.visibility = View.GONE
+                result.visibility = View.VISIBLE
+                result.text = state.text
+            }
+            else -> Unit
+        }
+    }
+
+    fun setVoiceLevel(level: Float) {
+        barsView?.setLevel(level)
+    }
+
+    private fun showKeyboard() {
+        val edit = editText ?: return
+        edit.requestFocus()
+        runCatching {
+            val ime = context.applicationContext
+                .getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            ime.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun islandLayoutParams(): WindowManager.LayoutParams {
+        val top = topInset()
+        return WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = top
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+        }
+    }
+
+    /** Pins the island just under the status bar / punch-hole cutout. */
+    private fun topInset(): Int {
+        val cutout = try {
+            wm.defaultDisplay.cutout?.safeInsetTop ?: 0
+        } catch (_: Exception) {
+            0
+        }
+        val statusBar = try {
+            val id = context.resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (id > 0) context.resources.getDimensionPixelSize(id) else 0
+        } catch (_: Exception) {
+            0
+        }
+        val inset = maxOf(cutout, statusBar)
+        val pad = (8 * context.resources.displayMetrics.density).toInt()
+        return inset + pad
+    }
+}

@@ -1,16 +1,29 @@
 package com.twent.features.voice
 
-/** UI state of the conversational voice session. */
+/** UI state of the dynamic-island assistant, driven by [VoiceSessionController]. */
 sealed interface VoiceState {
-    /** No session running; mic button shows in the input bar. */
+    /** No session running. */
     data object Idle : VoiceState
 
-    /** Mic open, listening; [transcript] is the live rolling text. */
-    data class Listening(val transcript: String) : VoiceState
+    /**
+     * The island is shown for input. [listening] is true while the mic is live
+     * (real-time transcription lands in the field); it becomes false the moment
+     * the user focuses/types in the field or the island is in follow-up mode.
+     */
+    data class Input(
+        val hint: String = HINT_WAKE,
+        val text: String = "",
+        val listening: Boolean = true,
+    ) : VoiceState
 
-    /** Utterance accepted, the agent is operating the phone. */
+    /** Agent is executing — the island is fully hidden (tap-to-stop active). */
     data class Working(val task: String) : VoiceState
 
-    /** Speaking the agent's reply aloud. */
-    data class Speaking(val text: String) : VoiceState
+    /** Agent finished; the reply is shown briefly (and spoken aloud). */
+    data class Result(val text: String) : VoiceState
+
+    companion object {
+        const val HINT_WAKE = "Wanna get something done?"
+        const val HINT_FOLLOW_UP = "Ask Follow Up"
+    }
 }

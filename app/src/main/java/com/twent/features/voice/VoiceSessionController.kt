@@ -12,37 +12,40 @@ import com.twent.features.data.MessageStatus
 import com.twent.features.guide.GuideOutcome
 import com.twent.features.guide.GuideSession
 import com.twent.features.settings.AgentSettings
+import com.twent.features.voice.VoiceState.Companion.HINT_FOLLOW_UP
+import com.twent.features.voice.VoiceState.Companion.HINT_WAKE
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The conversational voice loop, extracted from the chat session so it can be
- * hosted from the system-wide foreground service. One instance (via
- * [com.twent.features.AppGraph]).
+ * The conversational assistant behind the dynamic island, wired Tappy-style:
+ * one process-wide instance ([com.twent.features.AppGraph]), a [voiceState]
+ * flow the overlay renders, and STT/TTS/LLM all from Twent's own services.
  *
- * Flow per utterance: listen (Twent's `SpeechService`) → route → respond
- * (Twent's `VoiceService` via [TtsClient]) → listen again. Routing:
- *  1. A parked agent ask_user question always gets the reply first.
- *  2. Otherwise the utterance goes to the [GuideSession] tutor, which can see
- *     the screen, talk, and point via the annotation overlay.
- *  3. If the guide decides the user wants it DONE, it delegates and the task
- *     runs through [AgentOrchestrator.handleVoice]; the result is spoken and
- *     fed back into the guide conversation.
+ * Lifecycle (per the island spec):
+ *  - start: island appears (grey "Wanna get something done?" hint) and the mic
+ *    opens immediately — partials stream into the field in real time.
+ *  - typing/focusing the field stops the listening.
+ *  - a final result or 2s of silence after speech submits the prompt.
+ *  - send → the island disappears while the agent works; one tap anywhere
+ *    cancels the run (+ background LLM calls) and brings the island back with
+ *    the "Ask Follow Up" hint; a second tap outside dismisses it entirely.
+ *  - after a reply, the island returns in follow-up mode.
  *
- * STT/TTS come from Twent's own services; the LLM comes from Twent's
- * "Models & Parameters" configuration (model + API key) via [AgentClient].
+ * Routing (Tappy's): a parked ask_user question gets the reply first; otherwise
+ * the utterance goes to the screen-aware [GuideSession] tutor, which delegates
+ * to the [AgentOrchestrator] when the user wants it DONE.
  */
 class VoiceSessionController(
     private val context: Context,
@@ -55,17 +58,34 @@ class VoiceSessionController(
     private val _voiceState = MutableStateFlow<VoiceState>(VoiceState.Idle)
     val voiceState: StateFlow<VoiceState> = _voiceState.asStateFlow()
 
+    private val _voiceLevel = MutableStateFlow(0f)
+    val voiceLevel: StateFlow<Float> = _voiceLevel.asStateFlow()
+
     private var sessionJob: Job? = null
+    private var listenJob: Job? = null
+    private var silenceJob: Job? = null
+    private var runJob: Job? = null
+
+    private var speech: SpeechService? = null
+    private var tts: TtsClient? = null
     private var guide: GuideSession? = null
+
+    @Volatile
+    private var interceptorStop: (() -> Unit)? = null
 
     val isActive: Boolean get() = sessionJob?.isActive == true
 
+    /** [VoiceSessionService] wires the tap-to-stop interceptor teardown here. */
+    fun attachTapInterceptor(stop: () -> Unit) {
+        interceptorStop = stop
+    }
+
     /**
-     * Starts a session. [systemWide] sessions don't pull the chat screen to
-     * the foreground when a run finishes — the user stays in the app they're in.
-     * Callers must hold RECORD_AUDIO. Returns false if the model key is missing.
+     * Starts a session: island + auto-listen (or a prefilled prompt if [task]
+     * was passed by the assist entry point). Returns false when the model key
+     * is missing (the caller should open the app).
      */
-    fun start(systemWide: Boolean, onSessionEnd: () -> Unit = {}): Boolean {
+    fun start(systemWide: Boolean, task: String? = null, onSessionEnd: () -> Unit = {}): Boolean {
         if (isActive) return true
         if (!runBlocking(Dispatchers.IO) { settings.isConfigured() }) {
             scope.launch {
@@ -78,151 +98,244 @@ class VoiceSessionController(
             return false
         }
 
-        val stt: SpeechService = SpeechServiceFactory.createSpeechService(context)
-        val tts: TtsClient = TtsClient(context)
-        AgentLog.log("VOICE", "provider: Twent SpeechService + VoiceService")
-
         orchestrator.bringChatForwardOnFinish = !systemWide
         guide = null // fresh tutor context (and current keys/accessibility) per session
 
         sessionJob = scope.launch {
             try {
-                while (isActive) {
-                    guide?.clearOverlay()
-                    _voiceState.value = VoiceState.Listening("")
-                    val utterance = withTimeoutOrNull(LISTEN_TIMEOUT_MS) {
-                        transcribeUtterance(stt) { interim ->
-                            _voiceState.value = VoiceState.Listening(interim)
-                        }
-                    }?.trim()
-
-                    // Nothing said within the window — dismiss like Siri does.
-                    if (utterance == null) break
-                    if (utterance.isEmpty()) continue
-
-                    repository.addUserMessage(utterance)
-                    _voiceState.value = VoiceState.Working(utterance)
-                    handleUtterance(utterance, tts)
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                AgentLog.log("VOICE", "session error: ${e.message}")
-                repository.addAgentMessage(
-                    e.message ?: "Voice mode hit an error.",
-                    status = MessageStatus.ERROR,
-                )
+                val text = task.orEmpty()
+                _voiceState.value = VoiceState.Input(hint = HINT_WAKE, text = text)
+                if (text.isBlank()) beginListening() else stopListening()
+                // The session lives until stop()/dismiss(); everything else is event-driven.
+                while (isActive) delay(SESSION_TICK_MS)
             } finally {
-                guide?.clearOverlay()
-                runCatching { stt.shutdown() }
-                _voiceState.value = VoiceState.Idle
-                orchestrator.bringChatForwardOnFinish = true
-                onSessionEnd()
+                teardown()
             }
         }
         return true
     }
 
+    /** The user edits the field (typing) — stop listening per the spec. */
+    fun onTextChanged(text: String) {
+        stopListening()
+        val s = _voiceState.value
+        if (s is VoiceState.Input) {
+            _voiceState.value = s.copy(text = text, listening = false)
+        }
+    }
+
+    /** The user focuses the field — that's a typing intent, stop listening. */
+    fun onTextFocused() {
+        stopListening()
+        val s = _voiceState.value
+        if (s is VoiceState.Input && s.listening) {
+            _voiceState.value = s.copy(listening = false)
+        }
+    }
+
+    /** User hits send (or the STT final / 2s-silence fired). */
+    fun send(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        stopListening()
+        beginRun(trimmed)
+    }
+
+    /** One tap anywhere while working — stop the task, show "Ask Follow Up". */
+    fun tapToStop() {
+        stopRunningTask()
+        _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
+    }
+
+    /** Fully dismiss the assistant (tap outside / second tap / tile off). */
     fun stop() {
         sessionJob?.cancel()
         sessionJob = null
-        _voiceState.value = VoiceState.Idle
     }
 
-    /**
-     * Listens for a single utterance through Twent's [SpeechService]: start
-     * recognition, surface partials via [onInterim], return once a final result
-     * lands or the listen window elapses (dismiss, like Siri).
-     */
-    private suspend fun transcribeUtterance(
-        stt: SpeechService,
-        onInterim: (String) -> Unit,
-    ): String? {
-        if (!stt.isInitialized.value) {
-            if (!runCatching { stt.initialize() }.getOrDefault(false)) return null
-        }
-        if (!runCatching { stt.startRecognition(languageCode = "en-US", partialResults = true) }
-                .getOrDefault(false)
-        ) {
-            return null
-        }
-        return try {
-            withTimeoutOrNull(LISTEN_TIMEOUT_MS) {
-                stt.recognitionResultFlow
-                    .dropWhile { it.isFinal } // skip a stale final from the previous utterance
-                    .first { result ->
-                        if (result.isFinal) {
-                            true
-                        } else {
-                            onInterim(result.text)
-                            false
-                        }
+    // ---- voice (Twent SpeechService) ---------------------------------------
+
+    private fun beginListening() {
+        stopListening()
+        val service = speech ?: SpeechServiceFactory.createSpeechService(context)
+            .also { speech = it }
+        listenJob = scope.launch {
+            if (!service.isInitialized.value) {
+                runCatching { service.initialize() }
+            }
+            if (!service.isRecognizing) {
+                runCatching {
+                    service.startRecognition(
+                        languageCode = defaultLanguage(),
+                        continuousMode = true,
+                        partialResults = true,
+                    )
+                }
+            }
+            launch {
+                service.volumeLevelFlow.collect { level ->
+                    _voiceLevel.value = level.coerceIn(0f, 1f)
+                }
+            }
+            launch {
+                service.recognitionResultFlow.collect { result ->
+                    val text = result.text.trim()
+                    if (text.isEmpty()) return@collect
+                    val s = _voiceState.value
+                    if (s !is VoiceState.Input || !s.listening) return@collect
+                    _voiceState.value = s.copy(text = text)
+                    if (result.isFinal) {
+                        send(text)
+                    } else {
+                        resetSilenceTimer(text)
                     }
-            }?.text?.trim()
-        } finally {
-            runCatching { stt.stopRecognition() }
+                }
+            }
         }
     }
 
-    private suspend fun handleUtterance(utterance: String, tts: TtsClient) {
+    private fun stopListening() {
+        silenceJob?.cancel()
+        silenceJob = null
+        listenJob?.cancel()
+        listenJob = null
+        speech?.let { s -> scope.launch { runCatching { s.stopRecognition() } } }
+    }
+
+    /** Re-arm the 2s-silence auto-submit on each new partial result. */
+    private fun resetSilenceTimer(current: String) {
+        silenceJob?.cancel()
+        silenceJob = scope.launch {
+            delay(SILENCE_TIMEOUT_MS)
+            val s = _voiceState.value
+            if (s is VoiceState.Input && s.listening) {
+                send(current)
+            }
+        }
+    }
+
+    // ---- agent run (Twent's LLM via the Tappy routing) ---------------------
+
+    private fun beginRun(task: String) {
+        stopListening()
+        guide?.clearOverlay()
+        _voiceState.value = VoiceState.Working(task)
+
+        runJob = scope.launch {
+            try {
+                val reply = handleUtterance(task)
+                guide?.clearOverlay()
+                stopTapInterceptor()
+                _voiceState.value = VoiceState.Result(reply)
+                speak(reply)
+                delay(RESULT_SHOW_MS)
+                if (_voiceState.value is VoiceState.Result) {
+                    _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                stopTapInterceptor()
+                AgentLog.log("VOICE", "run error: ${e.message}")
+                _voiceState.value =
+                    VoiceState.Result("Something went wrong: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    private suspend fun handleUtterance(task: String): String {
         // A parked agent question gets the user's reply before anything else.
         if (orchestrator.isAwaitingUser) {
-            val reply = orchestrator.handleVoice(utterance)
-            _voiceState.value = VoiceState.Speaking(reply)
-            speak(tts, reply)
-            return
+            return orchestrator.handleVoice(task)
         }
-
-        val guideSession = ensureGuide(tts)
-        if (guideSession == null) {
-            // No accessibility service: the guide can't see the screen. Fall back
-            // to the plain agent path, which posts its own setup-error message.
-            val reply = orchestrator.handleVoice(utterance)
-            _voiceState.value = VoiceState.Speaking(reply)
-            speak(tts, reply)
-            return
-        }
-
-        when (val outcome = guideSession.handle(utterance)) {
-            is GuideOutcome.Spoken -> {
-                // The guide already spoke segment-by-segment; log it to chat.
-                repository.addAgentMessage(outcome.text)
-            }
-
+        // Screen-aware tutor; falls back to the plain agent when accessibility is off.
+        val guideSession = ensureGuide()
+            ?: return orchestrator.handleVoice(task)
+        return when (val outcome = guideSession.handle(task)) {
+            is GuideOutcome.Spoken -> outcome.text
             is GuideOutcome.Delegate -> {
-                _voiceState.value = VoiceState.Working(outcome.task)
                 val reply = orchestrator.handleVoice(outcome.task)
                 guideSession.recordAgentResult(reply)
-                _voiceState.value = VoiceState.Speaking(reply)
-                speak(tts, reply)
+                reply
             }
         }
     }
 
+    private fun stopRunningTask() {
+        stopTapInterceptor()
+        runJob?.cancel()
+        runJob = null
+        guide?.clearOverlay()
+        orchestrator.cancelCurrentRun()
+    }
+
     /**
-     * (Re)creates the guide when the service or key becomes available. One guide
-     * persists across utterances so follow-up questions keep their context.
+     * (Re)creates the guide when the accessibility service (and thus screen
+     * visibility) is available. One guide persists across utterances so
+     * follow-up questions keep their context.
      */
-    private fun ensureGuide(tts: TtsClient): GuideSession? {
+    private fun ensureGuide(): GuideSession? {
         val service = AgentAccessibilityService.instance ?: run {
             guide = null
             return null
         }
         guide?.let { return it }
+        val ttsClient = tts ?: TtsClient(context).also { tts = it }
         return GuideSession(
             client = AgentClient(context),
             service = service,
-            tts = tts,
-            onSpeaking = { text -> _voiceState.value = VoiceState.Speaking(text) },
+            tts = ttsClient,
+            // The island is hidden while the guide speaks; the reply itself is
+            // shown via the Result state when the run finishes.
+            onSpeaking = {},
         ).also { guide = it }
     }
 
-    private suspend fun speak(tts: TtsClient, text: String) {
-        runCatching { tts.speak(text) }
-            .onFailure { AgentLog.log("VOICE_TTS", "speak error: ${it.message}") }
+    // ---- TTS (Twent VoiceService via TtsClient) -----------------------------
+
+    private suspend fun speak(text: String) {
+        if (text.isBlank()) return
+        runCatching {
+            val client = tts ?: TtsClient(context).also { tts = it }
+            client.speak(text)
+        }.onFailure { AgentLog.log("VOICE_TTS", "speak error: ${it.message}") }
+    }
+
+    // ---- teardown ----------------------------------------------------------
+
+    private fun teardown() {
+        stopListening()
+        stopRunningTask()
+        guide?.clearOverlay()
+        runCatching { speech?.shutdown() }
+        speech = null
+        _voiceState.value = VoiceState.Idle
+        _voiceLevel.value = 0f
+        orchestrator.bringChatForwardOnFinish = true
+        onSessionEnd()
+    }
+
+    @Volatile
+    private var onSessionEnd: () -> Unit = {}
+
+    private fun stopTapInterceptor() {
+        interceptorStop?.invoke()
+    }
+
+    private fun defaultLanguage(): String = try {
+        Locale.getDefault().toLanguageTag()
+    } catch (_: Exception) {
+        "en-US"
     }
 
     companion object {
-        /** How long the mic stays open waiting for one utterance before dismissing. */
-        private const val LISTEN_TIMEOUT_MS = 30_000L
+        /** 2s of silence after speech = end of the user's message. */
+        private const val SILENCE_TIMEOUT_MS = 2_000L
+
+        /** How long the reply stays on the island before follow-up mode. */
+        private const val RESULT_SHOW_MS = 5_000L
+
+        /** Session keep-alive tick (the session is cancelled, not timed out). */
+        private const val SESSION_TICK_MS = 86_400_000L
     }
 }
