@@ -19,7 +19,7 @@ import kotlinx.serialization.json.jsonObject
  * the model, API key, endpoint and provider the user picked on the
  * "Models & Parameters Configuration" page (default config).
  *
- * Implements the exact same [send] contract Tappy's `ZenClient` had, so
+ * Implements the exact same [send] contract Tappy's original `ZenClient` had, so
  * [com.twent.features.agent.AgentLoop] and
  * [com.twent.features.guide.GuideSession] compile unchanged. The conversation
  * is flattened into Twent's text-pair history, native tool calling flows
@@ -27,7 +27,7 @@ import kotlinx.serialization.json.jsonObject
  * calls as `<tool name="...">...</tool>` tags in the stream), and responses are
  * parsed back into the internal Anthropic-style block model.
  */
-class ZenClient(private val context: Context) {
+class AgentClient(private val context: Context) {
 
     private val manager = ModelConfigManager(context.applicationContext)
 
@@ -42,13 +42,13 @@ class ZenClient(private val context: Context) {
         tools: List<ToolDef>?,
         messages: List<ApiMessage>,
         maxTokens: Int = 1024,
-    ): ZenResult {
+    ): AgentCallResult {
         val config = manager.let {
             it.initializeIfNeeded()
             it.getModelConfig(ModelConfigManager.DEFAULT_CONFIG_ID)
         }
         if (config == null || config.apiKey.isBlank()) {
-            return ZenResult.Error(
+            return AgentCallResult.Error(
                 "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again.",
                 retryable = false,
             )
@@ -91,7 +91,7 @@ class ZenClient(private val context: Context) {
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {
-            return ZenResult.Error(
+            return AgentCallResult.Error(
                 lastNonFatalError ?: (e.message ?: "LLM request failed."),
                 retryable = true,
             )
@@ -102,13 +102,13 @@ class ZenClient(private val context: Context) {
         if (blocks.isEmpty()) {
             val err = lastNonFatalError?.takeIf { it.isNotBlank() }
             return if (err != null) {
-                ZenResult.Error(err, retryable = true)
+                AgentCallResult.Error(err, retryable = true)
             } else {
-                ZenResult.Success(MessagesResponse(content = emptyList(), stopReason = "end_turn"))
+                AgentCallResult.Success(MessagesResponse(content = emptyList(), stopReason = "end_turn"))
             }
         }
 
-        return ZenResult.Success(
+        return AgentCallResult.Success(
             MessagesResponse(
                 role = "assistant",
                 content = blocks,
@@ -295,9 +295,9 @@ class ZenClient(private val context: Context) {
     }
 }
 
-sealed interface ZenResult {
-    data class Success(val response: MessagesResponse) : ZenResult
-    data class Error(val message: String, val retryable: Boolean) : ZenResult
+sealed interface AgentCallResult {
+    data class Success(val response: MessagesResponse) : AgentCallResult
+    data class Error(val message: String, val retryable: Boolean) : AgentCallResult
 }
 
 /** Converts an internal tool definition into Twent's [ToolPrompt] schema. */

@@ -6,12 +6,12 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The app's internal conversation model, shared by the agent loop, the guide,
- * and the [ZenClient] (which adapts it to the OpenAI chat-completions wire
- * format for OpenCode Zen).
+ * and the [AgentClient] (which adapts it to the AI provider the user selected
+ * on the "Models & Parameters Configuration" page).
  *
  * A single flexible [ContentBlock] models every block kind (text, image,
  * tool_use, tool_result) in both requests and responses. Nullable fields are
- * omitted on the wire because the [ZenClient] serializer is configured
+ * omitted on the wire because the [AgentClient] serializer is configured
  * with `explicitNulls = false`.
  */
 

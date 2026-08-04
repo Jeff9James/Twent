@@ -2,7 +2,7 @@ package com.twent.features.agent
 
 import android.content.Context
 import android.content.Intent
-import com.twent.features.agent.llm.ZenClient
+import com.twent.features.agent.llm.AgentClient
 import com.twent.features.agent.apps.InstalledApp
 import com.twent.features.data.ChatRepository
 import com.twent.features.data.MessageStatus
@@ -136,7 +136,7 @@ class AgentOrchestrator(
         }
 
         val loop = AgentLoop(
-            client = ZenClient(context),
+            client = AgentClient(context),
             observer = ScreenObserver(service),
             service = service,
             onProgress = ::reportProgress,

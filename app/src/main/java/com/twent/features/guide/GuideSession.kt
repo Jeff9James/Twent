@@ -5,8 +5,8 @@ import com.twent.features.agent.AgentAccessibilityService
 import com.twent.features.agent.AgentLog
 import com.twent.features.agent.CoordinateScaler
 import com.twent.features.agent.ScreenObserver
-import com.twent.features.agent.llm.ZenClient
-import com.twent.features.agent.llm.ZenResult
+import com.twent.features.agent.llm.AgentClient
+import com.twent.features.agent.llm.AgentCallResult
 import com.twent.features.agent.llm.ApiMessage
 import com.twent.features.agent.llm.CacheControl
 import com.twent.features.agent.llm.ContentBlock
@@ -39,7 +39,7 @@ sealed interface GuideOutcome {
  * delegate_to_agent tool and the caller routes the task to the agent loop.
  */
 class GuideSession(
-    private val client: ZenClient,
+    private val client: AgentClient,
     private val service: AgentAccessibilityService,
     private val tts: TtsClient,
     private val onSpeaking: (String) -> Unit,
@@ -119,7 +119,7 @@ class GuideSession(
                 maxTokens = MAX_TOKENS,
             )
             val response = when (result) {
-                is ZenResult.Error -> {
+                is AgentCallResult.Error -> {
                     AgentLog.log("GUIDE_ERROR", result.message)
                     messages.removeAt(messages.lastIndex) // keep history consistent
                     val text = result.message
@@ -127,7 +127,7 @@ class GuideSession(
                     runCatching { tts.speak(text) }
                     return GuideOutcome.Spoken(text)
                 }
-                is ZenResult.Success -> result.response
+                is AgentCallResult.Success -> result.response
             }
             messages.add(ApiMessage("assistant", response.content))
 

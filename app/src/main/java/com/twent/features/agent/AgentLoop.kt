@@ -2,8 +2,8 @@ package com.twent.features.agent
 
 import android.os.SystemClock
 import android.util.Log
-import com.twent.features.agent.llm.ZenClient
-import com.twent.features.agent.llm.ZenResult
+import com.twent.features.agent.llm.AgentClient
+import com.twent.features.agent.llm.AgentCallResult
 import com.twent.features.agent.llm.ApiMessage
 import com.twent.features.agent.llm.CacheControl
 import com.twent.features.agent.llm.ContentBlock
@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
  * can be resumed with the user's chat reply via [resume].
  */
 class AgentLoop(
-    private val client: ZenClient,
+    private val client: AgentClient,
     private val observer: ScreenObserver,
     private val service: AgentAccessibilityService,
     private val onProgress: suspend (String) -> Unit,
@@ -144,11 +144,11 @@ class AgentLoop(
             )
             val latencyMs = SystemClock.uptimeMillis() - requestStart
             val response = when (result) {
-                is ZenResult.Error -> {
+                is AgentCallResult.Error -> {
                     AgentLog.log("RUN_END", "API error: ${result.message}")
                     return LoopResult.Failure(result.message)
                 }
-                is ZenResult.Success -> result.response
+                is AgentCallResult.Success -> result.response
             }
             response.usage?.let {
                 AgentLog.log(
