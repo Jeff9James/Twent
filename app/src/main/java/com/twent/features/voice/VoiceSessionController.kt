@@ -237,6 +237,11 @@ class VoiceSessionController(
                 }
             }
             launch {
+                // Only a CHANGED partial re-arms the 2s-silence submit: the
+                // recognizer re-streams the same partial across continuous
+                // restarts, which would otherwise starve the timer forever and
+                // the message would never be sent.
+                var lastPartial = ""
                 active.recognitionResultFlow.collect { result ->
                     val text = result.text.trim()
                     if (text.isEmpty()) return@collect
@@ -244,8 +249,10 @@ class VoiceSessionController(
                     if (s !is VoiceState.Input || !s.listening) return@collect
                     _voiceState.value = s.copy(text = text)
                     if (result.isFinal) {
+                        AgentLog.log("VOICE_STT", "final: $text")
                         send(text)
-                    } else {
+                    } else if (text != lastPartial) {
+                        lastPartial = text
                         resetSilenceTimer(text)
                     }
                 }
