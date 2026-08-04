@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.ViewTreeLifecycleOwner
 
 /**
  * Owns the window that renders [DynamicIslandContent] — a rounded pill pinned
@@ -33,6 +34,7 @@ class DynamicIslandWindow(
 
     private var container: ViewGroup? = null
     private var composeView: ComposeView? = null
+    private var lifecycleOwner: OverlayLifecycleOwner? = null
 
     fun show() {
         if (container != null) return
@@ -70,6 +72,13 @@ class DynamicIslandWindow(
             ),
         )
 
+        // Compose needs a LifecycleOwner in the view tree (this is a window,
+        // not an Activity) or it crashes on attach with
+        // "ViewTreeLifecycleOwner not found".
+        val owners = OverlayLifecycleOwner()
+        lifecycleOwner = owners
+        ViewTreeLifecycleOwner.set(newContainer, owners)
+
         runCatching { wm.addView(newContainer, islandLayoutParams()) }.onSuccess {
             container = newContainer
             composeView = newCompose
@@ -80,6 +89,8 @@ class DynamicIslandWindow(
         composeView = null
         container?.let { c -> runCatching { wm.removeView(c) } }
         container = null
+        lifecycleOwner?.destroy()
+        lifecycleOwner = null
     }
 
     fun showKeyboard() {
