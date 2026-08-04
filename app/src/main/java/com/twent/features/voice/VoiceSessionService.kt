@@ -16,7 +16,6 @@ import androidx.core.app.ServiceCompat
 import com.twent.features.AppGraph
 import com.twent.R
 import com.twent.features.agent.AgentLog
-import com.twent.features.agent.apps.InstalledAppsRepository
 import com.twent.features.overlay.DynamicIslandWindow
 import com.twent.features.overlay.TapToStopInterceptor
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +45,6 @@ class VoiceSessionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var islandWindow: DynamicIslandWindow
     private lateinit var interceptor: TapToStopInterceptor
-    private val installedApps = InstalledAppsRepository(this)
 
     private var pendingTask: String? = null
 
@@ -59,7 +57,9 @@ class VoiceSessionService : Service() {
         AppGraph.init(this)
 
         islandWindow = DynamicIslandWindow(this, AppGraph.voiceController) {
-            installedApps.loadApps()
+            // AppGraph's instance is created (and warmed) in AppGraph.init(this)
+            // above, after the service is attached — never in the constructor.
+            AppGraph.appsRepository.loadApps()
         }
         interceptor = TapToStopInterceptor(this)
         AppGraph.voiceController.attachTapInterceptor { scope.launch { interceptor.disable() } }
