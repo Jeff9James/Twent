@@ -10,6 +10,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.View.OnFocusChangeListener
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
@@ -59,7 +60,7 @@ class DynamicIslandWindow(
         val edit = EditText(context.applicationContext).apply {
             setTextColor(0xFFFFFFFF.toInt())
             textSize = 16f
-            hintTextColor = 0xFF8E8E93.toInt()
+            setHintTextColor(0xFF8E8E93.toInt())
             maxLines = 3
             setPadding(dp(4), 0, dp(4), 0)
             setBackgroundColor(0x00000000)
