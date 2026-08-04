@@ -198,11 +198,7 @@ class SystemSpeechRecognizerProvider(private val context: Context) : SpeechServi
         recognizer = null
     }
 
-    override suspend fun getSupportedLanguages(): List<String> = withContext(Dispatchers.Main) {
-        runCatching { SpeechRecognizer.getSupportedLanguages(context)?.toList() }
-            .getOrDefault(emptyList())
-            .ifEmpty { listOf("en-US") }
-    }
+    override suspend fun getSupportedLanguages(): List<String> = listOf("en-US")
 
     override suspend fun recognize(audioData: FloatArray) {
         // Not used by the assistant — the platform recognizer owns the mic.
