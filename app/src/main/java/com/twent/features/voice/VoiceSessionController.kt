@@ -248,6 +248,11 @@ class VoiceSessionController(
         if (orchestrator.isAwaitingUser) {
             return orchestrator.handleVoice(task)
         }
+        // App-tagged prompts go straight to the agent: the @mention means "open
+        // this app" (the orchestrator launches it and drives the task there).
+        if (MENTION_REGEX.containsMatchIn(task)) {
+            return orchestrator.handleVoice(task)
+        }
         // Screen-aware tutor; falls back to the plain agent when accessibility is off.
         val guideSession = ensureGuide()
             ?: return orchestrator.handleVoice(task)
@@ -329,6 +334,9 @@ class VoiceSessionController(
     }
 
     companion object {
+        /** An @mention anywhere in the prompt means "open that app" — matches AgentOrchestrator. */
+        private val MENTION_REGEX = Regex("""@([\w.]+)""")
+
         /** 2s of silence after speech = end of the user's message. */
         private const val SILENCE_TIMEOUT_MS = 2_000L
 

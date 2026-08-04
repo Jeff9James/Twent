@@ -14,20 +14,34 @@ import android.view.View.OnFocusChangeListener
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.AdapterView
+import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
 import com.twent.R
+import com.twent.features.agent.apps.InstalledApp
 import com.twent.features.voice.VoiceSessionController
 import com.twent.features.voice.VoiceState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Owns the dynamic-island window: a rounded pill pinned just under the status
  * bar / punch-hole cutout. The pill is an EditText (grey hint, real-time
  * transcription while listening) with a paper-plane send button, plus the
  * voice-sound bars at the bottom of the island while the mic is live.
+ *
+ * App-tagging (Tappy-style): typing '@' in the field opens an installed-app
+ * dropdown right under the pill; picking an app inserts its mention token
+ * (e.g. "@spotify") and the agent opens that app when the prompt is sent. The
+ * dropdown lives INSIDE the island window so tapping it can't trigger the
+ * outside-tap dismissal.
  *
  * Plain Android views only — no ComposeView in this window, so the
  * "ViewTreeLifecycleOwner not found" crash class (which killed the old
@@ -38,24 +52,34 @@ import com.twent.features.voice.VoiceState
 class DynamicIslandWindow(
     private val context: Context,
     private val controller: VoiceSessionController,
+    private val appsProvider: suspend () -> List<InstalledApp>,
 ) {
 
     private val wm =
         context.applicationContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    private var container: FrameLayout? = null
+    private val mentionRegex = Regex("""@([\w.]*)$""")
+
+    private var container: ViewGroup? = null
     private var editText: EditText? = null
     private var barsView: VoiceBarsView? = null
     private var sendButton: ImageButton? = null
     private var resultText: TextView? = null
     private var inputRow: LinearLayout? = null
+    private var appList: ListView? = null
+
+    private var mentionApps: List<InstalledApp>? = null
+    private var mentionFiltered: List<InstalledApp> = emptyList()
+    private var mentionLoading = false
+    private var mentionJustPicked = false
 
     private var applyingState = false
 
+    private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
+
     fun show() {
         if (container != null) return
-        val density = context.resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
 
         val edit = EditText(context.applicationContext).apply {
             setTextColor(0xFFFFFFFF.toInt())
@@ -77,10 +101,13 @@ class DynamicIslandWindow(
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     if (applyingState) return
-                    controller.onTextChanged(s?.toString().orEmpty())
+                    val text = s?.toString().orEmpty()
+                    controller.onTextChanged(text)
+                    updateMentionList(text)
                 }
             })
         }
+        editText = edit
 
         val send = ImageButton(context.applicationContext).apply {
             setImageResource(R.drawable.ic_send)
@@ -95,7 +122,13 @@ class DynamicIslandWindow(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(edit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(send, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(
+                send,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
         }
         this.inputRow = inputRow
 
@@ -105,9 +138,12 @@ class DynamicIslandWindow(
         val column = LinearLayout(context.applicationContext).apply {
             orientation = LinearLayout.VERTICAL
             addView(inputRow)
-            addView(bars, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(18)).apply {
-                topMargin = dp(6)
-            })
+            addView(
+                bars,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(18)).apply {
+                    topMargin = dp(6)
+                },
+            )
         }
 
         val result = TextView(context.applicationContext).apply {
@@ -123,11 +159,39 @@ class DynamicIslandWindow(
                 setColor(0xFF1C1C1E.toInt())
             }
             setPadding(dp(16), dp(12), dp(10), dp(12))
-            addView(column)
-            addView(result, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(
+                column,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            addView(
+                result,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ),
+            )
         }
 
-        val newContainer = FrameLayout(context.applicationContext).apply {
+        val appList = ListView(context.applicationContext).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(0xFF1C1C1E.toInt())
+            }
+            divider = null
+            isVerticalScrollBarEnabled = false
+            visibility = View.GONE
+            adapter = mentionAdapter()
+            onItemClickListener = AdapterView.OnItemClickListener { _, _, pos, _ ->
+                onAppPicked(pos)
+            }
+        }
+        this.appList = appList
+
+        val newContainer = LinearLayout(context.applicationContext).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(0x00000000)
             setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
@@ -142,17 +206,21 @@ class DynamicIslandWindow(
             isFocusableInTouchMode = true
             addView(
                 pill,
-                FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ),
             )
-            requestFocus()
+            addView(
+                appList,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240)).apply {
+                    topMargin = dp(8)
+                },
+            )
         }
 
         runCatching { wm.addView(newContainer, islandLayoutParams()) }.onSuccess {
             container = newContainer
-            editText = edit
             // Keep focus off the EditText until the user taps it: auto-focus would
             // fire onTextFocused() (which stops listening) right after long-press.
             newContainer.post { if (newContainer.isAttachedToWindow) newContainer.requestFocus() }
@@ -168,6 +236,8 @@ class DynamicIslandWindow(
         sendButton = null
         resultText = null
         inputRow = null
+        appList = null
+        mentionJustPicked = false
     }
 
     fun update(state: VoiceState) {
@@ -203,6 +273,7 @@ class DynamicIslandWindow(
                 bars.visibility = View.GONE
                 result.visibility = View.VISIBLE
                 result.text = state.text
+                appList?.visibility = View.GONE
             }
             else -> Unit
         }
@@ -210,6 +281,90 @@ class DynamicIslandWindow(
 
     fun setVoiceLevel(level: Float) {
         barsView?.setLevel(level)
+    }
+
+    // ---- app @-mention dropdown ----------------------------------------------
+
+    /** Shows the installed-app picker while the user is typing a trailing @token. */
+    private fun updateMentionList(text: String) {
+        val list = appList ?: return
+        if (mentionJustPicked) {
+            mentionJustPicked = false
+            list.visibility = View.GONE
+            return
+        }
+        val match = mentionRegex.find(text) ?: run {
+            list.visibility = View.GONE
+            return
+        }
+        list.visibility = View.VISIBLE
+
+        if (mentionApps == null) {
+            if (!mentionLoading) {
+                mentionLoading = true
+                appScope.launch {
+                    runCatching { appsProvider() }
+                        .onSuccess { loaded ->
+                            mentionApps = loaded
+                            mentionLoading = false
+                            val current = editText?.text?.toString().orEmpty()
+                            if (mentionRegex.containsMatchIn(current)) {
+                                filterMentions(current)
+                            }
+                        }
+                        .onFailure { mentionLoading = false }
+                }
+            }
+            return
+        }
+        filterMentions(text)
+    }
+
+    private fun filterMentions(text: String) {
+        val match = mentionRegex.find(text) ?: return
+        val token = match.groupValues.getOrElse(1) { "" }.lowercase()
+        val apps = mentionApps.orEmpty()
+        mentionFiltered = if (token.isEmpty()) {
+            apps.take(60)
+        } else {
+            apps.filter {
+                it.label.contains(token, ignoreCase = true) ||
+                    it.mentionToken.contains(token, ignoreCase = true) ||
+                    it.packageName.contains(token, ignoreCase = true)
+            }.take(60)
+        }
+        (appList?.adapter as? BaseAdapter)?.notifyDataSetChanged()
+    }
+
+    private fun onAppPicked(pos: Int) {
+        val edit = editText ?: return
+        val app = mentionFiltered.getOrNull(pos) ?: return
+        val text = edit.text?.toString().orEmpty()
+        val match = mentionRegex.find(text) ?: return
+        val token = app.mentionToken
+            .takeIf { it.isNotEmpty() && it.all { c -> c.isLetterOrDigit() || c == '.' } }
+            ?: app.packageName
+        val newText = text.substring(0, match.range.first) + "@" + token
+        mentionJustPicked = true
+        edit.setText(newText)
+        edit.setSelection(newText.length)
+        // setText fires the watcher → controller.onTextChanged() (stops listening);
+        // the mentionJustPicked flag hides the dropdown before it can re-open.
+    }
+
+    private fun mentionAdapter(): BaseAdapter = object : BaseAdapter() {
+        override fun getCount(): Int = mentionFiltered.size
+        override fun getItem(pos: Int): Any = mentionFiltered[pos]
+        override fun getItemId(pos: Int): Long = pos.toLong()
+        override fun getView(pos: Int, convertView: View?, parent: ViewGroup): View {
+            val tv = convertView as? TextView ?: TextView(context.applicationContext).apply {
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 15f
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            tv.text = mentionFiltered.getOrNull(pos)?.label ?: ""
+            return tv
+        }
     }
 
     private fun showKeyboard() {

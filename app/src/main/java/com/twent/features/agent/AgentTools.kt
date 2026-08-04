@@ -104,9 +104,18 @@ object AgentTools {
         )
         add(
             tool(
-                "open_link",
-                "Open a URL or deep link (e.g. https://…, spotify:search:jazz, geo:0,0?q=…).",
-                buildJsonObject { putJsonObject("uri") { put("type", "string") } },
+                "open_url",
+                "Open any website, link, or URL (e.g. https://…, spotify:search:jazz, geo:0,0?q=…, tel:…). Use for EVERY user-mentioned URL/link and for deep links.",
+                buildJsonObject {
+                    putJsonObject("uri") {
+                        put("type", "string")
+                        put("description", "The full URL, link, or deep link to open.")
+                    }
+                    putJsonObject("package") {
+                        put("type", "string")
+                        put("description", "Optional: open the URL inside this specific app (e.g. the package of a browser the user @-tagged).")
+                    }
+                },
                 required = listOf("uri"),
             ),
         )
@@ -218,7 +227,7 @@ class ActionExecutor(
                 ActionOutcome.Acted("Went to home screen.")
             }
             "open_app" -> openApp(input.str("package"))
-            "open_link" -> openLink(input.str("uri"))
+            "open_url" -> openUrl(input.str("uri"), input.str("package"))
             "wait" -> {
                 val seconds = (input.doubleOrNull("seconds") ?: 1.0).coerceIn(0.0, 5.0)
                 delay((seconds * 1000).toLong())
@@ -321,9 +330,9 @@ class ActionExecutor(
         )
     }
 
-    private suspend fun openLink(uri: String?): ActionOutcome {
-        if (uri.isNullOrBlank()) return ActionOutcome.Acted("open_link needs a uri.")
-        val ok = driver.launchDeepLink(uri)
+    private suspend fun openUrl(uri: String?, pkg: String?): ActionOutcome {
+        if (uri.isNullOrBlank()) return ActionOutcome.Acted("open_url needs a uri.")
+        val ok = driver.launchDeepLink(uri, pkg)
         return ActionOutcome.Acted(if (ok) "Opened $uri." else "Could not open $uri.")
     }
 

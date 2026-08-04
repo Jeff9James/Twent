@@ -367,7 +367,11 @@ class AgentLoop(
             - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form.
             - If a screen looks empty, unchanged, or has no useful elements, call take_screenshot to see it visually.
             - If an action does not change the screen after 2 tries, do NOT repeat it. Change strategy: pick a different element, different coordinates, scroll, or use a deep link.
-            - Use `wait` when content is still loading. Use `open_link` to jump straight to a screen when you know a deep link.
+            - Use `wait` when content is still loading. Use `open_url` to jump straight to a screen when you know a deep link.
+
+            URL RULE (MANDATORY):
+            - If the user's task mentions a website, link, or URL (http/https or any web address), you MUST open it with the `open_url` tool — never just describe it or refuse.
+            - If the user @-tagged a browser app (e.g. @chrome, @firefox), use `open_url` for any link/URL in the task, passing that app's package name as the `package` argument so the URL opens inside the tagged browser.
 
             Safety (mandatory):
             - You MUST call ask_user to get explicit confirmation BEFORE any irreversible or money/commitment action: making a payment, booking or ordering (rides, food, tickets), confirming a purchase, sending a message/email/post, or deleting data. State clearly what will happen and any cost, then only proceed after the user agrees.
@@ -376,7 +380,7 @@ class AgentLoop(
             Finishing:
             - Call task_complete when done or if the task is impossible, with success=true/false and a concise summary that includes concrete details (song playing, fare shown, item added, confirmation number).
 
-            Useful deep links (open_link):
+            Useful deep links (open_url):
             - Spotify search: spotify:search:<query>
             - Google Maps navigation: google.navigation:q=<destination>
             - Web search: https://www.google.com/search?q=<query>

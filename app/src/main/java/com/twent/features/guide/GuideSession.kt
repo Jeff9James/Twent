@@ -308,7 +308,7 @@ class GuideSession(
 
             WALKTHROUGHS: when teaching a multi-step flow, explain ONE step, point at it, then end your reply with [AWAIT_ACTION]. The system waits for the user to do the step, then sends you the new screen and you continue with the next step. Keep each step to a sentence or two. When the flow is done, wrap up warmly without [AWAIT_ACTION].
 
-            DOING vs TEACHING: you only teach and explain. If the user wants something DONE for them ("do it for me", "book it", "order it", "play it"), call the delegate_to_agent tool with a complete, self-contained task description instead of explaining.
+            DOING vs TEACHING: you only teach and explain. If the user wants something DONE for them ("do it for me", "book it", "order it", "play it"), call the delegate_to_agent tool with a complete, self-contained task description instead of explaining. If the user mentions a website, link, or URL, or @-tags an app, delegate to the agent too — it opens them with its open_url / open_app tools; never just tell the user to open something themselves.
 
             If the screen is unrelated to the question, still answer, and mention which app to open. Never invent UI you cannot see. Keep replies under 80 words unless the user asks for depth.
         """.trimIndent()
