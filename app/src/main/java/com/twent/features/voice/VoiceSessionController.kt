@@ -1,8 +1,10 @@
 package com.twent.features.voice
 
 import android.content.Context
+import com.twent.api.speech.SherpaSpeechProvider
 import com.twent.api.speech.SpeechService
 import com.twent.api.speech.SpeechServiceFactory
+import com.twent.api.speech.SystemSpeechRecognizerProvider
 import com.twent.features.agent.AgentAccessibilityService
 import com.twent.features.agent.AgentLog
 import com.twent.features.agent.AgentOrchestrator
@@ -67,8 +69,13 @@ class VoiceSessionController(
     private var runJob: Job? = null
 
     private var speech: SpeechService? = null
+    private var systemSpeech: SpeechService? = null
+    private var activeSpeech: SpeechService? = null
     private var tts: TtsClient? = null
     private var guide: GuideSession? = null
+
+    /** True once the configured STT fails; the platform recognizer takes over. */
+    private var configuredSttBroken = false
 
     @Volatile
     private var interceptorStop: (() -> Unit)? = null
@@ -104,6 +111,7 @@ class VoiceSessionController(
         sessionJob = scope.launch {
             try {
                 val text = task.orEmpty()
+                configuredSttBroken = false
                 _voiceState.value = VoiceState.Input(hint = HINT_WAKE, text = text)
                 if (text.isBlank()) beginListening() else stopListening()
                 // The session lives until stop()/dismiss(); everything else is event-driven.
@@ -153,32 +161,83 @@ class VoiceSessionController(
         sessionJob = null
     }
 
-    // ---- voice (Twent SpeechService) ---------------------------------------
+    // ---- voice (Twent SpeechService, with platform-recognizer fallback) -------
+
+    /**
+     * Picks the STT provider: the user's configured Twent STT when it can work
+     * (on-device sherpa needs the bundled model; HTTP STT needs its endpoint),
+     * otherwise the Android platform recognizer.
+     */
+    private fun pickSpeech(): SpeechService {
+        if (configuredSttBroken) return pickSystemSpeech()
+        val primary = speech ?: runCatching {
+            SpeechServiceFactory.createSpeechService(context)
+        }.getOrNull()
+        if (primary == null) {
+            AgentLog.log("VOICE_STT", "configured STT unavailable — using platform recognizer")
+            configuredSttBroken = true
+            return pickSystemSpeech()
+        }
+        speech = primary
+        if (primary is SherpaSpeechProvider && !sherpaModelPresent()) {
+            AgentLog.log("VOICE_STT", "on-device sherpa STT model not bundled — using platform recognizer")
+            return pickSystemSpeech()
+        }
+        return primary
+    }
+
+    private fun pickSystemSpeech(): SpeechService {
+        systemSpeech?.let { return it }
+        return SystemSpeechRecognizerProvider(context).also { systemSpeech = it }
+    }
+
+    /** Cheap check for the sherpa-ncnn model the on-device STT needs in assets. */
+    private fun sherpaModelPresent(): Boolean = runCatching {
+        !context.assets
+            .list("models/sherpa-ncnn-streaming-zipformer-bilingual-zh-en-2023-02-13")
+            .isNullOrEmpty()
+    }.getOrDefault(false)
+
+    private suspend fun tryStart(service: SpeechService): Boolean {
+        val initialized = runCatching {
+            if (!service.isInitialized.value) service.initialize() else true
+        }.getOrDefault(false)
+        if (!initialized) return false
+        return runCatching {
+            service.startRecognition(
+                languageCode = defaultLanguage(),
+                continuousMode = true,
+                partialResults = true,
+            )
+        }.getOrDefault(false)
+    }
 
     private fun beginListening() {
         stopListening()
-        val service = speech ?: SpeechServiceFactory.createSpeechService(context)
-            .also { speech = it }
         listenJob = scope.launch {
-            if (!service.isInitialized.value) {
-                runCatching { service.initialize() }
+            var service = pickSpeech()
+            var started = tryStart(service)
+            if (!started && service !== systemSpeech) {
+                configuredSttBroken = true
+                service = pickSystemSpeech()
+                started = tryStart(service)
             }
-            if (!service.isRecognizing) {
-                runCatching {
-                    service.startRecognition(
-                        languageCode = defaultLanguage(),
-                        continuousMode = true,
-                        partialResults = true,
-                    )
-                }
+            if (!started) {
+                // Never a silent no-op: tell the user the mic isn't available.
+                AgentLog.log("VOICE_STT", "no usable speech recognizer")
+                _voiceState.value =
+                    VoiceState.Input(hint = "Mic unavailable — tap & type", listening = false)
+                return@launch
             }
+            activeSpeech = service
+            val active = service
             launch {
-                service.volumeLevelFlow.collect { level ->
+                active.volumeLevelFlow.collect { level ->
                     _voiceLevel.value = level.coerceIn(0f, 1f)
                 }
             }
             launch {
-                service.recognitionResultFlow.collect { result ->
+                active.recognitionResultFlow.collect { result ->
                     val text = result.text.trim()
                     if (text.isEmpty()) return@collect
                     val s = _voiceState.value
@@ -191,6 +250,18 @@ class VoiceSessionController(
                     }
                 }
             }
+            launch {
+                active.recognitionErrorFlow.collect { err ->
+                    AgentLog.log("VOICE_STT", "error ${err.code}: ${err.message}")
+                    if (active !== systemSpeech) {
+                        // Configured STT broke mid-session — swap to the platform
+                        // recognizer once, then keep listening.
+                        configuredSttBroken = true
+                        listenJob?.cancel()
+                        beginListening()
+                    }
+                }
+            }
         }
     }
 
@@ -199,7 +270,8 @@ class VoiceSessionController(
         silenceJob = null
         listenJob?.cancel()
         listenJob = null
-        speech?.let { s -> scope.launch { runCatching { s.stopRecognition() } } }
+        activeSpeech?.let { s -> scope.launch { runCatching { s.stopRecognition() } } }
+        activeSpeech = null
     }
 
     /** Re-arm the 2s-silence auto-submit on each new partial result. */
@@ -314,6 +386,8 @@ class VoiceSessionController(
         guide?.clearOverlay()
         runCatching { speech?.shutdown() }
         speech = null
+        runCatching { systemSpeech?.shutdown() }
+        systemSpeech = null
         _voiceState.value = VoiceState.Idle
         _voiceLevel.value = 0f
         orchestrator.bringChatForwardOnFinish = true
