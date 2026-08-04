@@ -13,7 +13,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.parseToJsonElement
 
 /**
  * LLM client for the agent engine, backed by Twent's own model configuration —
@@ -139,7 +138,7 @@ class ZenClient(private val context: Context) {
      * data-URI image links so the provider attaches them visually.
      */
     private fun flatten(messages: List<ApiMessage>): Pair<List<Pair<String, String>>, String> {
-        if (messages.isEmpty()) return emptyList() to ""
+        if (messages.isEmpty()) return emptyList<Pair<String, String>>() to ""
         val history = mutableListOf<Pair<String, String>>()
         for (msg in messages.dropLast(1)) {
             history.add(msg.role to renderMessage(msg, embedImages = false))

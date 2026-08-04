@@ -21,6 +21,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /** The dynamic-island user-facing states. */
+private const val HINT_WAKE = "Wanna get something done?"
+private const val HINT_FOLLOW_UP = "Ask a follow-up"
+
 sealed interface OverlayUiState {
     data object Hidden : OverlayUiState
 
@@ -176,7 +179,7 @@ class OverlayAgentViewModel(
         silenceJob = null
         listenJob?.cancel()
         listenJob = null
-        speech?.let { runCatching { it.stopRecognition() } }
+        speech?.let { s -> scope.launch { runCatching { s.stopRecognition() } } }
     }
 
     /** Re-arm the 2s-silence auto-submit on each new partial result. */
