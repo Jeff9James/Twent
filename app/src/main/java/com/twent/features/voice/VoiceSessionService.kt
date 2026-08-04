@@ -1,105 +1,154 @@
 package com.twent.features.voice
 
-import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.twent.R
 import com.twent.features.AppGraph
-import com.twent.features.overlay.DynamicIslandWindow
-import com.twent.features.overlay.OverlayAgentViewModel
-import com.twent.features.overlay.OverlayUiState
-import com.twent.features.overlay.TapToStopInterceptor
+import com.twent.features.agent.AgentAccessibilityService
+import com.twent.features.agent.AgentLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * System-wide voice session host (the dynamic island). Started by:
- *  - home/power long-press when Twent is the default digital assistant
- *    ([com.twent.features.assist.AgentVoiceInteractionService] /
- *    [com.twent.features.assist.AssistActivity])
- *  - the quick-settings voice tile
- *
- * Runs as a microphone foreground service, shows the dynamic-island pill
- * (voice-first: auto-listen → real-time transcription → 2s-silence submit),
- * hides everything while the agent works, and catches the tap-to-stop / tap-
- * twice-to-dismiss gestures. Speech (STT/TTS) comes from Twent's own services.
+ * Hosts a system-wide voice session: a foreground service (microphone type) so
+ * the mic keeps working while ANY app is in the foreground, plus a floating
+ * status pill drawn through the accessibility service (port of Tappy's
+ * `VoiceSessionService`). Started by the assistant gesture (home/power
+ * long-press), the Quick Settings tile, or the AssistActivity; stops itself
+ * when the session ends (idle timeout, the pill's "✕", or the notification's
+ * Stop). STT/TTS/LLM all come from Twent's own configuration and services.
  */
 class VoiceSessionService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private lateinit var viewModel: OverlayAgentViewModel
-    private lateinit var islandWindow: DynamicIslandWindow
-    private lateinit var interceptor: TapToStopInterceptor
-
-    private var pendingTask: String? = null
+    private var stateJob: Job? = null
+    private var pill: VoicePillOverlay? = null
 
     override fun onCreate() {
         super.onCreate()
         instance = this
         isRunning = true
-        createChannel()
-        startAsForeground()
-        AppGraph.init(this)
-
-        viewModel = OverlayAgentViewModel(this, AppGraph.orchestrator)
-        islandWindow = DynamicIslandWindow(this, viewModel)
-        interceptor = TapToStopInterceptor(this)
-        viewModel.attachTapInterceptor { interceptor.disable() }
-
-        observeState()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        pendingTask = intent?.getStringExtra(EXTRA_TASK)
-        viewModel.start(pendingTask)
-        return START_NOT_STICKY
-    }
-
-    /** Re-activation while already running (e.g. another long-press). */
-    private fun onNewTask(task: String?) {
-        pendingTask = task
-        if (::viewModel.isInitialized) {
-            viewModel.start(task)
-        }
-    }
-
-    private fun observeState() {
-        scope.launch {
-            viewModel.state.collect { state ->
-                when (state) {
-                    is OverlayUiState.Working -> {
-                        interceptor.enable { viewModel.tapToStop() }
-                        islandWindow.hide()
-                    }
-                    is OverlayUiState.Hidden -> {
-                        interceptor.disable()
-                        islandWindow.hide()
-                    }
-                    else -> {
-                        interceptor.disable()
-                        islandWindow.show()
-                    }
-                }
-            }
-        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            AppGraph.voiceController.stop()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        AppGraph.init(this)
+        startAsForeground()
+
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            // Can't record from a service without the permission; open the app once.
+            AgentLog.log("VOICE_SVC", "RECORD_AUDIO not granted — opening the app")
+            packageManager.getLaunchIntentForPackage(packageName)?.let {
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { startActivity(it) }
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (AppGraph.voiceController.isActive) return START_NOT_STICKY
+
+        val started = AppGraph.voiceController.start(systemWide = true) {
+            scope.launch { stopSelf() }
+        }
+        if (!started) {
+            // Missing model config — the controller posted the setup message.
+            packageManager.getLaunchIntentForPackage(packageName)?.let {
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { startActivity(it) }
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        showPill()
+        return START_NOT_STICKY
+    }
+
+    private fun showPill() {
+        val service = AgentAccessibilityService.instance
+        if (service == null) {
+            AgentLog.log("VOICE_SVC", "accessibility service off — no floating pill")
+            return
+        }
+        val overlay = VoicePillOverlay(service) {
+            AppGraph.voiceController.stop()
+        }
+        overlay.show()
+        pill = overlay
+        stateJob = scope.launch {
+            AppGraph.voiceController.voiceState.collect { state ->
+                overlay.update(state)
+            }
+        }
+    }
+
+    private fun startAsForeground() {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "Twent voice",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply { description = "Shown while Twent is listening" },
+            )
+        }
+        val stopIntent = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, VoiceSessionService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText("Listening — speak anytime")
+            .setOngoing(true)
+            .addAction(0, "Stop", stopIntent)
+            .build()
+
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            notification,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                0
+            },
+        )
+    }
+
     override fun onDestroy() {
-        interceptor.disable()
-        islandWindow.hide()
-        viewModel.shutdown()
+        stateJob?.cancel()
+        pill?.hide()
+        pill = null
+        AppGraph.voiceController.stop()
         scope.cancel()
         if (instance === this) {
             instance = null
@@ -108,36 +157,10 @@ class VoiceSessionService : Service() {
         super.onDestroy()
     }
 
-    private fun createChannel() {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                "Twent Assistant",
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply { description = "Lets Twent hear your voice and work on your phone" },
-        )
-    }
-
-    private fun startAsForeground() {
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Twent Assistant")
-            .setContentText("Listening…")
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
-    }
-
     companion object {
         private const val CHANNEL_ID = "twent_voice_session"
         private const val NOTIFICATION_ID = 0x2E4
-        private const val EXTRA_TASK = "EXTRA_TASK"
+        const val ACTION_STOP = "com.twent.features.voice.STOP"
 
         @Volatile
         private var appContext: Context? = null
@@ -154,25 +177,16 @@ class VoiceSessionService : Service() {
             appContext = context.applicationContext
         }
 
-        /** Starts a voice session; if one is already running, re-targets it. */
-        fun start(context: Context, task: String? = null) {
+        /** Starts a system-wide voice session via the foreground service. */
+        fun start(context: Context) {
             appContext = context.applicationContext
-            instance?.let { existing ->
-                existing.onNewTask(task)
-                return
-            }
-            val intent = Intent(context, VoiceSessionService::class.java).apply {
-                task?.let { putExtra(EXTRA_TASK, it) }
-            }
+            val intent = Intent(context, VoiceSessionService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
                 context.startService(intent)
             }
         }
-
-        /** VoiceInteractionSession entry (kept for the assist wiring). */
-        fun startVoiceSession(activity: Activity, task: String? = null) = start(activity, task)
 
         fun stop() {
             instance?.stopSelf()

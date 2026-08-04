@@ -7,6 +7,7 @@ import com.twent.features.agent.apps.InstalledAppsRepository
 import com.twent.features.data.ChatDatabase
 import com.twent.features.data.ChatRepository
 import com.twent.features.settings.AgentSettings
+import com.twent.features.voice.VoiceSessionController
 import com.twent.features.voice.VoiceSessionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
  * Process-wide wiring for the agent + voice assistant. Replaces Tappy's DI
  * graph: keeps the agent orchestrator, its repository, the installed-apps
  * catalog and the voice-session controller as singletons so ask_user pauses
- * and the dynamic-island UI share state.
+ * and the floating-pill voice UI share state.
  */
 object AppGraph {
 
@@ -27,6 +28,7 @@ object AppGraph {
     lateinit var settings: AgentSettings; private set
     lateinit var appsRepository: InstalledAppsRepository; private set
     lateinit var orchestrator: AgentOrchestrator; private set
+    lateinit var voiceController: VoiceSessionController; private set
 
     private val _installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
     val installedApps = _installedApps.asStateFlow()
@@ -54,15 +56,14 @@ object AppGraph {
         // System-wide voice sessions must never yank the user to the chat screen.
         orchestrator.bringChatForwardOnFinish = false
 
+        voiceController = VoiceSessionController(
+            context = app,
+            repository = repository,
+            settings = settings,
+            orchestrator = orchestrator,
+        )
+
         initialized = true
         scope.launch { _installedApps.value = appsRepository.loadApps() }
-    }
-
-    /** Façade for the quick-settings tile and system voice entry points. */
-    val voiceController: VoiceController get() = VoiceController
-
-    object VoiceController {
-        val isActive: Boolean get() = VoiceSessionService.isRunning
-        fun stop() = VoiceSessionService.stop()
     }
 }
