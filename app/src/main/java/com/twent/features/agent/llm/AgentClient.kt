@@ -132,18 +132,26 @@ class AgentClient(private val context: Context) {
             }
 
             if (sendError != null) {
-                // Some compact/free models reject image inputs (either explicitly
-                // mentioning image/vision/multimodal, or with a generic 4xx — e.g.
-                // OpenCode Zen's "Upstream request failed: [400]"). Retry once
-                // without screenshots so runs degrade gracefully instead of failing.
-                if (attempt == 1 && hasImages &&
-                    (IMAGE_REJECTION_REGEX.containsMatchIn(sendError) ||
-                        HTTP_CLIENT_ERROR_REGEX.containsMatchIn(sendError))
-                ) {
-                    AppLogger.w(TAG, "Image-bearing request rejected ($sendError); retrying without screenshots")
+                // Some compact/free models reject image inputs outright — OpenCode
+                // Zen's mimo-v2.5-free famously dies with "Upstream request failed:
+                // [400]" the moment a screenshot is attached, and the error can
+                // surface as a 4xx, a 5xx from the provider's gateway, or a body
+                // with no recognizable keywords. Rather than guess at the message,
+                // ANY failure of the first image-bearing attempt retries once
+                // without screenshots, so runs degrade gracefully (text-only
+                // observations) instead of terminating at the screenshot step.
+                if (attempt == 1 && hasImages) {
+                    AppLogger.w(TAG, "Image-bearing request failed ($sendError); retrying without screenshots")
                     continue
                 }
-                return AgentCallResult.Error(sendError, retryable = true)
+                return AgentCallResult.Error(
+                    if (attempt > 1 && hasImages) {
+                        "The model rejected the request even without screenshots: $sendError"
+                    } else {
+                        sendError
+                    },
+                    retryable = true,
+                )
             }
 
             val raw = full.toString()
@@ -367,8 +375,6 @@ class AgentClient(private val context: Context) {
         const val DEFAULT_MODEL: String = ""
 
         private const val TAG = "AgentClient"
-        private val IMAGE_REJECTION_REGEX = Regex("(?i)image|vision|multimodal")
-        private val HTTP_CLIENT_ERROR_REGEX = Regex("\\b4\\d\\d\\b")
 
         private val TOOL_TAG_REGEX = Regex("<tool\\s+name=\"([^\"]+)\">([\\s\\S]*?)</tool>")
         private val PARAM_TAG_REGEX = Regex("<param\\s+name=\"([^\"]+)\">([\\s\\S]*?)</param>")
