@@ -7,6 +7,8 @@ import com.twent.data.model.ToolParameterSchema
 import com.twent.data.model.ToolPrompt
 import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.ModelConfigManager
+import com.twent.util.AppLogger
+import com.twent.util.ImagePoolManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -26,6 +28,14 @@ import kotlinx.serialization.json.jsonObject
  * through [AIService.sendMessage]'s `availableTools` (providers serialize tool
  * calls as `<tool name="...">...</tool>` tags in the stream), and responses are
  * parsed back into the internal Anthropic-style block model.
+ *
+ * Screenshots are registered in [ImagePoolManager] and emitted as
+ * `<link type="image" id="...">` tags — Twent's native image convention that
+ * every provider resolves into a real image attachment — so the model actually
+ * SEES the screen instead of a dead base64 blob. Screenshots nested inside
+ * tool results are emitted after the `</tool_result>` wrapper so they end up in
+ * a `role: "user"` message: some vision models (e.g. mimo-v2.5-free via OpenCode
+ * Zen) reject `image_url` parts inside `role: "tool"` messages.
  */
 class AgentClient(private val context: Context) {
 
@@ -36,6 +46,9 @@ class AgentClient(private val context: Context) {
 
     @Volatile
     private var lastNonFatalError: String? = null
+
+    /** Image-pool ids registered for the current send; removed when the request finishes. */
+    private val pendingImageIds = mutableSetOf<String>()
 
     suspend fun send(
         system: List<ContentBlock>?,
@@ -54,8 +67,13 @@ class AgentClient(private val context: Context) {
             )
         }
 
+        // The agent engine is vision-first by design (its prompt promises the
+        // model a screenshot of the live screen), so force direct image
+        // processing regardless of the "Enable direct image processing" toggle
+        // in the model settings. Models that reject images are handled by the
+        // retry-without-images fallback below.
         val service = aiService ?: AIServiceFactory.createService(
-            config = config,
+            config = config.copy(enableDirectImageProcessing = true),
             customHeadersJson = ApiPreferences.getInstance(context.applicationContext).getCustomHeaders(),
             modelConfigManager = manager,
             context = context.applicationContext,
@@ -66,60 +84,92 @@ class AgentClient(private val context: Context) {
             ?.mapNotNull { it.text }
             ?.joinToString("\n\n") { it.trim() }
             ?.takeIf { it.isNotBlank() }
-
-        val (history, message) = flatten(messages)
         val toolPrompts = tools?.map { it.toToolPrompt() }
-
-        lastNonFatalError = null
-        val full = StringBuilder()
-        try {
-            service.sendMessage(
-                context = context.applicationContext,
-                message = message,
-                chatHistory = buildList {
-                    if (!systemText.isNullOrBlank()) add("system" to systemText)
-                    addAll(history)
-                },
-                modelParameters = emptyList(),
-                enableThinking = false,
-                stream = true,
-                availableTools = toolPrompts?.takeIf { it.isNotEmpty() },
-                preserveThinkInHistory = false,
-                onTokensUpdated = { _, _, _ -> },
-                onNonFatalError = { error -> lastNonFatalError = error },
-            ).collect { chunk -> full.append(chunk) }
-        } catch (c: CancellationException) {
-            throw c
-        } catch (e: Exception) {
-            return AgentCallResult.Error(
-                lastNonFatalError ?: (e.message ?: "LLM request failed."),
-                retryable = true,
-            )
-        }
-
-        val raw = full.toString()
-        val (blocks, stopReason) = parseResponse(raw)
-        if (blocks.isEmpty()) {
-            val err = lastNonFatalError?.takeIf { it.isNotBlank() }
-            return if (err != null) {
-                AgentCallResult.Error(err, retryable = true)
-            } else {
-                AgentCallResult.Success(MessagesResponse(content = emptyList(), stopReason = "end_turn"))
+        val hasImages = messages.any { msg ->
+            msg.content.any { block ->
+                block.type == "image" || block.content?.any { it.type == "image" } == true
             }
         }
 
-        return AgentCallResult.Success(
-            MessagesResponse(
-                role = "assistant",
-                content = blocks,
-                stopReason = stopReason,
-                usage = Usage(
-                    inputTokens = service.inputTokenCount,
-                    outputTokens = service.outputTokenCount,
-                    cacheReadInputTokens = service.cachedInputTokenCount,
+        var attempt = 0
+        while (true) {
+            attempt++
+            val dropImages = attempt > 1
+            val (history, message) = try {
+                flatten(messages, dropImages = dropImages)
+            } catch (t: Throwable) {
+                // Never leave image-pool entries behind, even on flatten failure.
+                cleanupPendingImages()
+                throw t
+            }
+
+            lastNonFatalError = null
+            val full = StringBuilder()
+            var sendError: String? = null
+            try {
+                service.sendMessage(
+                    context = context.applicationContext,
+                    message = message,
+                    chatHistory = buildList {
+                        if (!systemText.isNullOrBlank()) add("system" to systemText)
+                        addAll(history)
+                    },
+                    modelParameters = emptyList(),
+                    enableThinking = false,
+                    stream = true,
+                    availableTools = toolPrompts?.takeIf { it.isNotEmpty() },
+                    preserveThinkInHistory = false,
+                    onTokensUpdated = { _, _, _ -> },
+                    onNonFatalError = { error -> lastNonFatalError = error },
+                ).collect { chunk -> full.append(chunk) }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                sendError = lastNonFatalError?.takeIf { it.isNotBlank() }
+                    ?: (e.message ?: "LLM request failed.")
+            } finally {
+                cleanupPendingImages()
+            }
+
+            if (sendError != null) {
+                // Some compact/free models reject image inputs (either explicitly
+                // mentioning image/vision/multimodal, or with a generic 4xx — e.g.
+                // OpenCode Zen's "Upstream request failed: [400]"). Retry once
+                // without screenshots so runs degrade gracefully instead of failing.
+                if (attempt == 1 && hasImages &&
+                    (IMAGE_REJECTION_REGEX.containsMatchIn(sendError) ||
+                        HTTP_CLIENT_ERROR_REGEX.containsMatchIn(sendError))
+                ) {
+                    AppLogger.w(TAG, "Image-bearing request rejected ($sendError); retrying without screenshots")
+                    continue
+                }
+                return AgentCallResult.Error(sendError, retryable = true)
+            }
+
+            val raw = full.toString()
+            val (blocks, stopReason) = parseResponse(raw)
+            if (blocks.isEmpty()) {
+                val err = lastNonFatalError?.takeIf { it.isNotBlank() }
+                return if (err != null) {
+                    AgentCallResult.Error(err, retryable = true)
+                } else {
+                    AgentCallResult.Success(MessagesResponse(content = emptyList(), stopReason = "end_turn"))
+                }
+            }
+
+            return AgentCallResult.Success(
+                MessagesResponse(
+                    role = "assistant",
+                    content = blocks,
+                    stopReason = stopReason,
+                    usage = Usage(
+                        inputTokens = service.inputTokenCount,
+                        outputTokens = service.outputTokenCount,
+                        cacheReadInputTokens = service.cachedInputTokenCount,
+                    ),
                 ),
-            ),
-        )
+            )
+        }
     }
 
     /** Cancels the in-flight model request (used by tap-to-stop). */
@@ -135,32 +185,38 @@ class AgentClient(private val context: Context) {
      * user `tool_result` blocks become `<tool_result>` tags — the exact XML
      * format Twent providers parse back into native tool calls. The newest
      * user turn becomes the current `message`; its screenshots are embedded as
-     * data-URI image links so the provider attaches them visually.
+     * image-pool `<link>` tags so the provider attaches them visually.
+     *
+     * @param dropImages when true, screenshots are replaced with a placeholder
+     *        instead of being attached (used by the image-rejection retry).
      */
-    private fun flatten(messages: List<ApiMessage>): Pair<List<Pair<String, String>>, String> {
+    private fun flatten(
+        messages: List<ApiMessage>,
+        dropImages: Boolean = false,
+    ): Pair<List<Pair<String, String>>, String> {
         if (messages.isEmpty()) return emptyList<Pair<String, String>>() to ""
         val history = mutableListOf<Pair<String, String>>()
         for (msg in messages.dropLast(1)) {
-            history.add(msg.role to renderMessage(msg, embedImages = false))
+            history.add(msg.role to renderMessage(msg, embedImages = false, dropImages = dropImages))
         }
         val last = messages.last()
         return if (last.role == "user") {
-            history to renderMessage(last, embedImages = true)
+            history to renderMessage(last, embedImages = true, dropImages = dropImages)
         } else {
-            history.add(last.role to renderMessage(last, embedImages = false))
+            history.add(last.role to renderMessage(last, embedImages = false, dropImages = dropImages))
             history to ""
         }
     }
 
-    private fun renderMessage(msg: ApiMessage, embedImages: Boolean): String {
+    private fun renderMessage(msg: ApiMessage, embedImages: Boolean, dropImages: Boolean = false): String {
         val sb = StringBuilder()
         for (block in msg.content) {
             when (block.type) {
                 "text" -> block.text?.takeIf { it.isNotBlank() }?.let { sb.append(it).append('\n') }
                 "image" -> {
                     val source = block.source ?: continue
-                    if (embedImages) {
-                        sb.append("\n![screenshot](data:${source.mediaType};base64,${source.data})\n")
+                    if (embedImages && !dropImages) {
+                        appendImageLink(sb, source.mediaType, source.data)
                     } else {
                         sb.append("[screenshot attached]\n")
                     }
@@ -176,16 +232,22 @@ class AgentClient(private val context: Context) {
                 }
                 "tool_result" -> {
                     val inner = StringBuilder()
+                    // Screenshots inside a tool result are emitted AFTER the
+                    // </tool_result> wrapper: the provider extracts the wrapper
+                    // into a role:"tool" message (which some vision models
+                    // reject images in), while the trailing <link> tag stays in
+                    // the role:"user" message where image attachments work.
+                    val trailing = StringBuilder()
                     block.content?.forEach { child ->
                         when (child.type) {
-                            "text" -> child.text?.let { inner.append(it).append('\n') }
+                            "text" -> child.text?.let { inner.append(escapeXml(it)).append('\n') }
                             "image" -> {
                                 val source = child.source
                                 if (source != null) {
-                                    if (embedImages) {
-                                        inner.append("\n![screenshot](data:${source.mediaType};base64,${source.data})\n")
+                                    if (embedImages && !dropImages) {
+                                        appendImageLink(trailing, source.mediaType, source.data)
                                     } else {
-                                        inner.append("[screenshot attached]\n")
+                                        trailing.append("[screenshot attached]\n")
                                     }
                                 }
                             }
@@ -193,11 +255,30 @@ class AgentClient(private val context: Context) {
                     }
                     sb.append("<tool_result tool_use_id=\"")
                         .append(block.toolUseId ?: "call_result").append("\"><content>")
-                        .append(escapeXml(inner.toString())).append("</content></tool_result>\n")
+                        .append(inner).append("</content></tool_result>\n")
+                    if (trailing.isNotEmpty()) sb.append(trailing)
                 }
             }
         }
         return sb.toString().trim()
+    }
+
+    /** Registers a screenshot in the image pool and appends its `<link>` tag. */
+    private fun appendImageLink(sb: StringBuilder, mediaType: String, data: String) {
+        val id = ImagePoolManager.addImageFromBase64(data, mediaType)
+        if (id != "error") {
+            pendingImageIds.add(id)
+            sb.append("<link type=\"image\" id=\"").append(id).append("\"></link>\n")
+        } else {
+            sb.append("[screenshot failed to register]\n")
+        }
+    }
+
+    /** Removes the image-pool entries registered for the latest send. */
+    private fun cleanupPendingImages() {
+        if (pendingImageIds.isEmpty()) return
+        pendingImageIds.forEach { id -> runCatching { ImagePoolManager.removeImage(id) } }
+        pendingImageIds.clear()
     }
 
     // ---- response parsing ----------------------------------------------------
@@ -284,6 +365,10 @@ class AgentClient(private val context: Context) {
 
     companion object {
         const val DEFAULT_MODEL: String = ""
+
+        private const val TAG = "AgentClient"
+        private val IMAGE_REJECTION_REGEX = Regex("(?i)image|vision|multimodal")
+        private val HTTP_CLIENT_ERROR_REGEX = Regex("\\b4\\d\\d\\b")
 
         private val TOOL_TAG_REGEX = Regex("<tool\\s+name=\"([^\"]+)\">([\\s\\S]*?)</tool>")
         private val PARAM_TAG_REGEX = Regex("<param\\s+name=\"([^\"]+)\">([\\s\\S]*?)</param>")
