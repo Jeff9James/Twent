@@ -52,6 +52,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         val seen = HashSet<String>()
         var index = 0
         var interactive = 0
+        var skippedNodes = 0
 
         val (imageW, imageH) = imageDimensions(screenW, screenH)
 
@@ -63,59 +64,72 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
             val node = queue.removeFirst()
             visited++
 
-            for (i in 0 until node.childCount) {
-                node.getChild(i)?.let { queue.add(it) }
+            // Browser/WebView trees can be rebuilt while a page is loading.
+            // Android may recycle a node between property reads, so one stale
+            // node must never abort the entire agent run.
+            try {
+                for (i in 0 until node.childCount) {
+                    runCatching { node.getChild(i) }.getOrNull()?.let { queue.add(it) }
+                }
+
+                val pkg = node.packageName?.toString()
+                if (pkg == ownPackage) continue
+                if (!node.isVisibleToUser) continue
+
+                val bounds = Rect().also { node.getBoundsInScreen(it) }
+                if (bounds.width() <= 0 || bounds.height() <= 0) continue
+
+                val clickable = node.isClickable
+                val editable = node.isEditable
+                val scrollable = node.isScrollable
+                val checkable = node.isCheckable
+                val label = nodeLabel(node)
+                val actionable = clickable || editable || scrollable || checkable
+
+                // Emit actionable nodes and any node that carries visible text.
+                if (!actionable && label.isEmpty()) continue
+
+                val signature = "$actionable|$label|${bounds.toShortString()}"
+                if (!seen.add(signature)) continue
+
+                val cls = node.className?.toString()?.substringAfterLast('.') ?: "View"
+                val flags = buildString {
+                    if (clickable) append('C')
+                    if (editable) append('E')
+                    if (scrollable) append('S')
+                    if (checkable) append(if (node.isChecked) "K+" else "K-")
+                }
+                if (actionable) interactive++
+
+                // Centers are reported in the model's (image-space) coordinate grid.
+                val cx = if (screenW > 0) bounds.centerX() * imageW / screenW else bounds.centerX()
+                val cy = if (screenH > 0) bounds.centerY() * imageH / screenH else bounds.centerY()
+                lines.append('[').append(index).append("] ").append(cls)
+                if (label.isNotEmpty()) lines.append(" \"").append(label).append('"')
+                if (flags.isNotEmpty()) lines.append(' ').append(flags)
+                lines.append(" @(").append(cx).append(',').append(cy).append(')')
+                lines.append('\n')
+
+                // Keep the node only for this immediate action step. The next
+                // observation creates a fresh tree snapshot, so stale WebView
+                // nodes are never relied on for later turns.
+                elements[index] = Element(index, node, bounds)
+                index++
+            } catch (_: Exception) {
+                // IllegalStateException/DeadObjectException and other binder
+                // failures can occur while the browser swaps its WebView tree.
+                // Retry on the next observation instead of aborting the run.
+                skippedNodes++
             }
-
-            val pkg = node.packageName?.toString()
-            if (pkg == ownPackage) continue
-            if (!node.isVisibleToUser) continue
-
-            val bounds = Rect().also { node.getBoundsInScreen(it) }
-            if (bounds.width() <= 0 || bounds.height() <= 0) continue
-
-            val clickable = node.isClickable
-            val editable = node.isEditable
-            val scrollable = node.isScrollable
-            val checkable = node.isCheckable
-            val label = nodeLabel(node)
-            val actionable = clickable || editable || scrollable || checkable
-
-            // Emit actionable nodes and any node that carries visible text.
-            if (!actionable && label.isEmpty()) continue
-
-            val signature = "$actionable|$label|${bounds.toShortString()}"
-            if (!seen.add(signature)) continue
-
-            val cls = node.className?.toString()?.substringAfterLast('.') ?: "View"
-            val flags = buildString {
-                if (clickable) append('C')
-                if (editable) append('E')
-                if (scrollable) append('S')
-                if (checkable) append(if (node.isChecked) "K+" else "K-")
-            }
-            if (actionable) interactive++
-
-            // Centers are reported in the model's (image-space) coordinate grid.
-            val cx = if (screenW > 0) bounds.centerX() * imageW / screenW else bounds.centerX()
-            val cy = if (screenH > 0) bounds.centerY() * imageH / screenH else bounds.centerY()
-            lines.append('[').append(index).append("] ").append(cls)
-            if (label.isNotEmpty()) lines.append(" \"").append(label).append('"')
-            if (flags.isNotEmpty()) lines.append(' ').append(flags)
-            lines.append(" @(").append(cx).append(',').append(cy).append(')')
-            lines.append('\n')
-
-            elements[index] = Element(index, node, bounds)
-            index++
         }
 
-        val pkg = service.rootInActiveWindow?.packageName?.toString()
+        val pkg = runCatching { service.rootInActiveWindow?.packageName?.toString() }.getOrNull()
         val sparse = interactive < SPARSE_INTERACTIVE || index < SPARSE_TOTAL
 
         AgentLog.log(
             "OBSERVE",
             "foreground=$pkg elements=$index interactive=$interactive visited=$visited " +
-                "sparse=$sparse windows=[${windowSummary()}]",
+                "skipped=$skippedNodes sparse=$sparse windows=[${windowSummary()}]",
         )
 
         val header = buildString {
@@ -178,7 +192,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
 
     private fun rootWindows(): List<AccessibilityNodeInfo> {
         val roots = ArrayList<AccessibilityNodeInfo>()
-        service.rootInActiveWindow?.let { roots.add(it) }
+        runCatching { service.rootInActiveWindow }.getOrNull()?.let { roots.add(it) }
         runCatching { service.windows }.getOrNull()?.forEach { window ->
             runCatching { window.root }.getOrNull()?.let { roots.add(it) }
         }
@@ -188,8 +202,10 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
     /** One-line description of every retrievable window, for the debug trace. */
     private fun windowSummary(): String =
         runCatching { service.windows }.getOrNull().orEmpty().joinToString(", ") { window ->
-            val pkg = runCatching { window.root?.packageName }.getOrNull() ?: "?"
-            "type=${window.type} pkg=$pkg root=${window.root != null}"
+            val root = runCatching { window.root }.getOrNull()
+            val pkg = runCatching { root?.packageName }.getOrNull() ?: "?"
+            val type = runCatching { window.type }.getOrDefault(-1)
+            "type=$type pkg=$pkg root=${root != null}"
         }
 
     private fun nodeLabel(node: AccessibilityNodeInfo): String {

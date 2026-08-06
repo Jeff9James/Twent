@@ -2,6 +2,7 @@ package com.twent.features.agent
 
 import android.util.Log
 import com.twent.features.agent.llm.ToolDef
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -210,7 +211,8 @@ class ActionExecutor(
 
     suspend fun execute(name: String, input: JsonObject): ActionOutcome {
         Log.d(TAG, "tool=$name input=$input")
-        return when (name) {
+        return try {
+            when (name) {
             "tap" -> tap(input.int("index"))
             "tap_coordinates" -> tapCoordinates(input.int("x"), input.int("y"))
             "type" -> type(input.int("index"), input.str("text"), input.bool("press_enter"))
@@ -242,6 +244,15 @@ class ActionExecutor(
                 input.str("summary") ?: "Done.",
             )
             else -> ActionOutcome.Acted("Unknown tool \"$name\" — ignored.")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Browser accessibility trees can replace nodes between observation
+            // and action execution. A stale node is an action failure, not a
+            // reason to terminate the entire agent run.
+            AgentLog.log("ACTION_FAIL", "tool=$name error=${e.javaClass.simpleName}: ${e.message}")
+            ActionOutcome.Acted("$name could not be completed because the screen changed. Re-observe and try another action.")
         }
     }
 

@@ -231,8 +231,16 @@ class AgentLoop(
                 }
 
                 is ActionOutcome.Acted -> {
-                    waitForIdle()
-                    val observation = observer.observe()
+                    val observation = if (primary.name == "open_url") {
+                        // A browser reports success as soon as the VIEW intent is
+                        // accepted, while its WebView accessibility tree is still
+                        // empty/rebuilding. Do not ask the model to interpret that
+                        // transient tree (or finish from it) as the page result.
+                        waitForWebPage()
+                    } else {
+                        waitForIdle()
+                        observer.observe()
+                    }
                     val changed = observation.text != lastObservationText
                     noChangeStreak = if (changed) 0 else noChangeStreak + 1
                     val escalate = observation.isSparse || noChangeStreak >= 1
@@ -245,7 +253,7 @@ class AgentLoop(
                     )
                     val blocks = buildList {
                         add(ContentBlock.text(outcome.result + "\n\nCurrent screen:\n" + observation.text))
-                        if (escalate) {
+                        if (escalate || (primary.name == "open_url" && observation.isSparse)) {
                             val shot = observer.screenshotBase64()
                             AgentLog.log(
                                 "SCREENSHOT step=$steps",
@@ -289,7 +297,11 @@ class AgentLoop(
         }
     }
 
-    /** Waits until the UI stops emitting change events, or a cap elapses. */
+    /**
+     * Waits until the UI stops emitting change events, or a cap elapses.
+     * [lastEventUptime] may still refer to the pre-navigation screen, so this
+     * alone is not sufficient immediately after a browser VIEW intent.
+     */
     private suspend fun waitForIdle(quietMs: Long = 400, capMs: Long = 3_500) {
         delay(120)
         val deadline = SystemClock.uptimeMillis() + capMs
@@ -298,6 +310,42 @@ class AgentLoop(
             if (sinceLastEvent >= quietMs) return
             delay(80)
         }
+    }
+
+    /**
+     * URL intents return before Chrome/the browser has exposed the WebView tree.
+     * Keep sampling while it is sparse so a transient loading tree cannot make
+     * the model call task_complete or terminate the run before it can read the
+     * actual website. A screenshot remains the fallback for canvas/custom pages.
+     */
+    private suspend fun waitForWebPage(): ScreenObserver.Observation {
+        waitForIdle(quietMs = 500, capMs = 3_500)
+        var observation = observer.observe()
+        var stableText: String? = null
+        var stableCount = 0
+        val deadline = SystemClock.uptimeMillis() + WEB_PAGE_WAIT_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val currentText = observation.text
+            if (!observation.isSparse && currentText == stableText) {
+                stableCount++
+                if (stableCount >= WEB_PAGE_STABLE_SAMPLES) break
+            } else {
+                stableText = currentText
+                stableCount = 0
+            }
+            delay(WEB_PAGE_POLL_MS)
+            observation = observer.observe()
+        }
+        // If a WebView is custom-rendered or still sparse, attach a screenshot
+        // below rather than pretending the text tree is the complete page.
+        if (observation.isSparse) {
+            AgentLog.log("WEB_PAGE_SETTLE", "page remained sparse; screenshot fallback will be used")
+        }
+        AgentLog.log(
+            "WEB_PAGE_SETTLE",
+            "sparse=${observation.isSparse} interactive=${observation.interactiveCount}",
+        )
+        return observation
     }
 
     /**
@@ -353,6 +401,9 @@ class AgentLoop(
         private const val DEADLINE_MS = 180_000L
         private const val MAX_TOKENS = 1024
         private const val FIRST_SCREEN_WAIT_MS = 6_000L
+        private const val WEB_PAGE_WAIT_MS = 6_000L
+        private const val WEB_PAGE_POLL_MS = 350L
+        private const val WEB_PAGE_STABLE_SAMPLES = 2
         private const val KEEP_IMAGE_TURNS = 1
         private const val KEEP_TEXT_TURNS = 3
 
