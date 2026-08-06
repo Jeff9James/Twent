@@ -230,6 +230,12 @@ class UiDriver(private val service: AccessibilityService) {
         while (queue.isNotEmpty() && visited < MAX_NODES) {
             val node = queue.removeFirst()
             visited++
+            // Never target Twent's own windows: the tap-to-stop working pill (and
+            // any future Twent overlay) is a clickable node of our own package —
+            // clicking it via ACTION_CLICK reports success while cancelling the
+            // run, without affecting the target app. (Tappy needs no skip: it has
+            // no overlay windows up during agent runs.)
+            if (node.packageName?.toString() == service.packageName) continue
             for (i in 0 until node.childCount) {
                 node.getChild(i)?.let { queue.add(it) }
             }

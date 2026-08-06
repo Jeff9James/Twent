@@ -117,7 +117,10 @@ class VoiceSessionService : Service() {
             AppGraph.voiceController.voiceState.collect { state ->
                 when (state) {
                     is VoiceState.Working -> {
-                        interceptor.enable { AppGraph.voiceController.tapToStop() }
+                        interceptor.enable(
+                            { AppGraph.voiceController.tapToStop() },
+                            state.task,
+                        )
                         islandWindow.hide()
                     }
                     VoiceState.Idle -> {

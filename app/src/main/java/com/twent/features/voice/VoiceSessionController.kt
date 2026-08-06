@@ -40,9 +40,13 @@ import kotlinx.coroutines.runBlocking
  *    opens immediately — partials stream into the field in real time.
  *  - typing/focusing the field stops the listening.
  *  - a final result or 2s of silence after speech submits the prompt.
- *  - send → the island disappears while the agent works; one tap anywhere
- *    cancels the run (+ background LLM calls) and brings the island back with
- *    the "Ask Follow Up" hint; a second tap outside dismisses it entirely.
+ *  - send → the island is replaced by a small "working" pill while the agent
+ *    runs; tapping the pill cancels the run (+ background LLM calls) and
+ *    brings the island back with the "Ask Follow Up" hint; a second tap
+ *    outside dismisses it entirely.
+ *  - The pill (not a full-screen layer) is deliberate: the agent drives the
+ *    screen with injected gestures, and a full-screen touch layer would
+ *    swallow every one of them (see TapToStopInterceptor).
  *  - after a reply, the island returns in follow-up mode.
  *
  * Routing (Tappy's): a parked ask_user question gets the reply first; otherwise
@@ -149,7 +153,7 @@ class VoiceSessionController(
         beginRun(trimmed)
     }
 
-    /** One tap anywhere while working — stop the task, show "Ask Follow Up". */
+    /** Tap the working pill — stop the task, show "Ask Follow Up". */
     fun tapToStop() {
         stopRunningTask()
         _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)

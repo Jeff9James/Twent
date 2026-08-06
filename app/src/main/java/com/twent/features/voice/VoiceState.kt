@@ -16,7 +16,7 @@ sealed interface VoiceState {
         val listening: Boolean = true,
     ) : VoiceState
 
-    /** Agent is executing — the island is fully hidden (tap-to-stop active). */
+    /** Agent is executing — the island is hidden, a small working pill is shown (tap it to stop). */
     data class Working(val task: String) : VoiceState
 
     /** Agent finished; the reply is shown briefly (and spoken aloud). */
