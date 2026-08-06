@@ -118,6 +118,85 @@ class AgentLoop(
         return runLoop()
     }
 
+    /**
+     * Continues the SAME conversation with a follow-up task after a previous
+     * run finished (completed, failed, or stopped). Unlike [start], the
+     * message history is kept so the model remembers the previous task and the
+     * user's earlier messages; only the per-run step budget resets.
+     *
+     * The agent stays on the current screen (no home press): a follow-up
+     * refers to wherever the last task left the phone.
+     */
+    suspend fun continueTask(
+        task: String,
+        mentionedPackage: String?,
+        appCatalog: String? = null,
+    ): LoopResult {
+        // A run stopped mid-action (tap-to-stop / exception) can leave an
+        // assistant tool_use with no following tool_result. Drop that dangling
+        // turn so the conversation stays well-formed and the follow-up doesn't
+        // inherit a ghost action.
+        val last = messages.lastOrNull()
+        if (last?.role == "assistant" && last.content.any { it.type == "tool_use" }) {
+            AgentLog.log(
+                "CONTINUE",
+                "dropping dangling tool_use turn (${last.content.count { it.type == "tool_use" }} blocks)",
+            )
+            messages.removeAt(messages.lastIndex)
+        }
+        steps = 0
+        noChangeStreak = 0
+        AgentLog.startRun(task)
+
+        // Same readiness wait + screenshot fallback as start(): the screen may
+        // still be settling after the previous run's final action.
+        var observation = observer.observe()
+        if (observation.isSparse) {
+            val readyDeadline = SystemClock.uptimeMillis() + FIRST_SCREEN_WAIT_MS
+            while (observation.isSparse && SystemClock.uptimeMillis() < readyDeadline) {
+                AgentLog.log(
+                    "WAIT_FIRST_SCREEN",
+                    "sparse tree (interactive=${observation.interactiveCount}), re-observing",
+                )
+                delay(600)
+                observation = observer.observe()
+            }
+        }
+        val introShot = if (observation.isSparse) observer.screenshotBase64() else null
+
+        executor = ActionExecutor(service.driver, observation)
+        lastObservationText = observation.text
+        AgentLog.log("OBSERVATION continue", observation.text)
+        if (introShot != null) AgentLog.log("SCREENSHOT continue", "attached (${introShot.length / 1024} KB base64)")
+
+        val intro = buildString {
+            append("The user is following up on the previous task. Follow-up: ").append(task).append('\n')
+            if (mentionedPackage != null) {
+                append("The user @-mentioned the app package: ").append(mentionedPackage)
+                append(" (already opened for you if installed).\n")
+            }
+            if (appCatalog != null) {
+                append("\nNo specific app was mentioned. Pick the right app yourself ")
+                append("and launch it with open_app. Installed apps (label — package):\n")
+                append(appCatalog).append('\n')
+            }
+            append("\nCurrent screen:\n").append(observation.text)
+            if (introShot != null) {
+                append("\nThe element list is sparse, so a screenshot is attached.")
+            }
+        }
+        messages.add(
+            ApiMessage(
+                "user",
+                buildList {
+                    add(ContentBlock.text(intro))
+                    if (introShot != null) add(ContentBlock.image(introShot))
+                },
+            ),
+        )
+        return runLoop()
+    }
+
     private suspend fun runLoop(): LoopResult {
         val deadline = SystemClock.uptimeMillis() + DEADLINE_MS
 

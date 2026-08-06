@@ -61,6 +61,16 @@ class AgentOrchestrator(
     /** True when a parked loop is waiting on an ask_user reply. */
     val isAwaitingUser: Boolean get() = pendingLoop?.isAwaitingUser == true
 
+    /** True when a run's conversation exists (parked, running, or finished). */
+    val hasConversation: Boolean get() = pendingLoop != null
+
+    /** Drops the retained conversation at a fresh voice-session boundary. A
+     *  new long-press starts a new conversation; follow-ups typed into the
+     *  island within the SAME session keep the previous task's context. */
+    fun resetConversation() {
+        pendingLoop = null
+    }
+
     /** Returns true if the message was an agent command (handled here). */
     suspend fun handle(message: String): Boolean {
         pendingLoop?.let { loop ->
@@ -91,14 +101,18 @@ class AgentOrchestrator(
 
     /**
      * Voice path: no @mention required. Resumes a parked loop if one is waiting,
-     * otherwise runs the task, letting the agent choose the app. Returns the
-     * reply to speak aloud (summary, question, or error).
+     * continues the SAME loop if a previous run finished (so the "Ask Follow Up"
+     * box keeps the full task context), otherwise runs the task fresh, letting
+     * the agent choose the app. Returns the reply to speak aloud (summary,
+     * question, or error).
      */
     suspend fun handleVoice(task: String): String {
         pendingLoop?.let { loop ->
             if (loop.isAwaitingUser) {
                 return resumeRun(loop, task)
             }
+            // A finished run keeps its conversation: the follow-up continues it.
+            return continueRun(loop, task)
         }
 
         // A spoken "@spotify …"-style command still gets the fast path.
@@ -196,19 +210,83 @@ class AgentOrchestrator(
         }
     }
 
+    /**
+     * Follow-up path: reuses the finished loop (and its full conversation) for
+     * a new task typed into the "Ask Follow Up" box. Unlike [startRun], it does
+     * NOT press home — the follow-up refers to the current screen where the last
+     * task left the phone. An @mention in the follow-up still launches that app.
+     */
+    private suspend fun continueRun(loop: AgentLoop, task: String): String = withContext(Dispatchers.Default) {
+        val service = AgentAccessibilityService.instance
+        if (service == null) {
+            pendingLoop = null
+            val msg = "The agent service turned off, so I can't continue. Nothing was completed."
+            repository.addAgentMessage(msg, status = MessageStatus.ERROR)
+            return@withContext msg
+        }
+
+        val token = mentionRegex.find(task)?.groupValues?.getOrNull(1)
+        val app = token?.let { resolveApp(it) }
+        val cleanTask = if (app != null) {
+            task.replaceFirst(mentionRegex, "").trim().ifEmpty { "Open ${app.label} and help me." }
+        } else {
+            task
+        }
+        val label = app?.label ?: "your phone"
+
+        // Cosmetic feedback first; never gate the run on it.
+        service.overlay.show("Agent working — $label")
+
+        val config = settings.loadConfig()
+        if (config == null || config.apiKey.isBlank()) {
+            service.overlay.hide()
+            val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
+            repository.addAgentMessage(msg, status = MessageStatus.ERROR)
+            return@withContext msg
+        }
+        val insert = statusScope.async {
+            repository.addAgentMessage(
+                if (app != null) "Opening ${app.label}…" else "Continuing…",
+                status = MessageStatus.WORKING,
+            )
+        }
+        workingStatus = WorkingStatus(insert)
+        AgentLog.init(context)
+        if (app != null) {
+            val launched = service.driver.launchApp(app.packageName)
+            val foregrounded = service.driver.awaitPackage(app.packageName, APP_LAUNCH_TIMEOUT_MS)
+            AgentLog.log(
+                "LAUNCH",
+                "package=${app.packageName} launched=$launched foregrounded=$foregrounded",
+            )
+            delay(APP_LAUNCH_SETTLE_MS)
+        }
+
+        return@withContext runCatchingCancellation(label) {
+            val result = loop.continueTask(
+                task = cleanTask,
+                mentionedPackage = app?.packageName,
+                appCatalog = if (app == null) appCatalog() else null,
+            )
+            finish(result)
+        }
+    }
+
     private suspend fun finish(result: LoopResult): String {
         val service = AgentAccessibilityService.instance
         return when (result) {
             is LoopResult.Success -> {
                 updateMessage(result.summary, MessageStatus.DONE, awaitInsert = true)
-                pendingLoop = null
+                // Keep pendingLoop: the "Ask Follow Up" box must continue this
+                // conversation (the loop holds the full task history).
                 service?.overlay?.hide()
                 bringChatToForeground()
                 result.summary
             }
             is LoopResult.Failure -> {
                 updateMessage(result.message, MessageStatus.ERROR, awaitInsert = true)
-                pendingLoop = null
+                // Keep pendingLoop so a follow-up ("try X instead") still has
+                // the failed attempt's full context.
                 service?.overlay?.hide()
                 bringChatToForeground()
                 result.message
@@ -236,7 +314,8 @@ class AgentOrchestrator(
         } catch (c: CancellationException) {
             withContext(NonCancellable) {
                 updateMessage("Stopped.", MessageStatus.DONE, awaitInsert = true)
-                pendingLoop = null
+                // Keep pendingLoop: a user-stopped run still leaves a
+                // conversation a follow-up can continue.
                 AgentAccessibilityService.instance?.overlay?.hide()
                 bringChatToForeground()
             }
@@ -244,7 +323,7 @@ class AgentOrchestrator(
         } catch (e: Exception) {
             val msg = "Something went wrong driving $appLabel: ${e.message ?: e.javaClass.simpleName}"
             updateMessage(msg, MessageStatus.ERROR, awaitInsert = true)
-            pendingLoop = null
+            // Keep pendingLoop so the next utterance can pick up with context.
             AgentAccessibilityService.instance?.overlay?.hide()
             bringChatToForeground()
             return msg

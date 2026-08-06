@@ -111,6 +111,10 @@ class VoiceSessionController(
 
         orchestrator.bringChatForwardOnFinish = !systemWide
         guide = null // fresh tutor context (and current keys/accessibility) per session
+        // A fresh session starts a fresh agent conversation too. Follow-ups
+        // typed into the island within the SAME session (no new start()) keep
+        // the previous task's context via the orchestrator's retained loop.
+        orchestrator.resetConversation()
 
         sessionJob = scope.launch {
             try {
@@ -328,7 +332,10 @@ class VoiceSessionController(
 
     private suspend fun handleUtterance(task: String): String {
         // A parked agent question gets the user's reply before anything else.
-        if (orchestrator.isAwaitingUser) {
+        // A finished run keeps its conversation: the "Ask Follow Up" box must
+        // continue the SAME loop so the model remembers the previous task
+        // (completed, failed, or stopped) and the user's earlier messages.
+        if (orchestrator.isAwaitingUser || orchestrator.hasConversation) {
             return orchestrator.handleVoice(task)
         }
         // App-tagged prompts go straight to the agent: the @mention means "open
