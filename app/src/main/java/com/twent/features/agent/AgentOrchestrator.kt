@@ -8,9 +8,17 @@ import com.twent.features.data.ChatRepository
 import com.twent.features.data.MessageStatus
 import com.twent.features.settings.AgentSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Bridges chat/voice input to the universal agent loop. With an @-mention it
@@ -30,8 +38,18 @@ class AgentOrchestrator(
 
     private var pendingLoop: AgentLoop? = null
 
+    /** Status persistence is cosmetic and must never gate automation startup/progress. */
+    private val statusScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val statusMutex = Mutex()
     @Volatile
-    private var currentWorkingId: Long = -1L
+    private var workingStatus: WorkingStatus? = null
+
+    private class WorkingStatus(
+        val insert: Deferred<Long>,
+    ) {
+        @Volatile
+        var terminal: Boolean = false
+    }
 
     /**
      * System-wide voice sessions set this false so finishing a run doesn't yank
@@ -94,28 +112,33 @@ class AgentOrchestrator(
         return startRun(cleanTask, app)
     }
 
-    private suspend fun startRun(task: String, app: InstalledApp?): String {
+    private suspend fun startRun(task: String, app: InstalledApp?): String = withContext(Dispatchers.Default) {
         val service = AgentAccessibilityService.instance
         if (service == null) {
             val msg = "The agent service is off. Open setup (top-right) and enable \"Tappy\"."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return msg
+            return@withContext msg
         }
-        val config = settings.loadConfig()
-        if (config == null || config.apiKey.isBlank()) {
-            val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
-            repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return msg
-        }
-
         val label = app?.label ?: "your phone"
-        val workingId = repository.addAgentMessage(
-            if (app != null) "Opening ${app.label}…" else "Working on it…",
-            status = MessageStatus.WORKING,
-        )
-        currentWorkingId = workingId
+
+        // Cosmetic feedback is deliberately first. The overlay posts to the main
+        // thread and returns; configuration, Room, and app launch must not delay it.
         service.overlay.show("Agent working — $label")
 
+        val config = settings.loadConfig()
+        if (config == null || config.apiKey.isBlank()) {
+            service.overlay.hide()
+            val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
+            repository.addAgentMessage(msg, status = MessageStatus.ERROR)
+            return@withContext msg
+        }
+        val insert = statusScope.async {
+            repository.addAgentMessage(
+                if (app != null) "Opening ${app.label}…" else "Working on it…",
+                status = MessageStatus.WORKING,
+            )
+        }
+        workingStatus = WorkingStatus(insert)
         AgentLog.init(context)
         if (app != null) {
             val launched = service.driver.launchApp(app.packageName)
@@ -143,7 +166,7 @@ class AgentOrchestrator(
         )
         pendingLoop = loop
 
-        return runCatchingCancellation(label) {
+        return@withContext runCatchingCancellation(label) {
             val result = loop.start(
                 task = task,
                 mentionedPackage = app?.packageName,
@@ -153,20 +176,21 @@ class AgentOrchestrator(
         }
     }
 
-    private suspend fun resumeRun(loop: AgentLoop, reply: String): String {
+    private suspend fun resumeRun(loop: AgentLoop, reply: String): String = withContext(Dispatchers.Default) {
         val service = AgentAccessibilityService.instance
         if (service == null) {
             pendingLoop = null
             val msg = "The agent service turned off, so I can't continue. Nothing was completed."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return msg
+            return@withContext msg
         }
 
-        val workingId = repository.addAgentMessage("Continuing…", status = MessageStatus.WORKING)
-        currentWorkingId = workingId
         service.overlay.show("Agent working")
-
-        return runCatchingCancellation("the app") {
+        val insert = statusScope.async {
+            repository.addAgentMessage("Continuing…", status = MessageStatus.WORKING)
+        }
+        workingStatus = WorkingStatus(insert)
+        return@withContext runCatchingCancellation("the app") {
             val result = loop.resume(reply)
             finish(result)
         }
@@ -176,14 +200,14 @@ class AgentOrchestrator(
         val service = AgentAccessibilityService.instance
         return when (result) {
             is LoopResult.Success -> {
-                updateMessage(currentWorkingId, result.summary, MessageStatus.DONE)
+                updateMessage(result.summary, MessageStatus.DONE, awaitInsert = true)
                 pendingLoop = null
                 service?.overlay?.hide()
                 bringChatToForeground()
                 result.summary
             }
             is LoopResult.Failure -> {
-                updateMessage(currentWorkingId, result.message, MessageStatus.ERROR)
+                updateMessage(result.message, MessageStatus.ERROR, awaitInsert = true)
                 pendingLoop = null
                 service?.overlay?.hide()
                 bringChatToForeground()
@@ -191,9 +215,9 @@ class AgentOrchestrator(
             }
             is LoopResult.NeedsInput -> {
                 updateMessage(
-                    currentWorkingId,
                     result.question,
                     MessageStatus.AWAITING_CONFIRMATION,
+                    awaitInsert = true,
                 )
                 // Keep pendingLoop so the next chat message resumes it.
                 service?.overlay?.hide()
@@ -211,7 +235,7 @@ class AgentOrchestrator(
             return block()
         } catch (c: CancellationException) {
             withContext(NonCancellable) {
-                updateMessage(currentWorkingId, "Stopped.", MessageStatus.DONE)
+                updateMessage("Stopped.", MessageStatus.DONE, awaitInsert = true)
                 pendingLoop = null
                 AgentAccessibilityService.instance?.overlay?.hide()
                 bringChatToForeground()
@@ -219,7 +243,7 @@ class AgentOrchestrator(
             throw c
         } catch (e: Exception) {
             val msg = "Something went wrong driving $appLabel: ${e.message ?: e.javaClass.simpleName}"
-            updateMessage(currentWorkingId, msg, MessageStatus.ERROR)
+            updateMessage(msg, MessageStatus.ERROR, awaitInsert = true)
             pendingLoop = null
             AgentAccessibilityService.instance?.overlay?.hide()
             bringChatToForeground()
@@ -228,7 +252,9 @@ class AgentOrchestrator(
     }
 
     private suspend fun reportProgress(note: String) {
-        updateMessage(currentWorkingId, note, MessageStatus.WORKING)
+        // Progress persistence is best-effort and must never delay the next model
+        // request or UI action. The visible overlay update remains immediate.
+        updateMessage(note, MessageStatus.WORKING)
         AgentAccessibilityService.instance?.overlay?.update("Agent — " + note.take(40))
     }
 
@@ -251,10 +277,35 @@ class AgentOrchestrator(
         pendingLoop?.cancelLlm()
     }
 
-    private suspend fun updateMessage(id: Long, text: String, status: MessageStatus) {
-        if (id < 0) return
-        val existing = repository.getMessage(id) ?: return
-        repository.updateMessage(existing.copy(text = text, status = status))
+    private suspend fun updateMessage(
+        text: String,
+        status: MessageStatus,
+        awaitInsert: Boolean = false,
+    ) {
+        val working = workingStatus ?: return
+        if (awaitInsert) {
+            // Mark terminal before awaiting the insert so queued progress writes
+            // cannot overwrite DONE/ERROR after the final update.
+            working.terminal = true
+            val id = runCatching { working.insert.await() }.getOrNull() ?: return
+            statusMutex.withLock {
+                if (workingStatus !== working) return@withLock
+                val existing = repository.getMessage(id) ?: return@withLock
+                repository.updateMessage(existing.copy(text = text, status = status))
+            }
+            return
+        }
+
+        statusScope.launch {
+            runCatching {
+                val id = working.insert.await()
+                statusMutex.withLock {
+                    if (workingStatus !== working || working.terminal) return@withLock
+                    val existing = repository.getMessage(id) ?: return@withLock
+                    repository.updateMessage(existing.copy(text = text, status = status))
+                }
+            }
+        }
     }
 
     private fun bringChatToForeground() {

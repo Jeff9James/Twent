@@ -49,6 +49,11 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // The agent's own status/overlay updates are not target-app mutations.
+        // Ignoring them keeps the event-debounced settle from waiting on our
+        // progress UI, while events from the app being automated still count.
+        if (event?.packageName?.toString() == packageName) return
+
         when (event?.eventType) {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,

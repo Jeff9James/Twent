@@ -177,6 +177,10 @@ class AgentLoop(
 
             val primary = toolUses.first()
             AgentLog.log("TOOL_USE step=$steps", "${primary.name} ${primary.input ?: "{}"}")
+            // Record the target-app event watermark before dispatching the action.
+            // This prevents a stale event from a previous screen from making a
+            // fast observation look settled before the action was published.
+            val actionEventBaseline = service.lastEventUptime
             val outcome = executor!!.execute(primary.name ?: "", primary.input ?: emptyInput())
 
             when (outcome) {
@@ -231,15 +235,35 @@ class AgentLoop(
                 }
 
                 is ActionOutcome.Acted -> {
-                    val observation = if (primary.name == "open_url") {
-                        // A browser reports success as soon as the VIEW intent is
-                        // accepted, while its WebView accessibility tree is still
-                        // empty/rebuilding. Do not ask the model to interpret that
-                        // transient tree (or finish from it) as the page result.
-                        waitForWebPage()
-                    } else {
-                        waitForIdle()
-                        observer.observe()
+                    val observation = when (primary.name) {
+                        "open_url" -> {
+                            // A browser reports success as soon as the VIEW intent is
+                            // accepted, while its WebView accessibility tree is still
+                            // empty/rebuilding. Do not ask the model to interpret that
+                            // transient tree (or finish from it) as the page result.
+                            waitForWebPage(actionEventBaseline)
+                        }
+                        "wait" -> {
+                            // ActionExecutor already waited for the requested duration.
+                            // Give the final accessibility event a brief chance to land,
+                            // but never pay the full generic idle wait a second time.
+                            delay(EXPLICIT_WAIT_YIELD_MS)
+                            observer.observe()
+                        }
+                        else -> {
+                            // Normal taps/types/swipes need a brief settle, not the
+                            // multi-second browser/loading budget. The next observation
+                            // is still taken after the UI has had time to publish its
+                            // first update, while a noisy event stream is bounded.
+                            waitForIdle(
+                                quietMs = NORMAL_QUIET_MS,
+                                capMs = NORMAL_IDLE_CAP_MS,
+                                initialDelayMs = NORMAL_INITIAL_DELAY_MS,
+                                pollMs = NORMAL_POLL_MS,
+                                eventBaselineUptime = actionEventBaseline,
+                            )
+                            observer.observe()
+                        }
                     }
                     val changed = observation.text != lastObservationText
                     noChangeStreak = if (changed) 0 else noChangeStreak + 1
@@ -302,13 +326,27 @@ class AgentLoop(
      * [lastEventUptime] may still refer to the pre-navigation screen, so this
      * alone is not sufficient immediately after a browser VIEW intent.
      */
-    private suspend fun waitForIdle(quietMs: Long = 400, capMs: Long = 3_500) {
-        delay(120)
-        val deadline = SystemClock.uptimeMillis() + capMs
+    private suspend fun waitForIdle(
+        quietMs: Long = 400,
+        capMs: Long = 3_500,
+        initialDelayMs: Long = DEFAULT_INITIAL_DELAY_MS,
+        pollMs: Long = DEFAULT_POLL_MS,
+        eventBaselineUptime: Long? = null,
+    ) {
+        // Keep a small yield so accessibility has a chance to publish the action.
+        delay(initialDelayMs)
+        val waitStart = SystemClock.uptimeMillis()
+        val deadline = waitStart + capMs
         while (SystemClock.uptimeMillis() < deadline) {
-            val sinceLastEvent = SystemClock.uptimeMillis() - service.lastEventUptime
-            if (sinceLastEvent >= quietMs) return
-            delay(80)
+            val now = SystemClock.uptimeMillis()
+            val event = service.lastEventUptime
+            val eventAfterAction = eventBaselineUptime == null || event > eventBaselineUptime
+            if (eventAfterAction && now - event >= quietMs) return
+            // Some actions do not emit an accessibility event. Do not wait the
+            // entire cap in that case; after a short fallback, the fresh tree
+            // observation is the best available signal.
+            if (!eventAfterAction && now - waitStart >= NO_EVENT_FALLBACK_MS) return
+            delay(pollMs)
         }
     }
 
@@ -318,8 +356,12 @@ class AgentLoop(
      * the model call task_complete or terminate the run before it can read the
      * actual website. A screenshot remains the fallback for canvas/custom pages.
      */
-    private suspend fun waitForWebPage(): ScreenObserver.Observation {
-        waitForIdle(quietMs = 500, capMs = 3_500)
+    private suspend fun waitForWebPage(eventBaselineUptime: Long): ScreenObserver.Observation {
+        waitForIdle(
+            quietMs = 500,
+            capMs = 3_500,
+            eventBaselineUptime = eventBaselineUptime,
+        )
         var observation = observer.observe()
         var stableText: String? = null
         var stableCount = 0
@@ -401,6 +443,17 @@ class AgentLoop(
         private const val DEADLINE_MS = 180_000L
         private const val MAX_TOKENS = 1024
         private const val FIRST_SCREEN_WAIT_MS = 6_000L
+        // Short settle budget for ordinary interactions; browser navigation uses
+        // the separate WEB_PAGE_* budget below. The normal path also uses shorter
+        // polling intervals without changing screenshot/browser settling defaults.
+        private const val NORMAL_INITIAL_DELAY_MS = 40L
+        private const val NORMAL_POLL_MS = 50L
+        private const val NORMAL_QUIET_MS = 180L
+        private const val NORMAL_IDLE_CAP_MS = 1_200L
+        private const val EXPLICIT_WAIT_YIELD_MS = 40L
+        private const val NO_EVENT_FALLBACK_MS = 160L
+        private const val DEFAULT_INITIAL_DELAY_MS = 120L
+        private const val DEFAULT_POLL_MS = 80L
         private const val WEB_PAGE_WAIT_MS = 6_000L
         private const val WEB_PAGE_POLL_MS = 350L
         private const val WEB_PAGE_STABLE_SAMPLES = 2

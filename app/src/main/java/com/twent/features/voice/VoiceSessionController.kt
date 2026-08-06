@@ -332,6 +332,13 @@ class VoiceSessionController(
         if (MENTION_REGEX.containsMatchIn(task)) {
             return orchestrator.handleVoice(task)
         }
+        // Clear action requests go straight to the phone-operating agent. This
+        // avoids an extra guide screenshot + guide-model turn before automation
+        // starts. Only genuinely explanatory/tutorial questions use GuideSession.
+        if (isDirectActionRequest(task)) {
+            return orchestrator.handleVoice(task)
+        }
+
         // Screen-aware tutor; falls back to the plain agent when accessibility is off.
         val guideSession = ensureGuide()
             ?: return orchestrator.handleVoice(task)
@@ -408,6 +415,25 @@ class VoiceSessionController(
         interceptorStop?.invoke()
     }
 
+    /**
+     * Keeps the visual tutor for questions such as "what is on my screen?" while
+     * routing explicit phone actions directly to AgentOrchestrator. This is
+     * intentionally conservative: ambiguous requests remain guide-mediated.
+     */
+    private fun isDirectActionRequest(task: String): Boolean {
+        val text = task.trim()
+        if (text.isEmpty()) return false
+        if (MENTION_REGEX.containsMatchIn(text) || URL_REGEX.containsMatchIn(text)) return true
+
+        val lower = text.lowercase(Locale.ROOT)
+        if (EXPLANATION_PREFIX_REGEX.containsMatchIn(lower) ||
+            SCREEN_READING_EXPLANATION_REGEX.containsMatchIn(lower)
+        ) return false
+        return DIRECT_ACTION_PREFIX_REGEX.containsMatchIn(lower) ||
+            DIRECT_ACTION_PHRASE_REGEX.containsMatchIn(lower) ||
+            DIRECT_ACTION_NEEDS_REGEX.containsMatchIn(lower)
+    }
+
     private fun defaultLanguage(): String = try {
         Locale.getDefault().toLanguageTag()
     } catch (_: Exception) {
@@ -417,6 +443,23 @@ class VoiceSessionController(
     companion object {
         /** An @mention anywhere in the prompt means "open that app" — matches AgentOrchestrator. */
         private val MENTION_REGEX = Regex("""@([\w.]+)""")
+        private val URL_REGEX = Regex("""(?:https?://|www\.|[\w-]+\.(?:com|org|net|io|co|ly)\b)""", RegexOption.IGNORE_CASE)
+        private val EXPLANATION_PREFIX_REGEX = Regex(
+            """^(?:what|why|how|where|when|who|which|explain|describe|tell me about|tell me what|show me how|teach me)\b""",
+        )
+        private val SCREEN_READING_EXPLANATION_REGEX = Regex(
+            """^(?:show me|tell me|read|describe)\s+(?:what(?:'s| is)\s+)?(?:on|about)\s+(?:my|the)\s+screen\b""",
+            RegexOption.IGNORE_CASE,
+        )
+        private val DIRECT_ACTION_PREFIX_REGEX = Regex(
+            """^(?:(?:please|can you|could you|would you)\s+)?(?:open|launch|start|play|pause|stop|check|read|look up|find|search|navigate|go to|scroll|swipe|tap|click|type|enter|send|post|message|call|dial|book|order|buy|install|download|turn|set|enable|disable|delete|clear|close|switch|show)\b""",
+        )
+        private val DIRECT_ACTION_PHRASE_REGEX = Regex(
+            """^(?:i want you to|do it for me|take me to|get me|help me (?:open|find|check|read|play|send|book|order))\b""",
+        )
+        private val DIRECT_ACTION_NEEDS_REGEX = Regex(
+            """^(?:i need you to|i'd like you to|i would like you to)\s+(?:open|launch|start|play|check|read|find|search|send|book|order|call|navigate)\b""",
+        )
 
         /** 2s of silence after speech = end of the user's message. */
         private const val SILENCE_TIMEOUT_MS = 2_000L
