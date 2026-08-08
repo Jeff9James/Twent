@@ -6,6 +6,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -41,6 +42,15 @@ class OverlayController(private val service: AccessibilityService) {
                 setTextColor(Color.WHITE)
                 textSize = 14f
                 setPadding(dp(18), dp(10), dp(18), dp(10))
+                // A WRAP_CONTENT overlay window measures its content at natural
+                // (unlimited) width, so a long note would lay out on one giant
+                // line and clip at the screen edge instead of wrapping. Cap the
+                // width to the screen minus side margins so notes wrap, and cap
+                // the height so a pathological multi-paragraph note can't cover
+                // the whole screen (progress notes are ~1-2 lines in practice).
+                maxWidth = service.resources.displayMetrics.widthPixels - dp(24)
+                maxLines = 3
+                ellipsize = TextUtils.TruncateAt.END
                 background = GradientDrawable().apply {
                     cornerRadius = dp(24).toFloat()
                     setColor(Color.parseColor("#E64C5FD5"))

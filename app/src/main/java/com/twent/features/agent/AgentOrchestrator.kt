@@ -334,7 +334,12 @@ class AgentOrchestrator(
         // Progress persistence is best-effort and must never delay the next model
         // request or UI action. The visible overlay update remains immediate.
         updateMessage(note, MessageStatus.WORKING)
-        AgentAccessibilityService.instance?.overlay?.update("Agent — " + note.take(40))
+        // Show the FULL note on the purple progress pill — the old take(40) cap
+        // sliced most notes (the "Agent — " prefix leaves only ~31 chars) right
+        // after the first line, mid-word. The pill itself wraps long text
+        // (OverlayController caps the height at 3 lines + ellipsis), so a short
+        // model note is never cut off.
+        AgentAccessibilityService.instance?.overlay?.update("Agent — " + note.trim())
     }
 
     private fun resolveApp(token: String): InstalledApp? {
