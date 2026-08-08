@@ -93,6 +93,32 @@ object AgentTools {
                 required = listOf("x1", "y1", "x2", "y2"),
             ),
         )
+        add(
+            tool(
+                "pinch",
+                "Pinch with two fingers to zoom in or out on maps, images, browser pages, and canvas apps.",
+                buildJsonObject {
+                    putJsonObject("direction") {
+                        put("type", "string")
+                        putJsonArray("enum", listOf("in", "out"))
+                        put("description", "'out' = spread fingers apart (zoom IN). 'in' = bring fingers together (zoom OUT).")
+                    }
+                    putJsonObject("center_x") {
+                        put("type", "integer")
+                        put("description", "Optional center X in the screenshot grid. Default: screen center.")
+                    }
+                    putJsonObject("center_y") {
+                        put("type", "integer")
+                        put("description", "Optional center Y in the screenshot grid. Default: screen center.")
+                    }
+                    putJsonObject("distance") {
+                        put("type", "integer")
+                        put("description", "Optional finger travel distance in screenshot-grid pixels. Default 100, clamped 20-400.")
+                    }
+                },
+                required = listOf("direction"),
+            ),
+        )
         add(tool("back", "Press the system Back button.", buildJsonObject {}))
         add(tool("home", "Go to the device home screen.", buildJsonObject {}))
         add(
@@ -220,6 +246,7 @@ class ActionExecutor(
             "swipe" -> swipe(
                 input.int("x1"), input.int("y1"), input.int("x2"), input.int("y2"),
             )
+            "pinch" -> pinch(input.str("direction"), input.intOrNull("center_x"), input.intOrNull("center_y"), input.intOrNull("distance"))
             "back" -> {
                 driver.pressBack()
                 ActionOutcome.Acted("Pressed back.")
@@ -323,6 +350,18 @@ class ActionExecutor(
         }
         val ok = driver.swipe(scaleX(x1), scaleY(y1), scaleX(x2), scaleY(y2))
         return ActionOutcome.Acted(if (ok) "Swiped." else "Swipe failed.")
+    }
+
+    private suspend fun pinch(direction: String?, centerX: Int?, centerY: Int?, distance: Int?): ActionOutcome {
+        val dir = direction?.lowercase() ?: "out"
+        if (dir != "in" && dir != "out") return ActionOutcome.Acted("pinch direction must be 'in' (zoom out) or 'out' (zoom in).")
+        val travel = (distance ?: 100).coerceIn(20, 400)
+        val scale = if (observation.imageWidth > 0) observation.screenWidth.toFloat() / observation.imageWidth else 1f
+        val travelDevice = (travel * scale).toInt().coerceAtLeast(8)
+        val cx = scaleX(centerX ?: (observation.imageWidth / 2))
+        val cy = scaleY(centerY ?: (observation.imageHeight / 2))
+        val ok = driver.pinch(cx, cy, travelDevice, zoomIn = dir == "out")
+        return ActionOutcome.Acted(if (ok) "Pinched $dir (zoom ${if (dir == "out") "in" else "out"})." else "Pinch $dir failed.")
     }
 
     /**

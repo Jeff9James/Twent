@@ -260,6 +260,34 @@ class UiDriver(private val service: AccessibilityService) {
         return dispatch(GestureDescription.Builder().addStroke(stroke).build())
     }
 
+    /**
+     * Two-finger pinch around (cx, cy). zoomIn=true spreads the fingers apart
+     * (zoom in); zoomIn=false brings them together (zoom out). Both strokes start
+     * simultaneously, so dispatchGesture treats them as two pointers.
+     */
+    suspend fun pinch(cx: Int, cy: Int, travelPx: Int, zoomIn: Boolean): Boolean {
+        val d = travelPx.coerceAtLeast(8)
+        val (aX1, aX2, bX1, bX2) = if (zoomIn) {
+            Quad(cx - d / 2, cx - d, cx + d / 2, cx + d)
+        } else {
+            Quad(cx - d, cx - d / 2, cx + d, cx + d / 2)
+        }
+        val pathA = Path().apply {
+            moveTo(aX1.toFloat(), cy.toFloat())
+            lineTo(aX2.toFloat(), cy.toFloat())
+        }
+        val pathB = Path().apply {
+            moveTo(bX1.toFloat(), cy.toFloat())
+            lineTo(bX2.toFloat(), cy.toFloat())
+        }
+        val duration = 400L
+        val strokeA = GestureDescription.StrokeDescription(pathA, 0, duration)
+        val strokeB = GestureDescription.StrokeDescription(pathB, 0, duration)
+        return dispatch(GestureDescription.Builder().addStroke(strokeA).addStroke(strokeB).build())
+    }
+
+    private data class Quad(val a: Int, val b: Int, val c: Int, val d: Int)
+
     private suspend fun dispatch(gesture: GestureDescription): Boolean =
         withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->

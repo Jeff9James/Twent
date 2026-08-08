@@ -548,6 +548,8 @@ class AgentLoop(
             - Output exactly ONE tool call per step. Before it, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
             - Prefer interacting by element index (tap, type, scroll). Use tap_coordinates or swipe for targets that are visible in a screenshot but missing from the element list (custom-drawn screens, maps, canvases).
             - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form.
+            - To zoom in or out on a map, image, or browser page, use `pinch` with direction 'out' to zoom in or 'in' to zoom out.
+            - On desktop-view pages or when UI elements appear too small to read or tap reliably, pinch-zoom into the region FIRST (direction 'out'), then interact with the enlarged elements.
             - If a screen looks empty, unchanged, or has no useful elements, call take_screenshot to see it visually.
             - If an action does not change the screen after 2 tries, do NOT repeat it. Change strategy: pick a different element, different coordinates, scroll, or use a deep link.
             - Use `wait` when content is still loading. Use `open_url` to jump straight to a screen when you know a deep link.
