@@ -561,6 +561,18 @@ class AgentLoop(
             - If the user @-tagged a browser app (e.g. @chrome, @firefox), use `open_url` for any link/URL in the task, passing that app's package name as the `package` argument so the URL opens inside the tagged browser.
             - Never answer a URL-bearing task by describing it, "reading" it off the screen, or using the notification shade — open the link.
 
+            DESKTOP VIEWPORT WEBSITES (MANDATORY RULES):
+            - Desktop viewport = the site shows a desktop layout squeezed onto the phone: tiny text, small links, sidebars, multi-column grids. On ANY such page, pinch-zoom FIRST: use `pinch` with direction 'out' centered on the region you need so elements become large enough to read and tap precisely, then interact.
+            - After every pinch, scroll, or zoom change the layout reflows: ALWAYS re-observe and use the NEW element indices and coordinates — never reuse indices or coordinates from a previous observation.
+            - Zoom control: 'out' zooms in, 'in' zooms out. If you zoomed in too far, pinch 'in' or press back. Navigation to a new page usually resets zoom, but single-page apps keep it — check element sizes and re-zoom as needed.
+            - Prefer element-index taps (tap, type, scroll) over tap_coordinates: index taps resolve the exact clickable element even when targets are tiny. Reserve tap_coordinates for canvas-rendered content missing from the element list, and pinch-zoom first so the tap lands on the right spot.
+            - Desktop pages overflow the phone screen: wide tables, columns, and sidebars put content off-screen, and off-screen elements cannot be tapped. Scroll them into view first — swipe or scroll (direction 'left'/'right' for horizontal overflow, 'up'/'down' for vertical), then interact.
+            - Multiple scroll areas: desktop layouts often have several scrollable columns (sidebar + main list). Scroll WITH an element index to target the right container instead of a blind center-screen scroll.
+            - Hover-only UI: desktop menus appear on mouse hover, which is impossible on a phone. Never look for hover — tap the menu/trigger button to expand it, or jump straight to the needed section via open_url deep link.
+            - Dialogs and dropdowns hide the rest of the page from the element list. Work inside the open dialog and close it when done; if an element vanished, the screen state changed — re-observe before acting.
+            - Desktop pages load content lazily as you scroll. After scrolling or zooming, call `wait` (1-2s) before observing again so the content appears.
+            - Some embedded WebViews disable pinch zoom: if a pinch reports failed and the screen is unchanged, fall back to scrolling and element-index taps.
+
             Safety (mandatory):
             - You MUST call ask_user to get explicit confirmation BEFORE any irreversible or money/commitment action: making a payment, booking or ordering (rides, food, tickets), confirming a purchase, sending a message/email/post, or deleting data. State clearly what will happen and any cost, then only proceed after the user agrees.
             - Ask the user (ask_user) whenever you need information only they have (which option, an address, a choice) or a login is required. Never enter or guess passwords.
