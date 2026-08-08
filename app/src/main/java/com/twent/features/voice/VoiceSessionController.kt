@@ -16,6 +16,7 @@ import com.twent.features.guide.GuideSession
 import com.twent.features.settings.AgentSettings
 import com.twent.features.voice.VoiceState.Companion.HINT_FOLLOW_UP
 import com.twent.features.voice.VoiceState.Companion.HINT_WAKE
+import com.twent.util.decodeHtmlEntities
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -310,7 +311,10 @@ class VoiceSessionController(
 
         runJob = scope.launch {
             try {
-                val reply = handleUtterance(task)
+                // Decode HTML/XML references (&quot;, &amp;, …) the model or the
+                // guide may have left in the final reply before it is shown on
+                // the island and read aloud by TTS.
+                val reply = handleUtterance(task).decodeHtmlEntities()
                 guide?.clearOverlay()
                 stopTapInterceptor()
                 _voiceState.value = VoiceState.Result(reply)

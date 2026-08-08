@@ -9,8 +9,11 @@ import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.ModelConfigManager
 import com.twent.util.AppLogger
 import com.twent.util.ImagePoolManager
+import com.twent.util.decodeHtmlEntities
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -337,7 +340,10 @@ class AgentClient(private val context: Context) {
         // Strip any reasoning blocks the provider may have wrapped in tags.
         text = text.replace(THINK_TAG_REGEX, "").trim()
         if (text.isNotBlank()) {
-            blocks.add(0, ContentBlock.text(text))
+            // Providers escape streamed content as XML; undo the escapes so the
+            // plain reply the model wrote (&quot;, &amp;, …) reaches the UI and
+            // TTS as real characters.
+            blocks.add(0, ContentBlock.text(text.decodeHtmlEntities()))
         }
 
         val stopReason = if (blocks.any { it.type == "tool_use" }) "tool_use" else "end_turn"
@@ -349,13 +355,30 @@ class AgentClient(private val context: Context) {
         val trimmed = body.trim()
         if (trimmed.startsWith("{")) {
             return runCatching { Json.parseToJsonElement(trimmed).jsonObject }
+                // The provider XML-escapes the JSON payload; decode the string
+                // leaves so &quot; / &amp; inside tool arguments (e.g. the
+                // task_complete summary) arrive as real characters.
+                .map { decodeJsonEntities(it) as JsonObject }
                 .getOrElse { JsonObject(emptyMap()) }
         }
         return buildJsonObject {
             for (m in PARAM_TAG_REGEX.findAll(trimmed)) {
-                put(m.groupValues[1].trim(), coercePrimitive(m.groupValues[2].trim()))
+                val value = coercePrimitive(m.groupValues[2].trim())
+                put(
+                    m.groupValues[1].trim(),
+                    // Decode only string values — numbers/booleans are untouched.
+                    if (value.isString) JsonPrimitive(value.content.decodeHtmlEntities()) else value,
+                )
             }
         }
+    }
+
+    /** Recursively decodes HTML references in every string leaf of a JSON tree. */
+    private fun decodeJsonEntities(value: JsonElement): JsonElement = when (value) {
+        is JsonPrimitive -> if (value.isString) JsonPrimitive(value.content.decodeHtmlEntities()) else value
+        is JsonObject -> JsonObject(value.mapValues { decodeJsonEntities(it.value) })
+        is JsonArray -> JsonArray(value.map { decodeJsonEntities(it) })
+        else -> value
     }
 
     private fun coercePrimitive(raw: String): JsonPrimitive {
