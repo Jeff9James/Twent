@@ -369,6 +369,15 @@ class VoiceSessionController(
         runJob = null
         guide?.clearOverlay()
         orchestrator.cancelCurrentRun()
+        stopTts()
+    }
+
+    /** Stops any in-flight TTS (guide narration or the finished-run reply). The
+     *  TTS engine queues utterances and plays on regardless of coroutine
+     *  cancellation, so tap-to-stop must stop it explicitly. */
+    private fun stopTts() {
+        val client = tts ?: return
+        scope.launch { runCatching { client.stop() } }
     }
 
     /**
