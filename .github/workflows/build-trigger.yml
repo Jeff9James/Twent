@@ -1,0 +1,19 @@
+name: Trigger Public Build
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch build to twent-build
+        env:
+          GH_TOKEN: ${{ secrets.BUILD_TRIGGER_TOKEN }}
+        run: |
+          gh workflow run build-apk.yml \
+            --repo Unselfisheologism/twent-build \
+            --ref main \
+            --field sha=${{ github.sha }}
