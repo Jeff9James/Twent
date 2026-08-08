@@ -336,7 +336,7 @@ class GuideCanvasView(context: Context) : View(context) {
         fillPaint.maskFilter = null
         fillPaint.alpha = 255
         canvas.drawPath(workPath, fillPaint)
-        strokePaint.color = Color.WHITE
+        strokePaint.color = Color.BLACK
         strokePaint.alpha = 230
         canvas.drawPath(workPath, strokePaint)
         canvas.restore()
@@ -351,6 +351,6 @@ class GuideCanvasView(context: Context) : View(context) {
             Color.parseColor("#FFEA00"),
             Color.parseColor("#FF9100"),
         )
-        private val CURSOR_COLOR = Color.parseColor("#2979FF")
+        private val CURSOR_COLOR = Color.parseColor("#F09020")
     }
 }

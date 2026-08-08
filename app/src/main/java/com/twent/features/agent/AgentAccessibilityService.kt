@@ -22,6 +22,9 @@ class AgentAccessibilityService : AccessibilityService() {
     lateinit var driver: UiDriver
         private set
 
+    lateinit var overlay: OverlayController
+        private set
+
     lateinit var guideOverlay: GuideOverlayController
         private set
 
@@ -40,6 +43,7 @@ class AgentAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         AgentLog.init(this)
         driver = UiDriver(this)
+        overlay = OverlayController(this)
         guideOverlay = GuideOverlayController(this)
         instance = this
     }
@@ -101,6 +105,7 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        overlay.hide()
         guideOverlay.destroy()
         instance = null
         return super.onUnbind(intent)

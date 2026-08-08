@@ -24,7 +24,7 @@ import kotlinx.coroutines.sync.withLock
  * Bridges chat/voice input to the universal agent loop. With an @-mention it
  * launches that app first; without one (voice commands) the agent starts from
  * the home screen with a catalog of installed apps and picks the right one via
- * open_app. Runs stream progress to the working bubble; when the
+ * open_app. Runs stream progress to the working bubble and overlay; when the
  * loop needs the user, it parks and the next message/utterance resumes it.
  * Every entry point returns the final reply text so voice mode can speak it.
  */
@@ -137,6 +137,7 @@ class AgentOrchestrator(
 
         val config = settings.loadConfig()
         if (config == null || config.apiKey.isBlank()) {
+            service.overlay.hide()
             val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
             return@withContext msg
@@ -230,6 +231,7 @@ class AgentOrchestrator(
 
         val config = settings.loadConfig()
         if (config == null || config.apiKey.isBlank()) {
+            service.overlay.hide()
             val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
             return@withContext msg
@@ -269,6 +271,7 @@ class AgentOrchestrator(
                 updateMessage(result.summary, MessageStatus.DONE, awaitInsert = true)
                 // Keep pendingLoop: the "Ask Follow Up" box must continue this
                 // conversation (the loop holds the full task history).
+                service?.overlay?.hide()
                 bringChatToForeground()
                 result.summary
             }
@@ -276,6 +279,7 @@ class AgentOrchestrator(
                 updateMessage(result.message, MessageStatus.ERROR, awaitInsert = true)
                 // Keep pendingLoop so a follow-up ("try X instead") still has
                 // the failed attempt's full context.
+                service?.overlay?.hide()
                 bringChatToForeground()
                 result.message
             }
@@ -286,6 +290,7 @@ class AgentOrchestrator(
                     awaitInsert = true,
                 )
                 // Keep pendingLoop so the next chat message resumes it.
+                service?.overlay?.hide()
                 bringChatToForeground()
                 result.question
             }
@@ -303,6 +308,7 @@ class AgentOrchestrator(
                 updateMessage("Stopped.", MessageStatus.DONE, awaitInsert = true)
                 // Keep pendingLoop: a user-stopped run still leaves a
                 // conversation a follow-up can continue.
+                AgentAccessibilityService.instance?.overlay?.hide()
                 bringChatToForeground()
             }
             throw c
@@ -310,6 +316,7 @@ class AgentOrchestrator(
             val msg = "Something went wrong driving $appLabel: ${e.message ?: e.javaClass.simpleName}"
             updateMessage(msg, MessageStatus.ERROR, awaitInsert = true)
             // Keep pendingLoop so the next utterance can pick up with context.
+            AgentAccessibilityService.instance?.overlay?.hide()
             bringChatToForeground()
             return msg
         }
@@ -317,8 +324,12 @@ class AgentOrchestrator(
 
     private suspend fun reportProgress(note: String) {
         // Progress persistence is best-effort and must never delay the next model
-        // request or UI action.
+        // request or UI action. The visible overlay update remains immediate.
         updateMessage(note, MessageStatus.WORKING)
+        // show() (not update()): the pill is created lazily on the FIRST progress
+        // note — no static "Agent working — …" placeholder at run start. Later
+        // notes reuse the existing window and just swap the text.
+        AgentAccessibilityService.instance?.overlay?.show("Agent — " + note.trim())
     }
 
     private fun resolveApp(token: String): InstalledApp? {
