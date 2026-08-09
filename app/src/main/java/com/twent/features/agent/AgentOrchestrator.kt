@@ -30,6 +30,14 @@ import kotlinx.coroutines.sync.withLock
  * loop needs the user, it parks and the next message/utterance resumes it.
  * Every entry point returns the final reply text so voice mode can speak it.
  */
+/**
+ * Result of an agent run: the [summary] is the SHORT user-facing reply (what
+ * the user sees and hears), and [report] is the DETAILED account of what the
+ * agent did (read by the agent that delegated the task). The agent generates
+ * both separately via task_complete.
+ */
+data class AgentReply(val summary: String, val report: String = "")
+
 class AgentOrchestrator(
     private val context: Context,
     private val repository: ChatRepository,
@@ -126,10 +134,10 @@ class AgentOrchestrator(
      * Voice path: no @mention required. Resumes a parked loop if one is waiting,
      * continues the SAME loop if a previous run finished (so the "Ask Follow Up"
      * box keeps the full task context), otherwise runs the task fresh, letting
-     * the agent choose the app. Returns the reply to speak aloud (summary,
-     * question, or error).
+     * the agent choose the app. Returns the SHORT user-facing reply plus the
+     * DETAILED report (summary, question, or error).
      */
-    suspend fun handleVoice(task: String): String {
+    suspend fun handleVoice(task: String): AgentReply {
         pendingLoop?.let { loop ->
             if (loop.isAwaitingUser) {
                 return resumeRun(loop, task)
@@ -158,12 +166,12 @@ class AgentOrchestrator(
         task: String,
         app: InstalledApp?,
         mentionedUrl: String? = null,
-    ): String = withContext(Dispatchers.Default) {
+    ): AgentReply = withContext(Dispatchers.Default) {
         val service = AgentAccessibilityService.instance
         if (service == null) {
             val msg = "The agent service is off. Open setup (top-right) and enable \"Tappy\"."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return@withContext msg
+            return@withContext AgentReply(msg)
         }
         val label = app?.label ?: "your phone"
 
@@ -172,7 +180,7 @@ class AgentOrchestrator(
             service.overlay.hide()
             val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return@withContext msg
+            return@withContext AgentReply(msg)
         }
         val insert = statusScope.async {
             repository.addAgentMessage(
@@ -236,13 +244,13 @@ class AgentOrchestrator(
         }
     }
 
-    private suspend fun resumeRun(loop: AgentLoop, reply: String): String = withContext(Dispatchers.Default) {
+    private suspend fun resumeRun(loop: AgentLoop, reply: String): AgentReply = withContext(Dispatchers.Default) {
         val service = AgentAccessibilityService.instance
         if (service == null) {
             pendingLoop = null
             val msg = "The agent service turned off, so I can't continue. Nothing was completed."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return@withContext msg
+            return@withContext AgentReply(msg)
         }
 
         val insert = statusScope.async {
@@ -261,13 +269,13 @@ class AgentOrchestrator(
      * NOT press home — the follow-up refers to the current screen where the last
      * task left the phone. An @mention in the follow-up still launches that app.
      */
-    private suspend fun continueRun(loop: AgentLoop, task: String): String = withContext(Dispatchers.Default) {
+    private suspend fun continueRun(loop: AgentLoop, task: String): AgentReply = withContext(Dispatchers.Default) {
         val service = AgentAccessibilityService.instance
         if (service == null) {
             pendingLoop = null
             val msg = "The agent service turned off, so I can't continue. Nothing was completed."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return@withContext msg
+            return@withContext AgentReply(msg)
         }
 
         val token = mentionRegex.find(task)?.groupValues?.getOrNull(1)
@@ -287,7 +295,7 @@ class AgentOrchestrator(
             service.overlay.hide()
             val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
-            return@withContext msg
+            return@withContext AgentReply(msg)
         }
         val insert = statusScope.async {
             repository.addAgentMessage(
@@ -333,7 +341,7 @@ class AgentOrchestrator(
         }
     }
 
-    private suspend fun finish(result: LoopResult): String {
+    private suspend fun finish(result: LoopResult): AgentReply {
         val service = AgentAccessibilityService.instance
         return when (result) {
             is LoopResult.Success -> {
@@ -342,7 +350,7 @@ class AgentOrchestrator(
                 // conversation (the loop holds the full task history).
                 service?.overlay?.hide()
                 bringChatToForeground()
-                result.summary
+                AgentReply(result.summary, result.report)
             }
             is LoopResult.Failure -> {
                 updateMessage(result.message, MessageStatus.ERROR, awaitInsert = true)
@@ -350,7 +358,7 @@ class AgentOrchestrator(
                 // the failed attempt's full context.
                 service?.overlay?.hide()
                 bringChatToForeground()
-                result.message
+                AgentReply(result.message)
             }
             is LoopResult.NeedsInput -> {
                 updateMessage(
@@ -361,15 +369,15 @@ class AgentOrchestrator(
                 // Keep pendingLoop so the next chat message resumes it.
                 service?.overlay?.hide()
                 bringChatToForeground()
-                result.question
+                AgentReply(result.question)
             }
         }
     }
 
     private suspend fun runCatchingCancellation(
         appLabel: String,
-        block: suspend () -> String,
-    ): String {
+        block: suspend () -> AgentReply,
+    ): AgentReply {
         try {
             return block()
         } catch (c: CancellationException) {
@@ -387,7 +395,7 @@ class AgentOrchestrator(
             // Keep pendingLoop so the next utterance can pick up with context.
             AgentAccessibilityService.instance?.overlay?.hide()
             bringChatToForeground()
-            return msg
+            return AgentReply(msg)
         }
     }
 

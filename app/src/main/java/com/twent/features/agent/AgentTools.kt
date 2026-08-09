@@ -176,12 +176,13 @@ object AgentTools {
         add(
             tool(
                 "task_complete",
-                "End the task. Set success and give a short summary to post in chat.",
+                "End the task. Set success, give a SHORT user-facing summary (2-3 sentences, what the user sees and hears), and a DETAILED report of everything you did (tools used, screens navigated, results found) — the report is read by the agent that delegated this task to you. Write the summary FIRST: it is the higher-priority output (the user waits on it), so draft it before the report.",
                 buildJsonObject {
                     putJsonObject("success") { put("type", "boolean") }
                     putJsonObject("summary") { put("type", "string") }
+                    putJsonObject("report") { put("type", "string") }
                 },
-                required = listOf("success", "summary"),
+                required = listOf("success", "summary", "report"),
             ),
         )
     }
@@ -222,7 +223,7 @@ sealed interface ActionOutcome {
     data class AskUser(val question: String) : ActionOutcome
 
     /** Terminal: task finished. */
-    data class Complete(val success: Boolean, val summary: String) : ActionOutcome
+    data class Complete(val success: Boolean, val summary: String, val report: String = "") : ActionOutcome
 }
 
 /**
@@ -269,6 +270,7 @@ class ActionExecutor(
             "task_complete" -> ActionOutcome.Complete(
                 input.boolOrNull("success") ?: true,
                 input.str("summary") ?: "Done.",
+                input.str("report") ?: "",
             )
             else -> ActionOutcome.Acted("Unknown tool \"$name\" — ignored.")
             }

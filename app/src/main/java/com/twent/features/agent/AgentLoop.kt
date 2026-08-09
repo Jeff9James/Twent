@@ -261,7 +261,7 @@ class AgentLoop(
             if (toolUses.isEmpty()) {
                 val text = response.content.firstOrNull { it.type == "text" }?.text
                 AgentLog.log("RUN_END", "success (no tool call): ${text?.trim() ?: "Done."}")
-                return LoopResult.Success(text?.trim() ?: "Done.")
+                return LoopResult.Success(text?.trim() ?: "Done.", "")
             }
 
             val primary = toolUses.first()
@@ -285,7 +285,7 @@ class AgentLoop(
                         "task_complete success=${outcome.success}: ${outcome.summary}",
                     )
                     return if (outcome.success) {
-                        LoopResult.Success(outcome.summary)
+                        LoopResult.Success(outcome.summary, outcome.report)
                     } else {
                         LoopResult.Failure(outcome.summary)
                     }
@@ -589,7 +589,9 @@ class AgentLoop(
             - Ask the user (ask_user) whenever you need information only they have (which option, an address, a choice) or a login is required. Never enter or guess passwords.
 
             Finishing:
-            - Call task_complete when done or if the task is impossible, with success=true/false and a concise summary that includes concrete details (song playing, fare shown, item added, confirmation number).
+            - Call task_complete when done or if the task is impossible, with success=true/false.
+            - summary: a SHORT user-facing reply (2-3 sentences) with concrete details (song playing, fare shown, item added, confirmation number). This is what the user sees and hears. Write it FIRST — it has higher priority than the report, so draft it before anything else in task_complete.
+            - report: a DETAILED step-by-step report of everything you did (tools used, screens navigated, results found). This is read by the agent that delegated this task to you — the summary must NEVER be a truncated copy of it; write both separately. Write it AFTER the summary, once the user-facing reply is settled.
 
             Useful deep links (open_url):
             - Spotify search: spotify:search:<query>
@@ -603,7 +605,7 @@ class AgentLoop(
 }
 
 sealed interface LoopResult {
-    data class Success(val summary: String) : LoopResult
+    data class Success(val summary: String, val report: String = "") : LoopResult
     data class Failure(val message: String) : LoopResult
     data class NeedsInput(val question: String) : LoopResult
 }

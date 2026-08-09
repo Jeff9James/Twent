@@ -241,18 +241,19 @@ class AgentRunExecutor(private val context: Context) {
     /**
      * Executes an OVERLAY-type run through the SHARED overlay agent — the same
      * [com.twent.features.voice.VoiceSessionController] singleton the island
-     * binds to. Returns the spoken reply plus a step report. SUBAGENT runs
-     * (no owning bot) pass [VoiceSessionController.runDelegatedOverlayTask]'s
+     * binds to. Returns the spoken reply plus a step report. ALL delegated
+     * overlay runs — subagents (no owning bot) AND bots — pass
+     * [VoiceSessionController.runDelegatedOverlayTask]'s
      * bringToForegroundOnFinish so the user is redirected to the Twent chat on
-     * completion and never misses the report; bot runs stay headless.
+     * completion and never misses the report.
      */
     private suspend fun runOverlay(run: AgentRun): DelegatedOverlayOutcome {
         if (!AppGraph.isInitialized) AppGraph.init(context)
         return AppGraph.voiceController.runDelegatedOverlayTask(
             task = run.initialMessage,
-            // Only SUBAGENT-type overlay executions redirect to the Twent app
-            // on completion (per product decision); bot runs stay headless.
-            bringToForegroundOnFinish = run.botId == null,
+            // Every delegated overlay execution (bot OR subagent) redirects to
+            // the Twent app on completion so the user doesn't miss the result.
+            bringToForegroundOnFinish = true,
         )
     }
 

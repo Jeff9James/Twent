@@ -599,7 +599,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "which agent runs this bot: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent the user drives via the home/power long-press — UI automation and on-screen explanations, with the dynamic island, cursor pointer + shape highlighter, and TTS).",
+                                        description = "which agent runs this bot: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation and on-screen explanations; replies with a short spoken message and returns a full report of what it did).",
                                         required = false,
                                         default = "AI_CHAT"
                                     ),
@@ -871,7 +871,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (dynamic island, cursor pointer + shape highlighter, TTS). Recursion bounded to depth 6.",
+                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -889,7 +889,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation / on-screen explanations, with the dynamic island, cursor pointer + shape highlighter, and TTS).",
+                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation / on-screen explanations; replies with a short spoken message to the user and returns a full report to you).",
                                         required = false,
                                         default = "AI_CHAT"
                                     )
@@ -1771,7 +1771,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent) or OVERLAY (overlayagent — UI automation / on-screen explanations, dynamicisland, cursorpointer + shapehighlighter, TTS)。",
+                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent) or OVERLAY (overlayagent — UI automation / on-screen explanations; shortspoken reply + full report)。",
                                         required = false,
                                         default = "AI_CHAT"
                                     )

@@ -210,21 +210,23 @@ fun SubagentCard(
                         }
                     }
                 } else {
-                    // COMPLETED MODE: show tool call + result
-                    if (result.toolCallDescription.isNotBlank()) {
-                        Text(
-                            text = result.toolCallDescription,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = textColor.copy(alpha = 0.5f),
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-
+                    // COMPLETED MODE: the subagent's report comes first — the
+                    // full reply + step report of what it did — then the raw
+                    // tool call in dim text for reference.
                     if (result.toolResultContent.isNotBlank()) {
                         Text(
                             text = result.toolResultContent,
                             style = MaterialTheme.typography.bodySmall,
                             color = textColor,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
+                    if (result.toolCallDescription.isNotBlank()) {
+                        Text(
+                            text = result.toolCallDescription,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textColor.copy(alpha = 0.5f),
                         )
                     }
                 }

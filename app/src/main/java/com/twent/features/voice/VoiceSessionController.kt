@@ -10,6 +10,7 @@ import com.twent.api.speech.SystemSpeechRecognizerProvider
 import com.twent.features.agent.AgentAccessibilityService
 import com.twent.features.agent.AgentLog
 import com.twent.features.agent.AgentOrchestrator
+import com.twent.features.agent.AgentReply
 import com.twent.features.agent.llm.AgentClient
 import com.twent.features.data.ChatRepository
 import com.twent.features.data.MessageStatus
@@ -323,8 +324,9 @@ class VoiceSessionController(
             try {
                 // Decode HTML/XML references (&quot;, &amp;, …) the model or the
                 // guide may have left in the final reply before it is shown on
-                // the island and read aloud by TTS.
-                val reply = handleUtterance(task).decodeHtmlEntities()
+                // the island and read aloud by TTS. The user sees the SHORT
+                // user-facing summary; the detailed report is for the parent.
+                val reply = handleUtterance(task).summary.decodeHtmlEntities()
                 guide?.clearOverlay()
                 stopTapInterceptor()
                 _voiceState.value = VoiceState.Result(reply)
@@ -344,7 +346,7 @@ class VoiceSessionController(
         }
     }
 
-    private suspend fun handleUtterance(task: String): String {
+    private suspend fun handleUtterance(task: String): AgentReply {
         // A parked agent question gets the user's reply before anything else.
         // A finished run keeps its conversation: the "Ask Follow Up" box must
         // continue the SAME loop so the model remembers the previous task
@@ -368,10 +370,10 @@ class VoiceSessionController(
         val guideSession = ensureGuide()
             ?: return orchestrator.handleVoice(task)
         return when (val outcome = guideSession.handle(task)) {
-            is GuideOutcome.Spoken -> outcome.text
+            is GuideOutcome.Spoken -> AgentReply(outcome.text)
             is GuideOutcome.Delegate -> {
                 val reply = orchestrator.handleVoice(outcome.task)
-                guideSession.recordAgentResult(reply)
+                guideSession.recordAgentResult(reply.summary)
                 reply
             }
         }
@@ -391,17 +393,25 @@ class VoiceSessionController(
      * Isolation: the orchestrator's retained conversation is reset so a
      * delegated run never inherits (or corrupts) the user's session context.
      *
-     * Report-back: the returned [DelegatedOverlayOutcome] carries the spoken
-     * reply AND a compact step report parsed from the agent's run log ("Step 1:
-     * open_app(Instagram). Step 2: tap(Search)… Outcome: …") so the parent chat
-     * agent knows exactly what the subagent did. The reply is spoken/shown on
-     * the island; the report is appended only to the text returned to the caller.
+     * Report-back: two-part generation. The agent writes a SHORT user-facing
+     * summary (shown/spoken on the island) AND a DETAILED report of everything
+     * it did as separate task_complete fields. The returned
+     * [DelegatedOverlayOutcome] carries the short summary as [reply] and the
+     * full report as [stepReport] (falling back to a compact step trace parsed
+     * from the agent's run log when the agent produced no report), so the
+     * parent chat agent knows exactly what the subagent did. The ISLAND
+     * shows/speaks only the agent's own short summary — never a truncated
+     * version of the report. The full report is returned to the caller only —
+     * it is meant for the delegating parent agent and the SubagentCard, not
+     * the user's ears. Even on tap-to-stop the report carries what was
+     * completed up to the stop (partial reply text + steps logged so far).
      *
-     * Redirect: when [bringToForegroundOnFinish] is true (subagent runs only —
-     * never for bots or user long-press sessions), the Twent chat activity is
-     * brought to the foreground on completion so the user lands on the report
-     * instead of missing it. A user tap-to-stop mid-run skips the redirect (the
-     * user is already watching) and returns reply "task stopped by user".
+     * Redirect: when [bringToForegroundOnFinish] is true (every delegated
+     * overlay execution — bot OR subagent; never for user long-press
+     * sessions), the Twent chat activity is brought to the foreground on EVERY
+     * terminal outcome — completion, failure, and tap-to-stop — so the user
+     * lands on the report instead of missing it. On tap-to-stop the reply is
+     * "task stopped by user" but the partial report still accompanies it.
      *
      * Never throws, except [CancellationException] which propagates so the
      * caller can mark the run CANCELLED.
@@ -426,18 +436,30 @@ class VoiceSessionController(
         val logFileAtStart = AgentLog.currentRunFile
 
         return try {
-            val reply = handleUtterance(task).decodeHtmlEntities()
+            // Two-part generation: the agent writes a SHORT user-facing summary
+            // (island/TTS) and a DETAILED report (parent) as separate texts.
+            val runResult = handleUtterance(task)
+            val reply = runResult.summary.decodeHtmlEntities()
+            val agentReport = runResult.report.decodeHtmlEntities()
             val stopped = delegatedStopRequested
             guide?.clearOverlay()
             stopTapInterceptor()
             if (stopped) {
-                // tapToStop() already parked the island in follow-up mode.
+                // tapToStop() already parked the island in follow-up mode. The
+                // run still reports what it completed UP TO THE STOP (partial
+                // reply text + action steps from the run log) and, for subagent
+                // runs, still redirects to the Twent chat so the user sees it.
                 _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
+                if (bringToForegroundOnFinish) orchestrator.bringChatToForeground(force = true)
                 DelegatedOverlayOutcome(
                     reply = STOPPED_REPLY,
-                    stepReport = buildStepReport(logFileAtStart),
+                    stepReport = buildStepReport(logFileAtStart, partialReply = reply),
                 )
             } else {
+                // The ISLAND shows/speaks the agent's SHORT user-facing summary —
+                // never a truncated version of the report. The detailed report
+                // goes to the parent agent that delegated the run (the parent +
+                // SubagentCard read the full text), not the user's ears.
                 _voiceState.value = VoiceState.Result(reply)
                 speak(reply)
                 if (bringToForegroundOnFinish) orchestrator.bringChatToForeground(force = true)
@@ -447,7 +469,7 @@ class VoiceSessionController(
                 }
                 DelegatedOverlayOutcome(
                     reply = reply,
-                    stepReport = buildStepReport(logFileAtStart),
+                    stepReport = agentReport.ifBlank { buildStepReport(logFileAtStart) },
                 )
             }
         } catch (c: CancellationException) {
@@ -469,53 +491,69 @@ class VoiceSessionController(
      * Compiles a compact "what the overlay agent did" trace from the agent's
      * run log (AgentLog writes one file per run): every TOOL_USE step becomes
      * "Step N: tool(human-readable args)" and the RUN_END line becomes the
-     * outcome. Returns "" when the run never started a loop (e.g. guide-only
-     * explanation, agent service off) — detected by the run file not having
-     * changed since [logFileAtStart].
+     * outcome. When the run never started a loop (guide-only explanation, agent
+     * service off — detected by the run file not having changed since
+     * [logFileAtStart]), falls back to [partialReply] (the reply text produced
+     * up to that point) so a stopped run still reports what it completed.
      */
-    private fun buildStepReport(logFileAtStart: File?): String {
-        val file = AgentLog.currentRunFile ?: return ""
+    private fun buildStepReport(logFileAtStart: File?, partialReply: String = ""): String {
+        val file = AgentLog.currentRunFile
         // A run happened iff a NEW run file was created during the run, or the
-        // pre-existing file was appended to (guide-only explanations and early
-        // failures never touch the run log, so they yield an empty report).
-        val ran = file !== logFileAtStart ||
-            (logFileAtStart != null && file.lastModified() != logFileAtStart.lastModified())
-        if (!ran) return ""
-        val text = runCatching { file.readText() }.getOrNull() ?: return ""
+        // pre-existing file was appended to. Guide-only explanations and early
+        // failures never touch the run log — for those the [partialReply] text
+        // (e.g. the guide's explanation) stands in as what was produced so far.
+        var text = ""
+        if (file != null) {
+            val ran = file !== logFileAtStart ||
+                (logFileAtStart != null && file.lastModified() != logFileAtStart.lastModified())
+            if (ran) text = runCatching { file.readText() }.getOrNull() ?: ""
+        }
 
         val actions = mutableListOf<String>()
         var outcome = ""
-        val lines = text.lines()
-        var i = 0
-        while (i < lines.size) {
-            val line = lines[i].trim()
-            when {
-                TOOL_USE_HEADER.matches(line) -> {
-                    var j = i + 1
-                    while (j < lines.size && lines[j].isBlank()) j++
-                    if (j < lines.size) actions.add(formatToolAction(lines[j].trim()))
-                    i = j
+        if (text.isNotBlank()) {
+            val lines = text.lines()
+            var i = 0
+            while (i < lines.size) {
+                val line = lines[i].trim()
+                when {
+                    TOOL_USE_HEADER.matches(line) -> {
+                        var j = i + 1
+                        while (j < lines.size && lines[j].isBlank()) j++
+                        if (j < lines.size) actions.add(formatToolAction(lines[j].trim()))
+                        i = j
+                    }
+                    RUN_END_HEADER.matches(line) -> {
+                        var j = i + 1
+                        while (j < lines.size && lines[j].isBlank()) j++
+                        if (j < lines.size) outcome = lines[j].trim()
+                        i = j
+                    }
+                    else -> i++
                 }
-                RUN_END_HEADER.matches(line) -> {
-                    var j = i + 1
-                    while (j < lines.size && lines[j].isBlank()) j++
-                    if (j < lines.size) outcome = lines[j].trim()
-                    i = j
-                }
-                else -> i++
             }
         }
-        if (actions.isEmpty() && outcome.isBlank()) return ""
 
         val sb = StringBuilder()
-        actions.takeLast(MAX_REPORT_STEPS).forEachIndexed { idx, action ->
-            sb.append("Step ${idx + 1}: ").append(action).append('\n')
+        if (actions.isEmpty() && outcome.isBlank()) {
+            // No tool trail (guide-only narration, or the loop never started):
+            // report the reply text produced up to the stop.
+            val partial = partialReply.trim()
+            if (partial.isNotBlank() && partial != STOPPED_REPLY) {
+                sb.append(partial.take(MAX_REPORT_TEXT))
+            }
+        } else {
+            actions.takeLast(MAX_REPORT_STEPS).forEachIndexed { idx, action ->
+                sb.append("Step ${idx + 1}: ").append(action).append('\n')
+            }
+            if (outcome.isNotBlank()) sb.append("Outcome: ").append(outcome)
+            else sb.append("Outcome: did not complete — progress above.")
         }
-        if (outcome.isNotBlank()) sb.append("Outcome: ").append(outcome)
         return sb.toString().trim()
     }
 
-    /** "tap {"text":"Search"}" → "tap(Search)". Falls back to the bare tool name. */
+    /**
+     * "tap {"text":"Search"}" → "tap(Search)". Falls back to the bare tool name. */
     private fun formatToolAction(detail: String): String {
         val brace = detail.indexOfAny(charArrayOf('{', '['))
         val tool = if (brace > 0) detail.substring(0, brace).trim()
@@ -693,6 +731,9 @@ class VoiceSessionController(
         /** Prefix of failure replies returned by [runDelegatedOverlayTask]. */
         const val DELEGATED_FAILURE_PREFIX = "Delegated overlay run failed"
 
+        /** Max length of the [buildStepReport] partial-reply fallback. */
+        private const val MAX_REPORT_TEXT = 4_000
+
         /** [AgentLog] TOOL_USE header: "[HH:mm:ss.SSS] TOOL_USE step=N". */
         private val TOOL_USE_HEADER = Regex("""\[\d{2}:\d{2}:\d{2}\.\d{3}\] TOOL_USE step=\d+""")
 
@@ -709,11 +750,15 @@ class VoiceSessionController(
 }
 
 /**
- * Result of a delegated overlay run: the [reply] is the exact text the agent
- * speaks and shows on the island (also the marker string for stopped/failed
- * runs); [stepReport] is a compact "what the agent did" trace compiled from the
- * agent's run log, appended to the final chat message so the parent agent and
- * the user both see the full account of the run.
+ * Result of a delegated overlay run: the [reply] is the SHORT user-facing
+ * summary the agent generated (spoken/shown on the island — also the marker
+ * string for stopped/failed runs); [stepReport] is the DETAILED report the
+ * agent wrote for the delegating parent (falling back to a compact "what the
+ * agent did" trace compiled from the run log when the agent produced no
+ * report). The two texts are generated separately by the agent; the reply is
+ * never a truncated version of the report. The final chat message shows the
+ * reply followed by the report so the parent agent and the user both see the
+ * full account of the run.
  */
 data class DelegatedOverlayOutcome(
     val reply: String,
