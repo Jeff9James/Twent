@@ -474,13 +474,12 @@ class VoiceSessionController(
      * changed since [logFileAtStart].
      */
     private fun buildStepReport(logFileAtStart: File?): String {
-        val file = AgentLog.currentRunFile
-        val ran = when {
-            file == null -> false
-            file !== logFileAtStart -> true
-            logFileAtStart == null -> false
-            else -> file.lastModified() != logFileAtStart.lastModified()
-        }
+        val file = AgentLog.currentRunFile ?: return ""
+        // A run happened iff a NEW run file was created during the run, or the
+        // pre-existing file was appended to (guide-only explanations and early
+        // failures never touch the run log, so they yield an empty report).
+        val ran = file !== logFileAtStart ||
+            (logFileAtStart != null && file.lastModified() != logFileAtStart.lastModified())
         if (!ran) return ""
         val text = runCatching { file.readText() }.getOrNull() ?: return ""
 
@@ -540,17 +539,19 @@ class VoiceSessionController(
      * waits (bounded) for the service's own start() to bring the session up.
      * A user session that is already active counts as ready.
      */
-    private suspend fun ensureDelegatedSession(task: String): Boolean = try {
-        if (isActive) return true
-        VoiceSessionService.start(context, task)
-        val deadline = SystemClock.uptimeMillis() + SESSION_START_WAIT_MS
-        while (!isActive && SystemClock.uptimeMillis() < deadline) {
-            delay(SESSION_START_POLL_MS)
+    private suspend fun ensureDelegatedSession(task: String): Boolean {
+        return try {
+            if (isActive) return true
+            VoiceSessionService.start(context, task)
+            val deadline = SystemClock.uptimeMillis() + SESSION_START_WAIT_MS
+            while (!isActive && SystemClock.uptimeMillis() < deadline) {
+                delay(SESSION_START_POLL_MS)
+            }
+            isActive
+        } catch (t: Throwable) {
+            AgentLog.log("VOICE", "delegated session start failed: ${t.message}")
+            false
         }
-        isActive
-    } catch (t: Throwable) {
-        AgentLog.log("VOICE", "delegated session start failed: ${t.message}")
-        false
     }
 
     private fun stopRunningTask() {
