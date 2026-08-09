@@ -51,7 +51,7 @@ object AgentTools {
         add(
             tool(
                 "type",
-                "Focus the editable element at index and set its text. Optionally submit with the keyboard action.",
+                "Focus the editable element at index and type text into it. Verifies the text landed; for web fields that reject direct set it taps the field first to open the editor, then sets the text. Optionally submit with the keyboard action.",
                 buildJsonObject {
                     putJsonObject("index") { put("type", "integer") }
                     putJsonObject("text") { put("type", "string") }
@@ -320,18 +320,19 @@ class ActionExecutor(
         val result = driver.typeText(element.node, text)
         val path = when (result) {
             TextInputResult.SET_OK -> "set_text"
-            TextInputResult.PASTE_OK -> "clipboard_paste"
             TextInputResult.FAILED -> "failed"
         }
         if (result == TextInputResult.FAILED) {
             return ActionOutcome.Acted(
-                "Could not type into [$index] — both ACTION_SET_TEXT and clipboard paste failed. " +
-                    "The field may be a custom web editor; try tapping it first, then type again.",
+                "Could not type into [$index] — the field rejected the text even after tapping it to focus. " +
+                    "It may not be a real text field; re-observe the screen and check for a different input element.",
             )
         }
         var msg = "Typed \"$text\" into [$index] (via $path)."
         if (pressEnter == true) {
-            val submitted = driver.pressImeAction(element.node)
+            // The text may have landed on the focused editable rather than the
+            // handed node (web wrappers) — submit from wherever the field is.
+            val submitted = driver.pressImeAction(null)
             msg += if (submitted) " Submitted." else " (Could not press enter; tap the search/go button.)"
         }
         return ActionOutcome.Acted(msg)

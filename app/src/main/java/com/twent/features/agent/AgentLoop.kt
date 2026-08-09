@@ -547,7 +547,7 @@ class AgentLoop(
             How to act:
             - Output exactly ONE tool call per step. Before it, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
             - Prefer interacting by element index (tap, type, scroll). Use tap_coordinates or swipe for targets that are visible in a screenshot but missing from the element list (custom-drawn screens, maps, canvases).
-            - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form.
+            - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form. The tool verifies the text landed (for web fields that ignore direct input it taps the field like a human to open the editor, then types again). If it still reports failure, the element is probably not a real text field — re-observe and look for a different input.
             - To zoom in or out on a map, image, or browser page, use `pinch` with direction 'out' to zoom in or 'in' to zoom out.
             - On desktop viewport websites (pages showing a desktop layout on the phone) or any screen where the UI elements are too small, use pinch-to-zoom (direction 'out') to zoom into the region BEFORE tapping or typing — then interact with the enlarged elements.
             - If a screen looks empty, unchanged, or has no useful elements, call take_screenshot to see it visually.
