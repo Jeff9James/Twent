@@ -2,6 +2,9 @@ package com.twent.features.agent
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Path
 import android.net.Uri
@@ -25,6 +28,22 @@ import kotlin.coroutines.resume
  * All waits poll [AccessibilityService.getRootInActiveWindow] on a fixed cadence
  * until a deadline, which is far more robust than relying on a single event.
  */
+
+/**
+ * How [UiDriver.typeText] landed the text, reported back to the agent so it
+ * can reason about which input path succeeded.
+ */
+enum class TextInputResult {
+    /** ACTION_SET_TEXT was accepted AND the text was verified in the tree. */
+    SET_OK,
+
+    /** ACTION_SET_TEXT failed to land; clipboard write + ACTION_PASTE worked. */
+    PASTE_OK,
+
+    /** Neither path landed the text. */
+    FAILED,
+}
+
 class UiDriver(private val service: AccessibilityService) {
 
     private val root: AccessibilityNodeInfo?
@@ -205,6 +224,88 @@ class UiDriver(private val service: AccessibilityService) {
         return false
     }
 
+    /**
+     * Types [value] into the node's editable field using the most reliable path
+     * for the target app:
+     *
+     * 1. [setText] (ACTION_SET_TEXT) — works for plain EditTexts.
+     * 2. Clipboard paste — custom web editors (Google Flow, CodeMirror/ProseMirror/
+     *    Slate, contenteditable, React-controlled inputs) silently ignore
+     *    ACTION_SET_TEXT even though it returns true; they only accept input that
+     *    arrives through the real input pipeline. Writes the clipboard and sends
+     *    ACTION_PASTE to the focused editable.
+     * 3. Long-press + "Paste" context menu — last resort when ACTION_PASTE alone
+     *    is ignored.
+     *
+     * Each path is verified by re-reading the node tree for the text; ACTION_SET_TEXT's
+     * return value alone is never trusted.
+     */
+    suspend fun typeText(node: AccessibilityNodeInfo?, value: String): TextInputResult {
+        if (node == null || value.isEmpty()) return TextInputResult.FAILED
+        node.refresh()
+
+        // Path 1: direct ACTION_SET_TEXT.
+        if (setText(node, value) && textLanded(value)) {
+            AgentLog.log("DISPATCH", "type: ACTION_SET_TEXT verified")
+            return TextInputResult.SET_OK
+        }
+
+        // Path 2: clipboard + ACTION_PASTE on the focused editable. The handed
+        // node may be a wrapper (web view container), so resolve the focused
+        // editable ourselves.
+        val focused = findNode { it.isEditable && it.isFocused } ?: node
+        focused.refresh()
+        val clip = (service.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
+        if (clip != null) {
+            runCatching {
+                clip.setPrimaryClip(ClipData.newPlainText("twent_type", value))
+            }.onFailure { AgentLog.log("DISPATCH", "type: clipboard write failed: $it") }
+            if (focused.performAction(AccessibilityNodeInfo.ACTION_PASTE) && textLanded(value)) {
+                AgentLog.log("DISPATCH", "type: clipboard paste verified")
+                return TextInputResult.PASTE_OK
+            }
+
+            // Path 3: long-press the field and tap the "Paste" menu item.
+            val bounds = android.graphics.Rect().also { focused.getBoundsInScreen(it) }
+            if (longPressAt(bounds.centerX(), bounds.centerY())) {
+                delay(400)
+                val pasteItem = findNode { n ->
+                    val t = n.text?.toString() ?: n.contentDescription?.toString() ?: ""
+                    t.equals("Paste", ignoreCase = true) ||
+                        t.equals("Paste here", ignoreCase = true)
+                }
+                if (pasteItem != null && click(pasteItem) && textLanded(value)) {
+                    AgentLog.log("DISPATCH", "type: long-press Paste menu verified")
+                    return TextInputResult.PASTE_OK
+                }
+            }
+        }
+        AgentLog.log("DISPATCH", "type: all paths failed for \"$value\"")
+        return TextInputResult.FAILED
+    }
+
+    /** True if [value] appears in any editable node's text (or its children). */
+    private fun textLanded(value: String): Boolean {
+        if (value.isEmpty()) return true
+        var found = false
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.addAll(rootWindows())
+        var visited = 0
+        while (queue.isNotEmpty() && visited < MAX_NODES && !found) {
+            val n = queue.removeFirst()
+            visited++
+            val t = n.text?.toString() ?: ""
+            if (t.contains(value)) {
+                found = true
+                break
+            }
+            for (i in 0 until n.childCount) {
+                n.getChild(i)?.let { queue.add(it) }
+            }
+        }
+        return found
+    }
+
     // ---- Gestures (coordinate-based, for custom-rendered screens) -------------
 
     suspend fun tapAt(x: Int, y: Int): Boolean {
@@ -212,6 +313,14 @@ class UiDriver(private val service: AccessibilityService) {
         // Strokes shorter than the system tap timeout are silently dropped on
         // some devices (see CTS GestureUtils) — never go below it.
         val duration = ViewConfiguration.getTapTimeout().toLong().coerceAtLeast(100L)
+        val stroke = GestureDescription.StrokeDescription(path, 0, duration)
+        return dispatch(GestureDescription.Builder().addStroke(stroke).build())
+    }
+
+    /** Long-press at a point (opens context menus). */
+    suspend fun longPressAt(x: Int, y: Int): Boolean {
+        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        val duration = ViewConfiguration.getLongPressTimeout().toLong()
         val stroke = GestureDescription.StrokeDescription(path, 0, duration)
         return dispatch(GestureDescription.Builder().addStroke(stroke).build())
     }

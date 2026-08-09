@@ -312,14 +312,24 @@ class ActionExecutor(
         return ActionOutcome.Acted(if (ok) "Tapped ($x, $y)." else "Tap at ($x, $y) failed.")
     }
 
-    private fun type(index: Int?, text: String?, pressEnter: Boolean?): ActionOutcome {
+    private suspend fun type(index: Int?, text: String?, pressEnter: Boolean?): ActionOutcome {
         if (text == null) return ActionOutcome.Acted("type needs text.")
         val element = index?.let { observation.elements[it] }
             ?: return ActionOutcome.Acted("No element with index $index to type into.")
         element.node.refresh()
-        val set = driver.setText(element.node, text)
-        if (!set) return ActionOutcome.Acted("Could not set text on [$index] — is it editable?")
-        var msg = "Typed \"$text\" into [$index]."
+        val result = driver.typeText(element.node, text)
+        val path = when (result) {
+            TextInputResult.SET_OK -> "set_text"
+            TextInputResult.PASTE_OK -> "clipboard_paste"
+            TextInputResult.FAILED -> "failed"
+        }
+        if (result == TextInputResult.FAILED) {
+            return ActionOutcome.Acted(
+                "Could not type into [$index] — both ACTION_SET_TEXT and clipboard paste failed. " +
+                    "The field may be a custom web editor; try tapping it first, then type again.",
+            )
+        }
+        var msg = "Typed \"$text\" into [$index] (via $path)."
         if (pressEnter == true) {
             val submitted = driver.pressImeAction(element.node)
             msg += if (submitted) " Submitted." else " (Could not press enter; tap the search/go button.)"
