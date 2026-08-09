@@ -45,6 +45,7 @@ class AgentLoop(
     suspend fun start(
         task: String,
         mentionedPackage: String?,
+        mentionedUrl: String? = null,
         appCatalog: String? = null,
     ): LoopResult {
         messages.clear()
@@ -79,6 +80,10 @@ class AgentLoop(
             if (mentionedPackage != null) {
                 append("The user @-mentioned the app package: ").append(mentionedPackage)
                 append(" (already opened for you if installed).\n")
+            }
+            if (mentionedUrl != null) {
+                append("The user @-tagged the website: ").append(mentionedUrl)
+                append(" (already opened in the browser — do NOT open it again; work with the page on screen).\n")
             }
             if (appCatalog != null) {
                 append("\nNo specific app was mentioned. Pick the right app yourself ")
@@ -130,6 +135,7 @@ class AgentLoop(
     suspend fun continueTask(
         task: String,
         mentionedPackage: String?,
+        mentionedUrl: String? = null,
         appCatalog: String? = null,
     ): LoopResult {
         // A run stopped mid-action (tap-to-stop / exception) can leave an
@@ -174,6 +180,10 @@ class AgentLoop(
             if (mentionedPackage != null) {
                 append("The user @-mentioned the app package: ").append(mentionedPackage)
                 append(" (already opened for you if installed).\n")
+            }
+            if (mentionedUrl != null) {
+                append("The user @-tagged the website: ").append(mentionedUrl)
+                append(" (already opened in the browser — do NOT open it again; work with the page on screen).\n")
             }
             if (appCatalog != null) {
                 append("\nNo specific app was mentioned. Pick the right app yourself ")
@@ -559,6 +569,7 @@ class AgentLoop(
             - "Check my notifications for <site>" (e.g. "check my notifications for x.com", "my x notifications", "see my mentions/replies on X") means open that SITE's page via open_url (e.g. https://x.com/notifications) — NEVER the Android notification shade.
             - The Android swipe-down notification panel/shade is ONLY for device-level notifications ("show my notifications", "what just pinged me"). If the task names a website, app, or service, the "notifications" it wants live INSIDE that service — open them with open_url / open_app, don't swipe the shade.
             - If the user @-tagged a browser app (e.g. @chrome, @firefox), use `open_url` for any link/URL in the task, passing that app's package name as the `package` argument so the URL opens inside the tagged browser.
+            - If the run intro says the user @-tagged a website (e.g. @google.com, @https://example.com), that URL is ALREADY OPEN in the browser — do NOT call `open_url` for it; work with the page on screen.
             - Never answer a URL-bearing task by describing it, "reading" it off the screen, or using the notification shade — open the link.
 
             DESKTOP VIEWPORT WEBSITES (MANDATORY RULES):

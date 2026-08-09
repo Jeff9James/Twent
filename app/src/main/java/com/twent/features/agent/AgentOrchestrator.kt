@@ -2,6 +2,8 @@ package com.twent.features.agent
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import com.twent.features.agent.llm.AgentClient
 import com.twent.features.agent.apps.InstalledApp
 import com.twent.features.data.ChatRepository
@@ -35,6 +37,17 @@ class AgentOrchestrator(
     private val installedAppsProvider: () -> List<InstalledApp>,
 ) {
     private val mentionRegex = Regex("""@([\w.]+)""")
+
+    /**
+     * A website/URL tag: '@' followed by any scheme:// address (https, http,
+     * ftp, custom…), or a dotted host with no spaces (google.com,
+     * www.example.co.uk/path?q=1, 192.168.1.1:8080). Matched only AFTER app
+     * resolution fails, so dot-containing package names (@com.whatsapp) still
+     * open the app.
+     */
+    private val urlMentionRegex = Regex(
+        """@((?:[a-zA-Z][a-zA-Z0-9+.-]*://[^\s@]+)|(?:[\w-]+\.)+[\w-]+[^\s@]*)(?=\s|$)""",
+    )
 
     private var pendingLoop: AgentLoop? = null
 
@@ -85,6 +98,16 @@ class AgentOrchestrator(
 
         val app = resolveApp(token)
         if (app == null) {
+            // Not an installed app — maybe an @-tagged website/URL (e.g.
+            // @google.com, @https://example.com/x). Open it directly without
+            // the LLM round-trip, same fast path as app tags.
+            val url = extractUrlTag(message)
+            if (url != null) {
+                val cleanTask = message.replaceFirst(urlMentionRegex, "").trim()
+                    .ifEmpty { "Open $url and help me." }
+                startRun(cleanTask, null, mentionedUrl = url)
+                return true
+            }
             repository.addAgentMessage(
                 "I couldn't find an installed app matching \"@$token\". " +
                     "Type @ to pick from your installed apps.",
@@ -115,18 +138,27 @@ class AgentOrchestrator(
             return continueRun(loop, task)
         }
 
-        // A spoken "@spotify …"-style command still gets the fast path.
+        // A spoken "@spotify …"-style command still gets the fast path. Apps
+        // resolve first; anything dotted that is NOT an app is a website tag
+        // (@google.com, @https://example.com) and gets pre-opened in the browser.
         val token = mentionRegex.find(task)?.groupValues?.getOrNull(1)
         val app = token?.let { resolveApp(it) }
-        val cleanTask = if (app != null) {
-            task.replaceFirst(mentionRegex, "").trim().ifEmpty { "Open ${app.label} and help me." }
-        } else {
-            task
+        val url = if (app == null) extractUrlTag(task) else null
+        val cleanTask = when {
+            app != null -> task.replaceFirst(mentionRegex, "").trim()
+                .ifEmpty { "Open ${app.label} and help me." }
+            url != null -> task.replaceFirst(urlMentionRegex, "").trim()
+                .ifEmpty { "Open $url and help me." }
+            else -> task
         }
-        return startRun(cleanTask, app)
+        return startRun(cleanTask, app, mentionedUrl = url)
     }
 
-    private suspend fun startRun(task: String, app: InstalledApp?): String = withContext(Dispatchers.Default) {
+    private suspend fun startRun(
+        task: String,
+        app: InstalledApp?,
+        mentionedUrl: String? = null,
+    ): String = withContext(Dispatchers.Default) {
         val service = AgentAccessibilityService.instance
         if (service == null) {
             val msg = "The agent service is off. Open setup (top-right) and enable \"Tappy\"."
@@ -144,13 +176,30 @@ class AgentOrchestrator(
         }
         val insert = statusScope.async {
             repository.addAgentMessage(
-                if (app != null) "Opening ${app.label}…" else "Working on it…",
+                when {
+                    mentionedUrl != null -> "Opening $mentionedUrl…"
+                    app != null -> "Opening ${app.label}…"
+                    else -> "Working on it…"
+                },
                 status = MessageStatus.WORKING,
             )
         }
         workingStatus = WorkingStatus(insert)
         AgentLog.init(context)
-        if (app != null) {
+        if (mentionedUrl != null) {
+            // @-tagged website: open it in the default browser before the agent
+            // starts, so the LLM never has to spend a step on open_url.
+            val launched = service.driver.launchDeepLink(mentionedUrl)
+            val browserPkg = defaultBrowserPackage()
+            val foregrounded = browserPkg?.let {
+                service.driver.awaitPackage(it, APP_LAUNCH_TIMEOUT_MS)
+            } ?: false
+            AgentLog.log(
+                "LAUNCH",
+                "url=$mentionedUrl launched=$launched browser=$browserPkg foregrounded=$foregrounded",
+            )
+            delay(APP_LAUNCH_SETTLE_MS)
+        } else if (app != null) {
             val launched = service.driver.launchApp(app.packageName)
             // Wait for the app to actually own the foreground window instead of a
             // fixed sleep — cold starts (Swiggy, Flutter apps) can take seconds and
@@ -180,7 +229,8 @@ class AgentOrchestrator(
             val result = loop.start(
                 task = task,
                 mentionedPackage = app?.packageName,
-                appCatalog = if (app == null) appCatalog() else null,
+                mentionedUrl = mentionedUrl,
+                appCatalog = if (app == null && mentionedUrl == null) appCatalog() else null,
             )
             finish(result)
         }
@@ -222,10 +272,13 @@ class AgentOrchestrator(
 
         val token = mentionRegex.find(task)?.groupValues?.getOrNull(1)
         val app = token?.let { resolveApp(it) }
-        val cleanTask = if (app != null) {
-            task.replaceFirst(mentionRegex, "").trim().ifEmpty { "Open ${app.label} and help me." }
-        } else {
-            task
+        val url = if (app == null) extractUrlTag(task) else null
+        val cleanTask = when {
+            app != null -> task.replaceFirst(mentionRegex, "").trim()
+                .ifEmpty { "Open ${app.label} and help me." }
+            url != null -> task.replaceFirst(urlMentionRegex, "").trim()
+                .ifEmpty { "Open $url and help me." }
+            else -> task
         }
         val label = app?.label ?: "your phone"
 
@@ -238,13 +291,28 @@ class AgentOrchestrator(
         }
         val insert = statusScope.async {
             repository.addAgentMessage(
-                if (app != null) "Opening ${app.label}…" else "Continuing…",
+                when {
+                    url != null -> "Opening $url…"
+                    app != null -> "Opening ${app.label}…"
+                    else -> "Continuing…"
+                },
                 status = MessageStatus.WORKING,
             )
         }
         workingStatus = WorkingStatus(insert)
         AgentLog.init(context)
-        if (app != null) {
+        if (url != null) {
+            val launched = service.driver.launchDeepLink(url)
+            val browserPkg = defaultBrowserPackage()
+            val foregrounded = browserPkg?.let {
+                service.driver.awaitPackage(it, APP_LAUNCH_TIMEOUT_MS)
+            } ?: false
+            AgentLog.log(
+                "LAUNCH",
+                "url=$url launched=$launched browser=$browserPkg foregrounded=$foregrounded",
+            )
+            delay(APP_LAUNCH_SETTLE_MS)
+        } else if (app != null) {
             val launched = service.driver.launchApp(app.packageName)
             val foregrounded = service.driver.awaitPackage(app.packageName, APP_LAUNCH_TIMEOUT_MS)
             AgentLog.log(
@@ -258,7 +326,8 @@ class AgentOrchestrator(
             val result = loop.continueTask(
                 task = cleanTask,
                 mentionedPackage = app?.packageName,
-                appCatalog = if (app == null) appCatalog() else null,
+                mentionedUrl = url,
+                appCatalog = if (app == null && url == null) appCatalog() else null,
             )
             finish(result)
         }
@@ -331,6 +400,30 @@ class AgentOrchestrator(
         // notes reuse the existing window and just swap the text.
         AgentAccessibilityService.instance?.overlay?.show("Agent — " + note.trim())
     }
+
+    /**
+     * Extracts an @-tagged website/URL (e.g. @google.com, @https://example.com/x)
+     * and normalizes it to a launchable http(s) address. Returns null when the
+     * message has no URL tag. App resolution runs FIRST (handle/handleVoice/
+     * continueRun), so dotted package names (@com.whatsapp) still open the app.
+     */
+    private fun extractUrlTag(message: String): String? {
+        val match = urlMentionRegex.find(message) ?: return null
+        val raw = match.groupValues[1].trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+        if (raw.isEmpty()) return null
+        // Scheme-less hosts (google.com, www.example.co.uk) need https:// or
+        // ACTION_VIEW can't resolve them (Uri.parse yields a null scheme).
+        return if (raw.contains("://")) raw else "https://$raw"
+    }
+
+    /** The default browser package (resolves ACTION_VIEW for a plain http URL). */
+    private fun defaultBrowserPackage(): String? = runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+        context.packageManager
+            .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo
+            ?.packageName
+    }.getOrNull()
 
     private fun resolveApp(token: String): InstalledApp? {
         val apps = installedAppsProvider()

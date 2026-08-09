@@ -333,6 +333,12 @@ class DynamicIslandWindow(
                     it.packageName.contains(token, ignoreCase = true)
             }.take(60)
         }
+        // A dotted token (e.g. "@google.com") is a website/URL tag, not an app
+        // pick — hide the dropdown instead of showing an empty app list.
+        if (mentionFiltered.isEmpty() && token.contains('.')) {
+            appList?.visibility = View.GONE
+            return
+        }
         (appList?.adapter as? BaseAdapter)?.notifyDataSetChanged()
     }
 
