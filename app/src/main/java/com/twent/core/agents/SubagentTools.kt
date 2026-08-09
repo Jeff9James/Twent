@@ -27,6 +27,10 @@ import kotlinx.coroutines.runBlocking
  *
  * [agent_type] parameter selects which agent variant runs the subtask:
  * - `AI_CHAT` (default): runs through [AgentRunExecutor] — same as the existing behavior.
+ * - `OVERLAY`: runs through the SHARED overlay agent (the exact same agent the user
+ *   drives via the home/power long-press — same dynamic island, working pill, cursor
+ *   pointer + shape highlighter, and TTS + text reply). Use it for subtasks that need
+ *   UI automation or explaining what's on screen.
  *
  * Why a fresh run (not a continuation of the parent's chat history):
  *   - Subagents must not inherit the parent's conversation context — that would let one
@@ -36,36 +40,12 @@ import kotlinx.coroutines.runBlocking
  *     is identical, not the conversation state.
  *
  * Recursive delegation: a subagent can call `delegate_subagent` itself, bounded by a
- * configured max depth (default 3). The depth propagates via [AgentRun.depth] so a depth
+ * configured max depth (default 6). The depth propagates via [AgentRun.depth] so a depth
  * check at the executor rejects runaway recursion.
  */
 class SubagentTools(private val context: Context) {
 
     private val executor = AgentRunExecutor(context)
-
-    /**
-     * Per-session delegation counter to prevent infinite re-delegation loops.
-     * When the chat agent's LLM gets a bad subagent result and keeps re-delegating
-     * the same task, this counter stops it after [MAX_DELEGATIONS_PER_SESSION] calls.
-     * Resets after [DELEGATION_COOLDOWN_MS] of inactivity.
-     */
-    private var delegationCount = 0
-    private var lastDelegationTime = 0L
-
-    private fun checkDelegationLimit(): String? {
-        val now = System.currentTimeMillis()
-        // Reset counter if enough time has passed (fresh conversation)
-        if (now - lastDelegationTime > DELEGATION_COOLDOWN_MS) {
-            delegationCount = 0
-        }
-        delegationCount++
-        lastDelegationTime = now
-        if (delegationCount > MAX_DELEGATIONS_PER_SESSION) {
-            return "Delegation limit reached ($MAX_DELEGATIONS_PER_SESSION per session). " +
-                "You must work with the results you already have. Do NOT call delegate_subagent again."
-        }
-        return null // OK to proceed
-    }
 
     /**
      * Tool executor: delegate_subagent.
@@ -76,13 +56,6 @@ class SubagentTools(private val context: Context) {
      *
      */
      fun delegateSubagent(tool: AITool): ToolResult {
-        // Enforce per-session delegation limit to prevent infinite re-delegation loops
-        val limitError = checkDelegationLimit()
-        if (limitError != null) {
-            AppLogger.w(TAG, "delegate_subagent: $limitError")
-            return failure(tool, limitError)
-        }
-
         val taskDescription = tool.parameters.find { it.name == "task_description" }?.value ?: ""
         if (taskDescription.isBlank()) return failure(tool, "task_description is required")
 
@@ -91,7 +64,8 @@ class SubagentTools(private val context: Context) {
             .getOrNull()
             ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
 
-        // AI_CHAT agent: existing path via AgentRunExecutor
+        // The run carries the agent type so AgentRunExecutor routes it to the
+        // right agent (AI_CHAT chat runtime, or the shared OVERLAY agent).
         val parentDepth = tool.parameters.find { it.name == "parent_depth" }?.value?.toIntOrNull() ?: 1
         if (parentDepth >= MAX_DEPTH) {
             return failure(tool, "Maximum subagent delegation depth ($MAX_DEPTH) exceeded")
@@ -102,8 +76,9 @@ class SubagentTools(private val context: Context) {
             initialMessage = taskDescription,
             isSubTask = true,
             depth = parentDepth + 1,
+            agentType = agentType,
         )
-        AppLogger.d(TAG, "delegate_subagent: spawning depth-${run.depth} subagent, run=${run.runId} via AI_CHAT")
+        AppLogger.d(TAG, "delegate_subagent: spawning depth-${run.depth} subagent, run=${run.runId} via $agentType")
 
         // Register with the UI tracker so SubagentCard shows a spinner
         SubagentRunTracker.register(
@@ -137,11 +112,7 @@ class SubagentTools(private val context: Context) {
 
     companion object {
         private const val TAG = "SubagentTools"
-        /** Matches the default from the requirements doc. Configurable per-call via parent_depth. */
-        const val MAX_DEPTH = 3
-        /** Max delegation calls per session before forcing the LLM to work with existing results. */
-        const val MAX_DELEGATIONS_PER_SESSION = 2
-        /** Reset delegation counter after 5 minutes of inactivity. */
-        const val DELEGATION_COOLDOWN_MS = 300_000L
+        /** Max recursive subagent depth. Bounded so runaway recursion fails fast. */
+        const val MAX_DEPTH = 6
     }
 }

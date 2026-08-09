@@ -109,7 +109,7 @@ object ComposioEventDispatcher {
             for (bot in matching) {
                 AppLogger.d(TAG, "COMPOSIO_EVENT bot ${bot.id} fired by ${event.toolkit}/${event.triggerName}")
                 scope.launch {
-                    // AI_CHAT agent
+                    // Route via AgentRunExecutor (it resolves the bot's agent type)
                     val run = AgentRun(
                         botId = bot.id,
                         initialMessage = bot.prompt + "\n\n[composio event]\n" + event.payload,

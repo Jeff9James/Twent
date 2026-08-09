@@ -97,7 +97,7 @@ class BotTools(private val context: Context) {
                     com.twent.core.bots.WebhookServer.getInstance(context)
                         .reconcileRoutes()
                 }
-                success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType} agent=chat")
+                success(tool, "Bot created: id=${it.id} name=${it.name} trigger=${it.triggerType} agent=${it.agentType}")
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
         )
@@ -111,7 +111,7 @@ class BotTools(private val context: Context) {
         }
         val sb = StringBuilder("Bots (${bots.size}):\n")
         bots.forEach { bot ->
-            sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  agent=chat  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
+            sb.appendLine("- ${bot.id}  name=\"${bot.name}\"  agent=${bot.agentType}  trigger=${bot.triggerType}  status=${bot.status}  nextRunAt=${bot.nextRunAt ?: "(none)"}")
         }
         return success(tool, sb.toString().trim())
     }
@@ -126,7 +126,7 @@ class BotTools(private val context: Context) {
         val promptPreview = bot.prompt.take(200) + if (bot.prompt.length > 200) "…" else ""
         return success(
             tool,
-            "Bot ${bot.id}\n  name=${bot.name}\n  agent=chat\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
+            "Bot ${bot.id}\n  name=${bot.name}\n  agent=${bot.agentType}\n  trigger_type=${bot.triggerType}\n  trigger_spec=$specJson\n  status=${bot.status}\n  nextRunAt=${bot.nextRunAt ?: "(none)"}\n  prompt=\"$promptPreview\""
         )
     }
 
@@ -146,13 +146,15 @@ class BotTools(private val context: Context) {
         val bot = runBlocking { repository.getBotById(id) }.getOrNull()
             ?: return failure(tool, "Bot not found: $id")
 
-        // AI_CHAT agent: existing path via AgentRunExecutor
+        // The run carries the bot's agent type so AgentRunExecutor routes it
+        // to the right agent (AI_CHAT chat runtime, or the shared OVERLAY agent).
         val run = AgentRun(
             botId = bot.id,
             initialMessage = bot.prompt,
             isSubTask = true,  // bot is triggered from chat — the chat already owns the foreground service slot
+            agentType = bot.agentType,
         )
-        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId} via AI_CHAT")
+        AppLogger.d(TAG, "trigger_bot: firing ${bot.id} (${bot.name}) as run ${run.runId} via ${bot.agentType}")
 
         return runCatching {
             runBlocking(Dispatchers.IO) { executor.execute(run).first() }
@@ -232,7 +234,7 @@ class BotTools(private val context: Context) {
                     else -> {}
                 }
                 AppLogger.d(TAG, "update_bot: updated ${it.id} (${it.name}) agent=${it.agentType}")
-                success(tool, "Bot updated: id=${it.id} name=${it.name} trigger=${it.triggerType} agent=chat")
+                success(tool, "Bot updated: id=${it.id} name=${it.name} trigger=${it.triggerType} agent=${it.agentType}")
             },
             onFailure = { failure(tool, it.message ?: "unknown error") },
         )

@@ -475,8 +475,14 @@ class AgentOrchestrator(
         }
     }
 
-    private fun bringChatToForeground() {
-        if (!bringChatForwardOnFinish) return
+    /**
+     * Brings the Twent chat activity to the foreground. [force] bypasses the
+     * [bringChatForwardOnFinish] flag — used by delegated overlay SUBAGENT runs
+     * (which execute inside a system-wide session where that flag is false) so
+     * the user is redirected to the app and never misses the subagent's report.
+     */
+    fun bringChatToForeground(force: Boolean = false) {
+        if (!force && !bringChatForwardOnFinish) return
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.apply {
                 addFlags(

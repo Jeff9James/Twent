@@ -38,6 +38,9 @@ object AppGraph {
     @Volatile
     private var initialized = false
 
+    /** True once [init] has completed — safe to touch the singletons. */
+    val isInitialized: Boolean get() = initialized
+
     @Synchronized
     fun init(context: Context) {
         if (initialized) return

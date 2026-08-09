@@ -1,5 +1,6 @@
 package com.twent.core.agentrun
 
+import com.twent.core.bots.AgentType
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -48,6 +49,16 @@ data class AgentRun(
 
     /** Pre-configured initial user message — the only thing that varies from chat. */
     val initialMessage: String,
+
+    /**
+     * Which agent variant executes this run. Null = resolve from [botId] (the
+     * owning bot's [AgentType], falling back to [AgentType.AI_CHAT]) — that keeps
+     * scheduler/webhook/MCP/Composio firings correct without them having to set it.
+     * [AgentType.OVERLAY] routes through the shared overlay voice controller
+     * ([com.twent.features.voice.VoiceSessionController]) — the exact same agent
+     * the user gets from a home/power long-press.
+     */
+    val agentType: AgentType? = null,
 
     /**
      * True for subagent delegations: the run does NOT claim the foreground AI service

@@ -115,7 +115,7 @@ class WebhookServer(
 
             // Dispatch the run asynchronously and return 202 Accepted to the caller.
             scope.launch {
-                // AI_CHAT agent: AgentRunExecutor
+                // Route via AgentRunExecutor (it resolves the bot's agent type)
                 val run = AgentRun(
                     botId = bot.id,
                     initialMessage = bot.prompt + "\n\n[webhook payload]\n" + body,

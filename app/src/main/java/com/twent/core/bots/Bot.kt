@@ -9,10 +9,20 @@ import java.util.UUID
  *
  * - [AI_CHAT]: the standard AI Chat page agent — tool-rich, text-in/text-out, runs
  *   through [com.twent.api.chat.EnhancedAIService] and [AgentRunExecutor].
+ * - [OVERLAY]: the overlay AI agent the user drives via the home/power button
+ *   long-press — UI automation + screen explanation with the dynamic island
+ *   notch, cursor pointer, shape highlighter, and TTS + text final reply. Runs
+ *   through [com.twent.features.voice.VoiceSessionController] /
+ *   [com.twent.features.agent.AgentOrchestrator] (the SAME singleton the
+ *   long-press uses — a delegated OVERLAY run is indistinguishable from a
+ *   user-initiated one).
  */
 enum class AgentType {
     /** Standard AI Chat page agent. */
     AI_CHAT,
+
+    /** Overlay AI agent (home/power long-press): UI automation + screen explanation. */
+    OVERLAY,
 }
 
 /**
@@ -31,7 +41,10 @@ enum class AgentType {
  * rejects mismatches (e.g. SCHEDULED bot with an MCP_EVENT spec).
  *
  * [agentType] selects which agent runs the bot's prompt. [AgentType.AI_CHAT] runs via
- * [com.twent.core.agentrun.AgentRunExecutor].
+ * [com.twent.core.agentrun.AgentRunExecutor]; [AgentType.OVERLAY] runs through the
+ * shared overlay voice controller ([com.twent.features.voice.VoiceSessionController]),
+ * the exact same agent the user gets from a home/power long-press — same island,
+ * same working pill, same cursor pointer / shape highlighter, same TTS + text reply.
  *
  * Any bot — regardless of [triggerType] — can be fired manually by the user (calendar
  * page button) or by the chat AI Agent (`trigger_bot(id)` tool call). This is per the

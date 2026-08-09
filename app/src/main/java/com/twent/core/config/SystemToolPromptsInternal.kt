@@ -596,6 +596,13 @@ object SystemToolPromptsInternal {
                                         description = "EXACT JSON for trigger_type. For MANUAL: {\"type\":\"None\"}. For SCHEDULED: {\"type\":\"Schedule\",\"cronExpression\":\"0 9 * * *\",\"timezone\":\"UTC\"}. For WEBHOOK: {\"type\":\"Webhook\",\"path\":\"/my-bot\",\"secret\":\"...\"}. For MCP_EVENT: {\"type\":\"McpEvent\",\"mcpServerId\":\"...\",\"eventName\":\"...\"}. CRITICAL: use EXACTLY these JSON keys — type must be the class name (None/Schedule/Webhook/McpEvent), not the trigger_type enum value. Use camelCase field names (cronExpression not cron_expression).",
                                         required = true
                                     ),
+                                    ToolParameterSchema(
+                                        name = "agent_type",
+                                        type = "string",
+                                        description = "which agent runs this bot: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent the user drives via the home/power long-press — UI automation and on-screen explanations, with the dynamic island, cursor pointer + shape highlighter, and TTS).",
+                                        required = false,
+                                        default = "AI_CHAT"
+                                    ),
                                 )
                         ),
                         ToolPrompt(
@@ -667,7 +674,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "new agent type: AI_CHAT (optional).",
+                                        description = "new agent type: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation / on-screen explanations).",
                                         required = false
                                     )
                                 )
@@ -864,7 +871,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result. IMPORTANT: You have a maximum of 2 delegation calls per conversation. If a subagent returns a poor result, do NOT re-delegate the same task — instead, work with what you received or ask the user for clarification.",
+                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (dynamic island, cursor pointer + shape highlighter, TTS). Recursion bounded to depth 6.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -882,7 +889,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent).",
+                                        description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation / on-screen explanations, with the dynamic island, cursor pointer + shape highlighter, and TTS).",
                                         required = false,
                                         default = "AI_CHAT"
                                     )
@@ -1764,7 +1771,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "agent_type",
                                         type = "string",
-                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent)。",
+                                        description = "whichagentruns thisbot: AI_CHAT (default, standardchat agent) or OVERLAY (overlayagent — UI automation / on-screen explanations, dynamicisland, cursorpointer + shapehighlighter, TTS)。",
                                         required = false,
                                         default = "AI_CHAT"
                                     )

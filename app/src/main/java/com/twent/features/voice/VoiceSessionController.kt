@@ -1,6 +1,8 @@
 package com.twent.features.voice
 
 import android.content.Context
+import android.os.SystemClock
+import java.io.File
 import com.twent.api.speech.SherpaSpeechProvider
 import com.twent.api.speech.SpeechService
 import com.twent.api.speech.SpeechServiceFactory
@@ -85,6 +87,10 @@ class VoiceSessionController(
     @Volatile
     private var interceptorStop: (() -> Unit)? = null
 
+    /** Set when the user taps the working pill during a DELEGATED overlay run. */
+    @Volatile
+    private var delegatedStopRequested = false
+
     val isActive: Boolean get() = sessionJob?.isActive == true
 
     /** [VoiceSessionService] wires the tap-to-stop interceptor teardown here. */
@@ -160,6 +166,10 @@ class VoiceSessionController(
 
     /** Tap the working pill — stop the task, show "Ask Follow Up". */
     fun tapToStop() {
+        // Remember a user stop so a delegated OVERLAY run (which runs inline in
+        // the caller's coroutine, not in runJob) can report "task stopped by
+        // user" back to the delegating chat agent.
+        delegatedStopRequested = true
         stopRunningTask()
         _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
     }
@@ -367,6 +377,182 @@ class VoiceSessionController(
         }
     }
 
+    /**
+     * Runs a DELEGATED task on the overlay AI agent — the EXACT same agent the
+     * user drives via the home/power long-press. Used by bot/subagent runs of
+     * [com.twent.core.bots.AgentType.OVERLAY] (see AgentRunExecutor).
+     *
+     * The user sees the identical experience as a long-press run: the dynamic
+     * island appears (or is reused) with the task, the working pill + purple
+     * progress toast show while the agent drives the screen, the guide's cursor
+     * pointer + shape highlighter explain screens for "what is on screen"
+     * questions, and the final reply is shown on the island AND spoken by TTS.
+     *
+     * Isolation: the orchestrator's retained conversation is reset so a
+     * delegated run never inherits (or corrupts) the user's session context.
+     *
+     * Report-back: the returned [DelegatedOverlayOutcome] carries the spoken
+     * reply AND a compact step report parsed from the agent's run log ("Step 1:
+     * open_app(Instagram). Step 2: tap(Search)… Outcome: …") so the parent chat
+     * agent knows exactly what the subagent did. The reply is spoken/shown on
+     * the island; the report is appended only to the text returned to the caller.
+     *
+     * Redirect: when [bringToForegroundOnFinish] is true (subagent runs only —
+     * never for bots or user long-press sessions), the Twent chat activity is
+     * brought to the foreground on completion so the user lands on the report
+     * instead of missing it. A user tap-to-stop mid-run skips the redirect (the
+     * user is already watching) and returns reply "task stopped by user".
+     *
+     * Never throws, except [CancellationException] which propagates so the
+     * caller can mark the run CANCELLED.
+     */
+    suspend fun runDelegatedOverlayTask(
+        task: String,
+        bringToForegroundOnFinish: Boolean = false,
+    ): DelegatedOverlayOutcome {
+        if (!ensureDelegatedSession(task)) {
+            return DelegatedOverlayOutcome(
+                reply = "$DELEGATED_FAILURE_PREFIX: the voice session could not start " +
+                    "(is the accessibility service enabled and RECORD_AUDIO granted?)",
+            )
+        }
+        // A session is up. If a user run was in flight, stop it and take over.
+        if (runJob != null) stopRunningTask()
+        stopListening()
+        delegatedStopRequested = false
+        guide?.clearOverlay()
+        orchestrator.resetConversation()
+        _voiceState.value = VoiceState.Working(task)
+        val logFileAtStart = AgentLog.currentRunFile
+
+        return try {
+            val reply = handleUtterance(task).decodeHtmlEntities()
+            val stopped = delegatedStopRequested
+            guide?.clearOverlay()
+            stopTapInterceptor()
+            if (stopped) {
+                // tapToStop() already parked the island in follow-up mode.
+                _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
+                DelegatedOverlayOutcome(
+                    reply = STOPPED_REPLY,
+                    stepReport = buildStepReport(logFileAtStart),
+                )
+            } else {
+                _voiceState.value = VoiceState.Result(reply)
+                speak(reply)
+                if (bringToForegroundOnFinish) orchestrator.bringChatToForeground(force = true)
+                delay(RESULT_SHOW_MS)
+                if (_voiceState.value is VoiceState.Result) {
+                    _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
+                }
+                DelegatedOverlayOutcome(
+                    reply = reply,
+                    stepReport = buildStepReport(logFileAtStart),
+                )
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            stopTapInterceptor()
+            AgentLog.log("VOICE", "delegated overlay run error: ${e.message}")
+            _voiceState.value =
+                VoiceState.Result("Something went wrong: ${e.message ?: e.javaClass.simpleName}")
+            if (bringToForegroundOnFinish) orchestrator.bringChatToForeground(force = true)
+            DelegatedOverlayOutcome(
+                reply = "$DELEGATED_FAILURE_PREFIX: ${e.message ?: e.javaClass.simpleName}",
+                stepReport = buildStepReport(logFileAtStart),
+            )
+        }
+    }
+
+    /**
+     * Compiles a compact "what the overlay agent did" trace from the agent's
+     * run log (AgentLog writes one file per run): every TOOL_USE step becomes
+     * "Step N: tool(human-readable args)" and the RUN_END line becomes the
+     * outcome. Returns "" when the run never started a loop (e.g. guide-only
+     * explanation, agent service off) — detected by the run file not having
+     * changed since [logFileAtStart].
+     */
+    private fun buildStepReport(logFileAtStart: File?): String {
+        val file = AgentLog.currentRunFile
+        val ran = when {
+            file == null -> false
+            file !== logFileAtStart -> true
+            logFileAtStart == null -> false
+            else -> file.lastModified() != logFileAtStart.lastModified()
+        }
+        if (!ran) return ""
+        val text = runCatching { file.readText() }.getOrNull() ?: return ""
+
+        val actions = mutableListOf<String>()
+        var outcome = ""
+        val lines = text.lines()
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i].trim()
+            when {
+                TOOL_USE_HEADER.matches(line) -> {
+                    var j = i + 1
+                    while (j < lines.size && lines[j].isBlank()) j++
+                    if (j < lines.size) actions.add(formatToolAction(lines[j].trim()))
+                    i = j
+                }
+                RUN_END_HEADER.matches(line) -> {
+                    var j = i + 1
+                    while (j < lines.size && lines[j].isBlank()) j++
+                    if (j < lines.size) outcome = lines[j].trim()
+                    i = j
+                }
+                else -> i++
+            }
+        }
+        if (actions.isEmpty() && outcome.isBlank()) return ""
+
+        val sb = StringBuilder()
+        actions.takeLast(MAX_REPORT_STEPS).forEachIndexed { idx, action ->
+            sb.append("Step ${idx + 1}: ").append(action).append('\n')
+        }
+        if (outcome.isNotBlank()) sb.append("Outcome: ").append(outcome)
+        return sb.toString().trim()
+    }
+
+    /** "tap {"text":"Search"}" → "tap(Search)". Falls back to the bare tool name. */
+    private fun formatToolAction(detail: String): String {
+        val brace = detail.indexOfAny(charArrayOf('{', '['))
+        val tool = if (brace > 0) detail.substring(0, brace).trim()
+            else detail.take(24).trim().ifEmpty { "action" }
+        val args = REPORT_ARG_KEYS.mapNotNull { key ->
+            Regex("\"$key\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .find(detail)
+                ?.groupValues
+                ?.get(1)
+                ?.replace("\\\"", "\"")
+                ?.replace("\\n", " ")
+                ?.take(48)
+                ?.takeIf { it.isNotBlank() }
+        }.distinct()
+        return if (args.isEmpty()) tool else "$tool(${args.joinToString(", ")})"
+    }
+
+    /**
+     * Makes sure a voice session (and thus the dynamic island) is up for a
+     * delegated run: starts [VoiceSessionService] if nothing is running and
+     * waits (bounded) for the service's own start() to bring the session up.
+     * A user session that is already active counts as ready.
+     */
+    private suspend fun ensureDelegatedSession(task: String): Boolean = try {
+        if (isActive) return true
+        VoiceSessionService.start(context, task)
+        val deadline = SystemClock.uptimeMillis() + SESSION_START_WAIT_MS
+        while (!isActive && SystemClock.uptimeMillis() < deadline) {
+            delay(SESSION_START_POLL_MS)
+        }
+        isActive
+    } catch (t: Throwable) {
+        AgentLog.log("VOICE", "delegated session start failed: ${t.message}")
+        false
+    }
+
     private fun stopRunningTask() {
         stopTapInterceptor()
         runJob?.cancel()
@@ -488,10 +674,47 @@ class VoiceSessionController(
         /** 2s of silence after speech = end of the user's message. */
         private const val SILENCE_TIMEOUT_MS = 2_000L
 
+        /** How long a delegated run waits for the voice session to come up. */
+        private const val SESSION_START_WAIT_MS = 5_000L
+
+        /** Poll interval while waiting for the delegated voice session. */
+        private const val SESSION_START_POLL_MS = 50L
+
         /** How long the reply stays on the island before follow-up mode. */
         private const val RESULT_SHOW_MS = 5_000L
 
         /** Session keep-alive tick (the session is cancelled, not timed out). */
         private const val SESSION_TICK_MS = 86_400_000L
+
+        /** Reply returned by a delegated run when the user taps the working pill. */
+        const val STOPPED_REPLY = "task stopped by user"
+
+        /** Prefix of failure replies returned by [runDelegatedOverlayTask]. */
+        const val DELEGATED_FAILURE_PREFIX = "Delegated overlay run failed"
+
+        /** [AgentLog] TOOL_USE header: "[HH:mm:ss.SSS] TOOL_USE step=N". */
+        private val TOOL_USE_HEADER = Regex("""\[\d{2}:\d{2}:\d{2}\.\d{3}\] TOOL_USE step=\d+""")
+
+        /** [AgentLog] RUN_END header: "[HH:mm:ss.SSS] RUN_END". */
+        private val RUN_END_HEADER = Regex("""\[\d{2}:\d{2}:\d{2}\.\d{3}\] RUN_END""")
+
+        /** JSON arg keys pulled into the step report for human-readable actions. */
+        private val REPORT_ARG_KEYS =
+            listOf("text", "label", "element_text", "description", "app", "package", "url", "query", "value", "message")
+
+        /** Max steps kept in a step report. */
+        private const val MAX_REPORT_STEPS = 30
     }
 }
+
+/**
+ * Result of a delegated overlay run: the [reply] is the exact text the agent
+ * speaks and shows on the island (also the marker string for stopped/failed
+ * runs); [stepReport] is a compact "what the agent did" trace compiled from the
+ * agent's run log, appended to the final chat message so the parent agent and
+ * the user both see the full account of the run.
+ */
+data class DelegatedOverlayOutcome(
+    val reply: String,
+    val stepReport: String = "",
+)

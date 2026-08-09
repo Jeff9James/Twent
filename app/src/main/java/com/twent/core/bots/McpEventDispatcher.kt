@@ -131,7 +131,7 @@ object McpEventDispatcher {
         for (bot in matching) {
             AppLogger.d(TAG, "MCP_EVENT bot ${bot.id} fired by ${event.serverId}/${event.name}")
             scope.launch {
-                // AI_CHAT agent
+                // Route via AgentRunExecutor (it resolves the bot's agent type)
                 val run = AgentRun(
                     botId = bot.id,
                     initialMessage = bot.prompt + "\n\n[mcp event]\n" + (event.payload?.toString() ?: ""),

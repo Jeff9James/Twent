@@ -49,8 +49,8 @@ class BotWorker(
             return Result.success()
         }
 
-        // AI_CHAT agent: existing path via AgentRunExecutor
-        AppLogger.d(TAG, "BotWorker: firing bot ${bot.id} (${bot.name}) via AI_CHAT")
+        // Route via AgentRunExecutor (it resolves the bot's agent type)
+        AppLogger.d(TAG, "BotWorker: firing bot ${bot.id} (${bot.name}) via ${bot.agentType}")
         val run = AgentRun(
             botId = bot.id,
             initialMessage = bot.prompt,
