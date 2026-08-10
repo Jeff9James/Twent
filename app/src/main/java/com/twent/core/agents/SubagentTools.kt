@@ -67,10 +67,11 @@ class SubagentTools(private val context: Context) {
              ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
 
          // MEDIA GENERATION (user-configured generators): the parent agent only
-         // picks the CATEGORY via media_type; the configured tool for that category
-         // is @-tagged HERE by code at the start of the task so the overlay agent
-         // auto-opens it. Code-level tagging (never LLM copying) keeps the URL/app
-         // exact and current — see MediaGenTools.tagFor.
+         // picks the CATEGORY via media_type (and optionally names a preferred
+         // generator via media_tool when the user asked for one explicitly); the
+         // resolved tool is @-tagged HERE by code at the start of the task so the
+         // overlay agent auto-opens it. Code-level tagging (never LLM copying)
+         // keeps the URL/app exact and current.
          val mediaTypeStr = tool.parameters.find { it.name == "media_type" }?.value?.trim().orEmpty()
          if (mediaTypeStr.isNotBlank()) {
              val category = MediaCategory.fromString(mediaTypeStr)
@@ -84,21 +85,30 @@ class SubagentTools(private val context: Context) {
                  AppLogger.d(TAG, "delegate_subagent: media_type=$mediaTypeStr forces agent_type=OVERLAY (media generation needs UI automation)")
                  agentType = AgentType.OVERLAY
              }
-             val configured = runBlocking { MediaGenTools.get(context, category) }
-             if (configured.isNullOrBlank()) {
+             // Optional: the generator the USER explicitly named in chat. Code
+             // resolves it against the configured list (exact → normalized →
+             // substring) and falls back to the top enabled preference.
+             val mediaToolStr = tool.parameters.find { it.name == "media_tool" }?.value?.trim().orEmpty()
+             val resolved = runBlocking {
+                 MediaGenTools.resolve(context, category, mediaToolStr.ifBlank { null })
+             }
+             if (resolved.isNullOrBlank()) {
                  return failure(
                      tool,
                      "Media generation for ${category.displayName} is not configured. " +
                          "Tell the user to add a generator for it in Settings -> Media Generators."
                  )
              }
-             val tag = "@" + MediaGenTools.normalizeToolForPrompt(configured)
-             // Drop any leading @-tag the parent wrote itself (the configured
+             val tag = "@" + MediaGenTools.normalizeToolForPrompt(resolved)
+             // Drop any leading @-tag the parent wrote itself (the resolved
              // default wins — avoids double-open) then prepend our tag.
              val withoutLeadingTag = taskDescription.trimStart()
                  .replaceFirst(Regex("""^@\S+\s*"""), "")
              taskDescription = "$tag ${withoutLeadingTag.trim()}"
-             AppLogger.d(TAG, "delegate_subagent: media_type=$mediaTypeStr auto-tagged task with $tag")
+             AppLogger.d(
+                 TAG,
+                 "delegate_subagent: media_type=$mediaTypeStr media_tool=${mediaToolStr.ifBlank { "(top preference)" }} auto-tagged task with $tag"
+             )
          }
 
          // The run carries the agent type so AgentRunExecutor routes it to the

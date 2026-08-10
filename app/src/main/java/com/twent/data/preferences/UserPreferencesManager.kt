@@ -237,23 +237,25 @@ class UserPreferencesManager private constructor(private val context: Context) {
     }
 
     /**
-     * Media-generation tool (website or installed app name) configured per category
+     * Media-generation tools (websites or installed apps) configured per category
      * ('image', 'video', 'audio', 'music', '3d') — driven by the overlay agent via
      * UI automation when the user asks for an AI-generated media asset.
+     *
+     * Stored as a JSON array of {value, enabled} in preference order (first =
+     * highest preference). Falls back to the legacy single-value key
+     * media_<key>_tool for pre-update installs.
      */
-    fun mediaGenToolFlow(categoryKey: String): Flow<String> =
+    fun mediaGenToolsJsonFlow(categoryKey: String): Flow<String> =
             context.userPreferencesDataStore.data.map { preferences ->
-                preferences[stringPreferencesKey("media_${categoryKey}_tool")] ?: ""
+                preferences[stringPreferencesKey("media_${categoryKey}_tools")]
+                    ?: preferences[stringPreferencesKey("media_${categoryKey}_tool")].orEmpty()
             }
 
-    suspend fun saveMediaGenTool(categoryKey: String, tool: String) {
+    suspend fun saveMediaGenToolsJson(categoryKey: String, json: String) {
         context.userPreferencesDataStore.edit { preferences ->
-            preferences[stringPreferencesKey("media_${categoryKey}_tool")] = tool
+            preferences[stringPreferencesKey("media_${categoryKey}_tools")] = json
         }
     }
-
-    fun currentMediaGenTool(categoryKey: String): String =
-            runBlocking { mediaGenToolFlow(categoryKey).first() }
 
     suspend fun saveUiAccessibilityMode(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->

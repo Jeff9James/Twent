@@ -109,7 +109,7 @@ class AgentRunExecutor(private val context: Context) {
             if (mediaTypeRaw != null) {
                 val category = com.twent.core.media.MediaCategory.fromString(mediaTypeRaw)
                 val configured = category?.let { c ->
-                    kotlinx.coroutines.runBlocking { com.twent.core.media.MediaGenTools.get(context, c) }
+                    kotlinx.coroutines.runBlocking { com.twent.core.media.MediaGenTools.resolve(context, c) }
                 }
                 if (!configured.isNullOrBlank()) {
                     val tag = "@" + com.twent.core.media.MediaGenTools.normalizeToolForPrompt(configured)

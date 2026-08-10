@@ -606,7 +606,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "media_type",
                                         type = "string",
-                                        description = "optional media-generation category: image, video, audio, music or 3d. Set it (with agent_type=OVERLAY) to make the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the bot's task every time it runs, so the overlay agent opens it immediately and drives it via UI automation to create the asset.",
+                                        description = "optional media-generation category: image, video, audio, music or 3d. Set it (with agent_type=OVERLAY) to make the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the bot's task every time it runs, so the overlay agent opens it immediately and drives it via UI automation to create the asset. If the user configured several generators, the first ENABLED one in preference order is used.",
                                         required = false
                                     ),
                                 )
@@ -686,7 +686,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "media_type",
                                         type = "string",
-                                        description = "new media-generation category: image, video, audio, music or 3d, or omit to keep the current value (the system auto-tags the user's configured generator from Settings -> Media Generators at run time).",
+                                        description = "new media-generation category: image, video, audio, music or 3d, or omit to keep the current value (the system auto-tags the user's configured generator from Settings -> Media Generators at run time — the first ENABLED one in preference order).",
                                         required = false
                                     )
                                 )
@@ -908,7 +908,13 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "media_type",
                                         type = "string",
-                                        description = "optional media-generation category: image, video, audio, music or 3d. Setting it forces agent_type=OVERLAY and makes the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the task, so the overlay agent opens it immediately. The subagent then drives that website/app via UI automation to create the asset; the user downloads the finished asset from the tool itself. If the category is not configured, delegation fails and you should tell the user to set it in Settings -> Media Generators.",
+                                        description = "optional media-generation category: image, video, audio, music or 3d. Setting it forces agent_type=OVERLAY and makes the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the task, so the overlay agent opens it immediately. If the user configured several generators, the first ENABLED one in preference order is used — unless the user explicitly names one (e.g. \"use kling\"): then pass media_tool with that name and the system resolves it to the matching configured generator. The subagent then drives that website/app via UI automation to create the asset; the user downloads the finished asset from the tool itself. If the category is not configured, delegation fails and you should tell the user to set it in Settings -> Media Generators.",
+                                        required = false
+                                    )
+                                    ToolParameterSchema(
+                                        name = "media_tool",
+                                        type = "string",
+                                        description = "optional - only with media_type: the generator the user explicitly asked for (e.g. kling or runway). A word from the configured list is enough; the system resolves it to the exact configured value and tags that one. Omit to use the highest-preference enabled generator.",
                                         required = false
                                     )
                                 )
