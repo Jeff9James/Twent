@@ -55,6 +55,7 @@ fun SettingsScreen(
     navigateToChatHistorySettings: () -> Unit,
     navigateToChatBackupSettings: () -> Unit,
     navigateToLanguageSettings: () -> Unit,
+    navigateToMediaGeneratorsSettings: () -> Unit,
     navigateToSpeechServicesSettings: () -> Unit,
     navigateToCustomHeadersSettings: () -> Unit,
     navigateToPersonaCardGeneration: () -> Unit,
@@ -154,6 +155,16 @@ fun SettingsScreen(
                         title = "Language",
                         subtitle = "App language settings",
                         onClick = navigateToLanguageSettings
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = "Media Generators",
+                        subtitle = "Choose AI tools for image, video, audio, music & 3D",
+                        onClick = navigateToMediaGeneratorsSettings
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp),

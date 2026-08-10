@@ -40,6 +40,10 @@ import kotlinx.coroutines.flow.flowOn
 class AgentRunExecutor(private val context: Context) {
 
     fun execute(run: AgentRun): Flow<AgentRunResult> = flow {
+        // Local, reassignable shadow of the parameter: lets bot-time media-gen
+        // tagging rewrite the initial message (prepending the @-tag) before the
+        // run is persisted and executed.
+        var run = run
         val startedAt = run.startedAt
         val repository = AgentRunRepository.getInstance(context)
         val chatHistoryManager = ChatHistoryManager.getInstance(context)
@@ -92,6 +96,40 @@ class AgentRunExecutor(private val context: Context) {
         // chat-fired bots), else the owning bot's configured agent type
         // (scheduler/webhook/MCP/Composio firings), else AI_CHAT.
         val agentType = resolveAgentType(run)
+
+        // MEDIA GENERATION (bot-time): OVERLAY media-gen bots fired by the
+        // scheduler, webhook, MCP/Composio events or trigger_bot get their
+        // user-configured generator @-tagged HERE by code at the start of the
+        // task — same guarantee as SubagentTools.delegateSubagent: the model
+        // never copies URLs/app names; the exact configured value is injected
+        // at run time so the overlay agent auto-opens it.
+        if (agentType == AgentType.OVERLAY) {
+            val bot = run.botId?.let { BotRepository.getInstance(context).getBotById(it).getOrNull() }
+            val mediaTypeRaw = bot?.mediaType?.takeIf { it.isNotBlank() }
+            if (mediaTypeRaw != null) {
+                val category = com.twent.core.media.MediaCategory.fromString(mediaTypeRaw)
+                val configured = category?.let { c ->
+                    kotlinx.coroutines.runBlocking { com.twent.core.media.MediaGenTools.get(context, c) }
+                }
+                if (!configured.isNullOrBlank()) {
+                    val tag = "@" + com.twent.core.media.MediaGenTools.normalizeToolForPrompt(configured)
+                    val withoutLeadingTag = run.initialMessage.trimStart()
+                        .replaceFirst(Regex("""^@\S+\s*"""), "")
+                    run = run.copy(initialMessage = "$tag ${withoutLeadingTag.trim()}")
+                    AppLogger.d(TAG, "execute: media-gen bot ${run.botId} auto-tagged task with $tag")
+                } else {
+                    // Generator not configured for this category: keep the bot's
+                    // prompt as-is. The OVERLAY agent still executes it; the
+                    // parent/user gets the settings hint when the category is
+                    // missing.
+                    AppLogger.w(
+                        TAG,
+                        "execute: media-gen bot ${run.botId} has no configured " +
+                            "${category?.key ?: mediaTypeRaw} generator"
+                    )
+                }
+            }
+        }
 
         var response = ""
         val responseBuilder = StringBuilder()

@@ -69,6 +69,14 @@ data class Bot(
     val agentType: AgentType = AgentType.AI_CHAT,
 
     /**
+     * Optional media-generation category (image/video/audio/music/3d) this bot
+     * produces. When set (with [agentType] OVERLAY), the user-configured generator
+     * for that category is @-tagged at the START of the bot's task by code at run
+     * time, so the overlay agent auto-opens it. Null = not a media-gen bot.
+     */
+    val mediaType: String? = null,
+
+    /**
      * What causes the bot to fire automatically. MANUAL means "no automatic firing —
      * only fired by user button or chat agent `trigger_bot` tool".
      */

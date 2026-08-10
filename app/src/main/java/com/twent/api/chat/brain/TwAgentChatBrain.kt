@@ -191,7 +191,10 @@ class TwAgentChatBrain private constructor(
     ): String {
         val state = _brainState.value ?: return basePrompt ?: ""
 
-        val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(packageManager)
+        val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(
+            packageManager = packageManager,
+            mediaGenToolsSummary = com.twent.core.media.MediaGenTools.summary(context)
+        )
 
         // ── AUTO-RECALL HOOK (subconscious memory) ────────────────
         // Before the AI responds, programmatically search for memories
@@ -252,7 +255,10 @@ class TwAgentChatBrain private constructor(
     fun buildCondensedPrompt(basePrompt: String? = null): String {
         val state = _brainState.value ?: return basePrompt ?: ""
 
-        val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(packageManager)
+        val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(
+            packageManager = packageManager,
+            mediaGenToolsSummary = com.twent.core.media.MediaGenTools.summary(context)
+        )
         return promptBuilder.buildCondensedPrompt(
             effectiveBase,
             state,

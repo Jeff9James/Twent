@@ -195,7 +195,14 @@ fun getSystemPrompt(
            * Unlike customSystemPromptTemplate (which replaces the template),
            * brainPromptInjection always preserves the base prompt's tool instructions.
            */
-          brainPromptInjection: String = ""
+          brainPromptInjection: String = "",
+          /**
+           * Per-category media-generation tools configured by the user
+           * (Settings -> Media Generators). Injected as a guidance section so the
+           * agent knows which categories are available; the configured tool itself
+           * is @-tagged at DELEGATION time by code, never copied by the model.
+           */
+          mediaGenToolsSummary: String = ""
   ): String {
     val importedPackages = packageManager.getImportedPackages()
     val mcpServers = packageManager.getAvailableServerPackages()
@@ -387,6 +394,14 @@ fun getSystemPrompt(
         }
     }
 
+    // MEDIA GENERATION: user-configured per-category tools injected into the
+    // head agent's system prompt (not a separate tool). The agent delegates an
+    // OVERLAY subagent which is @-tagged with the configured tool by code at
+    // delegation time (the model only picks the category, never copies URLs).
+    if (mediaGenToolsSummary.isNotBlank()) {
+        prompt = prompt.trimEnd() + "\n\n" + buildMediaGenSection(mediaGenToolsSummary)
+    }
+
     // Clean up multiple consecutive blank lines (replace 3+ newlines with 2)
     prompt = prompt.replace(Regex("\n{3,}"), "\n\n")
 
@@ -462,7 +477,8 @@ fun getSystemPrompt(
           chatModelHasDirectAudio: Boolean = false,
           chatModelHasDirectVideo: Boolean = false,
           useToolCallApi: Boolean = false,
-          brainPromptInjection: String = ""
+          brainPromptInjection: String = "",
+          mediaGenToolsSummary: String = ""
   ): String {
     // Get the base system prompt
     val basePrompt = getSystemPrompt(
@@ -482,7 +498,8 @@ fun getSystemPrompt(
         chatModelHasDirectAudio = chatModelHasDirectAudio,
         chatModelHasDirectVideo = chatModelHasDirectVideo,
         useToolCallApi = useToolCallApi,
-        brainPromptInjection = brainPromptInjection
+        brainPromptInjection = brainPromptInjection,
+        mediaGenToolsSummary = mediaGenToolsSummary
     )
 
     // Apply custom prompts
@@ -490,7 +507,7 @@ fun getSystemPrompt(
   }
 
   /** Original method for backward compatibility */
-  fun getSystemPrompt(packageManager: PackageManager): String {
+  fun getSystemPrompt(packageManager: PackageManager, mediaGenToolsSummary: String = ""): String {
     return getSystemPrompt(
         packageManager = packageManager,
         workspacePath = null,
@@ -508,9 +525,24 @@ fun getSystemPrompt(
         chatModelHasDirectAudio = false,
         chatModelHasDirectVideo = false,
         useToolCallApi = false,
-        brainPromptInjection = ""
+        brainPromptInjection = "",
+        mediaGenToolsSummary = mediaGenToolsSummary
     )
   }
+
+  /**
+   * Media generation guidance section appended to the head agent's system prompt.
+   * The model only picks the CATEGORY (media_type param); the configured tool is
+   * @-tagged into the delegated OVERLAY task by code at delegation time, so the
+   * URL/app is always current and exact (never mangled by an LLM copy).
+   */
+  private fun buildMediaGenSection(summary: String): String =
+        """
+MEDIA GENERATION (USER-CONFIGURED GENERATORS):
+$summary
+
+When the user asks you to create an AI-generated media asset (image, video, audio, music, 3D model), delegate an OVERLAY subagent — call delegate_subagent with agent_type=OVERLAY and media_type set to the category (image, video, audio, music or 3d). The system automatically opens the user's configured generator for that category at the start of the subagent's task — do NOT add your own @-tag for it and do NOT try to generate the asset yourself. The subagent drives that website or installed app via UI automation to create the asset; the user downloads the finished asset from that tool (you do not get the binary back). If the category is 'not configured', do NOT delegate — tell the user to set it in Settings -> Media Generators first.
+""".trimIndent()
 
   private const val THINKING_GUIDANCE_PROMPT =
 """

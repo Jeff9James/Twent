@@ -56,10 +56,16 @@ class BotTools(private val context: Context) {
         val triggerTypeStr = tool.parameters.find { it.name == "trigger_type" }?.value ?: ""
         val triggerSpecJson = tool.parameters.find { it.name == "trigger_spec" }?.value ?: "{}"
         val agentTypeStr = tool.parameters.find { it.name == "agent_type" }?.value ?: "AI_CHAT"
+        val mediaTypeStr = tool.parameters.find { it.name == "media_type" }?.value?.trim().orEmpty()
 
         val agentType = runCatching { AgentType.valueOf(agentTypeStr.uppercase()) }
             .getOrNull()
             ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
+
+        val mediaType = mediaTypeStr.ifBlank { null }?.let { raw ->
+            com.twent.core.media.MediaCategory.fromString(raw)?.key
+                ?: return failure(tool, "media_type must be one of: ${com.twent.core.media.MediaCategory.entries.joinToString { it.key }}")
+        }
 
         val triggerType = runCatching { TriggerType.valueOf(triggerTypeStr.uppercase()) }
             .getOrNull()
@@ -75,6 +81,7 @@ class BotTools(private val context: Context) {
             name = name,
             prompt = prompt,
             agentType = agentType,
+            mediaType = mediaType,
             triggerType = triggerType,
             triggerSpec = triggerSpec,
             createdBy = CreatedBy.AGENT,
@@ -194,10 +201,16 @@ class BotTools(private val context: Context) {
             ?: JsonLenient.encodeToString(TriggerSpec.serializer(), existing.triggerSpec)
         val agentTypeStr = tool.parameters.find { it.name == "agent_type" }?.value
             ?: existing.agentType.name
+        val mediaTypeStr = tool.parameters.find { it.name == "media_type" }?.value?.trim().orEmpty()
 
         val agentType = runCatching { AgentType.valueOf(agentTypeStr.uppercase()) }
             .getOrNull()
             ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
+
+        val mediaType = mediaTypeStr.ifBlank { existing.mediaType }?.let { raw ->
+            com.twent.core.media.MediaCategory.fromString(raw)?.key
+                ?: return failure(tool, "media_type must be one of: ${com.twent.core.media.MediaCategory.entries.joinToString { it.key }}")
+        }
 
         val triggerType = runCatching { TriggerType.valueOf(triggerTypeStr.uppercase()) }
             .getOrNull()
@@ -213,6 +226,7 @@ class BotTools(private val context: Context) {
             name = name.trim().ifBlank { existing.name },
             prompt = prompt.trim().ifBlank { existing.prompt },
             agentType = agentType,
+            mediaType = mediaType,
             triggerType = triggerType,
             triggerSpec = newSpec,
             updatedAt = System.currentTimeMillis(),

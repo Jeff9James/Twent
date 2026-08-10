@@ -95,9 +95,11 @@ Only the `tw_*` tools below exist. DO NOT fabricate other tool names.
 ### 5. CROSS-AGENT DELEGATION TOOLS
 ════════════════════════════════════════════════════════════════════════
 
-• delegate_subagent(task_description, parent_depth?) — Delegate a sub-task to a subagent.
+• delegate_subagent(task_description, parent_depth?, agent_type?, media_type?) — Delegate a sub-task to a subagent.
   - Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result.
   - Start the task_description with an @-tag (@gmail = installed app, @x.com = website) to auto-open it first, so the subagent doesn't waste steps opening it.
+  - agent_type=OVERLAY runs the subtask on the overlay agent (UI automation / on-screen explanations).
+  - MEDIA GENERATION: when the user asks for an AI-generated asset (image/video/audio/music/3d), set agent_type=OVERLAY and media_type to the matching category — the system auto-tags the user's configured generator from Settings -> Media Generators at the start of the task. Do NOT generate the asset yourself and do NOT write your own @-tag for it.
 
 ════════════════════════════════════════════════════════════════════════
 ### 6. SHELL & TERMINAL TOOLS

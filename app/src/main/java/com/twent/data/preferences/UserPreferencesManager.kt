@@ -236,6 +236,25 @@ class UserPreferencesManager private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Media-generation tool (website or installed app name) configured per category
+     * ('image', 'video', 'audio', 'music', '3d') — driven by the overlay agent via
+     * UI automation when the user asks for an AI-generated media asset.
+     */
+    fun mediaGenToolFlow(categoryKey: String): Flow<String> =
+            context.userPreferencesDataStore.data.map { preferences ->
+                preferences[stringPreferencesKey("media_${categoryKey}_tool")] ?: ""
+            }
+
+    suspend fun saveMediaGenTool(categoryKey: String, tool: String) {
+        context.userPreferencesDataStore.edit { preferences ->
+            preferences[stringPreferencesKey("media_${categoryKey}_tool")] = tool
+        }
+    }
+
+    fun currentMediaGenTool(categoryKey: String): String =
+            runBlocking { mediaGenToolFlow(categoryKey).first() }
+
     suspend fun saveUiAccessibilityMode(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[KEY_UI_ACCESSIBILITY_MODE] = enabled

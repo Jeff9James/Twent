@@ -4,6 +4,8 @@ import android.content.Context
 import com.twent.core.agentrun.AgentRun
 import com.twent.core.agentrun.AgentRunExecutor
 import com.twent.core.bots.AgentType
+import com.twent.core.media.MediaCategory
+import com.twent.core.media.MediaGenTools
 import com.twent.core.tools.StringResultData
 import com.twent.data.model.AITool
 import com.twent.data.model.ToolResult
@@ -56,28 +58,63 @@ class SubagentTools(private val context: Context) {
      *
      */
      fun delegateSubagent(tool: AITool): ToolResult {
-        val taskDescription = tool.parameters.find { it.name == "task_description" }?.value ?: ""
-        if (taskDescription.isBlank()) return failure(tool, "task_description is required")
+         var taskDescription = tool.parameters.find { it.name == "task_description" }?.value ?: ""
+         if (taskDescription.isBlank()) return failure(tool, "task_description is required")
 
-        val agentTypeStr = tool.parameters.find { it.name == "agent_type" }?.value ?: "AI_CHAT"
-        val agentType = runCatching { AgentType.valueOf(agentTypeStr.uppercase()) }
-            .getOrNull()
-            ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
+         var agentTypeStr = tool.parameters.find { it.name == "agent_type" }?.value ?: "AI_CHAT"
+         var agentType = runCatching { AgentType.valueOf(agentTypeStr.uppercase()) }
+             .getOrNull()
+             ?: return failure(tool, "agent_type must be one of ${AgentType.values().joinToString { it.name }}")
 
-        // The run carries the agent type so AgentRunExecutor routes it to the
-        // right agent (AI_CHAT chat runtime, or the shared OVERLAY agent).
-        val parentDepth = tool.parameters.find { it.name == "parent_depth" }?.value?.toIntOrNull() ?: 1
-        if (parentDepth >= MAX_DEPTH) {
-            return failure(tool, "Maximum subagent delegation depth ($MAX_DEPTH) exceeded")
-        }
+         // MEDIA GENERATION (user-configured generators): the parent agent only
+         // picks the CATEGORY via media_type; the configured tool for that category
+         // is @-tagged HERE by code at the start of the task so the overlay agent
+         // auto-opens it. Code-level tagging (never LLM copying) keeps the URL/app
+         // exact and current — see MediaGenTools.tagFor.
+         val mediaTypeStr = tool.parameters.find { it.name == "media_type" }?.value?.trim().orEmpty()
+         if (mediaTypeStr.isNotBlank()) {
+             val category = MediaCategory.fromString(mediaTypeStr)
+                 ?: return failure(
+                     tool,
+                     "media_type must be one of: ${MediaCategory.entries.joinToString { it.key }}"
+                 )
+             // Media generation requires driving the configured app/website, which
+             // only the OVERLAY agent can do — coerce AI_CHAT to OVERLAY deterministically.
+             if (agentType != AgentType.OVERLAY) {
+                 AppLogger.d(TAG, "delegate_subagent: media_type=$mediaTypeStr forces agent_type=OVERLAY (media generation needs UI automation)")
+                 agentType = AgentType.OVERLAY
+             }
+             val configured = runBlocking { MediaGenTools.get(context, category) }
+             if (configured.isNullOrBlank()) {
+                 return failure(
+                     tool,
+                     "Media generation for ${category.displayName} is not configured. " +
+                         "Tell the user to add a generator for it in Settings -> Media Generators."
+                 )
+             }
+             val tag = "@" + MediaGenTools.normalizeToolForPrompt(configured)
+             // Drop any leading @-tag the parent wrote itself (the configured
+             // default wins — avoids double-open) then prepend our tag.
+             val withoutLeadingTag = taskDescription.trimStart()
+                 .replaceFirst(Regex("""^@\S+\s*"""), "")
+             taskDescription = "$tag ${withoutLeadingTag.trim()}"
+             AppLogger.d(TAG, "delegate_subagent: media_type=$mediaTypeStr auto-tagged task with $tag")
+         }
 
-        val run = AgentRun(
-            parentRunId = null,  // populated by the parent run if available
-            initialMessage = taskDescription,
-            isSubTask = true,
-            depth = parentDepth + 1,
-            agentType = agentType,
-        )
+         // The run carries the agent type so AgentRunExecutor routes it to the
+         // right agent (AI_CHAT chat runtime, or the shared OVERLAY agent).
+         val parentDepth = tool.parameters.find { it.name == "parent_depth" }?.value?.toIntOrNull() ?: 1
+         if (parentDepth >= MAX_DEPTH) {
+             return failure(tool, "Maximum subagent delegation depth ($MAX_DEPTH) exceeded")
+         }
+
+         val run = AgentRun(
+             parentRunId = null,  // populated by the parent run if available
+             initialMessage = taskDescription,
+             isSubTask = true,
+             depth = parentDepth + 1,
+             agentType = agentType,
+         )
         AppLogger.d(TAG, "delegate_subagent: spawning depth-${run.depth} subagent, run=${run.runId} via $agentType")
 
         // Register with the UI tracker so SubagentCard shows a spinner

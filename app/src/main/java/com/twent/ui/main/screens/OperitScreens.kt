@@ -47,6 +47,7 @@ import com.twent.ui.features.settings.screens.ContextSummarySettingsScreen
 import com.twent.ui.features.settings.screens.FunctionalConfigScreen
 import com.twent.ui.features.settings.screens.GlobalDisplaySettingsScreen
 import com.twent.ui.features.settings.screens.LanguageSettingsScreen
+import com.twent.ui.features.settings.screens.MediaGeneratorsSettingsScreen
 import com.twent.ui.features.settings.screens.LayoutAdjustmentSettingsScreen
 import com.twent.ui.features.settings.screens.ModelConfigScreen
 import com.twent.ui.features.settings.screens.ModelPromptsSettingsScreen
@@ -449,6 +450,7 @@ sealed class Screen(
                     navigateToChatHistorySettings = { navigateTo(ChatHistorySettings) },
                     navigateToChatBackupSettings = { navigateTo(ChatBackupSettings) },
                     navigateToLanguageSettings = { navigateTo(LanguageSettings) },
+                    navigateToMediaGeneratorsSettings = { navigateTo(MediaGeneratorsSettings) },
                     navigateToSpeechServicesSettings = { navigateTo(SpeechServicesSettings) },
                     navigateToCustomHeadersSettings = { navigateTo(CustomHeadersSettings) },
                     navigateToPersonaCardGeneration = { navigateTo(PersonaCardGeneration) },
@@ -899,6 +901,23 @@ sealed class Screen(
                 onGestureConsumed: (Boolean) -> Unit
         ) {
             LanguageSettingsScreen(onBackPressed = onGoBack)
+        }
+    }
+
+    data object MediaGeneratorsSettings :
+            Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.screen_title_media_generators) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            MediaGeneratorsSettingsScreen(onBackPressed = onGoBack)
         }
     }
 

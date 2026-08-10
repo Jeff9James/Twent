@@ -569,7 +569,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. You can start the bot's prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the bot runs, so the bot doesn't waste steps opening it.",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. You can start the bot's prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the bot runs, so the bot doesn't waste steps opening it. MEDIA GENERATION: for a bot that produces AI-generated assets (image/video/audio/music/3d), set agent_type=OVERLAY plus media_type to the matching category — the configured generator from Settings is auto-tagged by the system at run time.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -581,7 +581,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do). May start with an @-tag like @gmail or @x.com to auto-open that app/website first.",
+                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do). May start with an @-tag like @gmail or @x.com to auto-open that app/website first (unless media_type is set — then the system auto-tags the configured generator instead).",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -602,6 +602,12 @@ object SystemToolPromptsInternal {
                                         description = "which agent runs this bot: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation and on-screen explanations; replies with a short spoken message and returns a full report of what it did).",
                                         required = false,
                                         default = "AI_CHAT"
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "media_type",
+                                        type = "string",
+                                        description = "optional media-generation category: image, video, audio, music or 3d. Set it (with agent_type=OVERLAY) to make the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the bot's task every time it runs, so the overlay agent opens it immediately and drives it via UI automation to create the asset.",
+                                        required = false
                                     ),
                                 )
                         ),
@@ -638,7 +644,7 @@ object SystemToolPromptsInternal {
                         ),
                         ToolPrompt(
                             name = "update_bot",
-                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec. Unspecified fields keep their current values.",
+                            description = "Update an existing bot. Pass bot_id plus any of name, prompt, trigger_type, trigger_spec, agent_type, media_type. Unspecified fields keep their current values.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -675,6 +681,12 @@ object SystemToolPromptsInternal {
                                         name = "agent_type",
                                         type = "string",
                                         description = "new agent type: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation / on-screen explanations).",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "media_type",
+                                        type = "string",
+                                        description = "new media-generation category: image, video, audio, music or 3d, or omit to keep the current value (the system auto-tags the user's configured generator from Settings -> Media Generators at run time).",
                                         required = false
                                     )
                                 )
@@ -871,13 +883,13 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6. You can start the task_description with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the subagent runs, so it doesn't waste steps opening it.",
+                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6. You can start the task_description with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the subagent runs, so it doesn't waste steps opening it. MEDIA GENERATION: when the user asks for an AI-generated asset (image/video/audio/music/3d), do NOT generate it yourself and do NOT write your own @-tag — instead call delegate_subagent with agent_type=OVERLAY and media_type set to the matching category. The configured generator from Settings is auto-tagged by the system at the start of the task.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "task_description",
                                         type = "string",
-                                        description = "the subtask to delegate to the subagent (becomes its initial user message). May start with an @-tag like @gmail or @x.com to auto-open that app/website first.",
+                                        description = "the subtask to delegate to the subagent (becomes its initial user message). May start with an @-tag like @gmail or @x.com to auto-open that app/website first (unless media_type is set — then the system auto-tags the configured generator instead).",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -892,6 +904,12 @@ object SystemToolPromptsInternal {
                                         description = "which agent runs the subtask: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation / on-screen explanations; replies with a short spoken message to the user and returns a full report to you).",
                                         required = false,
                                         default = "AI_CHAT"
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "media_type",
+                                        type = "string",
+                                        description = "optional media-generation category: image, video, audio, music or 3d. Setting it forces agent_type=OVERLAY and makes the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the task, so the overlay agent opens it immediately. The subagent then drives that website/app via UI automation to create the asset; the user downloads the finished asset from the tool itself. If the category is not configured, delegation fails and you should tell the user to set it in Settings -> Media Generators.",
+                                        required = false
                                     )
                                 )
                         )
