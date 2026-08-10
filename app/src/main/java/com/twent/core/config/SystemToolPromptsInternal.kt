@@ -910,7 +910,7 @@ object SystemToolPromptsInternal {
                                         type = "string",
                                         description = "optional media-generation category: image, video, audio, music or 3d. Setting it forces agent_type=OVERLAY and makes the system auto-tag the user's configured generator for that category (from Settings -> Media Generators) at the start of the task, so the overlay agent opens it immediately. If the user configured several generators, the first ENABLED one in preference order is used — unless the user explicitly names one (e.g. \"use kling\"): then pass media_tool with that name and the system resolves it to the matching configured generator. The subagent then drives that website/app via UI automation to create the asset; the user downloads the finished asset from the tool itself. If the category is not configured, delegation fails and you should tell the user to set it in Settings -> Media Generators.",
                                         required = false
-                                    )
+                                    ),
                                     ToolParameterSchema(
                                         name = "media_tool",
                                         type = "string",
