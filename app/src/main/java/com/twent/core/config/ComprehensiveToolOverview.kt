@@ -97,6 +97,7 @@ Only the `tw_*` tools below exist. DO NOT fabricate other tool names.
 
 • delegate_subagent(task_description, parent_depth?) — Delegate a sub-task to a subagent.
   - Spawns a chat subagent with the same tools/prompts. Runs synchronously, returns the result.
+  - Start the task_description with an @-tag (@gmail = installed app, @x.com = website) to auto-open it first, so the subagent doesn't waste steps opening it.
 
 ════════════════════════════════════════════════════════════════════════
 ### 6. SHELL & TERMINAL TOOLS

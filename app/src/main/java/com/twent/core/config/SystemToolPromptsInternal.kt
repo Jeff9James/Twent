@@ -569,7 +569,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual.",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. You can start the bot's prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the bot runs, so the bot doesn't waste steps opening it.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -581,7 +581,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do)",
+                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do). May start with an @-tag like @gmail or @x.com to auto-open that app/website first.",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -656,7 +656,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "new bot prompt (optional)",
+                                        description = "new bot prompt (optional; may start with an @-tag like @gmail or @x.com to auto-open that app/website)",
                                         required = false
                                     ),
                                     ToolParameterSchema(
@@ -871,13 +871,13 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6.",
+                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6. You can start the task_description with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the subagent runs, so it doesn't waste steps opening it.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "task_description",
                                         type = "string",
-                                        description = "the subtask to delegate to the subagent (becomes its initial user message).",
+                                        description = "the subtask to delegate to the subagent (becomes its initial user message). May start with an @-tag like @gmail or @x.com to auto-open that app/website first.",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -1741,7 +1741,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。",
+                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。promptmaystart@tag（@gmailapp/@x.comwebsite）auto-openbefore run。",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1753,7 +1753,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "botconfigurationstartusermessage",
+                                        description = "botconfigurationstartusermessage; startwith@tag（@gmail/@x.com）auto-openapp/website",
                                         required = true
                                     ),
                                     ToolParameterSchema(

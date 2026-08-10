@@ -1,6 +1,8 @@
 package com.twent.core.agentrun
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import com.twent.api.chat.EnhancedAIService
 import com.twent.core.bots.AgentType
 import com.twent.core.bots.BotRepository
@@ -8,6 +10,7 @@ import com.twent.data.model.ChatHistory
 import com.twent.data.model.ChatMessage
 import com.twent.data.repository.ChatHistoryManager
 import com.twent.features.AppGraph
+import com.twent.features.agent.apps.InstalledApp
 import com.twent.features.voice.DelegatedOverlayOutcome
 import com.twent.features.voice.VoiceSessionController
 import com.twent.util.AppLogger
@@ -121,7 +124,7 @@ class AgentRunExecutor(private val context: Context) {
                 // AI_CHAT agent: existing path via EnhancedAIService.
                 val service = EnhancedAIService.getChatInstance(context, run.chatId)
                 val stream: Stream<String> = service.sendMessage(
-                    message = "[Run context: runId=${run.runId} chatId=${run.chatId} botId=${run.botId ?: "(none)"}\nWhen calling request_approval, pass run_id and chat_id from this context.]\n\n${run.initialMessage}",
+                    message = "[Run context: runId=${run.runId} chatId=${run.chatId} botId=${run.botId ?: "(none)"}\nWhen calling request_approval, pass run_id and chat_id from this context.]\n\n${prepareMessage(run.initialMessage)}",
                     chatId = run.chatId,
                     chatHistory = emptyList(),
                     isSubTask = run.isSubTask,
@@ -269,7 +272,89 @@ class AgentRunExecutor(private val context: Context) {
         return "$prefix: $preview"
     }
 
+    /**
+     * AI_CHAT runs have no screen tools, so an @-tag at the start of a bot or
+     * subagent prompt ("@gmail …", "@x.com …") is handled HERE instead of by the
+     * agent: the target app or website is auto-opened with a plain Intent (no
+     * accessibility needed) and the tag is stripped from the prompt, so the
+     * bot/subagent never wastes a step opening it — exactly like user-sent
+     * @-tags. Returns the cleaned prompt (unchanged when there is no leading
+     * tag or the target cannot be resolved).
+     */
+    private suspend fun prepareMessage(message: String): String {
+        val trimmed = message.trimStart()
+        val mention = MENTION_REGEX.find(trimmed) ?: return message
+        if (mention.range.first != 0) return message
+        val token = mention.groupValues.getOrNull(1) ?: return message
+
+        val app = resolveApp(token)
+        val url = if (app == null) extractUrlTag(trimmed) else null
+        return when {
+            app != null -> {
+                launchApp(app.packageName)
+                trimmed.replaceFirst(MENTION_REGEX, "").trim()
+                    .ifEmpty { "Open ${app.label} and help me." }
+            }
+            url != null -> {
+                launchUrl(url)
+                trimmed.replaceFirst(URL_MENTION_REGEX, "").trim()
+                    .ifEmpty { "Open $url and help me." }
+            }
+            else -> message
+        }
+    }
+
+    /** Same app resolution as AgentOrchestrator: package, mention token, then label. */
+    private suspend fun resolveApp(token: String): InstalledApp? {
+        if (!AppGraph.isInitialized) AppGraph.init(context)
+        val apps = runCatching { AppGraph.appsRepository.loadApps() }.getOrNull().orEmpty()
+        val lower = token.lowercase()
+        return apps.firstOrNull { it.packageName.equals(token, ignoreCase = true) }
+            ?: apps.firstOrNull { it.mentionToken.equals(lower, ignoreCase = true) }
+            ?: apps.firstOrNull { it.label.replace(" ", "").equals(lower, ignoreCase = true) }
+            ?: apps.firstOrNull { it.label.contains(token, ignoreCase = true) }
+    }
+
+    /**
+     * Extracts an @-tagged website/URL (e.g. @google.com, @https://example.com/x)
+     * and normalizes it to a launchable http(s) address. Mirrors
+     * AgentOrchestrator.extractUrlTag. Returns null when there is no URL tag.
+     */
+    private fun extractUrlTag(message: String): String? {
+        val match = URL_MENTION_REGEX.find(message) ?: return null
+        val raw = match.groupValues[1].trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+        if (raw.isEmpty()) return null
+        return if (raw.contains("://")) raw else "https://$raw"
+    }
+
+    /** Opens an installed app with its default launcher intent. */
+    private fun launchApp(packageName: String) {
+        runCatching {
+            val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+                ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            if (intent != null) context.startActivity(intent)
+        }
+    }
+
+    /** Opens a website in the default browser. */
+    private fun launchUrl(url: String) {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
     private companion object {
         private const val TAG = "AgentRunExecutor"
+
+        /** An @mention at the start of a prompt means "open that app" — matches AgentOrchestrator. */
+        private val MENTION_REGEX = Regex("""@([\w.]+)""")
+
+        /** Website/URL tag: '@' + scheme:// address or dotted host (google.com, x.com). */
+        private val URL_MENTION_REGEX = Regex(
+            """@((?:[a-zA-Z][a-zA-Z0-9+.-]*://[^\s@]+)|(?:[\w-]+\.)+[\w-]+[^\s@]*)(?=\s|$)""",
+        )
     }
 }
