@@ -296,11 +296,6 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
         com.twent.core.bots.McpEventDispatcher.bind(applicationContext)
         com.twent.core.bots.McpEventDispatcher.start()
 
-        // Start the Composio event poll loop. Bots with COMPOSIO_EVENT trigger will
-        // not auto-fire until the user calls ComposioEventDispatcher.setApiKey(...).
-        // The dispatcher logs a clear warning on first poll if the key is missing.
-        com.twent.core.bots.ComposioEventDispatcher.bind(applicationContext)
-        com.twent.core.bots.ComposioEventDispatcher.start()
 
         val totalTime = System.currentTimeMillis() - startTime
         AppLogger.d(TAG, "【startwhen】appstartalldone - when: ${totalTime}ms")

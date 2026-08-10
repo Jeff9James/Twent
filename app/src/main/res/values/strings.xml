@@ -2395,22 +2395,9 @@
 <string name="name_colon">Name Colon</string>
 <string name="nav_about">Nav About</string>
 <string name="nav_agent_clis">Agent CLIs</string>
-<string name="nav_integrations">Integrations</string>
     <string name="nav_workspace">Workspace</string>
-<string name="nav_mini_apps">Mini Apps</string>
-<string name="integrations_title">Integrations</string>
-<string name="integrations_description">Connect external services like GitHub, Gmail, Slack, and 1000+ more. Your AI agent can use tools from connected services.</string>
-<string name="integrations_no_api_key">Composio API key not configured. Add COMPOSIO_API_KEY to local.properties.</string>
-<string name="integrations_no_toolkits">No integrations available. Check your COMPOSIO_API_KEY configuration.</string>
-<string name="integrations_connect">Connect</string>
-<string name="integrations_disconnect">Disconnect</string>
-<string name="integrations_connected">Connected</string>
-    <string name="integrations_stale">Reconnect needed</string>
-    <string name="integrations_reconnect">Reconnect</string>
-<string name="integrations_connecting">Connecting...</string>
-<string name="integrations_refresh">Refresh</string>
-<string name="integrations_retry">Retry</string>
-<string name="nav_ai_chat">Nav Ai Chat</string>
+    <string name="nav_mini_apps">Mini Apps</string>
+    <string name="nav_ai_chat">Nav Ai Chat</string>
 <string name="nav_group_ai_features">Nav Group Ai Features</string>
 <string name="nav_group_system">Nav Group System</string>
 <string name="nav_help">Nav Help</string>
@@ -4006,7 +3993,7 @@
 <string name="toolreg_start_chat_service_desc">Toolreg Start Chat Service Desc</string>
 <string name="toolreg_create_bot_desc">Create a new bot named \'%1$s\' that fires its pre-configured prompt on a trigger. Use for tasks the user wants automated — daily summaries, scheduled posts, webhook-driven handlers. The bot uses the SAME AI Agent, system prompts, and tools as chat; only the initial user message is pre-set by the bot\'s prompt. Optional agent_type selects which agent runs it: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation and on-screen explanations; replies with a short spoken message and returns a full report of what it did). You can start the bot\'s prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the bot runs, so the bot doesn\'t waste steps opening it. MEDIA GENERATION: for a bot that produces AI-generated assets (image/video/audio/music/3d), set agent_type=OVERLAY plus media_type to the matching category — the configured generator from Settings is auto-tagged by the system at run time.</string>
 <string name="toolreg_list_bots_desc">List all configured bots with their id, name, trigger type, status, and next scheduled run. Use before creating a new bot to check for duplicates.</string>
-<string name="toolreg_get_bot_desc">Get full configuration of bot %1$s including trigger spec (cron / webhook path / MCP event / Composio trigger) and the bot\'s prompt.</string>
+<string name="toolreg_get_bot_desc">Get full configuration of bot %1$s including trigger spec (cron / webhook path / MCP event) and the bot\'s prompt.</string>
 <string name="toolreg_trigger_bot_desc">Fire bot %1$s immediately, regardless of its configured trigger type. Per spec, any bot can be triggered on-demand by the user or by you.</string>
 <string name="toolreg_update_bot_desc">Update existing bot %1$s. Pass bot_id (required) and any of name, prompt, trigger_type, trigger_spec, agent_type, media_type to change. Unspecified fields keep their current values. trigger_spec must be JSON matching the new trigger_type. agent_type is AI_CHAT (default) or OVERLAY (the overlay agent — UI automation / on-screen explanations). Dispatcher wiring is rebuilt automatically (e.g., a SCHEDULED bot with a new cron gets rescheduled). The new prompt may start with an @-tag (like @gmail or @x.com) to auto-open that app/website. media_type (image/video/audio/music/3d) marks the bot as a media-generation bot: the system auto-tags the configured generator from Settings -> Media Generators at run time.</string>
 <string name="toolreg_delete_bot_desc">Delete bot %1$s. Cancels any pending SCHEDULED / WEBHOOK triggers. Past runs remain visible on the Tasks page timeline. This is irreversible (the bot file is removed).</string>
@@ -4024,12 +4011,6 @@
 <string name="toolreg_unnamed">Toolreg Unnamed</string>
 <string name="toolreg_unzip_files_desc">Toolreg Unzip Files Desc</string>
 <string name="toolreg_update_memory_desc">Toolreg Update Memory Desc</string>
-<string name="toolreg_composio_list_toolkits_desc">List available Composio toolkits (integrations). Optional: filter by category or search term.</string>
-<string name="toolreg_composio_execute_tool_desc">Execute a Composio tool: {0}</string>
-<string name="toolreg_composio_list_connections_desc">List all connected OAuth accounts for Composio integrations.</string>
-<string name="toolreg_composio_connect_desc">Initiate OAuth connection for toolkit: {0}</string>
-<string name="toolreg_composio_disconnect_desc">Disconnect Composio account: {0}</string>
-<string name="toolreg_composio_not_configured">Composio API key not configured. Set COMPOSIO_API_KEY in local.properties.</string>
 <string name="toolreg_update_user_preferences_desc">Toolreg Update User Preferences Desc</string>
 <string name="toolreg_use_skill_desc">Load and execute a skill by name - injects the skill\'s SKILL.md instructions into your context</string>
 <string name="toolreg_user_pref_ai_style">Toolreg User Pref Ai Style</string>
@@ -4530,13 +4511,6 @@
     <string name="dashboard_no_data">No usage data yet</string>
     <string name="dashboard_no_data_hint">Token usage records will appear here once you start using AI models.</string>
 
-    <!-- Composio On-the-fly Auth -->
-    <string name="composio_auth_connect_title">Connect %1$s</string>
-    <string name="composio_auth_connect_message">To use %1$s tools, you need to authorize access. A browser window will open for you to sign in. After you finish, come back here — the tool will retry automatically.</string>
-    <string name="composio_auth_connect_button">Connect</string>
-    <string name="composio_auth_cancel_button">Cancel</string>
-    <string name="composio_auth_timeout">Connection for %1$s was not established. Please try again.</string>
-    <string name="composio_tool_retry_failed">Tool execution failed after authentication: %1$s</string>
 
     <!-- Chat Input -->
     <string name="chat_input_placeholder">What would you like to get done?</string>

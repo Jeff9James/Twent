@@ -88,7 +88,6 @@ data class Bot(
      * - [TriggerType.SCHEDULED]     → [TriggerSpec.Schedule]
      * - [TriggerType.WEBHOOK]       → [TriggerSpec.Webhook]
      * - [TriggerType.MCP_EVENT]     → [TriggerSpec.McpEvent]
-     * - [TriggerType.COMPOSIO_EVENT] → [TriggerSpec.ComposioEvent]
      */
     val triggerSpec: TriggerSpec,
 
@@ -124,8 +123,6 @@ enum class TriggerType {
     /** Fires when a subscribed MCP server emits a matching event. */
     MCP_EVENT,
 
-    /** Fires when a subscribed Composio trigger emits a matching event. */
-    COMPOSIO_EVENT,
 }
 
 enum class CreatedBy {
@@ -194,14 +191,4 @@ sealed class TriggerSpec {
         val payloadFilter: String? = null,
     ) : TriggerSpec()
 
-    /**
-     * Used by [TriggerType.COMPOSIO_EVENT]. Subscribes to a Composio trigger in the named
-     * [toolkit]. Fires when the trigger fires and (optionally) matches [payloadFilter].
-     */
-    @Serializable
-    data class ComposioEvent(
-        val toolkit: String,
-        val triggerName: String,
-        val payloadFilter: String? = null,
-    ) : TriggerSpec()
 }

@@ -1015,21 +1015,6 @@ sealed class Screen(
         }
     }
 
-    data object Integrations : Screen(navItem = NavItem.Integrations) {
-        @Composable
-        override fun Content(
-                navController: NavController,
-                navigateTo: ScreenNavigationHandler,
-                updateNavItem: NavItemChangeHandler,
-                onGoBack: () -> Unit,
-                hasBackgroundImage: Boolean,
-                onLoading: (Boolean) -> Unit,
-                onError: (String) -> Unit,
-                onGestureConsumed: (Boolean) -> Unit
-        ) {
-            com.twent.ui.features.integrations.IntegrationsScreen()
-        }
-    }
 
     data object Workspace : Screen(navItem = NavItem.Workspace) {
         @Composable
@@ -1099,7 +1084,6 @@ object OperitRouter {
             NavItem.UpdateHistory -> Screen.UpdateHistory
             NavItem.AgentCLIs -> Screen.AgentCLIs
         NavItem.MiniApps -> Screen.MiniApps
-        NavItem.Integrations -> Screen.Integrations
         NavItem.Workspace -> Screen.Workspace
         NavItem.Terminal -> Screen.Terminal()
         else -> Screen.AiChat

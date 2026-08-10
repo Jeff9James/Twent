@@ -30,10 +30,4 @@ sealed class InputProcessingState {
 
     data class Error(val message: String) : InputProcessingState()
 
-    /**
-     * A Composio tool requires authentication. The UI should show an auth dialog
-     * and open the Connect Link in the browser. After the user completes auth,
-     * the tool will be retried automatically.
-     */
-    data class NeedsAuth(val toolkitSlug: String) : InputProcessingState()
 }

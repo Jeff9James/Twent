@@ -95,7 +95,6 @@ class BotRepository private constructor(private val context: Context) {
             TriggerType.SCHEDULED -> bot.triggerSpec is TriggerSpec.Schedule
             TriggerType.WEBHOOK -> bot.triggerSpec is TriggerSpec.Webhook
             TriggerType.MCP_EVENT -> bot.triggerSpec is TriggerSpec.McpEvent
-            TriggerType.COMPOSIO_EVENT -> bot.triggerSpec is TriggerSpec.ComposioEvent
         }
         return if (ok) Result.success(Unit)
         else Result.failure(IllegalStateException(

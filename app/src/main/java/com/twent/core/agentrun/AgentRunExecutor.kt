@@ -94,11 +94,11 @@ class AgentRunExecutor(private val context: Context) {
 
         // Which agent variant runs this run: explicit on the run (subagents,
         // chat-fired bots), else the owning bot's configured agent type
-        // (scheduler/webhook/MCP/Composio firings), else AI_CHAT.
+        // (scheduler/webhook/MCP firings), else AI_CHAT.
         val agentType = resolveAgentType(run)
 
         // MEDIA GENERATION (bot-time): OVERLAY media-gen bots fired by the
-        // scheduler, webhook, MCP/Composio events or trigger_bot get their
+        // scheduler, webhook, MCP events or trigger_bot get their
         // user-configured generator @-tagged HERE by code at the start of the
         // task — same guarantee as SubagentTools.delegateSubagent: the model
         // never copies URLs/app names; the exact configured value is injected

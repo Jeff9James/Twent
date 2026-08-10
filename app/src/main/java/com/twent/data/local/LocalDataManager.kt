@@ -2,7 +2,6 @@ package com.twent.data.local
 
 import android.content.Context
 import com.twent.data.db.ObjectBoxManager
-import com.twent.data.integration.preferences.IntegrationPreferences
 import com.twent.data.mcp.MCPLocalServer
 import com.twent.data.preferences.GitHubAuthPreferences
 import com.twent.data.preferences.UserPreferencesManager
@@ -49,7 +48,6 @@ object LocalDataManager {
                         onProgress("Clearing tokens...")
                     }
                 }
-                runCatching { IntegrationPreferences.getInstance(context).clearAll() }
                 runCatching { GitHubAuthPreferences.getInstance(context).logout() }
                 runCatching { MCPLocalServer.getInstance(context).clearAllConfiguration() }
 

@@ -352,12 +352,9 @@ charStream.splitBy(plugins).collect { group ->
         val collectedResults = mutableListOf<ToolResult>()
         executeToolSafely(invocation, executor).collect { result ->
             collectedResults.add(result)
-            // Suppress NEEDS_AUTH signals from chat stream — processToolResults handles them
-            if (result.error?.startsWith(com.twent.core.tools.composio.ComposioToolExecutor.NEEDS_AUTH_PREFIX) != true) {
-                val toolResultStatusContent =
-                    ConversationMarkupManager.formatToolResultForMessage(result)
-                collector.emit(ensureEndsWithNewline(toolResultStatusContent))
-            }
+            val toolResultStatusContent =
+                ConversationMarkupManager.formatToolResultForMessage(result)
+            collector.emit(ensureEndsWithNewline(toolResultStatusContent))
         }
 
         if (collectedResults.isEmpty()) {

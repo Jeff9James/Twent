@@ -53,7 +53,7 @@ data class AgentRun(
     /**
      * Which agent variant executes this run. Null = resolve from [botId] (the
      * owning bot's [AgentType], falling back to [AgentType.AI_CHAT]) — that keeps
-     * scheduler/webhook/MCP/Composio firings correct without them having to set it.
+     * scheduler/webhook/MCP firings correct without them having to set it.
      * [AgentType.OVERLAY] routes through the shared overlay voice controller
      * ([com.twent.features.voice.VoiceSessionController]) — the exact same agent
      * the user gets from a home/power long-press.

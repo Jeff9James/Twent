@@ -244,7 +244,6 @@ class BotTools(private val context: Context) {
                     TriggerType.SCHEDULED -> BotScheduler.scheduleBot(context, it)
                     TriggerType.WEBHOOK -> WebhookServer.getInstance(context).reconcileRoutes()
                     TriggerType.MCP_EVENT -> McpEventDispatcher.start()
-                    TriggerType.COMPOSIO_EVENT -> ComposioEventDispatcher.start()
                     else -> {}
                 }
                 AppLogger.d(TAG, "update_bot: updated ${it.id} (${it.name}) agent=${it.agentType}")
@@ -321,14 +320,6 @@ class BotTools(private val context: Context) {
                 eventName = obj["eventName"]
                     ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
                     ?: throw IllegalArgumentException("missing field: eventName"),
-            )
-            TriggerType.COMPOSIO_EVENT -> TriggerSpec.ComposioEvent(
-                toolkit = obj["toolkit"]
-                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                    ?: throw IllegalArgumentException("missing field: toolkit"),
-                triggerName = obj["triggerName"]
-                    ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                    ?: throw IllegalArgumentException("missing field: triggerName"),
             )
         }
     }

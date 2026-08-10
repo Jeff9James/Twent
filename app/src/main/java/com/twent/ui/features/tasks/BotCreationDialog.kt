@@ -49,7 +49,7 @@ import java.util.TimeZone
  * - SCHEDULED: bot fires on a cron expression. WorkManager schedules via BotScheduler.
  * - WEBHOOK: bot fires on a local HTTP POST with valid X-Bot-Token. NanoHTTPD + WebhookServer.
  *
- * WEBHOOK / MCP_EVENT / COMPOSIO_EVENT trigger types (other than WEBHOOK) are intentionally
+ * WEBHOOK / MCP_EVENT trigger types (other than WEBHOOK) are intentionally
  * blocked with explicit errors — those dispatchers aren't built yet. The form only offers
  * what the system can actually fire today.
  *
@@ -95,12 +95,6 @@ fun BotFormDialog(
     var mcpEventName by remember { mutableStateOf(
         (initial?.triggerSpec as? TriggerSpec.McpEvent)?.eventName ?: ""
     ) }
-    var composioToolkit by remember { mutableStateOf(
-        (initial?.triggerSpec as? TriggerSpec.ComposioEvent)?.toolkit ?: ""
-    ) }
-    var composioTriggerName by remember { mutableStateOf(
-        (initial?.triggerSpec as? TriggerSpec.ComposioEvent)?.triggerName ?: ""
-    ) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
@@ -137,13 +131,6 @@ fun BotFormDialog(
                 // McpEventSource for the bot to actually fire. We persist the config
                 // anyway so the bot is configured correctly when the user wires it up.
                 TriggerSpec.McpEvent(mcpServerId = mcpServerId, eventName = mcpEventName)
-            }
-            TriggerType.COMPOSIO_EVENT -> {
-                if (composioToolkit.isBlank()) { error = "Toolkit is required for COMPOSIO_EVENT"; return null }
-                if (composioTriggerName.isBlank()) { error = "Trigger name is required for COMPOSIO_EVENT"; return null }
-                // Note: ComposioEventDispatcher polls the API. The user must call
-                // ComposioEventDispatcher.setApiKey(...) for the bot to actually fire.
-                TriggerSpec.ComposioEvent(toolkit = composioToolkit, triggerName = composioTriggerName)
             }
         }
         // Preserve id, createdBy, createdAt on edit; generate fresh on create.
@@ -248,11 +235,6 @@ fun BotFormDialog(
                         onClick = { triggerType = TriggerType.MCP_EVENT; error = null },
                         label = { Text("MCP") },
                     )
-                    FilterChip(
-                        selected = triggerType == TriggerType.COMPOSIO_EVENT,
-                        onClick = { triggerType = TriggerType.COMPOSIO_EVENT; error = null },
-                        label = { Text("Composio") },
-                    )
                 }
                 if (triggerType == TriggerType.SCHEDULED) {
                     OutlinedTextField(
@@ -320,27 +302,6 @@ fun BotFormDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (triggerType == TriggerType.COMPOSIO_EVENT) {
-                    OutlinedTextField(
-                        value = composioToolkit,
-                        onValueChange = { composioToolkit = it; error = null },
-                        label = { Text("Composio toolkit") },
-                        placeholder = { Text("e.g. gmail, github, slack") },
-                        supportingText = {
-                            Text("ComposioEventDispatcher.setApiKey(...) must be called with a valid Composio API key for polling to work.")
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = composioTriggerName,
-                        onValueChange = { composioTriggerName = it; error = null },
-                        label = { Text("Composio trigger name") },
-                        placeholder = { Text("e.g. NEW_EMAIL") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
                 if (error != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -369,8 +330,6 @@ fun BotFormDialog(
                                                     .getInstance(context).reconcileRoutes()
                                             TriggerType.MCP_EVENT ->
                                                 com.twent.core.bots.McpEventDispatcher.start()
-                                            TriggerType.COMPOSIO_EVENT ->
-                                                com.twent.core.bots.ComposioEventDispatcher.start()
                                             else -> {}
                                         }
                             repository.updateBot(bot)
@@ -388,8 +347,6 @@ fun BotFormDialog(
                                             .getInstance(context).reconcileRoutes()
                                     TriggerType.MCP_EVENT ->
                                         com.twent.core.bots.McpEventDispatcher.start()
-                                    TriggerType.COMPOSIO_EVENT ->
-                                        com.twent.core.bots.ComposioEventDispatcher.start()
                                     else -> {}
                                 }
                                 onSaved(saved)

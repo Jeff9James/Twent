@@ -1184,7 +1184,6 @@ private fun triggerDescription(bot: Bot): String {
         is TriggerSpec.Schedule -> "${spec.cronExpression} (${spec.timezone})"
         is TriggerSpec.Webhook -> "path=${spec.path}"
         is TriggerSpec.McpEvent -> "${spec.mcpServerId}/${spec.eventName}"
-        is TriggerSpec.ComposioEvent -> "${spec.toolkit}/${spec.triggerName}"
     }
     val triggerPart = if (detail.isBlank()) "trigger=$type" else "trigger=$type · $detail"
     return "agent=$agentLabel · $triggerPart"

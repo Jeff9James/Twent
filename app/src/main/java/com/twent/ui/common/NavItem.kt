@@ -27,7 +27,6 @@ sealed class NavItem(
     data object AgentCLIs : NavItem(R.string.nav_agent_clis, Icons.Outlined.Terminal, "agent_clis")
     data object MiniApps : NavItem(R.string.nav_mini_apps, Icons.Outlined.PhoneAndroid, "mini_apps")
     data object MCP : NavItem(R.string.nav_mcp, Icons.Outlined.AccountTree, "mcp")
-    data object Integrations : NavItem(R.string.nav_integrations, Icons.Outlined.Layers, "integrations")
     data object Workspace : NavItem(R.string.nav_workspace, Icons.Outlined.FolderOpen, "workspace")
     data object Terminal : NavItem(R.string.nav_terminal, Icons.Outlined.Code, "terminal")
     data object Permissions : NavItem(R.string.nav_permissions, Icons.Outlined.Security, "permissions")
@@ -54,7 +53,6 @@ val defaultNavGroups = listOf(
             NavItem.AgentCLIs,
             NavItem.Packages,
             NavItem.MiniApps,
-            NavItem.Integrations,
             NavItem.MCP,
             NavItem.Workspace,
             NavItem.Terminal

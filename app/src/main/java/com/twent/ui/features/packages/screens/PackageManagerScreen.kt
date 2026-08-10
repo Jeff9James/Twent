@@ -53,7 +53,6 @@ import com.twent.data.mcp.MCPRepository
 import com.twent.data.preferences.EnvPreferences
 import com.twent.data.skill.SkillRepository
 import com.twent.ui.features.packages.screens.mcp.components.MCPEnvironmentVariablesDialog
-import com.twent.ui.features.integrations.IntegrationsScreen
 import com.twent.data.model.ToolResult
 import com.twent.ui.features.packages.components.EmptyState
 import com.twent.ui.features.packages.components.PackageTab
@@ -346,37 +345,6 @@ fun PackageManagerScreen(
                     }
                 }
 
-                // Integrationstag
-                Tab(
-                    selected = selectedTab == PackageTab.INTEGRATIONS,
-                    onClick = { selectedTab = PackageTab.INTEGRATIONS },
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Extension,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = if (selectedTab == PackageTab.INTEGRATIONS)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            context.getString(R.string.nav_integrations),
-                            style = MaterialTheme.typography.bodySmall,
-                            softWrap = false,
-                            color = if (selectedTab == PackageTab.INTEGRATIONS)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
             }
 
             Box(
@@ -398,9 +366,6 @@ fun PackageManagerScreen(
                         )
                     }
 
-                    PackageTab.INTEGRATIONS -> {
-                        IntegrationsScreen()
-                    }
                     }
             }
 

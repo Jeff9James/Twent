@@ -80,7 +80,6 @@ android {
 
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"${localProperties.getProperty("GITHUB_CLIENT_ID")}\"")
         buildConfigField("String", "GITHUB_CLIENT_SECRET", "\"${localProperties.getProperty("GITHUB_CLIENT_SECRET")}\"")
-        buildConfigField("String", "COMPOSIO_API_KEY", "\"${localProperties.getProperty("COMPOSIO_API_KEY")}\"")
         buildConfigField("boolean", "ENABLE_LOGGING", "true")
         buildConfigField("boolean", "SPEAK_INSTRUCTIONS", "true")
         buildConfigField("String", "SUPABASE_URL", "\"https://cadlhnfgxvyzfddmchxw.supabase.co\"")
