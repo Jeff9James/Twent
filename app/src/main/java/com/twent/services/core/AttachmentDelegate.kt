@@ -127,10 +127,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                             captureNotifications()
                             return@withContext
                         }
-                        "location_capture" -> {
-                            captureLocation()
-                            return@withContext
-                        }
                     }
 
                     if (filePath.contains("/sdcard/.transforms/synthetic/picker/") ||
@@ -435,48 +431,6 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 } catch (e: Exception) {
                     _toastEvent.emit(context.getString(R.string.attachment_notifications_failed, e.message ?: ""))
                     AppLogger.e(TAG, "Error capturing notifications", e)
-                }
-            }
-
-    suspend fun captureLocation(highAccuracy: Boolean = true) =
-            withContext(Dispatchers.IO) {
-                try {
-                    // createtoolparameters
-                    val toolParams =
-                            listOf(
-                                    ToolParameter("high_accuracy", highAccuracy.toString()),
-                                    ToolParameter("timeout", "10") // 10timeout
-                            )
-
-                    // createtool
-                    val locationToolTask =
-                            AITool(name = "get_device_location", parameters = toolParams)
-
-                    val result = toolHandler.executeTool(locationToolTask)
-
-                    if (result.success) {
-                        val captureId = "location_${System.currentTimeMillis()}"
-                        val locationContent = result.result.toString()
-
-                        val attachmentInfo =
-                                AttachmentInfo(
-                                        filePath = captureId,
-                                        fileName = "location.json",
-                                        mimeType = "application/json",
-                                        fileSize = locationContent.length.toLong(),
-                                        content = locationContent
-                                )
-
-                        val currentList = _attachments.value
-                        _attachments.value = currentList + attachmentInfo
-
-                        _toastEvent.emit(context.getString(R.string.attachment_location_added))
-                    } else {
-                        _toastEvent.emit(context.getString(R.string.attachment_location_failed, result.error ?: context.getString(R.string.attachment_unknown_error)))
-                    }
-                } catch (e: Exception) {
-                    _toastEvent.emit(context.getString(R.string.attachment_location_failed, e.message ?: ""))
-                    AppLogger.e(TAG, "Error capturing location", e)
                 }
             }
 

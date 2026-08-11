@@ -211,8 +211,6 @@ fun getJsToolsDefinition(): String {
                 // getdevicenotify
                 getNotifications: (limit = 10, includeOngoing = false) => 
                     toolCall("get_notifications", { limit: parseInt(limit), include_ongoing: !!includeOngoing }),
-                getLocation: (highAccuracy = false, timeout = 10) => 
-                    toolCall("get_device_location", { high_accuracy: !!highAccuracy, timeout: parseInt(timeout) }),
                 shell: (command) => toolCall("execute_shell", { command }),
                 terminal: {
                     create: (sessionName) => toolCall("create_terminal_session", { session_name: sessionName }),

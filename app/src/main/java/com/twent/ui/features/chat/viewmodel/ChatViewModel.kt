@@ -1426,33 +1426,6 @@ fun sendUserMessage(
         }
     }
 
-    fun captureLocation() {
-        viewModelScope.launch {
-            try {
-                messageProcessingDelegate.updateUserMessage(TextFieldValue(""))
-
-                val currentChatId = chatHistoryDelegate.currentChatId.value
-                if (currentChatId == null) return@launch
-
-                messageProcessingDelegate.setInputProcessingStateForChat(
-                    currentChatId,
-                    InputProcessingState.Processing(context.getString(R.string.chat_fetching_location))
-                )
-                uiStateDelegate.showToast(context.getString(R.string.chat_fetching_location))
-
-                attachmentDelegate.captureLocation()
-
-                messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "Error capturing location", e)
-                uiStateDelegate.showToast(context.getString(R.string.chat_fetch_location_failed, e.message ?: ""))
-                val currentChatId = chatHistoryDelegate.currentChatId.value
-                if (currentChatId != null) {
-                    messageProcessingDelegate.setInputProcessingStateForChat(currentChatId, InputProcessingState.Idle)
-                }
-            }
-        }
-    }
 
     /**
      */

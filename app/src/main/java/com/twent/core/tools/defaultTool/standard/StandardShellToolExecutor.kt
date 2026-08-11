@@ -21,7 +21,8 @@ open class StandardShellToolExecutor(private val context: Context) {
 
     companion object {
         private const val TAG = "ADBToolExecutor"
-        private const val DEFAULT_TIMEOUT = 15000L // 15 seconds
+        private const val DEFAULT_TIMEOUT = 30000L // 30 seconds
+        private const val MAX_TIMEOUT = 300000L // 5 minutes
     }
 
     fun invoke(tool: AITool): ToolResult {
@@ -39,6 +40,16 @@ open class StandardShellToolExecutor(private val context: Context) {
         val command = tool.parameters.find { it.name == "command" }?.value ?: ""
         val sessionId = tool.parameters.find { it.name == "session_id" }?.value
 
+        // Honor the timeout_ms parameter (default 30s, capped at 5 min) so
+        // slow commands (npm install, apt install, builds) can opt into a
+        // longer bound without blocking the agent turn forever.
+        val timeoutMs = tool.parameters
+                .find { it.name == "timeout_ms" }
+                ?.value
+                ?.toLongOrNull()
+                ?.coerceIn(1000L, MAX_TIMEOUT)
+                ?: DEFAULT_TIMEOUT
+
         // Default behavior: always try to use terminal session first
         // This provides access to user-installed tools (googlesearch, node, python, etc.)
         val actualSessionId = if (!sessionId.isNullOrBlank()) {
@@ -48,7 +59,7 @@ open class StandardShellToolExecutor(private val context: Context) {
         }
 
         if (actualSessionId != null) {
-            return executeInTerminalSession(actualSessionId, command)
+            return executeInTerminalSession(actualSessionId, command, timeoutMs = timeoutMs)
         }
 
         // Fall back to Android shell if terminal not available
@@ -121,7 +132,7 @@ open class StandardShellToolExecutor(private val context: Context) {
     }
 
     /** Execute command in terminal session */
-    private fun executeInTerminalSession(sessionId: String, command: String, toolName: String = "execute_shell"): ToolResult {
+    private fun executeInTerminalSession(sessionId: String, command: String, toolName: String = "execute_shell", timeoutMs: Long = DEFAULT_TIMEOUT): ToolResult {
         return try {
             val terminal = Terminal.getInstance(context)
             val state = terminal.terminalState.value
@@ -149,7 +160,7 @@ open class StandardShellToolExecutor(private val context: Context) {
 
             try {
                 runBlocking {
-                    withTimeout(DEFAULT_TIMEOUT) {
+                    withTimeout(timeoutMs) {
                         outputFlow.collect { event ->
                             if (event.outputChunk.isNotEmpty()) {
                                 events.add(event.outputChunk)
@@ -161,7 +172,7 @@ open class StandardShellToolExecutor(private val context: Context) {
                     }
                 }
             } catch (e: TimeoutCancellationException) {
-                AppLogger.w(TAG, "Command execution timed out after ${DEFAULT_TIMEOUT}ms")
+                AppLogger.w(TAG, "Command execution timed out after ${timeoutMs}ms")
                 hasCompleted = true
             }
 

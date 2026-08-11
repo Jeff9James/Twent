@@ -731,46 +731,6 @@ data class NotificationData(val notifications: List<Notification>, val timestamp
     }
 }
 
-@Serializable
-data class LocationData(
-        val latitude: Double,
-        val longitude: Double,
-        val accuracy: Float,
-        val provider: String,
-        val timestamp: Long,
-        val rawData: String,
-        val address: String = "",
-        val city: String = "",
-        val province: String = "",
-        val country: String = ""
-) : ToolResultData() {
-    override fun toString(): String {
-        val sb = StringBuilder()
-        sb.appendLine("Device Location Information:")
-        sb.appendLine("Longitude: $longitude")
-        sb.appendLine("Latitude: $latitude")
-        sb.appendLine("Accuracy: $accuracy meters")
-        sb.appendLine("Provider: $provider")
-        sb.appendLine(
-                "Timestamp: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(java.util.Date(timestamp))}"
-        )
-
-        if (address.isNotEmpty()) {
-            sb.appendLine("Address: $address")
-        }
-        if (city.isNotEmpty()) {
-            sb.appendLine("City: $city")
-        }
-        if (province.isNotEmpty()) {
-            sb.appendLine("Province/State: $province")
-        }
-        if (country.isNotEmpty()) {
-            sb.appendLine("Country: $country")
-        }
-
-        return sb.toString()
-    }
-}
 
 /** Represents a simplified HTML node for computer desktop actions, focusing on interactability */
 @Serializable

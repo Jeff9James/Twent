@@ -1097,34 +1097,6 @@ object SystemToolPromptsInternal {
                                     )
                                 )
                         ),
-                        ToolPrompt(
-                            name = "get_device_location",
-                            description = "Get device location.",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "timeout",
-                                        type = "integer",
-                                        description = "optional, seconds",
-                                        required = false,
-                                        default = "10"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "high_accuracy",
-                                        type = "boolean",
-                                        description = "optional",
-                                        required = false,
-                                        default = "false"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "include_address",
-                                        type = "boolean",
-                                        description = "optional",
-                                        required = false,
-                                        default = "true"
-                                    )
-                                )
-                        )
                     )
             ),
             SystemToolPromptCategory(
@@ -2123,34 +2095,6 @@ object SystemToolPromptsInternal {
                                     )
                                 )
                         ),
-                        ToolPrompt(
-                            name = "get_device_location",
-                            description = "getdeviceinformation。",
-                            parametersStructured =
-                                listOf(
-                                    ToolParameterSchema(
-                                        name = "timeout",
-                                        type = "integer",
-                                        description = "optional，timeout（）",
-                                        required = false,
-                                        default = "10"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "high_accuracy",
-                                        type = "boolean",
-                                        description = "optional",
-                                        required = false,
-                                        default = "false"
-                                    ),
-                                    ToolParameterSchema(
-                                        name = "include_address",
-                                        type = "boolean",
-                                        description = "optional",
-                                        required = false,
-                                        default = "true"
-                                    )
-                                )
-                        )
                     )
             ),
             SystemToolPromptCategory(

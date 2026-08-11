@@ -30,7 +30,6 @@ import com.twent.ui.features.chat.screens.AIChatScreen
 import com.twent.ui.features.demo.screens.ShizukuDemoScreen
 import com.twent.ui.features.help.screens.HelpScreen
 import com.twent.ui.features.memory.screens.MemoryScreen
-import com.twent.ui.features.miniapp.MiniAppScreen
 import com.twent.ui.features.packages.screens.PackageManagerScreen
 import com.twent.ui.features.packages.screens.MCPMarketScreen
 import com.twent.ui.features.packages.screens.MCPManageScreen
@@ -391,22 +390,6 @@ sealed class Screen(
                 onNavigateBack = onGoBack,
                 editingIssue = editingIssue
             )
-        }
-    }
-
-    data object MiniApps : Screen(navItem = NavItem.MiniApps) {
-        @Composable
-        override fun Content(
-                navController: NavController,
-                navigateTo: ScreenNavigationHandler,
-                updateNavItem: NavItemChangeHandler,
-                onGoBack: () -> Unit,
-                hasBackgroundImage: Boolean,
-                onLoading: (Boolean) -> Unit,
-                onError: (String) -> Unit,
-                onGestureConsumed: (Boolean) -> Unit
-        ) {
-            MiniAppScreen(onGoBack = onGoBack)
         }
     }
 
@@ -1083,7 +1066,6 @@ object OperitRouter {
             NavItem.TokenConfig -> Screen.TokenConfig
             NavItem.UpdateHistory -> Screen.UpdateHistory
             NavItem.AgentCLIs -> Screen.AgentCLIs
-        NavItem.MiniApps -> Screen.MiniApps
         NavItem.Workspace -> Screen.Workspace
         NavItem.Terminal -> Screen.Terminal()
         else -> Screen.AiChat

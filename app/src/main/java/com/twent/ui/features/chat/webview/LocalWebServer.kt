@@ -49,13 +49,9 @@ private constructor(
         .followSslRedirects(true)
         .build()
 
-    // Mini-app root directory (for MINI_APP server type)
-    private var miniAppsRootPath: String? = null
-
     enum class ServerType {
         WORKSPACE,
-        COMPUTER,
-        MINI_APP
+        COMPUTER
     }
 
     companion object {
@@ -64,7 +60,6 @@ private constructor(
         // Port constants
         const val WORKSPACE_PORT = 8093
         const val COMPUTER_PORT = 8094
-        const val MINI_APP_PORT = 8095
 
         @Volatile
         private var instances = mutableMapOf<ServerType, LocalWebServer>()
@@ -95,19 +90,6 @@ private constructor(
                             computerRoot.absolutePath,
                             ServerType.COMPUTER
                         )
-                    }
-
-                    ServerType.MINI_APP -> {
-                        val miniAppsRoot = File(context.applicationContext.filesDir, "mini_apps")
-                        if (!miniAppsRoot.exists()) miniAppsRoot.mkdirs()
-                        LocalWebServer(
-                            context.applicationContext,
-                            MINI_APP_PORT,
-                            miniAppsRoot.absolutePath,
-                            ServerType.MINI_APP
-                        ).also {
-                            it.miniAppsRootPath = miniAppsRoot.absolutePath
-                        }
                     }
                 }
                 server
@@ -183,9 +165,6 @@ private constructor(
             ServerType.COMPUTER -> {
                 serveComputer(session)
             }
-            ServerType.MINI_APP -> {
-                serveMiniApp(session)
-            }
         }
     }
 
@@ -206,315 +185,6 @@ private constructor(
         return serveFileFromDisk(uri, mimeType)
     }
 
-    private fun serveMiniApp(session: IHTTPSession): Response {
-        val uri = session.uri
-
-        // Expected format: /mini_app/{id}/path/to/file
-        // Also handle legacy direct paths: /{id}/path/to/file
-        val (miniAppId, filePath) = parseMiniAppPath(uri)
-            ?: return newFixedLengthResponse(
-                Response.Status.BAD_REQUEST,
-                MIME_PLAINTEXT,
-                "Invalid mini-app path. Expected: /mini_app/{id}/file"
-            ).addCorsHeaders()
-
-        // Find the mini-app directory (try persistent first, then ephemeral)
-        val persistentDir = File(rootPath, "persistent/$miniAppId")
-        val ephemeralDir = File(rootPath, "ephemeral/$miniAppId")
-        val appDir = when {
-            persistentDir.exists() -> persistentDir
-            ephemeralDir.exists() -> ephemeralDir
-            else -> return newFixedLengthResponse(
-                Response.Status.NOT_FOUND,
-                MIME_PLAINTEXT,
-                "Mini-app not found: $miniAppId"
-            ).addCorsHeaders()
-        }
-
-        // Security check: ensure the file path doesn't escape the mini-app directory
-        val targetFile = File(appDir, filePath).canonicalFile
-        if (!targetFile.path.startsWith(appDir.canonicalPath)) {
-            return newFixedLengthResponse(
-                Response.Status.FORBIDDEN,
-                MIME_PLAINTEXT,
-                "Access denied"
-            ).addCorsHeaders()
-        }
-
-        if (!targetFile.exists() || !targetFile.isFile) {
-            return newFixedLengthResponse(
-                Response.Status.NOT_FOUND,
-                MIME_PLAINTEXT,
-                "File not found: $filePath"
-            ).addCorsHeaders()
-        }
-
-        val mimeType = getCustomMimeType(filePath)
-
-        return try {
-            val bytes = targetFile.readBytes()
-
-            if (mimeType == "text/html") {
-                val htmlContent = String(bytes, Charsets.UTF_8)
-                // Load the manifest to get the mini-app's declared nativeApis and aiFeatures.
-                // Defaults are used if the manifest is missing or older than the
-                // native-api/ai-features schema.
-                val (nativeApis, aiFeaturesCsv) = readMiniAppManifestDefaults(appDir)
-                val injectedHtml = injectMiniAppScripts(
-                    htmlContent = htmlContent,
-                    miniAppId = miniAppId,
-                    appType = appDir.name,
-                    nativeApis = nativeApis,
-                    aiFeaturesCsv = aiFeaturesCsv
-                )
-                return newFixedLengthResponse(Response.Status.OK, mimeType, injectedHtml).addCorsHeaders()
-            }
-
-            val inputStream = ByteArrayInputStream(bytes)
-            val response = newFixedLengthResponse(Response.Status.OK, mimeType, inputStream, bytes.size.toLong())
-            response.addCorsHeaders()
-            response
-        } catch (ioe: IOException) {
-            AppLogger.e(TAG, "Error reading mini-app file: $filePath", ioe)
-            newFixedLengthResponse(
-                Response.Status.INTERNAL_ERROR,
-                MIME_PLAINTEXT,
-                "Could not read file."
-            ).addCorsHeaders()
-        }
-    }
-
-    /**
-     * Read a mini-app's manifest.json and return the [Pair] of (nativeApis, aiFeaturesCsv).
-     * Returns empty defaults if the manifest is missing or malformed — the JS shim will
-     * fall back to textGen-only and no native APIs.
-     */
-    private fun readMiniAppManifestDefaults(appDir: File): Pair<Set<String>, String> {
-        return try {
-            val manifestFile = File(appDir, "manifest.json")
-            if (!manifestFile.exists()) return emptySet<String>() to "true,false,false,false"
-            val text = manifestFile.readText()
-            val obj = org.json.JSONObject(text)
-            val nativeApisArr = obj.optJSONArray("nativeApis")
-            val nativeApis = if (nativeApisArr != null) {
-                (0 until nativeApisArr.length()).mapNotNull { nativeApisArr.optString(it) }.toSet()
-            } else emptySet()
-            val aiObj = obj.optJSONObject("aiFeatures")
-            val aiCsv = if (aiObj != null) {
-                listOf(
-                    aiObj.optBoolean("textGen", true),
-                    aiObj.optBoolean("vision", false),
-                    aiObj.optBoolean("tts", false),
-                    aiObj.optBoolean("stt", false)
-                ).joinToString(",")
-            } else "true,false,false,false"
-            nativeApis to aiCsv
-        } catch (e: Throwable) {
-            AppLogger.w(TAG, "Failed to read mini-app manifest defaults for ${appDir.name}", e)
-            emptySet<String>() to "true,false,false,false"
-        }
-    }
-
-    /**
-     * Parse a mini-app path from the URI.
-     * Supports formats:
-     *   - /mini_app/{id}/file  (canonical)
-     *   - /{id}/file           (legacy/direct)
-     * Returns Pair(miniAppId, filePath) or null.
-     */
-    private fun parseMiniAppPath(uri: String): Pair<String, String>? {
-        val path = normalizeWebPath(uri).trimStart('/')
-        val segments = path.split('/')
-
-        return when {
-            // Format: /mini_app/{id}/file
-            segments.size >= 3 && segments[0] == "mini_app" -> {
-                val id = segments[1]
-                val filePath = segments.drop(2).joinToString("/")
-                id to (filePath.ifEmpty { "index.html" })
-            }
-            // Format: /{id}/file
-            segments.size >= 2 -> {
-                val id = segments[0]
-                val filePath = segments.drop(1).joinToString("/")
-                id to (filePath.ifEmpty { "index.html" })
-            }
-            else -> null
-        }
-    }
-
-    /**
-     * Inject permission checking and Operit mini-app bridge scripts into HTML.
-     *
-     * The injected `window.OperitMiniApp` namespace mirrors the native bridge
-     * shape so the mini-app JS can call into Kotlin via:
-     *   window.OperitMiniApp.native.location.getCurrent(...)
-     *   window.OperitMiniApp.ai.sendMessage("hi")
-     *   window.OperitMiniApp.storage.setItem("k", "v")
-     *
-     * The actual `native.*` / `ai.*` methods are backed by the WebView's
-     * `OperitMiniAppNative` Android JS interface (see [com.twent
-     * .ui.features.miniapp.MiniAppNativeBridge] and [MiniAppAiBridge]).
-     * The `OperitMiniApp` shim here is a thin JS-friendly wrapper that
-     * parses JSON responses and surfaces them as promises.
-     */
-    private fun injectMiniAppScripts(htmlContent: String, miniAppId: String, appType: String, nativeApis: Set<String>, aiFeaturesCsv: String): String {
-        val nativeApisJson = nativeApis.joinToString(",") { "\"${it.replace("\"", "\\\"")}\"" }
-        val aiFeaturesJson = aiFeaturesCsv.ifBlank { "true,false,false,false" }
-
-        // Inject a default viewport meta tag if the HTML doesn't already have one.
-        // Without `<meta name="viewport">`, the WebView renders at the default
-        // 980px desktop width and crops off the right side of the content.
-        // We add a mobile-friendly viewport that respects the device width and
-        // allows user scaling (pinch-to-zoom) up to 5x for accessibility.
-        val viewportTag = """<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">"""
-        val withViewport = if (htmlContent.contains(Regex("(?i)<meta\\s+name=[\"']viewport[\"']"))) {
-            htmlContent
-        } else if (htmlContent.contains("<head>", ignoreCase = true)) {
-            htmlContent.replace("<head>", "<head>\n    $viewportTag", ignoreCase = true)
-        } else {
-            // No <head> tag — prepend a minimal one with the viewport + our bridge
-            "<head>\n    $viewportTag\n</head>\n" + htmlContent
-        }
-
-        val bridgeScript = """
-        <script>
-        (function() {
-            window.__operit_mini_app_id = '$miniAppId';
-            window.__operit_mini_app_type = '$appType';
-            window.__operit_native_apis = [$nativeApisJson];
-            window.__operit_ai_features = '$aiFeaturesJson'.split(',');
-
-            function parseJsonResponse(raw) {
-                try {
-                    return typeof raw === 'string' ? JSON.parse(raw) : raw;
-                } catch (e) {
-                    return { success: false, error: 'invalid json from native', raw: String(raw) };
-                }
-            }
-
-            function callNative(method, args) {
-                return new Promise(function(resolve) {
-                    try {
-                        var raw = window.OperitMiniAppNative[method].apply(window.OperitMiniAppNative, args || []);
-                        resolve(parseJsonResponse(raw));
-                    } catch (e) {
-                        resolve({ success: false, error: String(e) });
-                    }
-                });
-            }
-
-            // Operit mini-app bridge
-            window.OperitMiniApp = {
-                storage: {
-                    getItem: function(key) {
-                        return localStorage.getItem(key);
-                    },
-                    setItem: function(key, value) {
-                        localStorage.setItem(key, value);
-                        if (window.__operitNotifyStorage) {
-                            window.__operitNotifyStorage();
-                        }
-                    },
-                    clear: function() {
-                        localStorage.clear();
-                    }
-                },
-                notify: function(message) {
-                    if (window.__operitNotify) {
-                        window.__operitNotify(message);
-                    } else {
-                        console.log('[Operit Notify]', message);
-                    }
-                },
-                getAppInfo: function() {
-                    return {
-                        id: window.__operit_mini_app_id,
-                        type: window.__operit_mini_app_type
-                    };
-                },
-                getCapabilities: function() {
-                    return parseJsonResponse(window.OperitMiniAppNative.getCapabilitiesJson());
-                },
-                requestPermission: function(apiId) {
-                    return callNative('requestApiPermission', [apiId]);
-                },
-                openAppSettings: function() {
-                    return callNative('openAppSettings', []);
-                },
-                isApiEnabled: function(apiId) {
-                    return callNative('isApiEnabled', [apiId]);
-                },
-                listEnabledApis: function() {
-                    return callNative('listEnabledApis', []);
-                },
-                // Native Android APIs (location, contacts, battery, etc.)
-                native: {
-                    location: {
-                        getCurrent: function(highAccuracy) {
-                            return callNative('getCurrentLocation', [highAccuracy !== false]);
-                        }
-                    },
-                    battery: {
-                        getLevel: function() { return callNative('getBatteryLevel', []); },
-                        isCharging: function() { return callNative('getBatteryLevel', []).then(function(r){ return r.success && r.isCharging; }); }
-                    },
-                    network: {
-                        getInfo: function() { return callNative('getNetworkInfo', []); },
-                        getWifi: function() { return callNative('getWifiInfo', []); }
-                    },
-                    contacts: {
-                        read: function(limit) { return callNative('readContacts', [limit || 100]); }
-                    },
-                    calendar: {
-                        read: function(beginMs, endMs, limit) { return callNative('readCalendarEvents', [beginMs, endMs, limit || 100]); }
-                    },
-                    media: {
-                        listImages: function(limit) { return callNative('listImagesJson', [limit || 50]); }
-                    },
-                    notifications: {
-                        show: function(title, body, channelId) { return callNative('showNotification', [title, body, channelId || 'mini_app_notifications']); }
-                    },
-                    system: {
-                        vibrate: function(ms) { return callNative('vibrate', [ms || 100]); },
-                        setFlashlight: function(on) { return callNative('setFlashlight', [!!on]); },
-                        setAlarm: function(triggerAt, label) { return callNative('setAlarm', [triggerAt, label || '']); }
-                    },
-                    sensors: {
-                        getReading: function(sensor, timeoutMs) { return callNative('getSensorReading', [sensor, timeoutMs || 500]); }
-                    },
-                    bluetooth: {
-                        getInfo: function() { return callNative('getBluetoothInfo', []); }
-                    },
-                    nfc: {
-                        isAvailable: function() { return callNative('isNfcAvailable', []); }
-                    },
-                    storage: {
-                        read: function(fileName) { return callNative('readPrivateFile', [fileName]); },
-                        write: function(fileName, contentBase64, mime) { return callNative('writePrivateFile', [fileName, contentBase64, mime || 'text/plain']); }
-                    }
-                },
-                // AI capabilities (text-gen, vision, tts, stt)
-                ai: {
-                    sendMessage: function(prompt, images) {
-                        var imagesJson = images ? JSON.stringify({ images: images }) : '';
-                        return callNative('aiSendMessage', [prompt, imagesJson]);
-                    },
-                    isVisionSupported: function() { return Promise.resolve(window.OperitMiniAppNative.aiIsVisionSupported()); },
-                    getModelName: function() { return Promise.resolve(window.OperitMiniAppNative.aiGetModelName()); },
-                    speak: function(text, languageCode) { return callNative('aiSpeak', [text, languageCode || null]); },
-                    listen: function(languageCode, maxDurationMs) { return callNative('aiListen', [languageCode || null, maxDurationMs || 10000]); },
-                    isTtsSupported: function() { return Promise.resolve(window.OperitMiniAppNative.aiIsTtsSupported()); },
-                    isSttSupported: function() { return Promise.resolve(window.OperitMiniAppNative.aiIsSttSupported()); },
-                    capabilities: function() { return callNative('aiCapabilities', []); }
-                }
-            };
-        })();
-        </script>
-        """.trimIndent()
-
-        return withViewport.replace("</body>", "$bridgeScript</body>", ignoreCase = true)
-    }
 
     private fun normalizeWebPath(path: String): String {
         var p = path.trim()
@@ -662,12 +332,7 @@ private constructor(
         val uri = session.uri
         return when {
             uri.startsWith("/api/proxy") -> {
-                // Only WORKSPACE and COMPUTER servers have proxy support
-                if (type == ServerType.MINI_APP) {
-                    newFixedLengthResponse(Response.Status.FORBIDDEN, MIME_PLAINTEXT, "Proxy not available for mini-apps").addCorsHeaders()
-                } else {
-                    handleProxyRequest(session)
-                }
+                handleProxyRequest(session)
             }
             uri.startsWith("/api/files") -> {
                 val path = session.parameters["path"]?.get(0) ?: ""

@@ -445,11 +445,6 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
                 computerServer.stop()
                 AppLogger.d(TAG, "app，alreadyoffAIservice")
             }
-            val miniAppServer = LocalWebServer.getInstance(applicationContext, LocalWebServer.ServerType.MINI_APP)
-            if (miniAppServer.isRunning()) {
-                miniAppServer.stop()
-                AppLogger.d(TAG, "app，alreadyoffMini-Appservice")
-            }
         } catch (e: Exception) {
             AppLogger.e(TAG, "offlocalWebservicefailed: ${e.message}", e)
         }

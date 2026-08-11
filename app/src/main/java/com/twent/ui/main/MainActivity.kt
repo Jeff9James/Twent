@@ -103,7 +103,6 @@ class MainActivity : ComponentActivity() {
     private var pendingSharedFileUris: List<Uri>? = null
 
     private var pendingSharedLinks: List<String>? = null
-    private var pendingNavigationDestination by mutableStateOf<String?>(null)
     private var pendingOAuthCallback: android.net.Uri? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -425,12 +424,6 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // If it's a mini-app navigation, process immediately
-        if (pendingNavigationDestination != null) {
-            // The LaunchedEffect in OperitApp will handle the navigation
-            return
-        }
-
         if (intent?.action == Intent.ACTION_VIEW ||
             intent?.action == Intent.ACTION_SEND ||
             intent?.action == Intent.ACTION_SEND_MULTIPLE
@@ -441,12 +434,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        // Handle internal navigation requests
-        intent?.getStringExtra("navigate_to")?.let { destination ->
-            pendingNavigationDestination = destination
-            AppLogger.d(TAG, "Received internal navigation to: $destination")
-        }
-
         val uri = intent?.data
         if (uri != null && (uri.scheme == "operit" || uri.scheme == "twent")) {
             when (uri.host) {
@@ -847,7 +834,6 @@ class MainActivity : ComponentActivity() {
                                 OperitApp(
                                         initialNavItem = initialNavItem,
                                         toolHandler = toolHandler,
-                                        pendingNavigationDestination = pendingNavigationDestination,
                                         pendingOAuthCallback = pendingOAuthCallback
                                 )
                             }

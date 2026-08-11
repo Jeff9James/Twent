@@ -28,7 +28,7 @@ When no external tool applies, choose by scenario:
 
 **Inline Interactive Content (GenUI)**: For charts, dashboards, calculators, tables, visualizations, or ANY interactive UI that belongs IN the chat conversation, ALWAYS use `<genui>` tags. Write OpenUI Lang inside `<genui>...</genui>` — the app renders it as live Compose UI inline. This is the PREFERRED method for in-chat interactive content.
 
-**Mini-App Creation**: Use `create_mini_app` ONLY for standalone apps that need persistent storage, native APIs, or AI features — NOT for inline visualizations. If the user asks for a chart, dashboard, calculator, or any visual display in the chat, use `<genui>` instead.
+**Web Development (ON DEMAND)**: If the user asks you to build a website or web app, build it as real project files with your file/shell tools — write HTML/CSS/JS (or a framework like React/Vite if appropriate) into a project directory in the Ubuntu Linux environment (environment=\"linux\"), then run a dev server with `execute_shell` (e.g. `cd /path/to/project && npm run dev`, with `timeout_ms` set high for the initial `npm install`). Give the user the localhost URL. If the user wants it deployed, prepare the project (git init, build), and provide the exact deploy commands for the target (GitHub Pages, Cloudflare Pages, Vercel, Netlify) — the user runs the authenticated step or provides a token. Only do this when the user asks for a website; for inline visuals in chat, use `<genui>` instead.
 
 **File Generation**: Generate professional files using Python + shell tools. Save to /sdcard/Download/."""
 

@@ -7,7 +7,6 @@
     <string name="model">Model</string>
     <!-- Navigation -->
     <string name="nav_ai_chat">Agent Chat</string>
-    <string name="nav_mini_apps">Mini-Apps</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_about">System Info</string>
     <string name="nav_packages">Plugins</string>
@@ -2417,8 +2416,6 @@
     <string name="chat_capture_screen_failed">Failed to capture screen content: %1$s</string>
     <string name="chat_fetching_notifications">Fetching current notifications...</string>
     <string name="chat_fetch_notifications_failed">Failed to fetch notifications: %1$s</string>
-    <string name="chat_fetching_location">Fetching location information...</string>
-    <string name="chat_fetch_location_failed">Failed to fetch location: %1$s</string>
     <string name="chat_attaching_memory_folders">Attaching memory folders...</string>
     <string name="chat_attach_memory_folders_failed">Failed to attach memory folders: %1$s</string>
     <string name="chat_voice_service_init_failed">Voice service initialization failed, please check settings</string>
@@ -3875,7 +3872,6 @@
     <string name="attachment_file">File</string>
     <string name="attachment_screen_content">Screen Content</string>
     <string name="attachment_notifications">Notifications</string>
-    <string name="attachment_location">Location</string>
     <string name="attachments_count">Attachments (%1$d)</string>
     <!-- Workspace -->
     <string name="select_file_to_reference">Select file to reference</string>
@@ -4277,8 +4273,6 @@
     <string name="toolreg_stop_app_desc">Stop app: %1$s</string>
     <string name="toolreg_get_notifications_desc_with_ongoing">Get notifications (max %1$s), including ongoing</string>
     <string name="toolreg_get_notifications_desc">Get notifications (max %1$s)</string>
-    <string name="toolreg_get_device_location_high_accuracy_desc">Get device location (high accuracy)</string>
-    <string name="toolreg_get_device_location_desc">Get device location</string>
     <string name="toolreg_get_page_info_desc">Get current page info</string>
     <string name="toolreg_capture_screenshot_desc">Capture screenshot and return file path</string>
     <string name="toolreg_run_ui_subagent_desc">Run UI sub-agent: %1$s (max %2$s steps)</string>
@@ -4292,11 +4286,6 @@
     <string name="toolreg_ffmpeg_convert_desc">Convert video: %1$s → %2$s</string>
     <string name="toolreg_text_to_speech_desc">Speak text: %1$s</string>
     <string name="toolreg_speech_to_text_desc">Speech recognition (language: %1$s)</string>
-    <string name="toolreg_create_mini_app_desc">Create mini-app: %1$s (%2$s)</string>
-    <string name="toolreg_refine_mini_app_desc">Refine mini-app: %1$s (%2$s in %3$s)</string>
-    <string name="toolreg_get_mini_app_desc">Get mini-app details: %1$s</string>
-    <string name="toolreg_list_mini_apps_desc">List all available mini-apps</string>
-    <string name="toolreg_delete_mini_app_desc">Delete mini-app: %1$s</string>
     <!-- Skill Market -->
     <string name="available_skills_market">Available Skills</string>
     <string name="beta_plan">Beta Program</string>
@@ -4795,8 +4784,6 @@
     <string name="attachment_notifications_added">Current notifications added</string>
     <string name="attachment_notifications_failed">Failed to get notifications: %1$s</string>
     <string name="attachment_unknown_error">Unknown error</string>
-    <string name="attachment_location_added">Current location added</string>
-    <string name="attachment_location_failed">Failed to get location: %1$s</string>
     <string name="attachment_time_added">Current time added</string>
     <string name="attachment_time_failed">Failed to get time: %1$s</string>
     <string name="attachment_no_memory_folder">No memory folders selected</string>
@@ -5364,8 +5351,6 @@
     <string name="sys_op_install_request_sent">Install request sent, user confirmation required.</string>
     <string name="sys_op_uninstall_request_sent">Uninstall request sent, user confirmation required.</string>
     <string name="sys_op_stop_app_requested">Requested to stop app background process.</string>
-    <string name="sys_op_location_permission_not_granted">Location permission not granted, please enable location permission in app settings</string>
-    <string name="sys_op_cannot_get_location">Cannot get location information, please ensure location service is enabled</string>
     <!-- MarkdownConverter -->
     <string name="markdown_parse_failed">Failed to parse Markdown format: %1$s</string>
     <string name="markdown_import_from">Import from Markdown</string>
@@ -5518,23 +5503,5 @@
     <string name="repo_bookmark_delete">Delete</string>
     <string name="select_all">Select All</string>
     <string name="deselect_all">Deselect All</string>
-    <!-- Mini-app browser-tab viewer -->
-    <string name="miniapp_loading">Loading mini-app…</string>
-    <string name="miniapp_failed_title">Couldn\'t load mini-app</string>
-    <string name="miniapp_retry">Retry</string>
-    <string name="miniapp_url_copied">URL copied</string>
-    <string name="miniapp_data_cleared">Mini-app data cleared</string>
-    <string name="miniapp_menu_open_browser">Open in browser</string>
-    <string name="miniapp_menu_copy_url">Copy URL</string>
-    <string name="miniapp_menu_switch_desktop">Switch to desktop site</string>
-    <string name="miniapp_menu_switch_mobile">Switch to mobile site</string>
-    <string name="miniapp_menu_clear_data">Clear mini-app data</string>
-    <string name="miniapp_clear_data_title">Clear mini-app data?</string>
-    <string name="miniapp_clear_data_message">This will sign the mini-app out of any services and reset its saved preferences. The mini-app itself will not be deleted.</string>
-    <string name="miniapp_clear_data_confirm">Clear</string>
-    <string name="miniapp_cancel">Cancel</string>
-    <string name="miniapp_reload">Reload</string>
-    <string name="miniapp_more_options">More options</string>
-    <string name="miniapp_desktop_mode">Desktop mode</string>
     <string name="microphone_permission_denied_toast">Microphone permission denied</string>
 </resources>

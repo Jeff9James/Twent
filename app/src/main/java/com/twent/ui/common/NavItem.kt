@@ -25,7 +25,6 @@ sealed class NavItem(
     data object TokenConfig : NavItem(R.string.nav_token_config, Icons.Outlined.Key, "token_config")
     data object UpdateHistory : NavItem(R.string.nav_update_history, Icons.Outlined.History, "update_history")
     data object AgentCLIs : NavItem(R.string.nav_agent_clis, Icons.Outlined.Terminal, "agent_clis")
-    data object MiniApps : NavItem(R.string.nav_mini_apps, Icons.Outlined.PhoneAndroid, "mini_apps")
     data object MCP : NavItem(R.string.nav_mcp, Icons.Outlined.AccountTree, "mcp")
     data object Workspace : NavItem(R.string.nav_workspace, Icons.Outlined.FolderOpen, "workspace")
     data object Terminal : NavItem(R.string.nav_terminal, Icons.Outlined.Code, "terminal")
@@ -52,7 +51,6 @@ val defaultNavGroups = listOf(
             NavItem.MemoryBase,
             NavItem.AgentCLIs,
             NavItem.Packages,
-            NavItem.MiniApps,
             NavItem.MCP,
             NavItem.Workspace,
             NavItem.Terminal

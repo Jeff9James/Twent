@@ -58,7 +58,6 @@ data class NavGroup(@StringRes val titleResId: Int, val items: List<NavItem>)
 fun OperitApp(
     initialNavItem: NavItem = NavItem.AiChat,
     toolHandler: AIToolHandler? = null,
-    pendingNavigationDestination: String? = null,
     pendingOAuthCallback: android.net.Uri? = null
 ) {
     // ── Auth gate ──────────────────────────────────────────────────
@@ -97,21 +96,6 @@ fun OperitApp(
         mutableStateOf(OperitRouter.getScreenForNavItem(initialNavItem))
     }
     val backStack = remember { mutableStateListOf<Screen>() }
-
-    // Handle pending navigation from external intents (e.g. floating chat)
-    LaunchedEffect(pendingNavigationDestination) {
-        if (!pendingNavigationDestination.isNullOrBlank()) {
-            val targetNavItem = when (pendingNavigationDestination) {
-                "mini_apps" -> NavItem.MiniApps
-                else -> null
-            }
-            targetNavItem?.let { navItem ->
-                selectedItem = navItem
-                currentScreen = OperitRouter.getScreenForNavItem(navItem)
-                backStack.clear()
-            }
-        }
-    }
 
     var isNavigatingBack by remember { mutableStateOf(false) }
 
@@ -199,7 +183,6 @@ fun OperitApp(
             NavItem.Terminal,
             NavItem.Workspace,
             NavItem.Tasks,
-            NavItem.MiniApps,
             NavItem.AgentCLIs,
             NavItem.Packages
         )

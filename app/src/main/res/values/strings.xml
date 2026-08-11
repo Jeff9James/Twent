@@ -378,9 +378,6 @@
 <string name="attachment_current_time">Attachment Current Time</string>
 <string name="attachment_file">Attachment File</string>
 <string name="attachment_file_not_exist">Attachment File Not Exist</string>
-<string name="attachment_location">Attachment Location</string>
-<string name="attachment_location_added">Attachment Location Added</string>
-<string name="attachment_location_failed">Attachment Location Failed</string>
 <string name="attachment_location_full_screen">Attachment Location Full Screen</string>
 <string name="attachment_location_full_screen_simple">Attachment Location Full Screen Simple</string>
 <string name="attachment_media_process_failed">Attachment Media Process Failed</string>
@@ -728,15 +725,10 @@
 <string name="chat_default_config_incomplete">Chat Default Config Incomplete</string>
 <string name="chat_display_mode">Chat Display Mode</string>
 <string name="chat_execute_command_failed">Chat Execute Command Failed</string>
-<string name="chat_fetch_location_failed">Chat Fetch Location Failed</string>
 <string name="chat_fetch_notifications_failed">Chat Fetch Notifications Failed</string>
-<string name="chat_fetching_location">Chat Fetching Location</string>
-<string name="chat_fetching_notifications">Chat Fetching Notifications</string>
 <string name="chat_fetching_screen_content">Chat Fetching Screen Content</string>
-<string name="chat_fullscreen_input">Chat Fullscreen Input</string>
 <string name="chat_generate_share_image_failed">Chat Generate Share Image Failed</string>
 <string name="chat_history">Chat History</string>
-<string name="chat_history_convert_format_failed">Chat History Convert Format Failed</string>
 <string name="chat_history_empty_no_update">Chat History Empty No Update</string>
 <string name="chat_history_imported_file_empty">Chat History Imported File Empty</string>
 <string name="chat_history_overview">Chat History Overview</string>
@@ -2396,7 +2388,6 @@
 <string name="nav_about">Nav About</string>
 <string name="nav_agent_clis">Agent CLIs</string>
     <string name="nav_workspace">Workspace</string>
-    <string name="nav_mini_apps">Mini Apps</string>
     <string name="nav_ai_chat">Nav Ai Chat</string>
 <string name="nav_group_ai_features">Nav Group Ai Features</string>
 <string name="nav_group_system">Nav Group System</string>
@@ -3705,14 +3696,11 @@
 <string name="switch_engine">Switch Engine</string>
 <string name="sys_op_cannot_get_location">Sys Op Cannot Get Location</string>
 <string name="sys_op_install_request_sent">Sys Op Install Request Sent</string>
-<string name="sys_op_location_permission_not_granted">Sys Op Location Permission Not Granted</string>
 <string name="sys_op_must_provide_apk_path">Sys Op Must Provide Apk Path</string>
-<string name="sys_op_stop_app_requested">Sys Op Stop App Requested</string>
 <string name="sys_op_uninstall_request_sent">Sys Op Uninstall Request Sent</string>
 <string name="system_display_settings">System Display Settings</string>
 <string name="system_font">System Font</string>
 <string name="system_group">System Group</string>
-<string name="system_tags">System Tags</string>
 <string name="tab_config">Tab Config</string>
 <string name="tab_number">Tab Number</string>
 <string name="table_block">Table Block</string>
@@ -3946,16 +3934,10 @@
 
 <string name="toolreg_find_files_desc">Toolreg Find Files Desc</string>
 <string name="toolreg_get_chat_messages_desc">Toolreg Get Chat Messages Desc</string>
-<string name="toolreg_get_device_location_desc">Toolreg Get Device Location Desc</string>
-<string name="toolreg_get_device_location_high_accuracy_desc">Toolreg Get Device Location High Accuracy Desc</string>
 <string name="toolreg_get_memory_by_title_desc">Toolreg Get Memory By Title Desc</string>
-<string name="toolreg_get_notifications_desc">Toolreg Get Notifications Desc</string>
-<string name="toolreg_get_notifications_desc_with_ongoing">Toolreg Get Notifications Desc With Ongoing</string>
 <string name="toolreg_get_system_setting_desc">Toolreg Get System Setting Desc</string>
 <string name="toolreg_grep_code_desc">Toolreg Grep Code Desc</string>
 <string name="toolreg_grep_code_with_file_pattern_desc">Toolreg Grep Code With File Pattern Desc</string>
-<string name="toolreg_grep_context_desc">Toolreg Grep Context Desc</string>
-<string name="toolreg_http_request_desc">Toolreg Http Request Desc</string>
 <string name="toolreg_install_app_desc">Toolreg Install App Desc</string>
 <string name="toolreg_link_memories_desc">Toolreg Link Memories Desc</string>
 <string name="toolreg_list_chats_desc">Toolreg List Chats Desc</string>
@@ -3984,11 +3966,6 @@
 <string name="toolreg_share_file_desc">Toolreg Share File Desc</string>
 <string name="toolreg_sleep_desc">Toolreg Sleep Desc</string>
 <string name="toolreg_speech_to_text_desc">Toolreg Speech To Text Desc</string>
-<string name="toolreg_create_mini_app_desc">Create mini-app: {0} ({1})</string>
-<string name="toolreg_refine_mini_app_desc">Refine mini-app: {0} ({1} in {2})</string>
-<string name="toolreg_get_mini_app_desc">Get mini-app details: {0}</string>
-<string name="toolreg_list_mini_apps_desc">List all available Mini-Apps</string>
-<string name="toolreg_delete_mini_app_desc">DeleteMini-App: {0}</string>
 <string name="toolreg_start_app_desc">Toolreg Start App Desc</string>
 <string name="toolreg_start_chat_service_desc">Toolreg Start Chat Service Desc</string>
 <string name="toolreg_create_bot_desc">Create a new bot named \'%1$s\' that fires its pre-configured prompt on a trigger. Use for tasks the user wants automated — daily summaries, scheduled posts, webhook-driven handlers. The bot uses the SAME AI Agent, system prompts, and tools as chat; only the initial user message is pre-set by the bot\'s prompt. Optional agent_type selects which agent runs it: AI_CHAT (default, standard chat agent) or OVERLAY (the overlay agent — UI automation and on-screen explanations; replies with a short spoken message and returns a full report of what it did). You can start the bot\'s prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the bot runs, so the bot doesn\'t waste steps opening it. MEDIA GENERATION: for a bot that produces AI-generated assets (image/video/audio/music/3d), set agent_type=OVERLAY plus media_type to the matching category — the configured generator from Settings is auto-tagged by the system at run time.</string>
@@ -4483,24 +4460,6 @@
     <string name="deselect_all">Deselect All</string>
     <string name="loading">Loading…</string>
     <string name="error_loading_skills">Error loading skills: %s</string>
-    <!-- Mini-app browser-tab viewer -->
-    <string name="miniapp_loading">Loading mini-app…</string>
-    <string name="miniapp_failed_title">Couldn\'t load mini-app</string>
-    <string name="miniapp_retry">Retry</string>
-    <string name="miniapp_url_copied">URL copied</string>
-    <string name="miniapp_data_cleared">Mini-app data cleared</string>
-    <string name="miniapp_menu_open_browser">Open in browser</string>
-    <string name="miniapp_menu_copy_url">Copy URL</string>
-    <string name="miniapp_menu_switch_desktop">Switch to desktop site</string>
-    <string name="miniapp_menu_switch_mobile">Switch to mobile site</string>
-    <string name="miniapp_menu_clear_data">Clear mini-app data</string>
-    <string name="miniapp_clear_data_title">Clear mini-app data?</string>
-    <string name="miniapp_clear_data_message">This will sign the mini-app out of any services and reset its saved preferences. The mini-app itself will not be deleted.</string>
-    <string name="miniapp_clear_data_confirm">Clear</string>
-    <string name="miniapp_cancel">Cancel</string>
-    <string name="miniapp_reload">Reload</string>
-    <string name="miniapp_more_options">More options</string>
-    <string name="miniapp_desktop_mode">Desktop mode</string>
     <string name="microphone_permission_denied_toast">Microphone Permission Denied Toast</string>
 
     <!-- Token Usage Dashboard -->

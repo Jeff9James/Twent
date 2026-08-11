@@ -1330,8 +1330,7 @@ class GenUiLibrary {
             "Positional args only — Stack([a], 'row', 'l'), NOT Stack([a], direction: 'row').",
             "Forward references allowed. Define `root` first, then children breadth-first.",
             "Use @Each(arr, var, template) for per-row rendering. Example: @Each(data.rows, 'r', Text(r.name)).",
-            "Available system tools (Android): get_device_location, send_notification, toast, take_photo, read_file, get_notifications, get_system_setting, list_installed_apps, text_to_speech, speech_to_text, calendar_*, contacts_*, and 100+ more.",
-            "Mini apps generated via create_mini_app are also GenUI Lang programs — they can include Android system queries."
+            "Available system tools (Android): send_notification, toast, take_photo, read_file, get_notifications, get_system_setting, list_installed_apps, text_to_speech, speech_to_text, calendar_*, contacts_*, and 100+ more."
         ),
         builtins = BuiltinDocs(
             name = "Built-ins (@-prefixed functions)",

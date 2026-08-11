@@ -31,11 +31,8 @@ import kotlinx.coroutines.withContext
  * round-trip through the LLM's tool registry.
  *
  * Naming convention: tools in the LLM system are the standard Android
- * tool names (e.g. `get_device_location`, `send_notification`, `toast`,
- * `read_file`, `text_to_speech`, etc.). The `create_mini_app` LLM tool
- * is NOT routed through this bridge — the `create_mini_app` tool is
- * registered in `ToolRegistration.kt` and writes HTML/CSS/JS directly
- * to `MiniAppManager` (data/miniapp/). This adapter is used by the
+ * tool names (e.g. `send_notification`, `toast`,
+ * `read_file`, `text_to_speech`, etc.). This adapter is used by the
  * in-chat GenUI renderer only.
  */
 class AndroidToolBridge(
@@ -50,10 +47,7 @@ class AndroidToolBridge(
 
         /**
          * Singleton accessor. Used by the in-chat GenUI renderer to obtain
-         * a shared bridge instance for Query/Mutation tool calls. The
-         * mini-app LLM tools (`create_mini_app` etc.) live in
-         * `ToolRegistration.kt` and write directly to `MiniAppManager` —
-         * they do NOT route through this bridge.
+         * a shared bridge instance for Query/Mutation tool calls.
          */
         fun getInstance(context: Context): AndroidToolBridge {
             return INSTANCE ?: synchronized(this) {
