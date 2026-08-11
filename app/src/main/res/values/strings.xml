@@ -4473,4 +4473,14 @@
 
     <!-- Chat Input -->
     <string name="chat_input_placeholder">What would you like to get done?</string>
+<string name="chat_fetching_notifications">Chat Fetching Notifications</string>
+<string name="chat_fullscreen_input">Chat Fullscreen Input</string>
+<string name="chat_history_convert_format_failed">Chat History Convert Format Failed</string>
+<string name="sys_op_stop_app_requested">Sys Op Stop App Requested</string>
+<string name="system_tags">System Tags</string>
+<string name="toolreg_get_notifications_desc">Toolreg Get Notifications Desc</string>
+<string name="toolreg_get_notifications_desc_with_ongoing">Toolreg Get Notifications Desc With Ongoing</string>
+<string name="toolreg_grep_context_desc">Toolreg Grep Context Desc</string>
+<string name="toolreg_http_request_desc">Toolreg Http Request Desc</string>
+<string name="attachment_location">Attachment Location</string>
 </resources>
