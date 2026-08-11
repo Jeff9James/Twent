@@ -91,7 +91,6 @@ fun ShizukuDemoScreen(
     val hasOverlayPermission by remember { derivedStateOf { uiState.hasOverlayPermission.value } }
     val hasBatteryOptimizationExemption by remember { derivedStateOf { uiState.hasBatteryOptimizationExemption.value } }
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
-    val hasLocationPermission by remember { derivedStateOf { uiState.hasLocationPermission.value } }
     val isOperitTerminalInstalled by remember { derivedStateOf { uiState.isOperitTerminalInstalled.value } }
     val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
     val showAccessibilityWizard by remember { derivedStateOf { uiState.showAccessibilityWizard.value } }
@@ -105,20 +104,6 @@ fun ShizukuDemoScreen(
 
     // Accessibility guide dialog state
     var showA11yGuide by remember { mutableStateOf(false) }
-
-    // Location permission launcher
-    val locationPermissionLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestMultiplePermissions()
-        ) { permissions ->
-            val fineLocationGranted =
-                permissions[android.Manifest.permission.ACCESS_FINE_LOCATION] ?: false
-            val coarseLocationGranted =
-                permissions[android.Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
-            if (fineLocationGranted || coarseLocationGranted) {
-                scope.launch(Dispatchers.IO) { viewModel.refreshStatus(context) }
-            }
-        }
 
     // Microphone permission launcher
     var hasMicrophonePermission by remember { mutableStateOf(false) }
@@ -341,22 +326,6 @@ fun ShizukuDemoScreen(
                             } catch (e: Exception) {
                                 Toast.makeText(context, context.getString(R.string.cannot_open_overlay_settings), Toast.LENGTH_SHORT).show()
                             }
-                        }
-                    )
-
-                    PermissionCard(
-                        name = "Location",
-                        description = "Location access",
-                        icon = Icons.Outlined.LocationOn,
-                        isGranted = hasLocationPermission,
-                        isRequired = false,
-                        onClick = {
-                            locationPermissionLauncher.launch(
-                                arrayOf(
-                                    android.Manifest.permission.ACCESS_FINE_LOCATION,
-                                    android.Manifest.permission.ACCESS_COARSE_LOCATION
-                                )
-                            )
                         }
                     )
 

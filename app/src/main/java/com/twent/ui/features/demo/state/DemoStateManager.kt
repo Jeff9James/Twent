@@ -157,7 +157,6 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
                     context = context,
                     updateOperitTerminalInstalled = { _uiState.value.isOperitTerminalInstalled.value = it },
                     updateStoragePermission = { _uiState.value.hasStoragePermission.value = it },
-                    updateLocationPermission = { _uiState.value.hasLocationPermission.value = it },
                     updateOverlayPermission = { _uiState.value.hasOverlayPermission.value = it },
                     updateBatteryOptimizationExemption = {
                         _uiState.value.hasBatteryOptimizationExemption.value = it
@@ -255,7 +254,6 @@ suspend fun refreshPermissionsAndStatus(
     context: Context,
     updateOperitTerminalInstalled: (Boolean) -> Unit,
     updateStoragePermission: (Boolean) -> Unit,
-    updateLocationPermission: (Boolean) -> Unit,
     updateOverlayPermission: (Boolean) -> Unit,
     updateBatteryOptimizationExemption: (Boolean) -> Unit,
     updateAccessibilityServiceEnabled: (Boolean) -> Unit,
@@ -314,15 +312,6 @@ suspend fun refreshPermissionsAndStatus(
         }
     updateStoragePermission(hasStoragePermission)
 
-    // Check location permission
-    val hasLocationPermission =
-        context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                context.checkSelfPermission(
-                    android.Manifest.permission.ACCESS_COARSE_LOCATION
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    updateLocationPermission(hasLocationPermission)
-
     // Check overlay permission
     val hasOverlayPermission = Settings.canDrawOverlays(context)
     updateOverlayPermission(hasOverlayPermission)
@@ -378,7 +367,6 @@ data class DemoScreenState(
         val hasOverlayPermission: MutableState<Boolean> = mutableStateOf(false),
         val hasBatteryOptimizationExemption: MutableState<Boolean> = mutableStateOf(false),
         val hasAccessibilityServiceEnabled: MutableState<Boolean> = mutableStateOf(false),
-        val hasLocationPermission: MutableState<Boolean> = mutableStateOf(false),
         val hasDigitalAssistantPermission: MutableState<Boolean> = mutableStateOf(false),
 
         // UI states
