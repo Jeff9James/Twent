@@ -19,7 +19,7 @@ object ComprehensiveToolOverview {
 ### CRITICAL: Parameter Uncertainty Protocol
 If you are NOT 100% CERTAIN about a tool parameter value, you MUST:
 1. Do NOT call the tool with a guessed value.
-2. Instead, respond in plain text and ask the user to clarify.
+2. Instead, call the `clarify` tool: `<tool name="clarify"><param name="question">your question here</param></tool>`. It shows the user an in-chat card with your question and an answer text field, waits for their answer, and returns it to you — your response does NOT end, you continue right after.
 3. Examples of uncertainty: unknown file path, unverified URL, wrong parameter type.
 
 ### CRITICAL: Tool Existence Check
@@ -36,8 +36,8 @@ Try a different approach or ask the user for guidance.
 
 ### When NOT to call tools
 - Simple factual questions → answer directly without tools
-- Clarification needed → ask the user instead of guessing
-- Task is ambiguous → ask for details before acting
+- Clarification needed → use the `clarify` tool instead of guessing (it shows an in-chat question card + answer field and returns the user's answer to you)
+- Task is ambiguous → ask for details with `clarify` before acting
 
 ## ═══════════════════════════════════════════════════════════════════
 ## COMPREHENSIVE TOOL OVERVIEW - YOUR CAPABILITIES
@@ -137,6 +137,7 @@ Only the `tw_*` tools below exist. DO NOT fabricate other tool names.
 ### 9. CHAT & CONVERSATION TOOLS
 ════════════════════════════════════════════════════════════════════════
 
+• clarify(question) - Ask the user a clarifying question via an in-chat card (question title + answer text field). Waits for their answer and returns it to you; the response continues, it does not end.
 • create_new_chat - Create new chat session
 • list_chats - List all chats (with filtering/sorting)
 • find_chat - Find specific chat by title

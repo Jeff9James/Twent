@@ -3978,6 +3978,11 @@
 <string name="toolreg_request_approval_desc">Request human or head-agent approval for a decision. Use when an action is consequential and you want a human/head-agent to weigh in before you proceed. The request shows up in the Tasks page\'s Pending Approvals section. You must pass run_id, chat_id, and bot_id (the latter may be "(none)" for head-agent runs) — these come from the [Run context] block in your initial user message. After calling this, end your current turn — the response is delivered via a follow-up run in the same chatId.</string>
 <string name="toolreg_provide_approval_desc">Answer a pending approval request. Use this when you (the head chat agent) see a pending request from another run and want to decide on the user\'s behalf. Provide the approval_id and your decision as the response. The original requesting run will continue via a follow-up run in the same chatId.</string>
 <string name="toolreg_list_pending_approvals_desc">List all pending approval requests. Use to find decisions that need attention.</string>
+<string name="toolreg_clarify_desc">Ask the user a clarifying question: %1$s. Shows an in-chat card with the question and an answer text field; the user\'s answer is returned so you can continue.</string>
+<string name="clarify_card_title">Clarify</string>
+<string name="clarify_card_answer_placeholder">Type your answer...</string>
+<string name="clarify_card_submit">Submit</string>
+<string name="clarify_card_skip">Skip</string>
 <string name="toolreg_stop_app_desc">Toolreg Stop App Desc</string>
 <string name="toolreg_stop_chat_service_desc">Toolreg Stop Chat Service Desc</string>
 <string name="toolreg_switch_chat_desc">Toolreg Switch Chat Desc</string>

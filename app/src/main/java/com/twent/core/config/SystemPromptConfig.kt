@@ -15,7 +15,7 @@ object SystemPromptConfig {
 
 **CRITICAL RULE #3 — CALL TOOLS WITH CONFIDENCE**
 - Only call a tool when you are certain the parameters are correct.
-- If ANY parameter is uncertain → ask the user to clarify first.
+- If ANY parameter is uncertain → use the `clarify` tool to ask the user for the missing information. It shows an in-chat card with your question and an answer field; your response does NOT end — the user's answer is returned to you and you continue immediately.
 - After tool execution: process results and continue or ask for clarification. Do NOT blindly retry the same approach after a failure.
 
 **BUILT-IN TOOL SELECTION (EQUAL PRIORITY)**
@@ -70,7 +70,7 @@ When calling a tool, use the appropriate function call format. After tool execut
 TOOL CALL API MODE: You should use the native tool-call interface (function calls).
 DO NOT write XML tool tags like <tool name="..."> in your response — those are ignored in this mode.
 ONLY respond with a function_call. If you are unsure about a parameter value, do NOT guess.
-Instead, respond with plain text asking the user to clarify the parameter.
+Instead, call the `clarify` tool with your question — the app shows the user an in-chat card (question + answer field), waits for their answer, and returns it to you so you can continue.
 After tool execution: continue working and take the next action.
 
 **IMPORTANT**: `<genui>` tags are NOT tool calls — they are inline UI rendering. ALWAYS use `<genui>` tags for charts, dashboards, calculators, tables, and interactive visualizations in chat, even in tool-call API mode."""

@@ -30,6 +30,13 @@ object SystemToolPrompts {
                 parametersStructured = listOf(
                     ToolParameterSchema(name = "duration_ms", type = "integer", description = "milliseconds, default 1000, max 10000", required = false, default = "1000")
                 )
+            ),
+            ToolPrompt(
+                name = "clarify",
+                description = "Ask the user a clarifying question when you need missing information to continue. Shows an in-chat card with your question (title) and an answer text field. The card waits for the user's answer and returns it to you — your response does NOT end; you continue right after receiving the answer. Use this whenever a request is ambiguous, a parameter is missing, or you need the user's choice before proceeding, instead of guessing or ending your turn. IMPORTANT: Only use this as the head agent with the user present (e.g., on the AI Chat page) — subagents and background runs must not use it, as no user will be available to answer.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "question", type = "string", description = "the question to ask the user, phrased clearly and specifically", required = true)
+                )
             )
         )
     )

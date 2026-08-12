@@ -12,6 +12,8 @@ import com.twent.core.tools.StringResultData
 import com.twent.ui.common.displays.VirtualDisplayOverlay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -349,6 +351,71 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                 val deviceInfoTool = ToolGetter.getDeviceInfoToolExecutor(context)
                 deviceInfoTool.invoke(tool)
             }
+    )
+
+    // ==================== Clarify Tool ====================
+    // Lets the AI Chat page agent ask the user a question mid-response via an
+    // in-chat card (question title + answer text field). The executor suspends
+    // until the user submits an answer (or skips it), then returns the answer
+    // as the tool result so the AI continues its response — it does NOT
+    // terminate the response.
+    handler.registerTool(
+            name = "clarify",
+            descriptionGenerator = { tool ->
+                val question = tool.parameters.find { it.name == "question" }?.value ?: ""
+                s(R.string.toolreg_clarify_desc, question.take(120))
+            },
+            executor =
+                    object : ToolExecutor {
+                        override fun invoke(tool: AITool): ToolResult {
+                            // Synchronous fallback (non-streaming callers): the card
+                            // is only interactive via the streaming chat flow, so
+                            // this path cannot obtain a user answer.
+                            return ToolResult(
+                                    toolName = tool.name,
+                                    success = false,
+                                    result = StringResultData(""),
+                                    error = "clarify requires the interactive chat streaming flow; it cannot be executed in this context."
+                            )
+                        }
+
+                        override fun invokeAndStream(tool: AITool): Flow<ToolResult> = flow {
+                            val question =
+                                    tool.parameters.find { it.name == "question" }?.value?.trim()
+                                            ?: ""
+                            if (question.isBlank()) {
+                                emit(
+                                        ToolResult(
+                                                toolName = tool.name,
+                                                success = false,
+                                                result = StringResultData(""),
+                                                error = "Missing required parameter: question"
+                                        )
+                                )
+                                return@flow
+                            }
+
+                            val answer = ClarifyRequestManager.awaitAnswer(question)
+                            if (answer.isNullOrBlank()) {
+                                emit(
+                                        ToolResult(
+                                                toolName = tool.name,
+                                                success = false,
+                                                result = StringResultData(""),
+                                                error = "The user skipped the clarifying question."
+                                        )
+                                )
+                            } else {
+                                emit(
+                                        ToolResult(
+                                                toolName = tool.name,
+                                                success = true,
+                                                result = StringResultData(answer)
+                                        )
+                                )
+                            }
+                        }
+                    }
     )
 
     val chatManagerTool = ToolGetter.getChatManagerTool(context)

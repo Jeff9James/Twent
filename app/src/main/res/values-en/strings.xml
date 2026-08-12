@@ -5504,4 +5504,9 @@
     <string name="select_all">Select All</string>
     <string name="deselect_all">Deselect All</string>
     <string name="microphone_permission_denied_toast">Microphone permission denied</string>
+    <string name="toolreg_clarify_desc">Ask the user a clarifying question: %1$s. Shows an in-chat card with the question and an answer text field; the user\'s answer is returned so you can continue.</string>
+    <string name="clarify_card_title">Clarify</string>
+    <string name="clarify_card_answer_placeholder">Type your answer...</string>
+    <string name="clarify_card_submit">Submit</string>
+    <string name="clarify_card_skip">Skip</string>
 </resources>

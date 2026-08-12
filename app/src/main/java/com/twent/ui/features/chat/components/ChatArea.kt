@@ -214,6 +214,10 @@ fun ChatArea(
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
+            // Interactive clarify card — shown when the AI agent calls the
+            // `clarify` tool to ask the user a question mid-response.
+            ClarifyCard(textColor = aiTextColor)
+
             if (showLoadingIndicator) {
                 when (chatStyle) {
                     ChatStyle.BUBBLE -> {
