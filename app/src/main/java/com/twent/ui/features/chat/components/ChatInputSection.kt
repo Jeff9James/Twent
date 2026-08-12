@@ -1,5 +1,7 @@
 package com.twent.ui.features.chat.components
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +56,7 @@ import com.twent.ui.features.chat.viewmodel.ChatViewModel
 import com.twent.util.ChatUtils
 import androidx.compose.ui.res.stringResource
 import android.net.Uri
+import kotlinx.coroutines.delay
 
 @Composable
 fun ChatInputSection(
@@ -113,6 +116,21 @@ fun ChatInputSection(
     }
     val modernTextStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
     val scope = rememberCoroutineScope()
+
+    // Rotating "try these" placeholder prompts — cycles through the example
+    // prompts one after the other. The hint still auto-hides as soon as any
+    // text is typed (standard TextField placeholder behavior).
+    val rotatingPrompts = remember {
+        context.resources.getStringArray(R.array.chat_input_rotating_prompts).toList()
+            .ifEmpty { listOf(context.getString(R.string.chat_input_placeholder)) }
+    }
+    var currentPromptIndex by remember { mutableStateOf(0) }
+    LaunchedEffect(rotatingPrompts) {
+        while (rotatingPrompts.size > 1) {
+            delay(4000)
+            currentPromptIndex = (currentPromptIndex + 1) % rotatingPrompts.size
+        }
+    }
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
 
@@ -418,11 +436,17 @@ fun ChatInputSection(
                     value = userMessage,
                     onValueChange = onUserMessageChange,
                     placeholder = {
-                        Text(
-                            stringResource(R.string.chat_input_placeholder),
-                            style = modernTextStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
+                        Crossfade(
+                            targetState = rotatingPrompts[currentPromptIndex],
+                            animationSpec = tween(durationMillis = 500),
+                            label = "chatInputPlaceholder"
+                        ) { prompt ->
+                            Text(
+                                text = prompt,
+                                style = modernTextStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        }
                     },
                     modifier = Modifier
                         .weight(1f)

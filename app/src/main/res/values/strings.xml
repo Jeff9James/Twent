@@ -4473,6 +4473,15 @@
 
     <!-- Chat Input -->
     <string name="chat_input_placeholder">What would you like to get done?</string>
+    <!-- Rotating "try these" example prompts shown as the chat input placeholder,
+         cycling one after the other. The hint still auto-hides as soon as the
+         user types anything (standard TextField placeholder behavior). -->
+    <string-array name="chat_input_rotating_prompts">
+        <item>Check my notifications for x.com (opens overlay)</item>
+        <item>Enable developer mode in my phone\'s settings.</item>
+        <item>connect to deepwiki mcp server and tell me what the steipete/openclaw repo is about.</item>
+        <item>make a bot that checks my gmail for any f5bot keyword notifications, and then the bot opens those links (from my email) in my browser and replies to those reddit and/or hackernews posts.</item>
+    </string-array>
 <string name="chat_fetching_notifications">Chat Fetching Notifications</string>
 <string name="chat_fullscreen_input">Chat Fullscreen Input</string>
 <string name="chat_history_convert_format_failed">Chat History Convert Format Failed</string>
