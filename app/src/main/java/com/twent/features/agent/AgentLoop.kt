@@ -265,7 +265,7 @@ class AgentLoop(
             }
 
             val primary = toolUses.first()
-            AgentLog.log("TOOL_USE step=$steps", "${primary.name} ${primary.input ?: "{}"}")
+            AgentLog.log("TOOL_USE step=$steps", "${primary.name ?: "?"} ${primary.input ?: "{"}}")
             // Record the target-app event watermark before dispatching the action.
             // This prevents a stale event from a previous screen from making a
             // fast observation look settled before the action was published.
@@ -324,7 +324,7 @@ class AgentLoop(
                 }
 
                 is ActionOutcome.Acted -> {
-                    val settleKind = settleKindFor(primary.name)
+                    val settleKind = settleKindFor(primary.name ?: "")
                     val observation = when (settleKind) {
                         SettleKind.Fast -> {
                             // Global actions (back/home) settle nearly instantly.
