@@ -64,7 +64,7 @@ class AgentLoop(
                     "WAIT_FIRST_SCREEN",
                     "sparse tree (interactive=${observation.interactiveCount}), re-observing",
                 )
-                delay(600)
+                delay(FIRST_SCREEN_RETRY_MS)
                 observation = observer.observe()
             }
         }
@@ -164,7 +164,7 @@ class AgentLoop(
                     "WAIT_FIRST_SCREEN",
                     "sparse tree (interactive=${observation.interactiveCount}), re-observing",
                 )
-                delay(600)
+                delay(FIRST_SCREEN_RETRY_MS)
                 observation = observer.observe()
             }
         }
@@ -324,26 +324,33 @@ class AgentLoop(
                 }
 
                 is ActionOutcome.Acted -> {
-                    val observation = when (primary.name) {
-                        "open_url" -> {
-                            // A browser reports success as soon as the VIEW intent is
-                            // accepted, while its WebView accessibility tree is still
-                            // empty/rebuilding. Do not ask the model to interpret that
-                            // transient tree (or finish from it) as the page result.
-                            waitForWebPage(actionEventBaseline)
-                        }
-                        "wait" -> {
-                            // ActionExecutor already waited for the requested duration.
-                            // Give the final accessibility event a brief chance to land,
-                            // but never pay the full generic idle wait a second time.
-                            delay(EXPLICIT_WAIT_YIELD_MS)
+                    val settleKind = settleKindFor(primary.name)
+                    val observation = when (settleKind) {
+                        SettleKind.Fast -> {
+                            // Global actions (back/home) settle nearly instantly.
+                            waitForIdle(
+                                quietMs = FAST_QUIET_MS,
+                                capMs = FAST_IDLE_CAP_MS,
+                                initialDelayMs = FAST_INITIAL_DELAY_MS,
+                                pollMs = FAST_POLL_MS,
+                                eventBaselineUptime = actionEventBaseline,
+                            )
                             observer.observe()
                         }
-                        else -> {
-                            // Normal taps/types/swipes need a brief settle, not the
-                            // multi-second browser/loading budget. The next observation
-                            // is still taken after the UI has had time to publish its
-                            // first update, while a noisy event stream is bounded.
+                        SettleKind.Launch -> {
+                            // App launch: async tree population.
+                            waitForIdle(
+                                quietMs = LAUNCH_QUIET_MS,
+                                capMs = LAUNCH_IDLE_CAP_MS,
+                                initialDelayMs = LAUNCH_INITIAL_DELAY_MS,
+                                pollMs = LAUNCH_POLL_MS,
+                                eventBaselineUptime = actionEventBaseline,
+                            )
+                            observer.observe()
+                        }
+                        SettleKind.Normal -> {
+                            // Normal taps/types/swipes: brief settle, not the
+                            // multi-second browser/loading budget.
                             waitForIdle(
                                 quietMs = NORMAL_QUIET_MS,
                                 capMs = NORMAL_IDLE_CAP_MS,
@@ -351,6 +358,16 @@ class AgentLoop(
                                 pollMs = NORMAL_POLL_MS,
                                 eventBaselineUptime = actionEventBaseline,
                             )
+                            observer.observe()
+                        }
+                        SettleKind.WebPage -> {
+                            waitForWebPage(actionEventBaseline)
+                        }
+                        SettleKind.Wait -> {
+                            // ActionExecutor already waited for the requested duration.
+                            // Give the final accessibility event a brief chance to land,
+                            // but never pay the full generic idle wait a second time.
+                            delay(EXPLICIT_WAIT_YIELD_MS)
                             observer.observe()
                         }
                     }
@@ -531,7 +548,20 @@ class AgentLoop(
         private const val MAX_STEPS = 25
         private const val DEADLINE_MS = 180_000L
         private const val MAX_TOKENS = 1024
-        private const val FIRST_SCREEN_WAIT_MS = 6_000L
+        private const val FIRST_SCREEN_WAIT_MS = 2_500L
+        private const val FIRST_SCREEN_RETRY_MS = 300L
+        // ---- Tiered settle budgets (axstream-style) ----
+        // Fast tier: simple global actions (back/home) settle almost instantly.
+        private const val FAST_INITIAL_DELAY_MS = 8L
+        private const val FAST_POLL_MS = 12L
+        private const val FAST_QUIET_MS = 80L
+        private const val FAST_IDLE_CAP_MS = 250L
+        // App-launch tier: launching an app is async and can take longer before
+        // the accessibility tree populates.
+        private const val LAUNCH_INITIAL_DELAY_MS = 50L
+        private const val LAUNCH_POLL_MS = 50L
+        private const val LAUNCH_QUIET_MS = 300L
+        private const val LAUNCH_IDLE_CAP_MS = 2_500L
         // Short settle budget for ordinary interactions; browser navigation uses
         // the separate WEB_PAGE_* budget below. The normal path also uses shorter
         // polling intervals without changing screenshot/browser settling defaults.
@@ -602,6 +632,28 @@ class AgentLoop(
             Be efficient — fewer steps is better. Never fabricate a result you did not actually see on screen.
         """.trimIndent()
     }
+}
+
+/**
+ * Maps a tool name to the settle tier the agent loop should use after the action
+ * executes. Borrowed from axstream's tiered-settle principle: not every action
+ * needs the same settle budget.
+ */
+private sealed interface SettleKind {
+    object Fast : SettleKind        // back, home — nearly instant
+    object Launch : SettleKind      // open_app, open_url (launch phase only)
+    object Normal : SettleKind      // tap, type, scroll, swipe, pinch, tap_coordinates
+    object WebPage : SettleKind    // open_url — WebView tree needs time to rebuild
+    object Wait : SettleKind       // the action already performed its own delay
+}
+
+private fun settleKindFor(toolName: String): SettleKind = when (toolName) {
+    "back", "home" -> SettleKind.Fast
+    "open_app" -> SettleKind.Launch
+    "open_url" -> SettleKind.WebPage
+    "wait" -> SettleKind.Wait
+    "tap", "tap_coordinates", "type", "scroll", "swipe", "pinch" -> SettleKind.Normal
+    else -> SettleKind.Normal
 }
 
 sealed interface LoopResult {
