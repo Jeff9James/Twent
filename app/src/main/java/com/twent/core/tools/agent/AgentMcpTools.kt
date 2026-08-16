@@ -83,39 +83,39 @@ object AgentMcpTools {
                 val serverId = tool.parameters.find { it.name == "server_id" }?.value
                 val configJson = tool.parameters.find { it.name == "config_json" }?.value
 
-                try {
-                    if (source == "json" && !configJson.isNullOrBlank()) {
-                        val local = MCPLocalServer.getInstance(context.applicationContext)
-                        val merged = runBlocking {
-                            withContext(Dispatchers.IO) { local.mergeConfigFromJson(configJson) }
-                        }
-                        if (merged.isSuccess) {
-                            val count = merged.getOrNull() ?: 0
-                            return@executor com.twent.data.model.ToolResult(
-                                toolName = tool.name,
-                                success = true,
-                                result = com.twent.core.tools.StringResultData("Merged $count MCP server config(s) from JSON.")
-                            )
-                        } else {
-                            return@executor com.twent.data.model.ToolResult(
-                                toolName = tool.name,
-                                success = false,
-                                result = com.twent.core.tools.StringResultData(""),
-                                error = "Config merge failed: ${merged.exceptionOrNull()?.message}"
-                            )
-                        }
+                if (source == "json" && !configJson.isNullOrBlank()) {
+                    val local = MCPLocalServer.getInstance(context.applicationContext)
+                    val merged = runBlocking {
+                        withContext(Dispatchers.IO) { local.mergeConfigFromJson(configJson) }
                     }
-
-                    val targetServerId = serverId ?: extractServerIdFromConfig(configJson)
-                    if (targetServerId == null) {
-                        return@executor com.twent.data.model.ToolResult(
+                    if (merged.isSuccess) {
+                        val count = merged.getOrNull() ?: 0
+                        com.twent.data.model.ToolResult(
+                            toolName = tool.name,
+                            success = true,
+                            result = com.twent.core.tools.StringResultData("Merged $count MCP server config(s) from JSON.")
+                        )
+                    } else {
+                        com.twent.data.model.ToolResult(
                             toolName = tool.name,
                             success = false,
                             result = com.twent.core.tools.StringResultData(""),
-                            error = "install_mcp needs server_id or valid config_json."
+                            error = "Config merge failed: ${merged.exceptionOrNull()?.message}"
                         )
                     }
+                }
 
+                val targetServerId = serverId ?: extractServerIdFromConfig(configJson)
+                if (targetServerId == null) {
+                    com.twent.data.model.ToolResult(
+                        toolName = tool.name,
+                        success = false,
+                        result = com.twent.core.tools.StringResultData(""),
+                        error = "install_mcp needs server_id or valid config_json."
+                    )
+                }
+
+                try {
                     val toolResult = runBlocking {
                         val repo = MCPRepository(context.applicationContext)
                         val installResult = repo.installMCPServer(targetServerId) {}
@@ -163,7 +163,7 @@ object AgentMcpTools {
             executor = { tool ->
                 val serverId = tool.parameters.find { it.name == "server_id" }?.value
                 if (serverId.isNullOrBlank()) {
-                    return@executor com.twent.data.model.ToolResult(
+                    com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = false,
                         result = com.twent.core.tools.StringResultData(""),
