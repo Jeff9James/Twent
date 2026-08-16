@@ -11,7 +11,11 @@ import kotlinx.coroutines.runBlocking
 
 object AgentMcpTools {
 
+    private lateinit var context: Context
+
     fun register(handler: com.twent.core.tools.AIToolHandler, context: Context) {
+        this.context = context
+
         handler.registerTool(
             name = "browse_mcps",
             descriptionGenerator = { tool ->
@@ -25,9 +29,9 @@ object AgentMcpTools {
                     ?: "false").toBooleanStrictOrNull() ?: false
 
                 try {
-                    val issues = runBlocking {
-                        AgentMarketFetchers.fetchMcpIssues(context.applicationContext, query)
-                    }
+                    val vm = MCPMarketViewModel(context.applicationContext, MCPRepository(context.applicationContext))
+                    runBlocking { vm.loadMCPMarketData() }
+                    val issues = runBlocking { vm.mcpIssues.first() }
 
                     val installedRepoIds = if (installedOnly) {
                         val local = MCPLocalServer.getInstance(context.applicationContext)
@@ -95,20 +99,20 @@ object AgentMcpTools {
                     else -> serverId
                 }
 
-                val result: com.twent.data.model.ToolResult = if (effectiveSource == "json" && !effectiveConfig.isNullOrBlank()) {
+                val result = if (effectiveSource == "json" && !effectiveConfig.isNullOrBlank()) {
                     val local = MCPLocalServer.getInstance(context.applicationContext)
                     val merged = runBlocking {
                         local.mergeConfigFromJson(effectiveConfig)
                     }
                     if (merged.isSuccess) {
                         val count = merged.getOrNull() ?: 0
-                        return@executor com.twent.data.model.ToolResult(
+                        com.twent.data.model.ToolResult(
                             toolName = tool.name,
                             success = true,
                             result = com.twent.core.tools.StringResultData("Merged $count MCP server config(s) from JSON.")
                         )
                     } else {
-                        return@executor com.twent.data.model.ToolResult(
+                        com.twent.data.model.ToolResult(
                             toolName = tool.name,
                             success = false,
                             result = com.twent.core.tools.StringResultData(""),
@@ -118,47 +122,49 @@ object AgentMcpTools {
                 } else {
                     val targetServerId = effectiveServerId ?: extractServerIdFromConfig(effectiveConfig)
                     if (targetServerId == null) {
-                        return@executor com.twent.data.model.ToolResult(
+                        com.twent.data.model.ToolResult(
                             toolName = tool.name,
                             success = false,
                             result = com.twent.core.tools.StringResultData(""),
                             error = "install_mcp needs server_id or valid config_json."
                         )
-                    }
-
-                    try {
-                        val repo = MCPRepository(context.applicationContext)
-                        val installResult = runBlocking { repo.installMCPServer(targetServerId) {} }
-                        runBlocking { repo.refreshPluginList() }
-                        when (installResult) {
-                            is com.twent.data.mcp.InstallResult.Success -> return@executor com.twent.data.model.ToolResult(
-                                toolName = tool.name,
-                                success = true,
-                                result = com.twent.core.tools.StringResultData("Installed MCP server '$targetServerId'.")
-                            )
-                            is com.twent.data.mcp.InstallResult.Error -> return@executor com.twent.data.model.ToolResult(
+                    } else {
+                        try {
+                            val repo = MCPRepository(context.applicationContext)
+                            val installResult = runBlocking { repo.installMCPServer(targetServerId) {} }
+                            runBlocking { repo.refreshPluginList() }
+                            when (installResult) {
+                                is com.twent.data.mcp.InstallResult.Success -> com.twent.data.model.ToolResult(
+                                    toolName = tool.name,
+                                    success = true,
+                                    result = com.twent.core.tools.StringResultData("Installed MCP server '$targetServerId'.")
+                                )
+                                is com.twent.data.mcp.InstallResult.Error -> com.twent.data.model.ToolResult(
+                                    toolName = tool.name,
+                                    success = false,
+                                    result = com.twent.core.tools.StringResultData(""),
+                                    error = installResult.message
+                                )
+                                else -> com.twent.data.model.ToolResult(
+                                    toolName = tool.name,
+                                    success = false,
+                                    result = com.twent.core.tools.StringResultData(""),
+                                    error = "Unknown install result for '$targetServerId'."
+                                )
+                            }
+                        } catch (e: Exception) {
+                            AppLogger.e("AgentMcpTools", "install_mcp failed", e)
+                            com.twent.data.model.ToolResult(
                                 toolName = tool.name,
                                 success = false,
                                 result = com.twent.core.tools.StringResultData(""),
-                                error = installResult.message
-                            )
-                            else -> return@executor com.twent.data.model.ToolResult(
-                                toolName = tool.name,
-                                success = false,
-                                result = com.twent.core.tools.StringResultData(""),
-                                error = "Unknown install result for '$targetServerId'."
+                                error = "install_mcp failed: ${e.message}"
                             )
                         }
-                    } catch (e: Exception) {
-                        AppLogger.e("AgentMcpTools", "install_mcp failed", e)
-                        return@executor com.twent.data.model.ToolResult(
-                            toolName = tool.name,
-                            success = false,
-                            result = com.twent.core.tools.StringResultData(""),
-                            error = "install_mcp failed: ${e.message}"
-                        )
                     }
                 }
+
+                result
             }
         )
 
@@ -170,7 +176,7 @@ object AgentMcpTools {
             },
             executor = { tool ->
                 val serverId = tool.parameters.find { it.name == "server_id" }?.value
-                val result: com.twent.data.model.ToolResult = if (serverId.isNullOrBlank()) {
+                val result = if (serverId.isNullOrBlank()) {
                     com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = false,

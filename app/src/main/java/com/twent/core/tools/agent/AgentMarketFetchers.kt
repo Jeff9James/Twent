@@ -1,9 +1,9 @@
 package com.twent.core.tools.agent
 
 import android.content.Context
+import com.twent.data.preferences.GitHubUser
 import com.twent.data.api.GitHubIssue
 import com.twent.data.api.GitHubLabel
-import com.twent.data.api.GitHubUser
 import com.twent.data.mcp.MCPLocalServer
 import com.twent.data.mcp.MCPRepository
 import com.twent.data.mcp.plugins.MCPStarter
@@ -441,7 +441,10 @@ object AgentMarketFetchers {
     private data class McpEnvVar(val name: String = "", val description: String = "", val isRequired: Boolean = false)
 
     @Serializable
-    private data class McpIcon(val src: String = "", val sizes: List<String>? = null)
+    private data class McpIcon(val src: String = "", val sizes: List<McpIconSize>? = null)
+
+    @Serializable
+    private data class McpIconSize(val size: String = "", val src: String = "")
 
     @Serializable
     private data class McpServerMeta(val status: String? = null, val publishedAt: String? = null, val updatedAt: String? = null, val isLatest: Boolean? = null)
