@@ -232,6 +232,59 @@ object SystemToolPrompts {
     )
 
 
+    // ==================== Agent Management Tools ====================
+    // Agent-facing install/run/browse tools for MCP servers and skills.
+    // These delegate to the existing MCP/skill backend; the agent must NOT edit raw configs.
+    val agentManagementTools = SystemToolPromptCategory(
+        categoryName = "Agent Management Tools",
+        categoryHeader = "Use these tools to browse, install, and run MCP servers and skills. MCP/skill operations go through the app's existing backend, not raw config edits. For OAuth-enabled MCP servers, run_mcp may trigger the same browser-based OAuth flow as the Plugins page.",
+        tools = listOf(
+            ToolPrompt(
+                name = "browse_mcps",
+                description = "Browse or search available MCP servers from the public registry. Use this when the user asks what MCP servers are available or wants to discover MCP plugins.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "query", type = "string", description = "optional search keywords", required = false),
+                    ToolParameterSchema(name = "installed_only", type = "boolean", description = "optional, default false", required = false, default = "false")
+                )
+            ),
+            ToolPrompt(
+                name = "install_mcp",
+                description = "Install or register an MCP server. Prefer source=browse after browse_mcps, or provide config_json/install config from the registry. For remote HTTP MCP endpoints, provide the URL as server_id or config_json and the tool will handle registration.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "source", type = "string", description = "optional: browse | json", required = false),
+                    ToolParameterSchema(name = "server_id", type = "string", description = "optional server identifier or remote MCP URL", required = false),
+                    ToolParameterSchema(name = "config_json", type = "string", description = "optional MCP config JSON", required = false)
+                )
+            ),
+            ToolPrompt(
+                name = "run_mcp",
+                description = "Start/connect an installed MCP server. This is the same connection primitive as the Plugins page MCP run button. For OAuth-enabled servers, it can trigger the browser-based OAuth flow automatically.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "server_id", type = "string", description = "installed server id or remote MCP URL", required = true)
+                )
+            ),
+            ToolPrompt(
+                name = "browse_skills",
+                description = "Browse or search available skills from public catalogs/awesome lists.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "query", type = "string", description = "optional search keywords", required = false)
+                )
+            ),
+            ToolPrompt(
+                name = "install_skill",
+                description = "Install a skill from a repo URL, ZIP, markdown content, or prior browse_skills result.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "source", type = "string", description = "github | zip | content | browse", required = false),
+                    ToolParameterSchema(name = "skill_name", type = "string", description = "optional skill name/path", required = false),
+                    ToolParameterSchema(name = "repo_url", type = "string", description = "optional GitHub repo URL", required = false),
+                    ToolParameterSchema(name = "zip_uri", type = "string", description = "optional local ZIP URI", required = false),
+                    ToolParameterSchema(name = "skill_content", type = "string", description = "optional SKILL.md content", required = false),
+                    ToolParameterSchema(name = "display_name", type = "string", description = "optional display name", required = false)
+                )
+            )
+        )
+    )
+
     // ==================== MCP Tools ====================
     // MCP tools are DIFFERENT from packages.
     // - MCP tools are always available when the server is running (no activation needed)
@@ -240,7 +293,7 @@ object SystemToolPrompts {
     // - To use DuckDuckGo web search: mcp_tool with server="ddg-search", tool="search", params={"query": "your search", "max_results": 10}
     private val mcpToolsEn = SystemToolPromptCategory(
         categoryName = "mcp_tools",
-        categoryHeader = "MCP Server Tools - Tools from Model Context Protocol servers. These are AUTOMATICALLY available when servers are running. IMPORTANT: For web search, use mcp_tool with server='ddg-search' and tool='search', params={'query': 'your search query', 'max_results': 10}.",
+        categoryHeader = "MCP Server Tools - Tools from Model Context Protocol servers. These are AUTOMATICALLY available when servers are running. IMPORTANT: For web search, use mcp_tool with server='ddg-search' and tool='search', params={'query': 'your search query', 'max_results': 10}. To install/start servers first, use Agent Management Tools: browse_mcps, install_mcp, run_mcp.",
         tools = listOf(
             ToolPrompt(
                 name = "mcp_tool",
@@ -328,6 +381,7 @@ object SystemToolPrompts {
             httpTools,
             brainMemoryTools,
             deviceControlTools,
+            agentManagementTools,
             mcpToolsEn
         ) + agentToolCategoriesEn
     }
