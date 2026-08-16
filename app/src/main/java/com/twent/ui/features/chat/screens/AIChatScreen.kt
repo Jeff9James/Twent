@@ -265,6 +265,8 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                 )
 
                 brain.registerBrainTools(handler)
+                com.twent.core.tools.agent.AgentMcpTools.register(handler, context)
+                com.twent.core.tools.agent.AgentSkillTools.register(handler, context)
 
                 brain.loadedSkillsFlow
             } catch (e: Exception) {
