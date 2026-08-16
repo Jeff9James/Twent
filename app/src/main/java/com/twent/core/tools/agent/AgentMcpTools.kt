@@ -216,14 +216,37 @@ object AgentMcpTools {
                 }
             }
 
+            if (!started) {
+                return com.twent.data.model.ToolResult(
+                    toolName = tool.name,
+                    success = false,
+                    result = com.twent.core.tools.StringResultData(
+                        "Failed to start MCP server '$serverId'. Check logs for auth/runtime errors."
+                    ),
+                    error = "startPlugin returned false for $serverId"
+                )
+            }
+
+            // startPlugin (single-start) registers the service with the bridge and
+            // connects, but it does NOT register the server into the MCPManager
+            // singleton that mcp_tool resolves through. Run the same registration the
+            // Plugins batch start path performs so the server is immediately callable
+            // via mcp_tool.
+            try {
+                val repo = MCPRepository(context.applicationContext)
+                repo.registerToolsForLoadedPlugins(listOf(serverId))
+                AppLogger.d("AgentMcpTools", "Registered '$serverId' with MCPManager + tool executors")
+            } catch (e: Exception) {
+                AppLogger.e("AgentMcpTools", "Failed to register started server for mcp_tool", e)
+            }
+
             com.twent.data.model.ToolResult(
                 toolName = tool.name,
-                success = started,
+                success = true,
                 result = com.twent.core.tools.StringResultData(
-                    if (started) "Started MCP server '$serverId'."
-                    else "Failed to start MCP server '$serverId'. Check logs for auth/runtime errors."
+                    "Started MCP server '$serverId'. It is connected; call its tools via mcp_tool with server='$serverId'."
                 ),
-                error = if (started) null else "startPlugin returned false for $serverId"
+                error = null
             )
         } catch (e: Exception) {
             AppLogger.e("AgentMcpTools", "run_mcp failed", e)
