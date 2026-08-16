@@ -29,9 +29,9 @@ object AgentMcpTools {
                     ?: "false").toBooleanStrictOrNull() ?: false
 
                 try {
-                    val vm = MCPMarketViewModel(context.applicationContext, MCPRepository(context.applicationContext))
-                    runBlocking { vm.loadMCPMarketData() }
-                    val issues = runBlocking { vm.mcpIssues.first() }
+                    val issues = runBlocking {
+                        AgentMarketFetchers.fetchMcpIssues(context.applicationContext, query)
+                    }
 
                     val installedRepoIds = if (installedOnly) {
                         val local = MCPLocalServer.getInstance(context.applicationContext)
