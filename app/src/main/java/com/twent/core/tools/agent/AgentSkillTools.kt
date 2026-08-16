@@ -5,6 +5,7 @@ import com.twent.core.tools.StringResultData
 import com.twent.core.tools.ToolResult
 import com.twent.data.skill.SkillRepository
 import com.twent.util.AppLogger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
@@ -29,7 +30,11 @@ object AgentSkillTools {
                 val query = tool.parameters.find { it.name == "query" }?.value
 
                 try {
-                    val issues = AgentMarketFetchers.fetchSkillIssues(context.applicationContext, query)
+                    val issues = runBlocking {
+                        withContext(Dispatchers.IO) {
+                            AgentMarketFetchers.fetchSkillIssues(context.applicationContext, query)
+                        }
+                    }
                     val lines = issues.map { issue ->
                         buildString {
                             append("title=").append(issue.title)
@@ -42,17 +47,17 @@ object AgentSkillTools {
 
                     val prefix = if (issues.isEmpty()) "No skills found." else "Found ${issues.size} skill(s)."
                     val body = if (lines.isEmpty()) "" else "\n" + lines.joinToString("\n")
-                    ToolResult(
+                    com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = true,
-                        result = StringResultData("$prefix$body")
+                        result = com.twent.core.tools.StringResultData("$prefix$body")
                     )
                 } catch (e: Exception) {
                     AppLogger.e("AgentSkillTools", "browse_skills failed", e)
-                    ToolResult(
+                    com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = false,
-                        result = StringResultData(""),
+                        result = com.twent.core.tools.StringResultData(""),
                         error = "browse_skills failed: ${e.message}"
                     )
                 }
@@ -80,13 +85,17 @@ object AgentSkillTools {
 
                 try {
                     val skillRepository = SkillRepository.getInstance(context.applicationContext)
-                    val result = when {
+                    val message = when {
                         source == "zip" && !zipUri.isNullOrBlank() -> runBlocking {
-                            skillRepository.importSkillFromZip(File(java.net.URI.create(zipUri).path ?: zipUri))
+                            withContext(Dispatchers.IO) {
+                                skillRepository.importSkillFromZip(File(java.net.URI.create(zipUri).path ?: zipUri))
+                            }
                         }
 
                         source == "github" && !repoUrl.isNullOrBlank() -> runBlocking {
-                            skillRepository.importSkillFromGitHubRepo(repoUrl)
+                            withContext(Dispatchers.IO) {
+                                skillRepository.importSkillFromGitHubRepo(repoUrl)
+                            }
                         }
 
                         source == "content" && !content.isNullOrBlank() -> createSkillFromContent(
@@ -98,40 +107,35 @@ object AgentSkillTools {
                         )
 
                         else -> {
-                            val message = if (skillName.isNullOrBlank()) {
+                            val msg = if (skillName.isNullOrBlank()) {
                                 "install_skill needs skill_name or source-specific data."
                             } else {
-                                runBlocking { skillRepository.importSkillFromGitHubRepo(skillName) }
+                                runBlocking {
+                                    withContext(Dispatchers.IO) {
+                                        skillRepository.importSkillFromGitHubRepo(skillName)
+                                    }
+                                }
                             }
-                            ToolResult(
-                                toolName = tool.name,
-                                success = message.startsWith("Imported", ignoreCase = true)
-                                    || message.startsWith("Installed", ignoreCase = true)
-                                    || message.startsWith("Skill imported", ignoreCase = true)
-                                    || File(skillRepository.getSkillsDirectoryPath(), skillName ?: "").exists(),
-                                result = StringResultData(message),
-                                error = if (message.startsWith("Imported", ignoreCase = true)
-                                    || message.startsWith("Installed", ignoreCase = true)
-                                    || message.startsWith("Skill imported", ignoreCase = true)
-                                ) null else message
-                            )
+                            msg
                         }
                     }
 
-                    val success = result is ToolResult && result.success
-                    val message = if (result is ToolResult) result.result.asString() else result.toString()
-                    ToolResult(
+                    val success = message.startsWith("Imported", ignoreCase = true)
+                        || message.startsWith("Installed", ignoreCase = true)
+                        || message.startsWith("Skill imported", ignoreCase = true)
+                        || File(skillRepository.getSkillsDirectoryPath(), skillName ?: "").exists()
+                    com.twent.data.model.ToolResult(
                         toolName = tool.name,
-                        success = success || File(skillRepository.getSkillsDirectoryPath(), skillName ?: "").exists(),
-                        result = StringResultData(message),
+                        success = success,
+                        result = com.twent.core.tools.StringResultData(message),
                         error = if (success) null else message
                     )
                 } catch (e: Exception) {
                     AppLogger.e("AgentSkillTools", "install_skill failed", e)
-                    ToolResult(
+                    com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = false,
-                        result = StringResultData(""),
+                        result = com.twent.core.tools.StringResultData(""),
                         error = "install_skill failed: ${e.message}"
                     )
                 }

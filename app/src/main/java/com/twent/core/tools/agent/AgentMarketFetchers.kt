@@ -1,7 +1,7 @@
 package com.twent.core.tools.agent
 
 import android.content.Context
-import com.twent.data.api.GitHubIssue
+import com.twent.ui.features.packages.utils.MCPPluginParser
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,9 +20,9 @@ object AgentMarketFetchers {
 
     // MARK: MCP Market
 
-    suspend fun fetchMcpIssues(context: Context, query: String?): List<GitHubIssue> =
+    suspend fun fetchMcpIssues(context: Context, query: String?): List<com.twent.data.api.GitHubIssue> =
         withContext(Dispatchers.IO) {
-            val issues = mutableListOf<GitHubIssue>()
+            val issues = mutableListOf<com.twent.data.api.GitHubIssue>()
             val seen = mutableSetOf<Long>()
 
             try {
@@ -54,7 +54,7 @@ object AgentMarketFetchers {
             issues
         }
 
-    private suspend fun fetchMcpRegistry(query: String?): List<GitHubIssue> =
+    private suspend fun fetchMcpRegistry(query: String?): List<com.twent.data.api.GitHubIssue> =
         withContext(Dispatchers.IO) {
             try {
                 val params = mutableListOf("limit=50")
@@ -82,7 +82,7 @@ object AgentMarketFetchers {
             }
         }
 
-    private fun parseMcpRegistryResponse(body: String): List<GitHubIssue> {
+    private fun parseMcpRegistryResponse(body: String): List<com.twent.data.api.GitHubIssue> {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
         val response = json.decodeFromString(McpRegistryResponse.serializer(), body)
         return response.servers
@@ -107,7 +107,7 @@ object AgentMarketFetchers {
                     append("\n\n${server.description}")
                 }
 
-                GitHubIssue(
+                com.twent.data.api.GitHubIssue(
                     id = (server.name + server.version).hashCode().toLong() + index,
                     number = (server.name + server.version).hashCode() + index,
                     title = displayName,
@@ -135,19 +135,14 @@ object AgentMarketFetchers {
             }
     }
 
-    private suspend fun fetchGitHubMcpIssues(query: String?): List<GitHubIssue> =
+    private suspend fun fetchGitHubMcpIssues(query: String?): List<com.twent.data.api.GitHubIssue> =
         withContext(Dispatchers.IO) {
             try {
-                val api = com.twent.data.api.GitHubApiService(context = dummyContext())
-                val result = api.getRepositoryIssues(
-                    owner = "AAswordman",
-                    repo = "OperitMCPMarket",
-                    state = "open",
-                    labels = "mcp-plugin",
-                    page = 1,
-                    perPage = 50
-                )
-                if (result.isSuccess) result.getOrDefault(emptyList()) else emptyList()
+                val params = mutableListOf("state=open", "per_page=50", "labels=mcp-plugin")
+                val url = URL("https://api.github.com/repos/AAswordman/OperitMCPMarket/issues?${params.joinToString("&")}")
+                val body = httpGet(url)
+                val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                json.decodeFromString<List<com.twent.data.api.GitHubIssue>>(body)
             } catch (e: Exception) {
                 emptyList()
             }
@@ -155,9 +150,9 @@ object AgentMarketFetchers {
 
     // MARK: Skill Market
 
-    suspend fun fetchSkillIssues(context: Context, query: String?): List<GitHubIssue> =
+    suspend fun fetchSkillIssues(context: Context, query: String?): List<com.twent.data.api.GitHubIssue> =
         withContext(Dispatchers.IO) {
-            val issues = mutableListOf<GitHubIssue>()
+            val issues = mutableListOf<com.twent.data.api.GitHubIssue>()
             val seen = mutableSetOf<String>()
 
             try {
@@ -215,7 +210,7 @@ object AgentMarketFetchers {
             issues
         }
 
-    private suspend fun fetchClawHub(query: String?): List<GitHubIssue> =
+    private suspend fun fetchClawHub(query: String?): List<com.twent.data.api.GitHubIssue> =
         withContext(Dispatchers.IO) {
             try {
                 val base = "https://clawhub.ai/api/v1"
@@ -232,7 +227,7 @@ object AgentMarketFetchers {
                     val response = json.decodeFromString(ClawHubSearchResponse.serializer(), body)
                     response.results.mapIndexed { index, result ->
                         val repoUrl = "https://clawhub.ai/skills/${result.slug}"
-                        GitHubIssue(
+                        com.twent.data.api.GitHubIssue(
                             id = result.slug.hashCode().toLong() + index,
                             number = result.slug.hashCode() + index,
                             title = result.displayName.ifBlank { result.slug },
@@ -251,7 +246,7 @@ object AgentMarketFetchers {
                     val response = json.decodeFromString(ClawHubPackagesResponse.serializer(), body)
                     response.items.mapIndexed { index, pkg ->
                         val repoUrl = "https://clawhub.ai/skills/${pkg.name}"
-                        GitHubIssue(
+                        com.twent.data.api.GitHubIssue(
                             id = pkg.name.hashCode().toLong() + index,
                             number = pkg.name.hashCode() + index,
                             title = pkg.displayName.ifBlank { pkg.name },
@@ -274,7 +269,7 @@ object AgentMarketFetchers {
             }
     }
 
-    private suspend fun fetchGitHubRepos(query: String, perPage: Int = 30): List<com.twent.data.api.GitHubRepository> =
+    private suspend fun fetchGitHubRepos(query: String, perPage: Int = 30): List<GitHubRepoSearchItem> =
         withContext(Dispatchers.IO) {
             val encoded = URLEncoder.encode(query, "UTF-8")
             val url = URL("https://api.github.com/search/repositories?q=$encoded&sort=stars&order=desc&per_page=$perPage")
@@ -335,11 +330,9 @@ object AgentMarketFetchers {
         }
     }
 
-    private fun dummyContext(): Context = throw IllegalStateException("AgentMarketFetchers uses its own HTTP helpers")
-
-    private fun repoToIssue(repo: com.twent.data.api.GitHubRepository, index: Int): GitHubIssue {
+    private fun repoToIssue(repo: GitHubRepoSearchItem, index: Int): com.twent.data.api.GitHubIssue {
         val desc = (repo.description ?: "").replace("\"", "'").replace("\\", "")
-        return GitHubIssue(
+        return com.twent.data.api.GitHubIssue(
             id = repo.id + index,
             number = (repo.id % 100000).toInt() + index,
             title = repo.full_name,
@@ -360,11 +353,11 @@ object AgentMarketFetchers {
         )
     }
 
-    private fun curatedRepoToIssue(repoPath: String, index: Int): GitHubIssue {
+    private fun curatedRepoToIssue(repoPath: String, index: Int): com.twent.data.api.GitHubIssue {
         val parts = repoPath.split("/")
         val owner = parts.getOrElse(0) { "unknown" }
         val repoUrl = "https://github.com/$repoPath"
-        return GitHubIssue(
+        return com.twent.data.api.GitHubIssue(
             id = repoPath.hashCode().toLong() + 500000 + index,
             number = repoPath.hashCode() + index,
             title = repoPath,
@@ -498,8 +491,27 @@ object AgentMarketFetchers {
 
     @kotlinx.serialization.Serializable
     private data class GitHubSearchResponse(
-        val items: List<com.twent.data.api.GitHubRepository> = emptyList(),
+        val items: List<GitHubRepoSearchItem> = emptyList(),
         val total_count: Int = 0
+    )
+
+    @kotlinx.serialization.Serializable
+    private data class GitHubRepoSearchItem(
+        val id: Long = 0,
+        val full_name: String = "",
+        val description: String? = null,
+        val html_url: String = "",
+        val language: String? = null,
+        val stargazers_count: Int = 0,
+        val created_at: String = "",
+        val updated_at: String = "",
+        val owner: GitHubRepoOwner = GitHubRepoOwner()
+    )
+
+    @kotlinx.serialization.Serializable
+    private data class GitHubRepoOwner(
+        val login: String = "",
+        val avatar_url: String = ""
     )
 
     // MARK: MCP install config builder
