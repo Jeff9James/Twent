@@ -1,8 +1,6 @@
 package com.twent.core.tools.agent
 
 import android.content.Context
-import com.twent.core.tools.StringResultData
-import com.twent.core.tools.ToolResult
 import com.twent.data.mcp.MCPLocalServer
 import com.twent.data.mcp.MCPRepository
 import com.twent.data.mcp.plugins.MCPStarter
@@ -10,15 +8,8 @@ import com.twent.ui.features.packages.utils.MCPPluginParser
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
-/**
- * Agent-facing MCP tools for the AI Chat page.
- *
- * Mirrors the same backend used by the Plugins page:
- * - browse_mcps -> registry + GitHub Issues, same as MCPMarketViewModel
- * - install_mcp -> MCPRepository.installMCPServer*() / MCPLocalServer.mergeConfigFromJson()
- * - run_mcp    -> MCPStarter.startPlugin()
- */
 object AgentMcpTools {
 
     fun register(handler: com.twent.core.tools.AIToolHandler, context: Context) {
@@ -46,18 +37,19 @@ object AgentMcpTools {
                         local.getAllPluginMetadata().values.map { it.repoUrl }.toSet()
                     } else emptySet()
 
-                    val lines = issues.mapNotNull { issue ->
+                    val lines = mutableListOf<String>()
+                    for (issue in issues) {
                         val parsed = MCPPluginParser.parsePluginInfo(issue)
                         val matchesInstalled = !installedOnly || installedRepoIds.any { it.equals(parsed.repositoryUrl, true) }
-                        if (!matchesInstalled) return@mapNotNull null
-                        buildString {
-                            append("title=").append(parsed.title)
-                            append(" | description=").append(parsed.description)
-                            append(" | repo=").append(parsed.repositoryUrl.ifBlank { "none" })
-                            append(" | install=").append(parsed.installConfig.ifBlank { "n/a" })
-                            append(" | version=").append(parsed.version.ifBlank { "n/a" })
-                            append(" | installed=").append(installedRepoIds.any { it.equals(parsed.repositoryUrl, true) })
-                        }
+                        if (!matchesInstalled) continue
+                        val sb = StringBuilder()
+                        sb.append("title=").append(parsed.title)
+                        sb.append(" | description=").append(parsed.description)
+                        sb.append(" | repo=").append(parsed.repositoryUrl.ifBlank { "none" })
+                        sb.append(" | install=").append(parsed.installConfig.ifBlank { "n/a" })
+                        sb.append(" | version=").append(parsed.version.ifBlank { "n/a" })
+                        sb.append(" | installed=").append(installedRepoIds.any { it.equals(parsed.repositoryUrl, true) })
+                        lines.add(sb.toString())
                     }
 
                     val prefix = if (lines.isEmpty()) "No MCP servers found." else "Found ${lines.size} MCP server(s)."
@@ -65,7 +57,7 @@ object AgentMcpTools {
                     com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = true,
-                        result = com.twent.core.tools.StringResultData("$prefix$body")
+                        result = com.twent.core.tools.StringResultData(prefix + body)
                     )
                 } catch (e: Exception) {
                     AppLogger.e("AgentMcpTools", "browse_mcps failed", e)
@@ -97,15 +89,15 @@ object AgentMcpTools {
                         val merged = runBlocking {
                             withContext(Dispatchers.IO) { local.mergeConfigFromJson(configJson) }
                         }
-                        return@executor if (merged.isSuccess) {
+                        if (merged.isSuccess) {
                             val count = merged.getOrNull() ?: 0
-                            com.twent.data.model.ToolResult(
+                            return@executor com.twent.data.model.ToolResult(
                                 toolName = tool.name,
                                 success = true,
                                 result = com.twent.core.tools.StringResultData("Merged $count MCP server config(s) from JSON.")
                             )
                         } else {
-                            com.twent.data.model.ToolResult(
+                            return@executor com.twent.data.model.ToolResult(
                                 toolName = tool.name,
                                 success = false,
                                 result = com.twent.core.tools.StringResultData(""),

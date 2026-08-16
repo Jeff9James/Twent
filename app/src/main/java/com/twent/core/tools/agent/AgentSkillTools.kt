@@ -1,21 +1,13 @@
 package com.twent.core.tools.agent
 
 import android.content.Context
-import com.twent.core.tools.StringResultData
-import com.twent.core.tools.ToolResult
 import com.twent.data.skill.SkillRepository
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Agent-facing Skill tools for the AI Chat page.
- *
- * Mirrors the same backend used by the Plugins Skills page:
- * - browse_skills -> public skill-market sources, same as SkillMarketViewModel
- * - install_skill -> SkillRepository.importSkillFromGitHubRepo() / ZIP / direct SKILL.md creation
- */
 object AgentSkillTools {
 
     fun register(handler: com.twent.core.tools.AIToolHandler, context: Context) {
@@ -35,22 +27,23 @@ object AgentSkillTools {
                             AgentMarketFetchers.fetchSkillIssues(context.applicationContext, query)
                         }
                     }
-                    val lines = issues.map { issue ->
-                        buildString {
-                            append("title=").append(issue.title)
-                            append(" | repo=").append(issue.user.login)
-                            append(" | url=").append(issue.html_url)
-                            val body = issue.body.orEmpty()
-                            if (body.isNotBlank()) append(" | body=").append(body.take(200))
-                        }
+                    val lines = mutableListOf<String>()
+                    for (issue in issues) {
+                        val sb = StringBuilder()
+                        sb.append("title=").append(issue.title)
+                        sb.append(" | repo=").append(issue.user.login)
+                        sb.append(" | url=").append(issue.html_url)
+                        val body = issue.body.orEmpty()
+                        if (body.isNotBlank()) sb.append(" | body=").append(body.take(200))
+                        lines.add(sb.toString())
                     }
 
-                    val prefix = if (issues.isEmpty()) "No skills found." else "Found ${issues.size} skill(s)."
+                    val prefix = if (lines.isEmpty()) "No skills found." else "Found ${lines.size} skill(s)."
                     val body = if (lines.isEmpty()) "" else "\n" + lines.joinToString("\n")
                     com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = true,
-                        result = com.twent.core.tools.StringResultData("$prefix$body")
+                        result = com.twent.core.tools.StringResultData(prefix + body)
                     )
                 } catch (e: Exception) {
                     AppLogger.e("AgentSkillTools", "browse_skills failed", e)
