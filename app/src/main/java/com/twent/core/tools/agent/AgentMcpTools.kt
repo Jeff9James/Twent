@@ -115,7 +115,7 @@ object AgentMcpTools {
                     } else {
                         try {
                             val repo = MCPRepository(context.applicationContext)
-                            val installResult = runBlocking { repo.installMCPServer(targetServerId!!) {} }
+                            val installResult = runBlocking { repo.installMCPServer(targetServerId) {} }
                             runBlocking { repo.refreshPluginList() }
                             when (installResult) {
                                 is com.twent.data.mcp.InstallResult.Success -> com.twent.data.model.ToolResult(
@@ -160,43 +160,45 @@ object AgentMcpTools {
             },
             executor = { tool ->
                 val serverId = tool.parameters.find { it.name == "server_id" }?.value
-                if (serverId.isNullOrBlank()) {
-                    return@executor com.twent.data.model.ToolResult(
+                val result: com.twent.data.model.ToolResult = if (serverId.isNullOrBlank()) {
+                    com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = false,
                         result = com.twent.core.tools.StringResultData(""),
                         error = "run_mcp needs server_id."
                     )
-                }
-
-                try {
-                    val starter = MCPStarter(context.applicationContext)
-                    val started = runBlocking {
-                        withContext(Dispatchers.IO) {
-                            starter.startPlugin(serverId) { status ->
-                                AppLogger.d("AgentMcpTools", "run_mcp status=$status")
+                } else {
+                    try {
+                        val starter = MCPStarter(context.applicationContext)
+                        val started = runBlocking {
+                            withContext(Dispatchers.IO) {
+                                starter.startPlugin(serverId) { status ->
+                                    AppLogger.d("AgentMcpTools", "run_mcp status=$status")
+                                }
                             }
                         }
-                    }
 
-                    return@executor com.twent.data.model.ToolResult(
-                        toolName = tool.name,
-                        success = started,
-                        result = com.twent.core.tools.StringResultData(
-                            if (started) "Started MCP server '$serverId'."
-                            else "Failed to start MCP server '$serverId'. Check logs for auth/runtime errors."
-                        ),
-                        error = if (started) null else "startPlugin returned false for $serverId"
-                    )
-                } catch (e: Exception) {
-                    AppLogger.e("AgentMcpTools", "run_mcp failed", e)
-                    return@executor com.twent.data.model.ToolResult(
-                        toolName = tool.name,
-                        success = false,
-                        result = com.twent.core.tools.StringResultData(""),
-                        error = "run_mcp failed: ${e.message}"
-                    )
+                        com.twent.data.model.ToolResult(
+                            toolName = tool.name,
+                            success = started,
+                            result = com.twent.core.tools.StringResultData(
+                                if (started) "Started MCP server '$serverId'."
+                                else "Failed to start MCP server '$serverId'. Check logs for auth/runtime errors."
+                            ),
+                            error = if (started) null else "startPlugin returned false for $serverId"
+                        )
+                    } catch (e: Exception) {
+                        AppLogger.e("AgentMcpTools", "run_mcp failed", e)
+                        com.twent.data.model.ToolResult(
+                            toolName = tool.name,
+                            success = false,
+                            result = com.twent.core.tools.StringResultData(""),
+                            error = "run_mcp failed: ${e.message}"
+                        )
+                    }
                 }
+
+                result
             }
         )
     }
