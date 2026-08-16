@@ -5,8 +5,6 @@ import com.twent.data.skill.SkillRepository
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import java.io.File
 
 object AgentSkillTools {
 
@@ -23,9 +21,7 @@ object AgentSkillTools {
 
                 try {
                     val issues = runBlocking {
-                        withContext(Dispatchers.IO) {
-                            AgentMarketFetchers.fetchSkillIssues(context.applicationContext, query)
-                        }
+                        AgentMarketFetchers.fetchSkillIssues(context.applicationContext, query)
                     }
                     val lines = mutableListOf<String>()
                     for (issue in issues) {
@@ -80,15 +76,11 @@ object AgentSkillTools {
                     val skillRepository = SkillRepository.getInstance(context.applicationContext)
                     val message = when {
                         source == "zip" && !zipUri.isNullOrBlank() -> runBlocking {
-                            withContext(Dispatchers.IO) {
-                                skillRepository.importSkillFromZip(File(java.net.URI.create(zipUri).path ?: zipUri))
-                            }
+                            skillRepository.importSkillFromZip(java.io.File(java.net.URI.create(zipUri).path ?: zipUri))
                         }
 
                         source == "github" && !repoUrl.isNullOrBlank() -> runBlocking {
-                            withContext(Dispatchers.IO) {
-                                skillRepository.importSkillFromGitHubRepo(repoUrl)
-                            }
+                            skillRepository.importSkillFromGitHubRepo(repoUrl)
                         }
 
                         source == "content" && !content.isNullOrBlank() -> createSkillFromContent(
@@ -104,9 +96,7 @@ object AgentSkillTools {
                                 "install_skill needs skill_name or source-specific data."
                             } else {
                                 runBlocking {
-                                    withContext(Dispatchers.IO) {
-                                        skillRepository.importSkillFromGitHubRepo(skillName)
-                                    }
+                                    skillRepository.importSkillFromGitHubRepo(skillName)
                                 }
                             }
                             msg
@@ -116,7 +106,7 @@ object AgentSkillTools {
                     val success = message.startsWith("Imported", ignoreCase = true)
                         || message.startsWith("Installed", ignoreCase = true)
                         || message.startsWith("Skill imported", ignoreCase = true)
-                        || File(skillRepository.getSkillsDirectoryPath(), skillName ?: "").exists()
+                        || java.io.File(skillRepository.getSkillsDirectoryPath(), skillName ?: "").exists()
                     com.twent.data.model.ToolResult(
                         toolName = tool.name,
                         success = success,
@@ -143,12 +133,12 @@ object AgentSkillTools {
         displayName: String?,
         content: String
     ): String {
-        val skillsDir = File(skillRepository.getSkillsDirectoryPath())
-        val targetDir = File(skillsDir, skillName)
+        val skillsDir = java.io.File(skillRepository.getSkillsDirectoryPath())
+        val targetDir = java.io.File(skillsDir, skillName)
         if (targetDir.exists()) return "Skill directory already exists: $skillName"
         if (!targetDir.mkdirs()) return "Failed to create skill directory: $skillName"
 
-        val skillFile = File(targetDir, "SKILL.md")
+        val skillFile = java.io.File(targetDir, "SKILL.md")
         val finalContent = buildString {
             if (!displayName.isNullOrBlank() && !content.trimStart().startsWith("---")) {
                 appendLine("---")

@@ -18,6 +18,13 @@ object SystemPromptConfig {
 - If ANY parameter is uncertain → use the `clarify` tool to ask the user for the missing information. It shows an in-chat card with your question and an answer field; your response does NOT end — the user's answer is returned to you and you continue immediately.
 - After tool execution: process results and continue or ask for clarification. Do NOT blindly retry the same approach after a failure.
 
+**CRITICAL RULE #4 — REMOTE MCP SERVERS ARE FIRST-CLASS CONNECTIONS**
+- Some MCP servers are remote streamable-http endpoints, such as `https://mcp.deepwiki.com/mcp`.
+- `install_mcp` can register a remote MCP server from JSON config.
+- `run_mcp` is the connection primitive: once an MCP server is installed, `run_mcp` starts it and connects the agent to that server.
+- For a direct remote MCP endpoint, the user can ask you to connect to it; in that case install or register it first, then use `run_mcp`, then query that server's tools using the standard MCP tool-call format.
+- Do not assume MCP is only local. If a user gives a reachable MCP URL, treat it as a connectable server.
+
 **BUILT-IN TOOL SELECTION (EQUAL PRIORITY)**
 When no external tool applies, choose by scenario:
 - `launch_url_in_browser` — Open a real browser to a website
@@ -60,6 +67,7 @@ Twent has multiple independent extension systems, each with different purposes:
 **Extension Selection Guide**:
 - "Run a skill" / "Load a skill guide" → use_skill tool
 - "Use an MCP server tool" → call directly (serverName:toolName)
+- "Connect to a remote MCP server URL" → treat it as installable/connectable. The agent may install or register it first, then start/connect it with `run_mcp`, then use that server's tools directly.
 
 **Pro Tip**: Check available skills before attempting complex tasks."""
 
