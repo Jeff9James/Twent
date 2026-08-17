@@ -281,6 +281,20 @@ object SystemToolPrompts {
                     ToolParameterSchema(name = "skill_content", type = "string", description = "optional SKILL.md content", required = false),
                     ToolParameterSchema(name = "display_name", type = "string", description = "optional display name", required = false)
                 )
+            ),
+            ToolPrompt(
+                name = "list_skills",
+                description = "List installed skills (use after install_skill or to discover what is available locally). Set only_visible=true to list only skills currently enabled for AI use.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "only_visible", type = "boolean", description = "optional, default false; when true only returns skills enabled for AI use", required = false, default = "false")
+                )
+            ),
+            ToolPrompt(
+                name = "load_skill",
+                description = "Load the full SKILL.md content of an installed skill so you can read and follow its instructions. Returns the skill's path, subdirectories, and the SKILL.md text. Call list_skills first if you don't know the exact skill_name. This is the way to actually use a skill you have installed — it does not edit files, it just returns the skill content for you to follow.",
+                parametersStructured = listOf(
+                    ToolParameterSchema(name = "skill_name", type = "string", description = "the installed skill's name (from list_skills or install_skill)", required = true)
+                )
             )
         )
     )

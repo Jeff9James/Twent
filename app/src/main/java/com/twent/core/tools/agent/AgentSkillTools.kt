@@ -1,6 +1,7 @@
 package com.twent.core.tools.agent
 
 import android.content.Context
+import com.twent.core.tools.skill.SkillManager
 import com.twent.data.skill.SkillRepository
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
@@ -120,6 +121,92 @@ object AgentSkillTools {
                         success = false,
                         result = com.twent.core.tools.StringResultData(""),
                         error = "install_skill failed: ${e.message}"
+                    )
+                }
+            }
+        )
+
+        handler.registerTool(
+            name = "list_skills",
+            descriptionGenerator = { tool ->
+                val onlyVisible = tool.parameters.find { it.name == "only_visible" }?.value
+                if (onlyVisible.equals("true", true)) "List installed skills that are visible to the AI."
+                else "List all installed skills."
+            },
+            executor = { tool ->
+                val onlyVisible = tool.parameters.find { it.name == "only_visible" }?.value.orEmpty()
+                try {
+                    val skillRepository = SkillRepository.getInstance(context.applicationContext)
+                    val packages = runBlocking(Dispatchers.IO) {
+                        if (onlyVisible.equals("true", true)) {
+                            skillRepository.getAiVisibleSkillPackages()
+                        } else {
+                            skillRepository.getAvailableSkillPackages()
+                        }
+                    }
+                    val lines = packages.values.map { pkg ->
+                        "name=${pkg.name} | description=${pkg.description.ifBlank { "(no description)" }}"
+                    }
+                    val body = if (lines.isEmpty()) "No skills installed." else lines.joinToString("\n")
+                    com.twent.data.model.ToolResult(
+                        toolName = tool.name,
+                        success = true,
+                        result = com.twent.core.tools.StringResultData(body)
+                    )
+                } catch (e: Exception) {
+                    AppLogger.e("AgentSkillTools", "list_skills failed", e)
+                    com.twent.data.model.ToolResult(
+                        toolName = tool.name,
+                        success = false,
+                        result = com.twent.core.tools.StringResultData(""),
+                        error = "list_skills failed: ${e.message}"
+                    )
+                }
+            }
+        )
+
+        handler.registerTool(
+            name = "load_skill",
+            descriptionGenerator = { tool ->
+                val skillName = tool.parameters.find { it.name == "skill_name" }?.value
+                if (skillName.isNullOrBlank()) "Load the SKILL.md content of an installed skill so you can follow it."
+                else "Load the SKILL.md content of '$skillName'."
+            },
+            executor = { tool ->
+                val skillName = tool.parameters.find { it.name == "skill_name" }?.value
+                if (skillName.isNullOrBlank()) {
+                    return@registerTool com.twent.data.model.ToolResult(
+                        toolName = tool.name,
+                        success = false,
+                        result = com.twent.core.tools.StringResultData(""),
+                        error = "load_skill requires a 'skill_name' parameter (the installed skill's name)."
+                    )
+                }
+                try {
+                    val content = runBlocking(Dispatchers.IO) {
+                        SkillManager.getInstance(context.applicationContext).getSkillSystemPrompt(skillName)
+                    }
+                    if (content == null) {
+                        com.twent.data.model.ToolResult(
+                            toolName = tool.name,
+                            success = false,
+                            result = com.twent.core.tools.StringResultData(""),
+                            error = "Skill not found or not installed: '$skillName'. Use list_skills to see installed skills."
+                        )
+                    } else {
+                        com.twent.data.model.ToolResult(
+                            toolName = tool.name,
+                            success = true,
+                            result = com.twent.core.tools.StringResultData(content)
+                        )
+                    }
+                } catch (e: Exception) {
+                    AppLogger.e("AgentSkillTools", "load_skill failed", e)
+                    com.twent.data.model.ToolResult(
+                        toolName = tool.name,
+                        success = false,
+                        result = com.twent.core.tools.StringResultData(""),
+                        error = "load_skill failed: ${e.message}"
                     )
                 }
             }
