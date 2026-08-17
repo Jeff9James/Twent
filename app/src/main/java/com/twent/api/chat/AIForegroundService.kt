@@ -106,9 +106,16 @@ class AIForegroundService : Service() {
         } catch (e: android.app.ForegroundServiceStartNotAllowedException) {
             // Android 14+ enforces a 6-hour cumulative time limit for dataSync foreground services.
             // When exhausted, we cannot start as foreground — fall back to non-foreground start.
-            AppLogger.w(TAG, "dataSync time limit exhausted, starting as regular service", e)
+            AppLogger.w(TAG, "dataSync time limit exhausted, falling back to microphone-type foreground", e)
+            var started = false
             try {
-                startForeground(NOTIFICATION_ID, notification)
+                ForegroundServiceCompat.startForeground(
+                    service = this,
+                    notificationId = NOTIFICATION_ID,
+                    notification = notification,
+                    types = ForegroundServiceCompat.buildTypes(dataSync = false, microphone = true)
+                )
+                AppLogger.d(TAG, "AI 前台服务以microphone类型启动（dataSync限额已用完）。")
             } catch (e2: Exception) {
                 AppLogger.e(TAG, "fallback startForeground also failed, stopping service", e2)
                 isRunning.set(false)
@@ -259,7 +266,31 @@ class AIForegroundService : Service() {
         super.onDestroy()
         isRunning.set(false)
 
-        AppLogger.d(TAG, "AI \u524d\u53f0\u670d\u52a1\u5df2\u9500\u6bc1\u3002")
+        AppLogger.d(TAG, "AI 前台服务已销毁。")
+    }
+
+    /**
+     * Android 15+ (targetSdk 35+): the system tracks a rolling 6-hour budget for
+     * dataSync foreground services per app. When the budget is exhausted the system
+     * calls this callback, demotes the service out of foreground state, and the app
+     * MUST call stopSelf() within a few seconds — otherwise the system throws
+     * RemoteServiceException$ForegroundServiceDidNotStopInTimeException and the
+     * process is killed. Stop cleanly here; EnhancedAIService will restart the
+     * service (as non-foreground if needed) when the next AI operation begins.
+     */
+    override fun onTimeout(startId: Int, type: Int) {
+        super.onTimeout(startId, type)
+        AppLogger.w(TAG, "dataSync FGS time limit exhausted (startId=$startId, type=$type) - stopping service")
+        isRunning.set(false)
+        isAiBusy = false
+        try {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(NOTIFICATION_ID)
+            manager.cancel(REPLY_NOTIFICATION_ID)
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "cancel notifications on FGS timeout failed: ${e.message}", e)
+        }
+        stopSelf()
     }
 
     override fun onBind(intent: Intent?): IBinder? {
