@@ -71,7 +71,7 @@ object WorkspaceConfigReader {
     /**
      */
     fun readConfig(workspacePath: String): WorkspaceConfig {
-        val configFile = File(workspacePath, ".operit/config.json")
+        val configFile = File(workspacePath, ".twent/config.json")
         
         if (!configFile.exists()) {
             AppLogger.d(TAG, "Config file not found at ${configFile.absolutePath}, using default")
@@ -90,7 +90,7 @@ object WorkspaceConfigReader {
     /**
      */
     fun hasConfig(workspacePath: String): Boolean {
-        val configFile = File(workspacePath, ".operit/config.json")
+        val configFile = File(workspacePath, ".twent/config.json")
         return configFile.exists()
     }
 

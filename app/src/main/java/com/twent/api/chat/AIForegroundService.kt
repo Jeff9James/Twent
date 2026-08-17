@@ -300,7 +300,7 @@ class AIForegroundService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelName = getString(R.string.service_operit_running)
+            val channelName = getString(R.string.service_twent_running)
             val replyChannelName = getString(R.string.service_chat_complete_reminder)
             val serviceChannel =
                     NotificationChannel(
@@ -332,13 +332,13 @@ class AIForegroundService : Service() {
         // \u5728\u5b9e\u9645\u9879\u76ee\u4e2d\uff0c\u5e94\u66ff\u6362\u4e3a\u5e94\u7528\u7684\u81ea\u5b9a\u4e49\u56fe\u6807\u3002
         val title =
             if (isAiBusy) {
-                characterName ?: getString(R.string.service_operit_running)
+                characterName ?: getString(R.string.service_twent_running)
             } else {
-                getString(R.string.service_operit_running)
+                getString(R.string.service_twent_running)
             }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
-            .setContentText(getString(R.string.service_operit_running))
+            .setContentText(getString(R.string.service_twent_running))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true) // \u4f7f\u901a\u77e5\u4e0d\u53ef\u88ab\u7528\u6237\u6e05\u9664

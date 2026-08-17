@@ -138,7 +138,7 @@ youcanwith：
 
 
 ⚠️ **about Android SDK**  
-- thistemplatecanwithin Operit  Ubuntu environmentmediumbuild
+- thistemplatecanwithin Twent  Ubuntu environmentmediumbuild
 - completecompileneedwantinstall Android SDK
 - recommendedusing Android Studio intocompleteon
 

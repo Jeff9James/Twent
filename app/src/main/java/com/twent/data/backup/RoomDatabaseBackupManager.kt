@@ -79,10 +79,10 @@ object RoomDatabaseBackupManager {
             AppLogger.w(TAG, "wal_checkpoint failed", e)
         }
 
-        val operitDir = OperitBackupDirs.roomDbDir()
+        val twentDir = TwentBackupDirs.roomDbDir()
 
-        val targetFile = File(operitDir, "${AUTO_BACKUP_FILE_PREFIX}${day}.zip")
-        val tmpFile = File(operitDir, "${targetFile.name}.tmp")
+        val targetFile = File(twentDir, "${AUTO_BACKUP_FILE_PREFIX}${day}.zip")
+        val tmpFile = File(twentDir, "${targetFile.name}.tmp")
 
         if (tmpFile.exists()) {
             tmpFile.delete()
@@ -121,11 +121,11 @@ object RoomDatabaseBackupManager {
             AppLogger.w(TAG, "wal_checkpoint failed", e)
         }
 
-        val operitDir = OperitBackupDirs.roomDbDir()
+        val twentDir = TwentBackupDirs.roomDbDir()
 
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-        val targetFile = File(operitDir, "${MANUAL_BACKUP_FILE_PREFIX}${timestamp}.zip")
-        val tmpFile = File(operitDir, "${targetFile.name}.tmp")
+        val targetFile = File(twentDir, "${MANUAL_BACKUP_FILE_PREFIX}${timestamp}.zip")
+        val tmpFile = File(twentDir, "${targetFile.name}.tmp")
 
         if (tmpFile.exists()) {
             tmpFile.delete()
@@ -155,8 +155,8 @@ object RoomDatabaseBackupManager {
     private fun enforceMaxBackupCount(context: Context, keepLatest: Int) {
         val safeKeepLatest = keepLatest.coerceIn(1, 100)
 
-        val newDir = OperitBackupDirs.roomDbDir()
-        val legacyDir = OperitBackupDirs.operitRootDir()
+        val newDir = TwentBackupDirs.roomDbDir()
+        val legacyDir = TwentBackupDirs.twentRootDir()
         val dirs = listOf(newDir, legacyDir)
 
         val candidates = dirs

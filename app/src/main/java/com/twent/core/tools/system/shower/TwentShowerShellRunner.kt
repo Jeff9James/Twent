@@ -10,7 +10,7 @@ import com.ai.assistance.showerclient.ShellRunner
  * Bridge implementation of [ShellRunner] that delegates to the app's
  * [AndroidShellExecutor], mapping identities between the library and app.
  */
-object OperitShowerShellRunner : ShellRunner {
+object TwentShowerShellRunner : ShellRunner {
 
     override suspend fun run(command: String, identity: ShellIdentity): ShellCommandResult {
         val appIdentity = when (identity) {

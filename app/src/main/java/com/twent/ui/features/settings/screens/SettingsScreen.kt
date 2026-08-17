@@ -369,51 +369,10 @@ fun SettingsScreen(
             val authUiState by authViewModel.uiState.collectAsState()
             TwentCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    if (authUiState.isPro) {
-                        SettingsItem(
-                            icon = Icons.Outlined.Star,
-                            title = "Power User",
-                            subtitle = "You have Twent Power User — thank you!",
-                            onClick = { }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                        )
-                        SettingsItem(
-                            icon = Icons.Outlined.Forum,
-                            title = "Discord Access",
-                            subtitle = "Direct access to the dev team",
-                            onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://discord.gg/v7k8RGuRZ")
-                                )
-                                context.startActivity(intent)
-                            }
-                        )
-                    } else {
-                        SettingsItem(
-                            icon = Icons.Outlined.Star,
-                            title = "Upgrade to Power User",
-                            subtitle = "$9.99/mo or $79.99/yr — 1,000+ integrations, export, no ads",
-                            onClick = {
-                                val intent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://twent.xyz/pricing")
-                                )
-                                context.startActivity(intent)
-                            }
-                        )
-                    }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                    )
                     SettingsItem(
                         icon = Icons.Outlined.Email,
                         title = "Contact Support",
-                        subtitle = if (authUiState.isPro) "Priority support — we respond faster" else "Contact jeffrinjames@twent.xyz",
+                        subtitle = "Contact jeffrinjames@twent.xyz",
                         onClick = {
                             val intent = Intent(
                                 Intent.ACTION_SENDTO,

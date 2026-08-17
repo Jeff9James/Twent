@@ -8,7 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.twent.R
-import com.twent.data.backup.OperitBackupDirs
+import com.twent.data.backup.TwentBackupDirs
 import com.twent.data.db.AppDatabase
 import com.twent.data.model.ChatEntity
 import com.twent.data.model.ChatHistory
@@ -924,7 +924,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
                     completeHistories.add(completeHistory)
                 }
 
-                val exportDir = OperitBackupDirs.chatDir()
+                val exportDir = TwentBackupDirs.chatDir()
 
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault())
                 val timestamp = dateFormat.format(Date())
@@ -1022,7 +1022,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
                                             }
                                             val content = buffer.toString("UTF-8")
                                             if (content.isNotBlank()) {
-                                                chatHistories.addAll(convertToOperitFormat(content, ChatFormat.MARKDOWN))
+                                                chatHistories.addAll(convertToTwentFormat(content, ChatFormat.MARKDOWN))
                                             }
                                         }
                                         zipStream.closeEntry()
@@ -1048,7 +1048,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
 
                     AppLogger.d(TAG, "usingformatimport: $format")
                     
-                    chatHistories.addAll(convertToOperitFormat(content, format))
+                    chatHistories.addAll(convertToTwentFormat(content, format))
                 }
 
                 if (chatHistories.isEmpty()) {
@@ -1086,7 +1086,7 @@ class ChatHistoryManager private constructor(private val context: Context) {
     
     /**
      */
-    private fun convertToOperitFormat(content: String, format: ChatFormat): List<ChatHistory> {
+    private fun convertToTwentFormat(content: String, format: ChatFormat): List<ChatHistory> {
         return try {
             when (format) {
                 ChatFormat.OPERIT -> {

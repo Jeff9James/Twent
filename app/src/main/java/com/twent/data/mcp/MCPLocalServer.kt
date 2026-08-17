@@ -10,7 +10,7 @@ import com.twent.core.tools.FileExistsData
 import com.twent.data.mcp.plugins.MCPStarter
 import com.twent.data.model.AITool
 import com.twent.data.model.ToolParameter
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
@@ -65,7 +65,7 @@ class MCPLocalServer private constructor(private val context: Context) {
 
     // configurationdirectorypath
     private val configBaseDir by lazy {
-        OperitPaths.mcpPluginsDir()
+        TwentPaths.mcpPluginsDir()
     }
 
     // configurationfile path

@@ -607,7 +607,7 @@ object WorkspaceAttachmentProcessor {
         workspaceEnv: String?
     ): List<String> {
         val rules = mutableListOf<String>()
-        rules.addAll(listOf(".backup", ".operit"))
+        rules.addAll(listOf(".backup", ".twent"))
 
         if (workspaceEnv.isNullOrBlank()) {
             val workspaceDir = File(workspacePath)

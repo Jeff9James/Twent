@@ -28,7 +28,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import java.io.File
-import com.twent.services.notification.OperitNotificationStore
+import com.twent.services.notification.TwentNotificationStore
 import com.twent.R
 
 open class StandardSystemOperationTools(private val context: Context) {
@@ -457,7 +457,7 @@ open class StandardSystemOperationTools(private val context: Context) {
         }
 
         return try {
-            val notifications = OperitNotificationStore.snapshot(
+            val notifications = TwentNotificationStore.snapshot(
                 limit = limit,
                 includeOngoing = includeOngoing
             )

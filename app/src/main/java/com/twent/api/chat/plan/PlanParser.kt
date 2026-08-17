@@ -1,7 +1,7 @@
 package com.twent.api.chat.plan
 
 import com.twent.R
-import com.twent.core.application.OperitApplication
+import com.twent.core.application.TwentApplication
 import com.twent.util.AppLogger
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
@@ -62,7 +62,7 @@ object PlanParser {
                     adjList[depId]?.add(task.id)
                     inDegree[task.id] = inDegree[task.id]!! + 1
                 } else {
-                    AppLogger.w(TAG, OperitApplication.instance.getString(R.string.plan_task_dependency_not_exist, task.id, depId))
+                    AppLogger.w(TAG, TwentApplication.instance.getString(R.string.plan_task_dependency_not_exist, task.id, depId))
                 }
             }
         }
@@ -92,7 +92,7 @@ object PlanParser {
         }
         
         if (result.size != tasks.size) {
-            AppLogger.e(TAG, OperitApplication.instance.getString(R.string.plan_circular_dependency) + "，noneinto")
+            AppLogger.e(TAG, TwentApplication.instance.getString(R.string.plan_circular_dependency) + "，noneinto")
             return emptyList()
         }
         
@@ -105,23 +105,23 @@ object PlanParser {
     fun validateExecutionGraph(graph: ExecutionGraph): Pair<Boolean, String> {
         val taskIds = graph.tasks.map { it.id }
         if (taskIds.size != taskIds.toSet().size) {
-            return false to OperitApplication.instance.getString(R.string.plan_task_id_not_unique)
+            return false to TwentApplication.instance.getString(R.string.plan_task_id_not_unique)
         }
         
         val validTaskIds = taskIds.toSet()
         graph.tasks.forEach { task ->
             task.dependencies.forEach { depId ->
                 if (!validTaskIds.contains(depId)) {
-                    return false to OperitApplication.instance.getString(R.string.plan_task_dependency_not_exist, task.id, depId)
+                    return false to TwentApplication.instance.getString(R.string.plan_task_dependency_not_exist, task.id, depId)
                 }
             }
         }
         
         val sortedTasks = topologicalSort(graph)
         if (sortedTasks.isEmpty() && graph.tasks.isNotEmpty()) {
-            return false to OperitApplication.instance.getString(R.string.plan_circular_dependency)
+            return false to TwentApplication.instance.getString(R.string.plan_circular_dependency)
         }
         
-        return true to OperitApplication.instance.getString(R.string.plan_execution_graph_valid)
+        return true to TwentApplication.instance.getString(R.string.plan_execution_graph_valid)
     }
 } 

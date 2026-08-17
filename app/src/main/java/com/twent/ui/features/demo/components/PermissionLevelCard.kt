@@ -44,13 +44,13 @@ fun PermissionLevelCard(
         hasBatteryOptimizationExemption: Boolean,
         hasAccessibilityServiceEnabled: Boolean,
         hasLocationPermission: Boolean,
-        isOperitTerminalInstalled: Boolean,
+        isTwentTerminalInstalled: Boolean,
         onStoragePermissionClick: () -> Unit,
         onOverlayPermissionClick: () -> Unit,
         onBatteryOptimizationClick: () -> Unit,
         onAccessibilityClick: () -> Unit,
         onLocationPermissionClick: () -> Unit,
-        onOperitTerminalClick: () -> Unit,
+        onTwentTerminalClick: () -> Unit,
         isRefreshing: Boolean = false,
         onRefresh: () -> Unit
 ) {
@@ -121,13 +121,13 @@ fun PermissionLevelCard(
                     hasBatteryOptimizationExemption = hasBatteryOptimizationExemption,
                     hasLocationPermission = hasLocationPermission,
                     hasAccessibilityServiceEnabled = hasAccessibilityServiceEnabled,
-                    isOperitTerminalInstalled = isOperitTerminalInstalled,
+                    isTwentTerminalInstalled = isTwentTerminalInstalled,
                     onStoragePermissionClick = onStoragePermissionClick,
                     onOverlayPermissionClick = onOverlayPermissionClick,
                     onBatteryOptimizationClick = onBatteryOptimizationClick,
                     onLocationPermissionClick = onLocationPermissionClick,
                     onAccessibilityClick = onAccessibilityClick,
-                    onOperitTerminalClick = onOperitTerminalClick,
+                    onTwentTerminalClick = onTwentTerminalClick,
                     showAccessibilityHelp = showAccessibilityHelp,
                     onShowAccessibilityHelpChange = { showAccessibilityHelp = it }
             )
@@ -217,13 +217,13 @@ private fun AccessibilityPermissionSection(
         hasBatteryOptimizationExemption: Boolean,
         hasLocationPermission: Boolean,
         hasAccessibilityServiceEnabled: Boolean,
-        isOperitTerminalInstalled: Boolean,
+        isTwentTerminalInstalled: Boolean,
         onStoragePermissionClick: () -> Unit,
         onOverlayPermissionClick: () -> Unit,
         onBatteryOptimizationClick: () -> Unit,
         onLocationPermissionClick: () -> Unit,
         onAccessibilityClick: () -> Unit,
-        onOperitTerminalClick: () -> Unit,
+        onTwentTerminalClick: () -> Unit,
         showAccessibilityHelp: Boolean,
         onShowAccessibilityHelpChange: (Boolean) -> Unit
 ) {
@@ -287,9 +287,9 @@ private fun AccessibilityPermissionSection(
                 )
 
                 PermissionStatusItem(
-                        title = stringResource(R.string.operit_terminal),
-                        isGranted = isOperitTerminalInstalled,
-                        onClick = onOperitTerminalClick
+                        title = stringResource(R.string.twent_terminal),
+                        isGranted = isTwentTerminalInstalled,
+                        onClick = onTwentTerminalClick
                 )
             }
         }

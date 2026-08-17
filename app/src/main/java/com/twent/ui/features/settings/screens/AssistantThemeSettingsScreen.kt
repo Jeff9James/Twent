@@ -33,7 +33,6 @@ import com.twent.auth.AuthViewModel
 import com.twent.data.model.AssistantIconStyles
 import com.twent.data.model.AssistantThemes
 import com.twent.data.preferences.UserPreferencesManager
-import com.twent.ui.common.SubscriptionGate
 import kotlinx.coroutines.launch
 
 /**
@@ -55,7 +54,6 @@ fun AssistantThemeSettingsScreen() {
     // Auth state for subscription gating
     val authViewModel: AuthViewModel = viewModel()
     val authUiState by authViewModel.uiState.collectAsState()
-    val isPro = authUiState.isPro
 
     // Theme mode state
     val assistantThemeMode by preferencesManager.assistantThemeMode.collectAsState(
@@ -224,9 +222,8 @@ fun AssistantThemeSettingsScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Theme Selection Section (PRO)
-        SubscriptionGate(isPro = isPro, featureName = "Custom Themes & AI Personalities") {
-            Card(
+    // Theme Selection Section
+    Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -254,7 +251,6 @@ fun AssistantThemeSettingsScreen() {
                     )
                 }
             }
-        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -392,9 +388,8 @@ fun AssistantThemeSettingsScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Chat Page Wallpaper Section (PRO)
-        SubscriptionGate(isPro = isPro, featureName = "Custom Wallpapers") {
-            Card(
+        // Chat Page Wallpaper Section
+        Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -557,7 +552,6 @@ fun AssistantThemeSettingsScreen() {
                     }
                 }
             }
-        }
 
         Spacer(modifier = Modifier.height(32.dp))
     }

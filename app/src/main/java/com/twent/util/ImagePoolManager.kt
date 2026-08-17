@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -35,7 +35,7 @@ object ImagePoolManager {
      * @param cacheDirPath localcachedirectorypath
      */
     fun initialize(cacheDirPath: File, preloadNow: Boolean = true) {
-        cacheDir = OperitPaths.imagePoolDir(cacheDirPath)
+        cacheDir = TwentPaths.imagePoolDir(cacheDirPath)
         if (!cacheDir!!.exists()) {
             cacheDir!!.mkdirs()
             AppLogger.d(TAG, "createimagecachedirectory: ${cacheDir!!.absolutePath}")

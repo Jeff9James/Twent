@@ -77,8 +77,8 @@ class ShizukuDemoViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     /** UI visibility toggles */
-    fun toggleOperitTerminalWizard() {
-        stateManager.toggleOperitTerminalWizard()
+    fun toggleTwentTerminalWizard() {
+        stateManager.toggleTwentTerminalWizard()
     }
 
     fun toggleAccessibilityWizard() {

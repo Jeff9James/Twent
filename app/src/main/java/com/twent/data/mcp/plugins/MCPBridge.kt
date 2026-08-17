@@ -3,7 +3,7 @@ package com.twent.data.mcp.plugins
 import android.content.Context
 import com.twent.R
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import com.twent.core.tools.system.Terminal
 import com.twent.core.tools.AIToolHandler
 import com.twent.data.model.AITool
@@ -194,7 +194,7 @@ class MCPBridge private constructor(private val context: Context) {
             appContext = context.applicationContext
             return withContext(Dispatchers.IO) {
                 try {
-                    val publicBridgeDir = OperitPaths.bridgeDir()
+                    val publicBridgeDir = TwentPaths.bridgeDir()
 
                     val inputStream = context.assets.open("bridge/index.js")
                     val indexJsContent = inputStream.bufferedReader().use { it.readText() }
@@ -229,7 +229,7 @@ class MCPBridge private constructor(private val context: Context) {
                         newSessionId
                     }
 
-                    val sdcardBridgePath = OperitPaths.bridgePathSdcard()
+                    val sdcardBridgePath = TwentPaths.bridgePathSdcard()
                     
                     // get AIToolHandler instance
                     val toolHandler = AIToolHandler.getInstance(context)

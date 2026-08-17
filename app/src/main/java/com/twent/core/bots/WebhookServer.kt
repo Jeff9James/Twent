@@ -135,7 +135,7 @@ class WebhookServer(
     private var internalServer: InternalServer? = null
 
     /**
-     * Re-load the bot list and (re)start the server. Called from OperitApplication.onCreate
+     * Re-load the bot list and (re)start the server. Called from TwentApplication.onCreate
      * and any time the bot set changes. Idempotent: calling when already running is a no-op
      * for the server itself, but refreshes the in-memory route table.
      */

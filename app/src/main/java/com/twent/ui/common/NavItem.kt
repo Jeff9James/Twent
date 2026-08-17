@@ -23,7 +23,6 @@ sealed class NavItem(
     data object MemoryBase : NavItem(R.string.nav_memory_base, Icons.Outlined.Memory, "memory_base")
     data object Tasks : NavItem(R.string.nav_tasks, Icons.Outlined.CheckCircle, "tasks")
     data object TokenConfig : NavItem(R.string.nav_token_config, Icons.Outlined.Key, "token_config")
-    data object UpdateHistory : NavItem(R.string.nav_update_history, Icons.Outlined.History, "update_history")
     data object AgentCLIs : NavItem(R.string.nav_agent_clis, Icons.Outlined.Terminal, "agent_clis")
     data object MCP : NavItem(R.string.nav_mcp, Icons.Outlined.AccountTree, "mcp")
     data object Workspace : NavItem(R.string.nav_workspace, Icons.Outlined.FolderOpen, "workspace")
@@ -60,7 +59,6 @@ val defaultNavGroups = listOf(
         titleResId = R.string.nav_group_utilities,
         items = listOf(
             NavItem.TokenConfig,
-            NavItem.UpdateHistory,
             NavItem.Settings,
             NavItem.Help,
             NavItem.About

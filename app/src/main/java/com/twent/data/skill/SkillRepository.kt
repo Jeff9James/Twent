@@ -126,10 +126,10 @@ class SkillRepository private constructor(private val context: Context) {
                     if (!newDirName.isNullOrBlank()) {
                         try {
                             File(skillsRootDir, newDirName)
-                                .resolve(".operit_repo_url")
+                                .resolve(".twent_repo_url")
                                 .writeText(repoUrl.trim())
                         } catch (e: Exception) {
-                            AppLogger.e(TAG, "Failed to write .operit_repo_url marker", e)
+                            AppLogger.e(TAG, "Failed to write .twent_repo_url marker", e)
                         }
                     }
                 }

@@ -71,7 +71,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="This feature will help you track and review your conversation history with Operit."
+            android:text="This feature will help you track and review your conversation history with Twent."
             android:textColor="@color/grey_400"
             android:textSize="16sp" />
 

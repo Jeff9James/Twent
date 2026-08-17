@@ -52,15 +52,15 @@ data class TavernCharacterData(
 data class TavernExtensions(
     val chub: TavernChubExtension? = null,
     val depth_prompt: TavernDepthPrompt? = null,
-    val operit: OperitTavernExtension? = null
+    val twent: TwentTavernExtension? = null
 )
 
-data class OperitTavernExtension(
-    val schema: String = "operit_character_card_v1",
-    val character_card: OperitCharacterCardPayload
+data class TwentTavernExtension(
+    val schema: String = "twent_character_card_v1",
+    val character_card: TwentCharacterCardPayload
 )
 
-data class OperitCharacterCardPayload(
+data class TwentCharacterCardPayload(
     val name: String = "",
     val description: String = "",
     val characterSetting: String = "",

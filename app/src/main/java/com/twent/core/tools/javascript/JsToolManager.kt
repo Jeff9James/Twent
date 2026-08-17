@@ -90,30 +90,30 @@ private constructor(private val context: Context, private val packageManager: Pa
             val stateId = packageManager.getActivePackageStateId(packageName)
             val injectedParams = params.toMutableMap()
             if (stateId != null) {
-                injectedParams["__operit_package_state"] = stateId
+                injectedParams["__twent_package_state"] = stateId
             } else {
-                injectedParams.remove("__operit_package_state")
+                injectedParams.remove("__twent_package_state")
             }
             val language = LocaleUtils.getCurrentLanguage(context)
             if (language.isNotBlank()) {
-                injectedParams["__operit_package_lang"] = language
+                injectedParams["__twent_package_lang"] = language
             } else {
-                injectedParams.remove("__operit_package_lang")
+                injectedParams.remove("__twent_package_lang")
             }
-            if (params["__operit_package_caller_name"] != null) {
-                injectedParams["__operit_package_caller_name"] = params["__operit_package_caller_name"].toString()
+            if (params["__twent_package_caller_name"] != null) {
+                injectedParams["__twent_package_caller_name"] = params["__twent_package_caller_name"].toString()
             } else {
-                injectedParams.remove("__operit_package_caller_name")
+                injectedParams.remove("__twent_package_caller_name")
             }
-            if (params["__operit_package_chat_id"] != null) {
-                injectedParams["__operit_package_chat_id"] = params["__operit_package_chat_id"].toString()
+            if (params["__twent_package_chat_id"] != null) {
+                injectedParams["__twent_package_chat_id"] = params["__twent_package_chat_id"].toString()
             } else {
-                injectedParams.remove("__operit_package_chat_id")
+                injectedParams.remove("__twent_package_chat_id")
             }
-            if (params["__operit_package_caller_card_id"] != null) {
-                injectedParams["__operit_package_caller_card_id"] = params["__operit_package_caller_card_id"].toString()
+            if (params["__twent_package_caller_card_id"] != null) {
+                injectedParams["__twent_package_caller_card_id"] = params["__twent_package_caller_card_id"].toString()
             } else {
-                injectedParams.remove("__operit_package_caller_card_id")
+                injectedParams.remove("__twent_package_caller_card_id")
             }
             val result = engine.executeScriptFunction(script, functionName, injectedParams)
 
@@ -183,30 +183,30 @@ private constructor(private val context: Context, private val packageManager: Pa
 
             val injectedParams = params.toMutableMap()
             if (stateId != null) {
-                injectedParams["__operit_package_state"] = stateId
+                injectedParams["__twent_package_state"] = stateId
             } else {
-                injectedParams.remove("__operit_package_state")
+                injectedParams.remove("__twent_package_state")
             }
             val language = LocaleUtils.getCurrentLanguage(context)
             if (language.isNotBlank()) {
-                injectedParams["__operit_package_lang"] = language
+                injectedParams["__twent_package_lang"] = language
             } else {
-                injectedParams.remove("__operit_package_lang")
+                injectedParams.remove("__twent_package_lang")
             }
-            if (params["__operit_package_caller_name"] != null) {
-                injectedParams["__operit_package_caller_name"] = params["__operit_package_caller_name"].toString()
+            if (params["__twent_package_caller_name"] != null) {
+                injectedParams["__twent_package_caller_name"] = params["__twent_package_caller_name"].toString()
             } else {
-                injectedParams.remove("__operit_package_caller_name")
+                injectedParams.remove("__twent_package_caller_name")
             }
-            if (params["__operit_package_chat_id"] != null) {
-                injectedParams["__operit_package_chat_id"] = params["__operit_package_chat_id"].toString()
+            if (params["__twent_package_chat_id"] != null) {
+                injectedParams["__twent_package_chat_id"] = params["__twent_package_chat_id"].toString()
             } else {
-                injectedParams.remove("__operit_package_chat_id")
+                injectedParams.remove("__twent_package_chat_id")
             }
-            if (params["__operit_package_caller_card_id"] != null) {
-                injectedParams["__operit_package_caller_card_id"] = params["__operit_package_caller_card_id"].toString()
+            if (params["__twent_package_caller_card_id"] != null) {
+                injectedParams["__twent_package_caller_card_id"] = params["__twent_package_caller_card_id"].toString()
             } else {
-                injectedParams.remove("__operit_package_caller_card_id")
+                injectedParams.remove("__twent_package_caller_card_id")
             }
 
             // Execute the script with timeout

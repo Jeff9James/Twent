@@ -1,5 +1,5 @@
 
-yesusing Operit create Node.js item。
+yesusing Twent create Node.js item。
 
 ## faststart
 
@@ -9,13 +9,13 @@ yesusing Operit create Node.js item。
 
 - `index.js` - program
 - `package.json` - itemconfig file
-- `.operit/config.json` - Operit configuration
+- `.twent/config.json` - Twent configuration
 
 ## custom
 
 canwith：
 - `index.js` add
 - in `package.json` mediumadddependent
-- in `.operit/config.json` mediumcustomcommandper
+- in `.twent/config.json` mediumcustomcommandper
 
 encodefast！🎉

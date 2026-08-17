@@ -67,7 +67,6 @@ fun PhoneLayout(
         onGoBack: () -> Unit,
         isNavigatingBack: Boolean = false,
         topBarActions: @Composable RowScope.() -> Unit = {},
-        isPro: Boolean = false
 ) {
         val transition = updateTransition(drawerState.targetValue, label = "drawer_transition")
 
@@ -147,7 +146,6 @@ fun PhoneLayout(
                                                 onScreenChange(screen)
                                                 onNavItemChange(item)
                                         },
-                                        isPro = isPro
                                 )
                         }
         }
@@ -225,7 +223,6 @@ fun PhoneLayout(
                         onGoBack = onGoBack,
                         isNavigatingBack = isNavigatingBack,
                         actions = topBarActions,
-                        isPro = isPro
                     )
                 }
 

@@ -7,7 +7,7 @@ import android.os.Looper
 import com.twent.data.db.AppDatabase
 import com.twent.data.db.ObjectBoxManager
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -34,7 +34,7 @@ object RawSnapshotBackupManager {
     private const val TAG = "RawSnapshotBackup"
     private const val FORMAT_VERSION = 1
 
-    private const val ZIP_PREFIX = "operit_raw_snapshot_"
+    private const val ZIP_PREFIX = "twent_raw_snapshot_"
 
     private const val ENTRY_MANIFEST = "manifest.json"
     private const val ENTRY_PAYLOAD_PREFIX = "payload/"
@@ -104,7 +104,7 @@ object RawSnapshotBackupManager {
         mutex.withLock {
             AppLogger.i(TAG, "export start (includeTerminalData=${options.includeTerminalData})")
             withContext(Dispatchers.Main) { onProgress?.invoke(ExportProgressInfo(ExportProgress.PREPARING)) }
-            val exportDir = OperitBackupDirs.rawSnapshotDir()
+            val exportDir = TwentBackupDirs.rawSnapshotDir()
             val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
             val outFile = File(exportDir, "$ZIP_PREFIX$timestamp.zip")
             val tmpFile = File(exportDir, "${outFile.name}.tmp")
@@ -139,7 +139,7 @@ object RawSnapshotBackupManager {
                 zos.write(json.encodeToString(manifest).toByteArray(Charsets.UTF_8))
                 zos.closeEntry()
 
-                val alwaysExcluded = OperitPaths.rawSnapshotExcludedFilesTopLevelDirNames()
+                val alwaysExcluded = TwentPaths.rawSnapshotExcludedFilesTopLevelDirNames()
                 val excludedNames = if (options.includeTerminalData) {
                     alwaysExcluded
                 } else {
@@ -249,7 +249,7 @@ object RawSnapshotBackupManager {
 
                 val payloadDir = File(workDir, "payload")
 
-                val alwaysExcluded = OperitPaths.rawSnapshotExcludedFilesTopLevelDirNames()
+                val alwaysExcluded = TwentPaths.rawSnapshotExcludedFilesTopLevelDirNames()
 
                 val preserveTerminal = !manifest.includeTerminalData
                 val preservedTerminalNames = if (preserveTerminal) terminalTopLevelDirNames else emptySet()

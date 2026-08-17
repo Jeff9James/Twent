@@ -2,7 +2,7 @@ package com.twent.util
 
 import android.content.Context
 import android.util.Log
-import com.twent.core.application.OperitApplication
+import com.twent.core.application.TwentApplication
 import java.io.File
 import java.io.FileWriter
 import java.io.IOException
@@ -28,7 +28,7 @@ object AppLogger {
 
     // Log file configuration
     private const val LOG_DIR_NAME = "logs"
-    private const val LOG_FILE_NAME = "operit.log"
+    private const val LOG_FILE_NAME = "twent.log"
 
     // Simple date formatter for log lines
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
@@ -59,7 +59,7 @@ object AppLogger {
 
         return try {
             val appContext: Context = try {
-                OperitApplication.instance.applicationContext
+                TwentApplication.instance.applicationContext
             } catch (_: Throwable) {
                 boundContext ?: return null
             }
@@ -186,7 +186,7 @@ object AppLogger {
     @JvmStatic
     fun resetLogFile() {
         try {
-            val appContext: Context = OperitApplication.instance.applicationContext
+            val appContext: Context = TwentApplication.instance.applicationContext
             val dir = File(appContext.filesDir, LOG_DIR_NAME)
             val file = File(dir, LOG_FILE_NAME)
             if (file.exists()) {

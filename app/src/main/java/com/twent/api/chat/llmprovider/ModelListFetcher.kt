@@ -167,7 +167,7 @@ object ModelListFetcher {
                         ApiProviderType.OPENROUTER -> {
                             AppLogger.d(TAG, "usingBearerauthenticateaddOpenRouterrequest")
                             requestBuilder.addHeader("Authorization", "Bearer $apiKey")
-                            requestBuilder.addHeader("HTTP-Referer", "ai.assistance.operit")
+                            requestBuilder.addHeader("HTTP-Referer", "ai.assistance.twent")
                             requestBuilder.addHeader("X-Title", "Assistance App")
                         }
                         ApiProviderType.ANTHROPIC,
@@ -459,7 +459,7 @@ object ModelListFetcher {
             try {
                 val modelsDir = File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    "Operit/models/mnn"
+                    "Twent/models/mnn"
                 )
                 
                 AppLogger.d(TAG, "MNNmodeldirectory: ${modelsDir.absolutePath}")
@@ -504,7 +504,7 @@ object ModelListFetcher {
             try {
                 val modelsDir = File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    "Operit/models/llama"
+                    "Twent/models/llama"
                 )
 
                 AppLogger.d(TAG, "llama.cppmodeldirectory: ${modelsDir.absolutePath}")

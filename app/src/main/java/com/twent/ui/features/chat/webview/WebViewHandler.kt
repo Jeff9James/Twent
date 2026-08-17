@@ -162,7 +162,7 @@ class WebViewHandler(private val context: Context) {
                 // encodesettings
                 defaultTextEncodingName = "UTF-8"
 
-                userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0 OperitWebView/1.0"
+                userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0 TwentWebView/1.0"
             }
 
             injectBlobDownloadHelper(this)
@@ -525,8 +525,8 @@ class WebViewHandler(private val context: Context) {
         val js =
             """
         (function() {
-            if (window.__operitCorsProxyInjected) { return; }
-            window.__operitCorsProxyInjected = true;
+            if (window.__twentCorsProxyInjected) { return; }
+            window.__twentCorsProxyInjected = true;
             const proxyBase = 'http://localhost:${LocalWebServer.WORKSPACE_PORT}/api/proxy?url=';
             function shouldProxy(url) {
                 try {

@@ -1,16 +1,16 @@
 package com.twent.data.backup
 
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import java.io.File
 
-object OperitBackupDirs {
+object TwentBackupDirs {
 
-    fun operitRootDir(): File {
-        return OperitPaths.operitRootDir()
+    fun twentRootDir(): File {
+        return TwentPaths.twentRootDir()
     }
 
     fun backupRootDir(): File {
-        return ensureDir(File(operitRootDir(), "backup"))
+        return ensureDir(File(twentRootDir(), "backup"))
     }
 
     fun rawSnapshotDir(): File {

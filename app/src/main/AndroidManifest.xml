@@ -83,7 +83,7 @@
 
 
     <application
-        android:name=".core.application.OperitApplication"
+        android:name=".core.application.TwentApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -91,7 +91,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Operit"
+        android:theme="@style/Theme.Twent"
         android:requestLegacyExternalStorage="true"
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -176,7 +176,7 @@
             android:label="@string/app_name"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout"
             android:windowSoftInputMode="adjustPan"
-            android:theme="@style/Theme.Operit"
+            android:theme="@style/Theme.Twent"
             android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -188,7 +188,7 @@
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data
-                android:scheme="operit"
+                android:scheme="twent"
                 android:host="github-oauth-callback" />
         </intent-filter>
         <!-- MCP OAuth Callback -->
@@ -197,7 +197,7 @@
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data
-                android:scheme="operit"
+                android:scheme="twent"
                 android:host="mcp-oauth-callback" />
         </intent-filter>
         <!-- Supabase Auth Callback -->
@@ -246,7 +246,7 @@
             android:exported="false"
             android:label="@string/title_activity_crash_report"
             android:process=":crash"
-            android:theme="@style/Theme.Operit" />
+            android:theme="@style/Theme.Twent" />
 
         <activity
             android:name=".core.tools.system.ScreenCaptureActivity"
@@ -263,7 +263,7 @@
             android:foregroundServiceType="mediaProjection" />
 
         <service
-            android:name=".services.notification.OperitNotificationListenerService"
+            android:name=".services.notification.TwentNotificationListenerService"
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
@@ -293,14 +293,6 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.twent.EXTERNAL_CHAT" />
-            </intent-filter>
-        </receiver>
-
-        <receiver
-            android:name=".data.updates.PatchInstallReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.twent.action.INSTALL_PATCH_APK" />
             </intent-filter>
         </receiver>
 

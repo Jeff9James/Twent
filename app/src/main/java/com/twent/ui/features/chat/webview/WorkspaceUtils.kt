@@ -2,7 +2,7 @@ package com.twent.ui.features.chat.webview
 
 import android.content.Context
 import com.twent.R
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import java.io.File
 import java.io.IOException
 
@@ -68,7 +68,7 @@ fun getWorkspacePath(context: Context, chatId: String): String {
  * path: /sdcard/Download/Twent/workspace/{chatId}
  */
 fun getLegacyWorkspacePath(chatId: String): String {
-    return OperitPaths.workspacePathSdcard(chatId)
+    return TwentPaths.workspacePathSdcard(chatId)
 }
 
 fun ensureWorkspaceDirExists(path: String): File {
@@ -613,12 +613,12 @@ private fun copyTemplateFilesRecursive(assetManager: android.content.res.AssetMa
 }
 
 private fun createProjectConfigIfNeeded(context: Context, workspaceDir: File, projectType: ProjectType) {
-    val operitDir = File(workspaceDir, ".operit")
-    if (!operitDir.exists()) {
-        operitDir.mkdirs()
+    val twentDir = File(workspaceDir, ".twent")
+    if (!twentDir.exists()) {
+        twentDir.mkdirs()
     }
 
-    val configFile = File(operitDir, "config.json")
+    val configFile = File(twentDir, "config.json")
     if (!configFile.exists()) {
         val configContent = when (projectType) {
             ProjectType.WEB -> generateWebProjectConfig(context)

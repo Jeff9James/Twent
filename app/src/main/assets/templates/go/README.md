@@ -1,5 +1,5 @@
 
-yesusing Operit create Go item。
+yesusing Twent create Go item。
 
 ## faststart
 
@@ -10,13 +10,13 @@ yesusing Operit create Go item。
 
 - `main.go` - program
 - `go.mod` - Go module
-- `.operit/config.json` - Operit configuration
+- `.twent/config.json` - Twent configuration
 
 ## custom
 
 canwith：
 - addmore Go fileand
 - in `go.mod` mediumdependent
-- in `.operit/config.json` mediumcustomcommand
+- in `.twent/config.json` mediumcustomcommand
 
 Happy Gophering! 🐹

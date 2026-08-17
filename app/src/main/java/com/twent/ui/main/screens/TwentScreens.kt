@@ -63,7 +63,6 @@ import com.twent.ui.features.settings.screens.MnnModelDownloadScreen
 import com.twent.ui.features.settings.screens.TokenUsageStatisticsScreen
 import com.twent.ui.features.settings.screens.TokenUsageDashboardScreen
 import com.twent.ui.features.token.TokenConfigWebViewScreen
-import com.twent.ui.features.update.screens.UpdateScreen
 import com.twent.ui.features.agents.screens.AgentSessionsScreen
 import com.twent.ui.features.agents.screens.AgentCommandsScreen
 import com.twent.terminal.TerminalManager
@@ -183,7 +182,7 @@ sealed class Screen(
         ) {
             com.twent.ui.features.tasks.TasksPage(
                 onNavigateToChat = { chatId ->
-                    com.twent.util.AppLogger.d("OperitScreens", "Navigate to bot chat: $chatId")
+                    com.twent.util.AppLogger.d("TwentScreens", "Navigate to bot chat: $chatId")
                     navigateTo(AiChat)
                 }
             )
@@ -478,30 +477,10 @@ sealed class Screen(
                 onError: (String) -> Unit,
                 onGestureConsumed: (Boolean) -> Unit
         ) {
-            AboutScreen(
-                navigateToUpdateHistory = {
-                    navigateTo(UpdateHistory)
-                }
-            )
+            AboutScreen()
         }
     }
 
-
-    data object UpdateHistory : Screen(navItem = NavItem.UpdateHistory) {
-        @Composable
-        override fun Content(
-            navController: NavController,
-            navigateTo: ScreenNavigationHandler,
-            updateNavItem: NavItemChangeHandler,
-            onGoBack: () -> Unit,
-            hasBackgroundImage: Boolean,
-            onLoading: (Boolean) -> Unit,
-            onError: (String) -> Unit,
-            onGestureConsumed: (Boolean) -> Unit
-        ) {
-            UpdateScreen(onNavigateToThemeSettings = { navigateTo(ThemeSettings) })
-        }
-    }
 
     data object TokenConfig : Screen(parentScreen = AiChat, navItem = NavItem.TokenConfig) {
         @Composable
@@ -1048,7 +1027,7 @@ sealed class Screen(
 }
 
 // routemanager
-object OperitRouter {
+object TwentRouter {
     fun handleBackNavigation(currentScreen: Screen): Screen? {
         return currentScreen.parentScreen
     }
@@ -1064,7 +1043,6 @@ object OperitRouter {
             NavItem.Help -> Screen.Help
             NavItem.About -> Screen.About
             NavItem.TokenConfig -> Screen.TokenConfig
-            NavItem.UpdateHistory -> Screen.UpdateHistory
             NavItem.AgentCLIs -> Screen.AgentCLIs
         NavItem.Workspace -> Screen.Workspace
         NavItem.Terminal -> Screen.Terminal()

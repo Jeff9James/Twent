@@ -25,7 +25,7 @@ import com.twent.ui.common.displays.UIOperationOverlay
 import com.twent.util.AppLogger
 import com.twent.util.ImagePoolManager
 import com.twent.util.LocaleUtils
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -484,7 +484,7 @@ open class StandardUITools(protected val context: Context) : ToolImplementations
 
     protected open suspend fun captureScreenshotToFile(tool: AITool): Pair<String?, Pair<Int, Int>?> {
         return try {
-            val screenshotDir = OperitPaths.cleanOnExitDir()
+            val screenshotDir = TwentPaths.cleanOnExitDir()
 
             val shortName = System.currentTimeMillis().toString().takeLast(4)
             val file = File(screenshotDir, "$shortName.png")

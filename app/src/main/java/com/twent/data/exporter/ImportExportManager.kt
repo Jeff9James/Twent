@@ -11,7 +11,7 @@ import com.twent.data.model.ChatHistory
 import com.twent.data.repository.ChatHistoryManager
 import com.twent.data.skill.SkillRepository
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -149,7 +149,7 @@ class ImportExportManager(private val context: Context) {
         try {
             AppLogger.d(TAG, "Importing chats from: $uri")
 
-            // Use the existing import function from ChatHistoryManager with Operit format
+            // Use the existing import function from ChatHistoryManager with Twent format
             val importResult = chatHistoryManager.importChatHistoriesFromUri(uri, com.twent.data.converter.ChatFormat.OPERIT)
 
             AppLogger.d(TAG, "Imported ${importResult.new} chats")
@@ -469,7 +469,7 @@ class ImportExportManager(private val context: Context) {
 
             val exportDir = getExportDirectory()
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val zipFile = File(exportDir, "operit_backup_$timestamp.zip")
+            val zipFile = File(exportDir, "twent_backup_$timestamp.zip")
 
             ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
                 // Export manifest

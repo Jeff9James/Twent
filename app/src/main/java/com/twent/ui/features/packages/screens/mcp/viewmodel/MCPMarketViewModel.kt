@@ -195,7 +195,7 @@ class MCPMarketViewModel(
     companion object {
         private const val TAG = "MCPMarketViewModel"
         private const val MARKET_REPO_OWNER = "AAswordman"
-        private const val MARKET_REPO_NAME = "OperitMCPMarket"
+        private const val MARKET_REPO_NAME = "TwentMCPMarket"
         private const val MCP_PLUGIN_LABEL = "mcp-plugin"
         private const val MARKET_PAGE_SIZE = 30
         private const val REGISTRY_BASE_URL = "https://registry.modelcontextprotocol.io"
@@ -286,7 +286,7 @@ class MCPMarketViewModel(
                         val displayName = server.title.ifBlank { server.name }
                         val installConfig = buildInstallConfig(server)
                         val bodyText = buildString {
-                            append("<!-- operit-mcp-json: ")
+                            append("<!-- twent-mcp-json: ")
                             append("{\"description\":\"${server.description.replace("\"", "\\\"")}\",")
                             append("\"repositoryUrl\":\"${server.repository?.url?.replace("\"", "\\\"") ?: ""}\",")
                             append("\"installConfig\":\"${(installConfig ?: "").replace("\"", "\\\"")}\",")
@@ -1088,12 +1088,12 @@ class MCPMarketViewModel(
             try {
                 val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
                 val metadataJson = json.encodeToString(metadata)
-                appendLine("<!-- operit-mcp-json: $metadataJson -->")
+                appendLine("<!-- twent-mcp-json: $metadataJson -->")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to serialize MCP metadata", e)
             }
 
-            appendLine("<!-- operit-parser-version: $version -->")
+            appendLine("<!-- twent-parser-version: $version -->")
             appendLine()
 
             appendLine(context.getString(R.string.mcp_publish_body_section_plugin_info))
@@ -1185,7 +1185,7 @@ class MCPMarketViewModel(
     /**
      */
     private fun parseMCPMetadata(body: String): MCPMetadata? {
-        val prefix = "<!-- operit-mcp-json: "
+        val prefix = "<!-- twent-mcp-json: "
         val start = body.indexOf(prefix)
         if (start < 0) return null
 
@@ -2088,7 +2088,7 @@ class MCPMarketViewModel(
         val body = issue.body
         if (body != null) {
             try {
-                val prefix = "<!-- operit-mcp-json: "
+                val prefix = "<!-- twent-mcp-json: "
                 val start = body.indexOf(prefix)
                 if (start >= 0) {
                     val jsonStart = start + prefix.length

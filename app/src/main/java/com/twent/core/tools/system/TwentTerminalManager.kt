@@ -11,11 +11,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.io.IOException
 
-object OperitTerminalManager {
+object TwentTerminalManager {
     const val PACKAGE_NAME = "com.twent.terminal"
     private const val REPO_OWNER = "AAswordman"
-    private const val REPO_NAME = "OperitTerminal"
-    private const val TAG = "OperitTerminalManager"
+    private const val REPO_NAME = "TwentTerminal"
+    private const val TAG = "TwentTerminalManager"
 
     data class ReleaseInfo(
         val version: String,

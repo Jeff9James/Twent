@@ -6,7 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.twent.R
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import com.twent.core.tools.AIToolHandler
 import com.twent.data.model.AITool
 import com.twent.data.model.AttachmentInfo
@@ -269,7 +269,7 @@ class AttachmentDelegate(private val context: Context, private val toolHandler: 
                 try {
                     val fileExtension = fileName.substringAfterLast('.', "jpg")
 
-                    val externalDir = OperitPaths.cleanOnExitDir()
+                    val externalDir = TwentPaths.cleanOnExitDir()
 
                     if (!externalDir.exists()) {
                         externalDir.mkdirs()

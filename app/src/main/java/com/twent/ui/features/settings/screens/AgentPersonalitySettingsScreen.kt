@@ -38,7 +38,6 @@ import com.twent.data.model.LocalVoiceVariants
 import com.twent.data.preferences.UserPreferencesManager
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.twent.auth.AuthViewModel
-import com.twent.ui.common.SubscriptionGate
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,7 +49,6 @@ fun AgentPersonalitySettingsScreen() {
 
     val authViewModel: AuthViewModel = viewModel()
     val authUiState by authViewModel.uiState.collectAsState()
-    val isPro = authUiState.isPro
 
     val personalityId by preferencesManager.agentPersonalityId.collectAsState(initial = "default")
     val customName by preferencesManager.customAgentName.collectAsState(initial = null)
@@ -122,7 +120,6 @@ fun AgentPersonalitySettingsScreen() {
                 selectedPersonalityId = personalityId,
                 customName = customNameInput,
                 onCustomNameChange = { customNameInput = it },
-                isPro = isPro,
                 onPersonalitySelect = { id ->
                     scope.launch {
                         preferencesManager.saveAgentPersonalitySettings(personalityId = id)
@@ -136,8 +133,7 @@ fun AgentPersonalitySettingsScreen() {
                     }
                 }
             )
-            1 -> SubscriptionGate(isPro = isPro, featureName = "Custom Agent Voices") {
-            VoiceTab(
+            1 -> VoiceTab(
                 voiceVariantId = voiceVariantId,
                 voicePitch = voicePitch,
                 voiceRate = voiceRate,
@@ -169,9 +165,7 @@ fun AgentPersonalitySettingsScreen() {
                     }
                 }
             )
-            }
-            2 -> SubscriptionGate(isPro = isPro, featureName = "Custom Agent Avatars") {
-            AppearanceTab(
+            2 -> AppearanceTab(
                 customAvatarUri = customAvatarUri,
                 customEmoji = customEmojiInput,
                 onEmojiChange = { customEmojiInput = it },
@@ -189,7 +183,6 @@ fun AgentPersonalitySettingsScreen() {
                     }
                 }
             )
-            }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -201,7 +194,6 @@ private fun PersonalityTab(
     selectedPersonalityId: String,
     customName: String,
     onCustomNameChange: (String) -> Unit,
-    isPro: Boolean,
     onPersonalitySelect: (String) -> Unit,
     onSaveCustomName: () -> Unit
 ) {
@@ -244,41 +236,39 @@ private fun PersonalityTab(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        SubscriptionGate(isPro = isPro, featureName = "Custom Agent Name") {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = stringResource(R.string.agent_custom_name),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.agent_custom_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = stringResource(R.string.agent_custom_name_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-                    )
+                Text(
+                    text = stringResource(R.string.agent_custom_name_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                )
 
-                    OutlinedTextField(
-                        value = customName,
-                        onValueChange = onCustomNameChange,
-                        label = { Text(stringResource(R.string.agent_name_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        trailingIcon = {
-                            if (customName.isNotBlank()) {
-                                IconButton(onClick = onSaveCustomName) {
-                                    Icon(Icons.Default.Check, contentDescription = "Save")
-                                }
+                OutlinedTextField(
+                    value = customName,
+                    onValueChange = onCustomNameChange,
+                    label = { Text(stringResource(R.string.agent_name_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    trailingIcon = {
+                        if (customName.isNotBlank()) {
+                            IconButton(onClick = onSaveCustomName) {
+                                Icon(Icons.Default.Check, contentDescription = "Save")
                             }
                         }
-                    )
-                }
+                    }
+                )
             }
         }
     }

@@ -48,7 +48,7 @@ import com.twent.util.SerializationSetup
 import com.twent.util.TextSegmenter
 import com.twent.util.WaifuMessageProcessor
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
-import com.twent.core.tools.system.shower.OperitShowerShellRunner
+import com.twent.core.tools.system.shower.TwentShowerShellRunner
 import com.ai.assistance.showerclient.ShowerEnvironment
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -60,8 +60,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-/** Application class for Operit */
-class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.Provider {
+/** Application class for Twent */
+class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Provider {
 
     companion object {
         /** Global JSON instance with custom serializers */
@@ -69,13 +69,13 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             private set
 
         // globalappinstance
-        lateinit var instance: OperitApplication
+        lateinit var instance: TwentApplication
             private set
 
         lateinit var globalImageLoader: ImageLoader
             private set
 
-        private const val TAG = "OperitApplication"
+        private const val TAG = "TwentApplication"
     }
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -121,7 +121,7 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
         // Using ONNX-based multilingual model for better Chinese support
         applicationScope.launch {
             val embeddingStartTime = System.currentTimeMillis()
-            OnnxEmbeddingService.initialize(this@OperitApplication)
+            OnnxEmbeddingService.initialize(this@TwentApplication)
             AppLogger.d(TAG, "【startwhen】OnnxEmbeddingServiceinitializedone（asynchronous） - ${System.currentTimeMillis() - embeddingStartTime}ms")
         }
 
@@ -167,7 +167,7 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
         AndroidShellExecutor.setContext(applicationContext)
         AppLogger.d(TAG, "【startwhen】AndroidShellExecutorinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        ShowerEnvironment.shellRunner = OperitShowerShellRunner
+        ShowerEnvironment.shellRunner = TwentShowerShellRunner
         AppLogger.d(TAG, "【startwhen】ShowerEnvironment.shellRunner alreadyconfiguration - ${System.currentTimeMillis() - startTime}ms")
 
         PDFBoxResourceLoader.init(getApplicationContext());
@@ -239,7 +239,7 @@ class OperitApplication : Application(), ImageLoaderFactory, WorkConfiguration.P
             AppLogger.d(TAG, "【startwhen】done（asynchronous/） - ${System.currentTimeMillis() - mediaPreloadStartTime}ms")
 
             val toolStartTime = System.currentTimeMillis()
-            val toolHandler = AIToolHandler.getInstance(this@OperitApplication)
+            val toolHandler = AIToolHandler.getInstance(this@TwentApplication)
             toolHandler.registerDefaultTools()
             AppLogger.d(TAG, "【startwhen】AIToolHandlerinitializeregistertooldone（asynchronous/） - ${System.currentTimeMillis() - toolStartTime}ms")
         }

@@ -69,7 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.twent.R
 import com.twent.data.model.ImportStrategy
 import com.twent.data.model.PreferenceProfile
-import com.twent.data.backup.OperitBackupDirs
+import com.twent.data.backup.TwentBackupDirs
 import com.twent.data.backup.RawSnapshotBackupManager
 import com.twent.data.backup.RoomDatabaseBackupManager
 import com.twent.data.backup.RoomDatabaseBackupPreferences
@@ -265,7 +265,7 @@ fun ChatBackupSettingsScreen() {
         scope.launch {
             isScanning = true
             try {
-                val legacyDir = OperitBackupDirs.operitRootDir()
+                val legacyDir = TwentBackupDirs.twentRootDir()
                 val legacyFiles = legacyDir.listFiles()?.toList() ?: emptyList()
 
                 fun mergedFiles(newDir: File): List<File> {
@@ -275,11 +275,11 @@ fun ChatBackupSettingsScreen() {
                         .distinctBy { it.name }
                 }
 
-                val chatFiles = mergedFiles(OperitBackupDirs.chatDir())
-                val characterCardFiles = mergedFiles(OperitBackupDirs.characterCardsDir())
-                val memoryFiles = mergedFiles(OperitBackupDirs.memoryDir())
-                val modelConfigFiles = mergedFiles(OperitBackupDirs.modelConfigDir())
-                val roomDbFiles = mergedFiles(OperitBackupDirs.roomDbDir())
+                val chatFiles = mergedFiles(TwentBackupDirs.chatDir())
+                val characterCardFiles = mergedFiles(TwentBackupDirs.characterCardsDir())
+                val memoryFiles = mergedFiles(TwentBackupDirs.memoryDir())
+                val modelConfigFiles = mergedFiles(TwentBackupDirs.modelConfigDir())
+                val roomDbFiles = mergedFiles(TwentBackupDirs.roomDbDir())
 
                 chatBackupFileCount = chatFiles.count { file ->
                     file.name.startsWith("chat_backup_") && file.extension == "json" ||
@@ -490,7 +490,7 @@ fun ChatBackupSettingsScreen() {
                     scope.launch {
                         isScanning = true
                         try {
-                            val legacyDir = OperitBackupDirs.operitRootDir()
+                            val legacyDir = TwentBackupDirs.twentRootDir()
                             val legacyFiles = legacyDir.listFiles()?.toList() ?: emptyList()
 
                             fun mergedFiles(newDir: File): List<File> {
@@ -500,11 +500,11 @@ fun ChatBackupSettingsScreen() {
                                     .distinctBy { it.name }
                             }
 
-                            val chatFiles = mergedFiles(OperitBackupDirs.chatDir())
-                            val characterCardFiles = mergedFiles(OperitBackupDirs.characterCardsDir())
-                            val memoryFiles = mergedFiles(OperitBackupDirs.memoryDir())
-                            val modelConfigFiles = mergedFiles(OperitBackupDirs.modelConfigDir())
-                            val roomDbFiles = mergedFiles(OperitBackupDirs.roomDbDir())
+                            val chatFiles = mergedFiles(TwentBackupDirs.chatDir())
+                            val characterCardFiles = mergedFiles(TwentBackupDirs.characterCardsDir())
+                            val memoryFiles = mergedFiles(TwentBackupDirs.memoryDir())
+                            val modelConfigFiles = mergedFiles(TwentBackupDirs.modelConfigDir())
+                            val roomDbFiles = mergedFiles(TwentBackupDirs.roomDbDir())
 
                             chatBackupFileCount = chatFiles.count { file ->
                                 file.name.startsWith("chat_backup_") && file.extension == "json" ||
@@ -629,7 +629,7 @@ fun ChatBackupSettingsScreen() {
                         modelConfigOperationState = ModelConfigOperation.EXPORTING
                         try {
                             val jsonContent = modelConfigManager.exportAllConfigs()
-                            val exportDir = OperitBackupDirs.modelConfigDir()
+                            val exportDir = TwentBackupDirs.modelConfigDir()
                             val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault())
                             val timestamp = dateFormat.format(Date())
                             val exportFile = File(exportDir, "model_config_backup_$timestamp.json")
@@ -742,9 +742,9 @@ fun ChatBackupSettingsScreen() {
                                         RoomDatabaseBackupManager.pruneExcessBackups(context)
                                         isScanning = true
                                         try {
-                                            val legacyDir = OperitBackupDirs.operitRootDir()
+                                            val legacyDir = TwentBackupDirs.twentRootDir()
                                             val legacyFiles = legacyDir.listFiles()?.toList() ?: emptyList()
-                                            val newFiles = OperitBackupDirs.roomDbDir().listFiles()?.toList() ?: emptyList()
+                                            val newFiles = TwentBackupDirs.roomDbDir().listFiles()?.toList() ?: emptyList()
                                             val roomDbFiles = (newFiles + legacyFiles)
                                                 .filter { it.isFile }
                                                 .distinctBy { it.name }
@@ -796,9 +796,9 @@ fun ChatBackupSettingsScreen() {
 
                                         isScanning = true
                                         try {
-                                            val legacyDir = OperitBackupDirs.operitRootDir()
+                                            val legacyDir = TwentBackupDirs.twentRootDir()
                                             val legacyFiles = legacyDir.listFiles()?.toList() ?: emptyList()
-                                            val newFiles = OperitBackupDirs.roomDbDir().listFiles()?.toList() ?: emptyList()
+                                            val newFiles = TwentBackupDirs.roomDbDir().listFiles()?.toList() ?: emptyList()
                                             val roomDbFiles = (newFiles + legacyFiles)
                                                 .filter { it.isFile }
                                                 .distinctBy { it.name }
@@ -1282,7 +1282,7 @@ fun ChatBackupSettingsScreen() {
                             operationMessage = if (importResult.total > 0) {
                                 operationState = ChatHistoryOperation.IMPORTED
                                 val formatName = when (selectedImportFormat) {
-                                    ChatFormat.OPERIT -> context.getString(R.string.backup_format_operit)
+                                    ChatFormat.OPERIT -> context.getString(R.string.backup_format_twent)
                                     ChatFormat.CHATGPT -> context.getString(R.string.backup_format_chatgpt)
                                     ChatFormat.CHATBOX -> context.getString(R.string.backup_format_chatbox)
                                     ChatFormat.MARKDOWN -> context.getString(R.string.backup_format_markdown)
@@ -1586,7 +1586,7 @@ private suspend fun exportMemories(_context: Context, memoryRepository: MemoryRe
         try {
             val jsonString = memoryRepository.exportMemoriesToJson()
 
-            val exportDir = OperitBackupDirs.memoryDir()
+            val exportDir = TwentBackupDirs.memoryDir()
 
             val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault())
             val timestamp = dateFormat.format(Date())

@@ -71,7 +71,7 @@ private constructor(
                     ServerType.WORKSPACE -> {
                         val workspaceRoot = File(
                             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                            "Operit/workspace"
+                            "Twent/workspace"
                         )
                         LocalWebServer(
                             context.applicationContext,

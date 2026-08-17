@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.twent.R
 import com.twent.ui.common.NavItem
 import com.twent.ui.main.NavGroup
-import com.twent.ui.main.screens.OperitRouter
+import com.twent.ui.main.screens.TwentRouter
 import com.twent.ui.main.screens.Screen
 import com.twent.ui.theme.OrangePrimary
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +47,6 @@ fun DrawerContent(
     scope: CoroutineScope,
     drawerState: androidx.compose.material3.DrawerState,
     onScreenSelected: (Screen, NavItem) -> Unit,
-    isPro: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -81,7 +80,7 @@ fun DrawerContent(
                     number = itemNumber,
                     onClick = {
                         onScreenSelected(
-                            OperitRouter.getScreenForNavItem(item),
+                            TwentRouter.getScreenForNavItem(item),
                             item
                         )
                         scope.launch { drawerState.close() }
@@ -115,7 +114,6 @@ fun CollapsedDrawerContent(
     selectedItem: NavItem,
     isNetworkAvailable: Boolean,
     onScreenSelected: (Screen, NavItem) -> Unit,
-    isPro: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -142,7 +140,7 @@ fun CollapsedDrawerContent(
                     )
                     .clickable {
                         onScreenSelected(
-                            OperitRouter.getScreenForNavItem(item),
+                            TwentRouter.getScreenForNavItem(item),
                             item
                         )
                     },

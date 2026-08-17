@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Environment
 import java.io.File
 
-object OperitPaths {
+object TwentPaths {
 
     private const val OPERIT_DIR_NAME = "Twent"
     private const val CLEAN_ON_EXIT_DIR_NAME = "cleanOnExit"
@@ -25,32 +25,32 @@ object OperitPaths {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     }
 
-    fun operitRootDir(): File {
+    fun twentRootDir(): File {
         return ensureDir(File(downloadsDir(), OPERIT_DIR_NAME))
     }
 
     fun cleanOnExitDir(): File {
-        return ensureDir(File(operitRootDir(), CLEAN_ON_EXIT_DIR_NAME))
+        return ensureDir(File(twentRootDir(), CLEAN_ON_EXIT_DIR_NAME))
     }
 
     fun mcpPluginsDir(): File {
-        return ensureDir(File(operitRootDir(), MCP_PLUGINS_DIR_NAME))
+        return ensureDir(File(twentRootDir(), MCP_PLUGINS_DIR_NAME))
     }
 
     fun bridgeDir(): File {
-        return ensureDir(File(operitRootDir(), BRIDGE_DIR_NAME))
+        return ensureDir(File(twentRootDir(), BRIDGE_DIR_NAME))
     }
 
     fun exportsDir(): File {
-        return ensureDir(File(operitRootDir(), EXPORTS_DIR_NAME))
+        return ensureDir(File(twentRootDir(), EXPORTS_DIR_NAME))
     }
 
     fun workspaceDir(): File {
-        return ensureDir(File(operitRootDir(), WORKSPACE_DIR_NAME))
+        return ensureDir(File(twentRootDir(), WORKSPACE_DIR_NAME))
     }
 
     fun testDir(): File {
-        return ensureDir(File(operitRootDir(), TEST_DIR_NAME))
+        return ensureDir(File(twentRootDir(), TEST_DIR_NAME))
     }
 
     fun sherpaNcnnModelsDir(context: Context): File {
@@ -83,28 +83,28 @@ object OperitPaths {
         )
     }
 
-    fun operitRootPathSdcard(): String {
+    fun twentRootPathSdcard(): String {
         return "/sdcard/Download/$OPERIT_DIR_NAME"
     }
 
     fun cleanOnExitPathSdcard(): String {
-        return "${operitRootPathSdcard()}/$CLEAN_ON_EXIT_DIR_NAME"
+        return "${twentRootPathSdcard()}/$CLEAN_ON_EXIT_DIR_NAME"
     }
 
     fun bridgePathSdcard(): String {
-        return "${operitRootPathSdcard()}/$BRIDGE_DIR_NAME"
+        return "${twentRootPathSdcard()}/$BRIDGE_DIR_NAME"
     }
 
     fun exportsPathSdcard(): String {
-        return "${operitRootPathSdcard()}/$EXPORTS_DIR_NAME"
+        return "${twentRootPathSdcard()}/$EXPORTS_DIR_NAME"
     }
 
     fun workspacePathSdcard(chatId: String): String {
-        return "${operitRootPathSdcard()}/$WORKSPACE_DIR_NAME/$chatId"
+        return "${twentRootPathSdcard()}/$WORKSPACE_DIR_NAME/$chatId"
     }
 
     fun testPathSdcard(): String {
-        return "${operitRootPathSdcard()}/$TEST_DIR_NAME"
+        return "${twentRootPathSdcard()}/$TEST_DIR_NAME"
     }
 
     private fun ensureDir(dir: File): File {

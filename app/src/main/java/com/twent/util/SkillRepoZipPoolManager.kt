@@ -24,7 +24,7 @@ object SkillRepoZipPoolManager {
 
     @Synchronized
     fun initialize(baseDir: File) {
-        cacheDir = OperitPaths.skillRepoZipPoolDir(baseDir)
+        cacheDir = TwentPaths.skillRepoZipPoolDir(baseDir)
         if (cacheDir?.exists() != true) {
             runCatching { cacheDir?.mkdirs() }
         }

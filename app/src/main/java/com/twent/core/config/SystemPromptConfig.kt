@@ -216,7 +216,7 @@ fun getSystemPrompt(
     val mcpServers = packageManager.getAvailableServerPackages()
     val skillPackages = try {
         SkillRepository.getInstance(
-            com.twent.core.application.OperitApplication.instance.applicationContext
+            com.twent.core.application.TwentApplication.instance.applicationContext
         ).getAiVisibleSkillPackages()
     } catch (_: Exception) {
         emptyMap()
@@ -257,7 +257,7 @@ fun getSystemPrompt(
 
         // Try to discover and list MCP tools
         try {
-          val context = com.twent.core.application.OperitApplication.instance.applicationContext
+          val context = com.twent.core.application.TwentApplication.instance.applicationContext
           val mcpPackage = com.twent.core.tools.mcp.MCPPackage.fromServer(context, serverConfig)
 
           if (mcpPackage != null && mcpPackage.mcpTools.isNotEmpty()) {
@@ -286,7 +286,7 @@ fun getSystemPrompt(
       // Register MCP tools directly with the AI tool handler
       if (mcpToolRegistry.isNotEmpty()) {
         try {
-          val context = com.twent.core.application.OperitApplication.instance.applicationContext
+          val context = com.twent.core.application.TwentApplication.instance.applicationContext
           val aiToolHandler = com.twent.core.tools.AIToolHandler.getInstance(context)
           val mcpManager = com.twent.core.tools.mcp.MCPManager.getInstance(context)
           val mcpToolExecutor = com.twent.core.tools.mcp.MCPToolExecutor(context, mcpManager)

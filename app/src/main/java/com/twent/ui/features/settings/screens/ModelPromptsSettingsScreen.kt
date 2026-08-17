@@ -2093,7 +2093,7 @@ private suspend fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileNa
                     put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
                     put(
                         MediaStore.MediaColumns.RELATIVE_PATH,
-                        "${Environment.DIRECTORY_PICTURES}/Operit"
+                        "${Environment.DIRECTORY_PICTURES}/Twent"
                     )
                 }
 

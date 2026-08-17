@@ -37,7 +37,7 @@ import com.twent.data.model.SerializableMemory
 import com.twent.data.model.SerializableLink
 import com.twent.data.model.ImportStrategy
 import com.twent.data.model.MemoryImportResult
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -78,7 +78,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
     private val chunkBox = store.boxFor<DocumentChunk>()
     
     private val vectorIndexManager: VectorIndexManager<IndexItem<Memory>, String> by lazy {
-        val indexFile = File(OperitPaths.vectorIndexDir(context), "memory_hnsw_${profileId}.idx")
+        val indexFile = File(TwentPaths.vectorIndexDir(context), "memory_hnsw_${profileId}.idx")
         
         val hasOldEmbeddings = memoryBox.all.any { it.embedding != null && it.embedding!!.vector.size == 100 }
         if (hasOldEmbeddings && indexFile.exists()) {
@@ -116,7 +116,7 @@ class MemoryRepository(private val context: Context, profileId: String) {
         }
         memoryBox.put(documentMemory)
 
-        val indexFile = File(OperitPaths.vectorIndexDir(context), "doc_index_${documentMemory.id}.hnsw")
+        val indexFile = File(TwentPaths.vectorIndexDir(context), "doc_index_${documentMemory.id}.hnsw")
         if (indexFile.exists()) {
             indexFile.delete()
         }

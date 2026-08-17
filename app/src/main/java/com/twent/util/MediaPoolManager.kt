@@ -134,7 +134,7 @@ object MediaPoolManager {
     )
 
     fun initialize(cacheDirPath: File, preloadNow: Boolean = true) {
-        cacheDir = OperitPaths.mediaPoolDir(cacheDirPath)
+        cacheDir = TwentPaths.mediaPoolDir(cacheDirPath)
         if (!cacheDir!!.exists()) {
             cacheDir!!.mkdirs()
             AppLogger.d(TAG, "createcachedirectory: ${cacheDir!!.absolutePath}")

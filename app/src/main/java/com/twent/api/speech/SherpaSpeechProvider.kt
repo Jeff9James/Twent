@@ -9,7 +9,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import com.k2fsa.sherpa.ncnn.*
 import com.twent.api.speech.SpeechPrerollStore
 import java.io.File
@@ -182,7 +182,7 @@ class SherpaSpeechProvider(private val context: Context) : SpeechService {
         try {
             val modelDirName = "sherpa-ncnn-streaming-zipformer-bilingual-zh-en-2023-02-13"
             val assetModelDir = "models/$modelDirName"
-            val targetDir = File(OperitPaths.sherpaNcnnModelsDir(context), modelDirName)
+            val targetDir = File(TwentPaths.sherpaNcnnModelsDir(context), modelDirName)
             localModelDir = AssetCopyUtils.copyAssetDirRecursive(
                 context,
                 assetModelDir,

@@ -31,7 +31,7 @@ import com.twent.data.preferences.UserPreferencesManager
 import com.twent.ui.common.NavItem
 import com.twent.ui.main.layout.PhoneLayout
 import com.twent.ui.main.layout.TabletLayout
-import com.twent.ui.main.screens.OperitRouter
+import com.twent.ui.main.screens.TwentRouter
 import com.twent.ui.main.screens.Screen
 import com.twent.util.NetworkUtils
 import kotlinx.coroutines.delay
@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import com.twent.R
-import com.twent.ui.features.update.screens.UpdateScreen
 import com.twent.ui.main.components.NavigationDrawerHeader
 import com.twent.ui.main.components.ModernNavigationDrawerItem
 import com.twent.ui.main.components.NavigationSectionHeader
@@ -55,7 +54,7 @@ val LocalTopBarActions = compositionLocalOf<(@Composable (RowScope.() -> Unit)) 
 data class NavGroup(@StringRes val titleResId: Int, val items: List<NavItem>)
 
 @Composable
-fun OperitApp(
+fun TwentApp(
     initialNavItem: NavItem = NavItem.AiChat,
     toolHandler: AIToolHandler? = null,
     pendingOAuthCallback: android.net.Uri? = null
@@ -93,7 +92,7 @@ fun OperitApp(
     // Navigation state - using a custom back stack
     var selectedItem by remember { mutableStateOf(initialNavItem) }
     var currentScreen by remember {
-        mutableStateOf(OperitRouter.getScreenForNavItem(initialNavItem))
+        mutableStateOf(TwentRouter.getScreenForNavItem(initialNavItem))
     }
     val backStack = remember { mutableStateListOf<Screen>() }
 
@@ -258,7 +257,7 @@ fun OperitApp(
                     onScreenChange = { screen -> navigateTo(screen) },
                     onNavItemChange = { item ->
                         navigateTo(
-                            OperitRouter.getScreenForNavItem(item),
+                            TwentRouter.getScreenForNavItem(item),
                             fromDrawer = true
                         )
                     },
@@ -270,7 +269,6 @@ fun OperitApp(
                     onGoBack = ::goBack,
                     isNavigatingBack = isNavigatingBack,
                     topBarActions = { topBarActions() },
-                    isPro = authUiState.isPro
                 )
             } else {
                 // Phone layout
@@ -289,7 +287,7 @@ fun OperitApp(
                     onScreenChange = { screen -> navigateTo(screen) },
                     onNavItemChange = { item ->
                         navigateTo(
-                            OperitRouter.getScreenForNavItem(item),
+                            TwentRouter.getScreenForNavItem(item),
                             fromDrawer = true
                         )
                     },
@@ -298,7 +296,6 @@ fun OperitApp(
                     onGoBack = ::goBack,
                     isNavigatingBack = isNavigatingBack,
                     topBarActions = { topBarActions() },
-                    isPro = authUiState.isPro
                 )
             }
         }

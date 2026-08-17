@@ -1,5 +1,5 @@
 
-yesusing Operit create TypeScript + pnpm item。
+yesusing Twent create TypeScript + pnpm item。
 
 ## faststart
 
@@ -29,7 +29,7 @@ then ""
 ├── dist/                 # compileoutputdirectory
 ├── package.json # itemconfiguration
 ├── tsconfig.json         # TypeScript configuration
-└── .operit/config.json # Operit configuration
+└── .twent/config.json # Twent configuration
 ```
 
 

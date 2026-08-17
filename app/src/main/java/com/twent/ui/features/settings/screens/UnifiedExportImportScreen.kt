@@ -49,7 +49,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.twent.ui.common.SubscriptionGate
 import com.twent.auth.AuthViewModel
 
 /**
@@ -72,7 +71,6 @@ fun UnifiedExportImportScreen(
 
     val authViewModel: AuthViewModel = viewModel()
     val authUiState by authViewModel.uiState.collectAsState()
-    val isPro = authUiState.isPro
 
     // --- State ---
     var exportChatHistory by remember { mutableStateOf(true) }
@@ -139,10 +137,6 @@ fun UnifiedExportImportScreen(
         }
     }
 
-    SubscriptionGate(
-        isPro = isPro,
-        featureName = "Import & Export",
-    ) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -375,7 +369,6 @@ fun UnifiedExportImportScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
         }
-    }
     }
 }
 

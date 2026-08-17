@@ -78,7 +78,7 @@ object BotScheduler {
 
     /**
      * Rehydrate schedules for every SCHEDULED bot. Called once on app startup (see
-     * OperitApplication) so that device reboots / app upgrades re-establish the schedule.
+     * TwentApplication) so that device reboots / app upgrades re-establish the schedule.
      */
     suspend fun rehydrateAll(context: Context) {
         val repository = BotRepository.getInstance(context)

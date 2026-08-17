@@ -39,7 +39,7 @@ class PackageCreatorTools(private val context: Context) {
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
                     val description = tool.parameters.find { it.name == "description" }?.value ?: ""
-                    "Create a new Operit Package: $name - $description"
+                    "Create a new Twent Package: $name - $description"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -71,7 +71,7 @@ class PackageCreatorTools(private val context: Context) {
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
                     val description = tool.parameters.find { it.name == "description" }?.value ?: ""
-                    "Create a new Operit Skill: $name - $description"
+                    "Create a new Twent Skill: $name - $description"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -85,7 +85,7 @@ class PackageCreatorTools(private val context: Context) {
                 name = "list_packages",
                 dangerCheck = { false },
                 descriptionGenerator = { _ ->
-                    "List all available Operit Packages"
+                    "List all available Twent Packages"
                 },
                 executor = { tool ->
                     creatorTools.listPackages(tool)
@@ -109,7 +109,7 @@ class PackageCreatorTools(private val context: Context) {
                 name = "list_skills",
                 dangerCheck = { false },
                 descriptionGenerator = { _ ->
-                    "List all available Operit Skills"
+                    "List all available Twent Skills"
                 },
                 executor = { tool ->
                     creatorTools.listSkills(tool)
@@ -122,7 +122,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { true },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Delete Operit Package: $name"
+                    "Delete Twent Package: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -152,7 +152,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { true },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Delete Operit Skill: $name"
+                    "Delete Twent Skill: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -167,7 +167,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { true },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Update Operit Package: $name"
+                    "Update Twent Package: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -197,7 +197,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { true },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Update Operit Skill: $name"
+                    "Update Twent Skill: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -212,7 +212,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { false },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Test Operit Package: $name"
+                    "Test Twent Package: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -242,7 +242,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { false },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Test Operit Skill: $name"
+                    "Test Twent Skill: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -257,7 +257,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { false },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Read Operit Package: $name"
+                    "Read Twent Package: $name"
                 },
                 executor = { tool ->
                     creatorTools.readPackage(tool)
@@ -270,7 +270,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { false },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Read Operit Skill: $name"
+                    "Read Twent Skill: $name"
                 },
                 executor = { tool ->
                     creatorTools.readSkill(tool)
@@ -297,7 +297,7 @@ class PackageCreatorTools(private val context: Context) {
                 dangerCheck = { true },
                 descriptionGenerator = { tool ->
                     val name = tool.parameters.find { it.name == "name" }?.value ?: ""
-                    "Disable Operit Package: $name"
+                    "Disable Twent Package: $name"
                 },
                 executor = { tool ->
                     runBlocking(Dispatchers.IO) {
@@ -351,7 +351,7 @@ class PackageCreatorTools(private val context: Context) {
     }
 
     /**
-     * Create a new Operit Package
+     * Create a new Twent Package
      */
     private suspend fun createPackage(tool: AITool): ToolResult {
         val name = tool.parameters.find { it.name == "name" }?.value ?: ""

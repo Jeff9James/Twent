@@ -97,7 +97,7 @@ object MCPPluginParser {
         val candidate = paragraphs.firstOrNull { p ->
             p.length >= 6 &&
                 !p.startsWith("{") &&
-                !p.contains("operit-", ignoreCase = true)
+                !p.contains("twent-", ignoreCase = true)
         }
 
         return candidate?.take(300)?.trim().orEmpty()
@@ -163,7 +163,7 @@ object MCPPluginParser {
     /**
      */
     private fun parseMCPMetadata(body: String): MCPMetadata? {
-        val prefix = "<!-- operit-mcp-json: "
+        val prefix = "<!-- twent-mcp-json: "
         val start = body.indexOf(prefix)
         if (start < 0) return null
 

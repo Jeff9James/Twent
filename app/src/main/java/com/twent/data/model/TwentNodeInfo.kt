@@ -5,9 +5,9 @@ import java.io.Serializable
 
 /**
  */
-data class OperitNodeInfo(
+data class TwentNodeInfo(
     @SerializedName("children")
-    val children: List<OperitNodeInfo> = emptyList(),
+    val children: List<TwentNodeInfo> = emptyList(),
 
     @SerializedName("className")
     val className: String?,

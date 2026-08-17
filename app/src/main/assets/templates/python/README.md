@@ -1,5 +1,5 @@
 
-yesusing Operit create Python item。
+yesusing Twent create Python item。
 
 
 ```bash
@@ -26,7 +26,7 @@ then ""
 - `main.py` - program
 - `requirements.txt` - Python dependentlist
 - `venv/` - environmentdirectory（createback）
-- `.operit/config.json` - Operit configuration
+- `.twent/config.json` - Twent configuration
 
 
 environmentplace：

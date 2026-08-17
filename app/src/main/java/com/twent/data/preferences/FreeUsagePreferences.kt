@@ -86,11 +86,11 @@ class FreeUsagePreferences(private val context: Context) {
     private fun getExternalVerificationFile(): File {
         val downloadsDir =
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val operitDir = File(downloadsDir, EXTERNAL_DIRECTORY)
-        if (!operitDir.exists()) {
-            operitDir.mkdirs()
+        val twentDir = File(downloadsDir, EXTERNAL_DIRECTORY)
+        if (!twentDir.exists()) {
+            twentDir.mkdirs()
         }
-        return File(operitDir, EXTERNAL_VERIFY_FILENAME)
+        return File(twentDir, EXTERNAL_VERIFY_FILENAME)
     }
 
     /** updateexternalverifyfile */

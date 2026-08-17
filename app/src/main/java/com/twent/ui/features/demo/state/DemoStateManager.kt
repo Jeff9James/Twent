@@ -82,10 +82,10 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
     }
 
     /** Toggle UI visibility */
-    fun toggleOperitTerminalWizard() {
+    fun toggleTwentTerminalWizard() {
         _uiState.update { currentState ->
             currentState.copy(
-                showOperitTerminalWizard = mutableStateOf(!currentState.showOperitTerminalWizard.value)
+                showTwentTerminalWizard = mutableStateOf(!currentState.showTwentTerminalWizard.value)
             )
         }
     }
@@ -155,7 +155,7 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
             // Refresh permissions and status
             refreshPermissionsAndStatus(
                     context = context,
-                    updateOperitTerminalInstalled = { _uiState.value.isOperitTerminalInstalled.value = it },
+                    updateTwentTerminalInstalled = { _uiState.value.isTwentTerminalInstalled.value = it },
                     updateStoragePermission = { _uiState.value.hasStoragePermission.value = it },
                     updateOverlayPermission = { _uiState.value.hasOverlayPermission.value = it },
                     updateBatteryOptimizationExemption = {
@@ -252,7 +252,7 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
 /** Refresh app permissions and component status */
 suspend fun refreshPermissionsAndStatus(
     context: Context,
-    updateOperitTerminalInstalled: (Boolean) -> Unit,
+    updateTwentTerminalInstalled: (Boolean) -> Unit,
     updateStoragePermission: (Boolean) -> Unit,
     updateOverlayPermission: (Boolean) -> Unit,
     updateBatteryOptimizationExemption: (Boolean) -> Unit,
@@ -261,7 +261,7 @@ suspend fun refreshPermissionsAndStatus(
 ) {
     AppLogger.d(TAG, "Refreshing app permission status...")
 
-    // Check NodeJS and Python environment status (replaces OperitTerminal installation check)
+    // Check NodeJS and Python environment status (replaces TwentTerminal installation check)
     val isNodejsPythonEnvironmentReady = try {
         val sessionId = MCPSharedSession.getOrCreateSharedSession(context)
         if (sessionId != null) {
@@ -296,7 +296,7 @@ suspend fun refreshPermissionsAndStatus(
         AppLogger.e(TAG, "Error checking NodeJS and Python environment", e)
         false
     }
-    updateOperitTerminalInstalled(isNodejsPythonEnvironmentReady)
+    updateTwentTerminalInstalled(isNodejsPythonEnvironmentReady)
 
     // Check storage permission
     val hasStoragePermission =
@@ -362,7 +362,7 @@ suspend fun refreshPermissionsAndStatus(
 /** Data class to hold all UI state */
 data class DemoScreenState(
         // Permission states
-        val isOperitTerminalInstalled: MutableState<Boolean> = mutableStateOf(false),
+        val isTwentTerminalInstalled: MutableState<Boolean> = mutableStateOf(false),
         val hasStoragePermission: MutableState<Boolean> = mutableStateOf(false),
         val hasOverlayPermission: MutableState<Boolean> = mutableStateOf(false),
         val hasBatteryOptimizationExemption: MutableState<Boolean> = mutableStateOf(false),
@@ -375,7 +375,7 @@ data class DemoScreenState(
         val permissionErrorMessage: MutableState<String?> = mutableStateOf(null),
         val showSampleCommands: MutableState<Boolean> = mutableStateOf(false),
         val showAdbCommandExecutor: MutableState<Boolean> = mutableStateOf(false),
-        val showOperitTerminalWizard: MutableState<Boolean> = mutableStateOf(false),
+        val showTwentTerminalWizard: MutableState<Boolean> = mutableStateOf(false),
         val showAccessibilityWizard: MutableState<Boolean> = mutableStateOf(false),
         val showResultDialogState: MutableState<Boolean> = mutableStateOf(false),
 
@@ -400,10 +400,10 @@ fun getSampleAdbCommands(context: Context) =
                 "wm size" to context.getString(R.string.demo_cmd_check_resolution)
         )
 
-// Predefined OperitTerminal commands
-fun getOperitTerminalSampleCommands(context: Context) =
+// Predefined TwentTerminal commands
+fun getTwentTerminalSampleCommands(context: Context) =
         listOf(
-                "echo 'Hello OperitTerminal'" to context.getString(R.string.demo_cmd_echo_hello),
+                "echo 'Hello TwentTerminal'" to context.getString(R.string.demo_cmd_echo_hello),
                 "ls -la" to context.getString(R.string.demo_cmd_list_files),
                 "whoami" to context.getString(R.string.demo_cmd_show_user),
                 "apt update" to context.getString(R.string.demo_cmd_update_package_manager),

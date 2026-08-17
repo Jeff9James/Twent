@@ -309,8 +309,8 @@ fun ImportFormatDialog(
 
                 ImportFormatOption(
                     format = ChatFormat.OPERIT,
-                    title = stringResource(R.string.backup_format_operit),
-                    description = stringResource(R.string.backup_format_operit_desc),
+                    title = stringResource(R.string.backup_format_twent),
+                    description = stringResource(R.string.backup_format_twent_desc),
                     selected = selectedFormat == ChatFormat.OPERIT,
                     onClick = { onFormatSelected(ChatFormat.OPERIT) }
                 )

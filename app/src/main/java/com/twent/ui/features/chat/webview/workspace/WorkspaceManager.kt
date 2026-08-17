@@ -540,7 +540,7 @@ fun WorkspaceManager(
             }
         }
         
-        ExOperitbleFabMenu(
+        ExTwentbleFabMenu(
             isExpanded = isFabMenuExpanded,
             onToggle = { isFabMenuExpanded = !isFabMenuExpanded },
             exportEnabled = workspaceConfig.export.enabled && !isSafEnv,
@@ -643,7 +643,7 @@ fun WorkspaceManager(
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun ExOperitbleFabMenu(
+fun ExTwentbleFabMenu(
     isExpanded: Boolean,
     onToggle: () -> Unit,
     exportEnabled: Boolean = true,

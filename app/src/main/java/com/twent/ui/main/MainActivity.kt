@@ -39,8 +39,6 @@ import com.twent.data.migration.ChatHistoryMigrationManager
 import com.twent.data.preferences.AgreementPreferences
 import com.twent.data.preferences.UserPreferencesManager
 import com.twent.data.preferences.androidPermissionPreferences
-import com.twent.data.updates.UpdateManager
-import com.twent.data.updates.UpdateStatus
 import com.twent.ui.common.NavItem
 import com.twent.ui.features.onboarding.TwentOnboardingScreen
 import com.twent.ui.features.migration.screens.MigrationScreen
@@ -48,11 +46,11 @@ import com.twent.ui.features.permission.screens.PermissionGuideScreen
 import com.twent.ui.features.startup.screens.PluginLoadingScreenWithState
 import com.twent.ui.features.startup.screens.PluginLoadingState
 import com.twent.ui.features.startup.screens.LocalPluginLoadingState
-import com.twent.ui.theme.OperitTheme
+import com.twent.ui.theme.TwentTheme
 import com.twent.ui.common.displays.VirtualDisplayOverlay
 import com.twent.util.AnrMonitor
 import com.twent.util.LocaleUtils
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import java.util.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -76,7 +74,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var toolHandler: AIToolHandler
     private lateinit var preferencesManager: UserPreferencesManager
     private lateinit var agreementPreferences: AgreementPreferences
-    private var updateCheckPerformed = false
     private lateinit var anrMonitor: AnrMonitor
     private lateinit var mcpRepository: MCPRepository
 
@@ -90,9 +87,6 @@ class MainActivity : ComponentActivity() {
 
     private var backPressedTime: Long = 0
     private val backPressedInterval: Long = 2000 // nextwhenbetweenbetween，simplefor
-
-    // UpdateManagerinstance
-    private lateinit var updateManager: UpdateManager
 
     private var showPermissionGuide by mutableStateOf(false)
 
@@ -398,8 +392,6 @@ class MainActivity : ComponentActivity() {
 
         setAppContent()
 
-        setupUpdateManager()
-
         if (savedInstanceState == null) {
             performInitialChecks()
         } else {
@@ -415,7 +407,7 @@ class MainActivity : ComponentActivity() {
         AppLogger.d(TAG, "onNewIntent: Received intent with action: ${intent?.action}")
         val uri = intent?.data
         val isOAuthCallback = uri?.let {
-            (it.scheme == "operit" || it.scheme == "twent") && 
+            (it.scheme == "twent" || it.scheme == "twent") && 
             (it.host == "github-oauth-callback" || it.host == "mcp-oauth-callback")
         } == true
         handleIntent(intent)
@@ -435,7 +427,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         val uri = intent?.data
-        if (uri != null && (uri.scheme == "operit" || uri.scheme == "twent")) {
+        if (uri != null && (uri.scheme == "twent" || uri.scheme == "twent")) {
             when (uri.host) {
                 "github-oauth-callback" -> {
                     val code = uri.getQueryParameter("code")
@@ -789,7 +781,7 @@ class MainActivity : ComponentActivity() {
     // ======== settingsappcontent ========
     private fun setAppContent() {
         setContent {
-            OperitTheme {
+            TwentTheme {
                 Box {
                     if (!initialChecksDone) {
                     } else {
@@ -831,7 +823,7 @@ class MainActivity : ComponentActivity() {
                                     NavItem.AiChat
                                 }
 
-                                OperitApp(
+                                TwentApp(
                                         initialNavItem = initialNavItem,
                                         toolHandler = toolHandler,
                                         pendingOAuthCallback = pendingOAuthCallback
@@ -858,65 +850,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    // ======== settingsupdatemanager ========
-    private fun setupUpdateManager() {
-        // getUpdateManagerinstance
-        updateManager = UpdateManager.getInstance(this)
-
-        updateManager.updateStatus.observe(
-                this,
-                Observer { status ->
-                    if (status is UpdateStatus.Available) {
-                        showUpdateNotification(status)
-                    }
-                }
-        )
-
-        // autocheckupdate
-        lifecycleScope.launch {
-            delay(3000)
-            checkForUpdates()
-        }
-    }
-
-    private fun checkForUpdates() {
-        if (updateCheckPerformed) return
-        updateCheckPerformed = true
-
-        val appVersion =
-                try {
-                    packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
-                } catch (e: PackageManager.NameNotFoundException) {
-                    getString(R.string.unknown_value)
-                }
-
-        // usingUpdateManagercheckupdate
-        lifecycleScope.launch {
-            try {
-                updateManager.checkForUpdatesSilently(appVersion)
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "updatecheckfailed: ${e.message}")
-            }
-        }
-    }
-
-    private fun showUpdateNotification(updateInfo: UpdateStatus.Available) {
-        val currentVersion =
-                try {
-                    packageManager.getPackageInfo(packageName, 0).versionName
-                } catch (e: Exception) {
-                    getString(R.string.unknown_value)
-                }
-
-        AppLogger.d(TAG, "nownewversion: ${updateInfo.newVersion}，currentversion: $currentVersion")
-
-        Toast.makeText(
-            this,
-            getString(R.string.main_update_available_toast, updateInfo.newVersion),
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun getHighestRefreshRate(): Int {
@@ -968,7 +901,7 @@ class MainActivity : ComponentActivity() {
     private fun cleanTemporaryFiles() {
         lifecycleScope.launch {
             try {
-                val tempDir = java.io.File(OperitPaths.cleanOnExitPathSdcard())
+                val tempDir = java.io.File(TwentPaths.cleanOnExitPathSdcard())
                 if (tempDir.exists() && tempDir.isDirectory) {
                     val noMediaFile = java.io.File(tempDir, ".nomedia")
                     if (!noMediaFile.exists()) {

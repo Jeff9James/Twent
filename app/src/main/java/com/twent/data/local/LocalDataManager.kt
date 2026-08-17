@@ -8,7 +8,7 @@ import com.twent.data.preferences.UserPreferencesManager
 import com.twent.data.repository.ChatHistoryManager
 import com.twent.R
 import com.twent.util.AppLogger
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -56,7 +56,7 @@ object LocalDataManager {
                         onProgress("Clearing files...")
                     }
                 }
-                clearOperitRoot(context)
+                clearTwentRoot(context)
 
                 if (onProgress != null) {
                     withContext(Dispatchers.Main) {
@@ -81,18 +81,18 @@ object LocalDataManager {
         }
     }
 
-    private fun clearOperitRoot(context: Context) {
-        val root = OperitPaths.operitRootDir()
+    private fun clearTwentRoot(context: Context) {
+        val root = TwentPaths.twentRootDir()
         if (!root.exists() || !root.isDirectory) return
 
         val managed = listOf(
-            OperitPaths.mcpPluginsDir(),
+            TwentPaths.mcpPluginsDir(),
             File(root, "skills"),
-            OperitPaths.workspaceDir(),
-            OperitPaths.bridgeDir(),
-            OperitPaths.exportsDir(),
-            OperitPaths.testDir(),
-            OperitPaths.cleanOnExitDir(),
+            TwentPaths.workspaceDir(),
+            TwentPaths.bridgeDir(),
+            TwentPaths.exportsDir(),
+            TwentPaths.testDir(),
+            TwentPaths.cleanOnExitDir(),
             File(root, "image_pool"),
             File(root, "media_pool"),
             File(root, "skill_repo_zip_pool"),

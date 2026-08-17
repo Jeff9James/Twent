@@ -28,8 +28,8 @@ class SkillManager private constructor(private val context: Context) {
 
     private fun getSkillsRootDir(): File {
         val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val operitDir = File(downloadsDir, "Twent")
-        val skillsDir = File(operitDir, "skills")
+        val twentDir = File(downloadsDir, "Twent")
+        val skillsDir = File(twentDir, "skills")
         if (!skillsDir.exists()) {
             skillsDir.mkdirs()
         }

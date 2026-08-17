@@ -8,7 +8,7 @@ import java.io.File
 object GitIgnoreFilter {
     private const val TAG = "GitIgnoreFilter"
     
-    private val DEFAULT_EXCLUDES = setOf(".backup", ".operit")
+    private val DEFAULT_EXCLUDES = setOf(".backup", ".twent")
     
     /**
      */

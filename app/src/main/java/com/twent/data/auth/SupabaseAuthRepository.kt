@@ -324,45 +324,6 @@ class SupabaseAuthRepository(
         @SerializedName("error_description") val errorDescription: String? = null,
         @SerializedName("msg") val msg: String? = null
     )
-
-    // ── Subscription Check ─────────────────────────────────────────────
-
-    suspend fun checkSubscription(userId: String): SubscriptionStatus = withContext(Dispatchers.IO) {
-        try {
-            val body = gson.toJson(mapOf("p_user_id" to userId))
-            val mediaType = "application/json; charset=utf-8".toMediaType()
-            val requestBody = body.toRequestBody(mediaType)
-            val builder = Request.Builder()
-                .url("$baseUrl/rest/v1/rpc/check_subscription")
-                .addHeader("apikey", anonKey)
-                .addHeader("Content-Type", "application/json")
-                .post(requestBody)
-            // Include Bearer token if available for authenticated RPC calls
-            val token = prefs.accessToken
-            if (!token.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $token")
-            }
-            val request = builder.build()
-
-            val response = client.newCall(request).execute()
-            val responseBody = response.body?.string() ?: ""
-
-            if (response.isSuccessful) {
-                val status = gson.fromJson(responseBody, SubscriptionStatus::class.java)
-                status
-            } else {
-                SubscriptionStatus(tier = "free", active = false, isPaid = false)
-            }
-        } catch (e: Exception) {
-            SubscriptionStatus(tier = "free", active = false, isPaid = false)
-        }
-    }
-
-    data class SubscriptionStatus(
-        @SerializedName("tier") val tier: String = "free",
-        @SerializedName("active") val active: Boolean = false,
-        @SerializedName("is_paid") val isPaid: Boolean = false
-    )
 }
 
 // ── Result sealed class ─────────────────────────────────────────────

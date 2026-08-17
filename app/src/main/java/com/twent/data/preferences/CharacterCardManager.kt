@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
-import com.twent.data.backup.OperitBackupDirs
+import com.twent.data.backup.TwentBackupDirs
 import com.twent.data.model.CharacterCard
 import com.twent.data.model.PromptTag
 import com.twent.data.model.TagType
@@ -12,8 +12,8 @@ import com.twent.data.model.TavernCharacterCard
 import com.twent.data.model.TavernCharacterData
 import com.twent.R
 import com.twent.data.model.TavernExtensions
-import com.twent.data.model.OperitTavernExtension
-import com.twent.data.model.OperitCharacterCardPayload
+import com.twent.data.model.TwentTavernExtension
+import com.twent.data.model.TwentCharacterCardPayload
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
@@ -305,7 +305,7 @@ class CharacterCardManager private constructor(private val context: Context) {
             // We should migrate their existing theme settings to the default character card.
             AppLogger.d("CharacterCardManager", "First initialization detected. Migrating current theme to default character card.")
             userPreferencesManager.copyCurrentThemeToCharacterCard(DEFAULT_CHARACTER_CARD_ID)
-            userPreferencesManager.saveAiAvatarForCharacterCard(DEFAULT_CHARACTER_CARD_ID, "file:///android_asset/operit.png")
+            userPreferencesManager.saveAiAvatarForCharacterCard(DEFAULT_CHARACTER_CARD_ID, "file:///android_asset/twent.png")
         }
 
         tagManager.initializeSystemTags()
@@ -315,7 +315,7 @@ class CharacterCardManager private constructor(private val context: Context) {
         dataStore.edit { preferences ->
             setupDefaultCharacterCard(preferences, DEFAULT_CHARACTER_CARD_ID)
         }
-        userPreferencesManager.saveAiAvatarForCharacterCard(DEFAULT_CHARACTER_CARD_ID, "file:///android_asset/operit.png")
+        userPreferencesManager.saveAiAvatarForCharacterCard(DEFAULT_CHARACTER_CARD_ID, "file:///android_asset/twent.png")
     }
 
     private fun setupDefaultCharacterCard(preferences: MutablePreferences, id: String) {
@@ -356,7 +356,7 @@ class CharacterCardManager private constructor(private val context: Context) {
     }
 
     data class CharacterCardsBackupFile(
-        val schema: String = "operit_character_cards_backup_v1",
+        val schema: String = "twent_character_cards_backup_v1",
         val version: Int = 1,
         val exportedAt: Long = System.currentTimeMillis(),
         val characterCards: List<CharacterCard> = emptyList()
@@ -374,7 +374,7 @@ class CharacterCardManager private constructor(private val context: Context) {
     suspend fun exportAllCharacterCardsToBackupFile(): String? {
         return try {
             val cards = getAllCharacterCards()
-            val exportDir = OperitBackupDirs.characterCardsDir()
+            val exportDir = TwentBackupDirs.characterCardsDir()
             val dateFormat = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault())
             val timestamp = dateFormat.format(Date())
             val exportFile = File(exportDir, "character_cards_backup_$timestamp.json")
@@ -520,21 +520,21 @@ class CharacterCardManager private constructor(private val context: Context) {
                 }
             }
 
-            val operitPayload = tavernCard.data.extensions?.operit
-                ?.takeIf { it.schema == "operit_character_card_v1" }
+            val twentPayload = tavernCard.data.extensions?.twent
+                ?.takeIf { it.schema == "twent_character_card_v1" }
                 ?.character_card
 
-            val characterCard = if (operitPayload != null) {
+            val characterCard = if (twentPayload != null) {
                 CharacterCard(
                     id = "",
-                    name = operitPayload.name,
-                    description = operitPayload.description,
-                    characterSetting = operitPayload.characterSetting,
-                    openingStatement = operitPayload.openingStatement,
-                    otherContent = operitPayload.otherContent,
-                    attachedTagIds = operitPayload.attachedTagIds,
-                    advancedCustomPrompt = operitPayload.advancedCustomPrompt,
-                    marks = operitPayload.marks,
+                    name = twentPayload.name,
+                    description = twentPayload.description,
+                    characterSetting = twentPayload.characterSetting,
+                    openingStatement = twentPayload.openingStatement,
+                    otherContent = twentPayload.otherContent,
+                    attachedTagIds = twentPayload.attachedTagIds,
+                    advancedCustomPrompt = twentPayload.advancedCustomPrompt,
+                    marks = twentPayload.marks,
                     isDefault = false,
                     createdAt = System.currentTimeMillis(),
                     updatedAt = System.currentTimeMillis()
@@ -574,8 +574,8 @@ class CharacterCardManager private constructor(private val context: Context) {
                 runCatching { tagManager.getPromptTagFlow(tagId).first().name }.getOrNull()
             }
 
-            val operitExt = OperitTavernExtension(
-                character_card = OperitCharacterCardPayload(
+            val twentExt = TwentTavernExtension(
+                character_card = TwentCharacterCardPayload(
                     name = card.name,
                     description = card.description,
                     characterSetting = card.characterSetting,
@@ -605,7 +605,7 @@ class CharacterCardManager private constructor(private val context: Context) {
                     tags = tagNames,
                     creator = "",
                     character_version = "",
-                    extensions = TavernExtensions(operit = operitExt),
+                    extensions = TavernExtensions(twent = twentExt),
                     character_book = null
                 )
             )

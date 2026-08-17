@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.twent.R
 import com.twent.ui.main.MainActivity
-import com.twent.ui.theme.OperitTheme
+import com.twent.ui.theme.TwentTheme
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
@@ -55,7 +55,7 @@ class CrashReportActivity : ComponentActivity() {
         val stackTrace = intent.getStringExtra(EXTRA_STACK_TRACE) ?: "No stack trace available."
 
         AppLogger.e("CrashReportActivity", "stackTrace: $stackTrace")
-        setContent { OperitTheme { CrashReportScreen(stackTrace = stackTrace) } }
+        setContent { TwentTheme { CrashReportScreen(stackTrace = stackTrace) } }
     }
 }
 

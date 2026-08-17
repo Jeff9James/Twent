@@ -270,21 +270,21 @@ charStream.splitBy(plugins).collect { group ->
                     } else {
                         val updatedParams = invocation.tool.parameters.toMutableList()
                         if (!callerName.isNullOrBlank()) {
-                            val hasCallerParam = updatedParams.any { it.name == "__operit_package_caller_name" }
+                            val hasCallerParam = updatedParams.any { it.name == "__twent_package_caller_name" }
                             if (!hasCallerParam) {
-                                updatedParams.add(ToolParameter("__operit_package_caller_name", callerName))
+                                updatedParams.add(ToolParameter("__twent_package_caller_name", callerName))
                             }
                         }
                         if (!callerChatId.isNullOrBlank()) {
-                            val hasChatIdParam = updatedParams.any { it.name == "__operit_package_chat_id" }
+                            val hasChatIdParam = updatedParams.any { it.name == "__twent_package_chat_id" }
                             if (!hasChatIdParam) {
-                                updatedParams.add(ToolParameter("__operit_package_chat_id", callerChatId))
+                                updatedParams.add(ToolParameter("__twent_package_chat_id", callerChatId))
                             }
                         }
                         if (!callerCardId.isNullOrBlank()) {
-                            val hasCallerCardParam = updatedParams.any { it.name == "__operit_package_caller_card_id" }
+                            val hasCallerCardParam = updatedParams.any { it.name == "__twent_package_caller_card_id" }
                             if (!hasCallerCardParam) {
-                                updatedParams.add(ToolParameter("__operit_package_caller_card_id", callerCardId))
+                                updatedParams.add(ToolParameter("__twent_package_caller_card_id", callerCardId))
                             }
                         }
                         invocation.copy(

@@ -3,20 +3,20 @@ yesusing Gradle build Java itemtemplate。
 
 
 ```
-operit-java-project/
+twent-java-project/
 ├── build.gradle.kts          # Gradle buildconfiguration
 ├── settings.gradle.kts # Gradle itemconfiguration
 ├── src/
 │   ├── main/
 │   │   ├── java/
-│   │   │   └── com/operit/app/
+│   │   │   └── com/twent/app/
 │ │ │ ├── Main.java # program
 │ │ │ └── Calculator.java # class
 │   │   └── resources/
 │   │       └── application.properties  # config file
 │   └── test/
 │       └── java/
-│           └── com/operit/app/
+│           └── com/twent/app/
 │ └── CalculatorTest.java # simpletest
 └── .gitignore                # Git ignorefile
 ```
@@ -50,7 +50,7 @@ gradle run
 
 ```bash
 ./gradlew jar
-java -jar build/libs/operit-java-project-1.0.0.jar
+java -jar build/libs/twent-java-project-1.0.0.jar
 ```
 
 ## featurefeature
@@ -77,6 +77,6 @@ dependencies {
 - `build.gradle.kts` morebuildconfiguration
 - in `src/main/java` mediumaddnew Java class
 - in `src/test/java` mediumaddsimpletest
-- edit `.operit/config.json` custom Operit command
+- edit `.twent/config.json` custom Twent command
 
 Happy Coding! ☕

@@ -3,7 +3,7 @@ package com.twent.data.converter
 import com.twent.data.model.ChatHistory
 import com.twent.data.model.ChatMessage
 import com.twent.R
-import com.twent.core.application.OperitApplication
+import com.twent.core.application.TwentApplication
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import java.time.LocalDateTime
@@ -25,10 +25,10 @@ class GenericJsonConverter : ChatFormatConverter {
             when (element) {
                 is JsonArray -> parseArrayFormat(element)
                 is JsonObject -> parseObjectFormat(element)
-                else -> throw ConversionException(OperitApplication.instance.getString(R.string.generic_json_unsupported_format))
+                else -> throw ConversionException(TwentApplication.instance.getString(R.string.generic_json_unsupported_format))
             }
         } catch (e: Exception) {
-            throw ConversionException(OperitApplication.instance.getString(R.string.generic_json_parse_failed, e.message ?: ""), e)
+            throw ConversionException(TwentApplication.instance.getString(R.string.generic_json_parse_failed, e.message ?: ""), e)
         }
     }
     
@@ -62,7 +62,7 @@ class GenericJsonConverter : ChatFormatConverter {
                         messages = messages,
                         createdAt = LocalDateTime.now(),
                         updatedAt = LocalDateTime.now(),
-                        group = OperitApplication.instance.getString(R.string.generic_json_import_from)
+                        group = TwentApplication.instance.getString(R.string.generic_json_import_from)
                     ))
                 } else {
                     emptyList()
@@ -142,7 +142,7 @@ class GenericJsonConverter : ChatFormatConverter {
                 messages = messages,
                 createdAt = LocalDateTime.now(),
                 updatedAt = LocalDateTime.now(),
-                group = OperitApplication.instance.getString(R.string.generic_json_import_from)
+                group = TwentApplication.instance.getString(R.string.generic_json_import_from)
             )
         } catch (e: Exception) {
             return null

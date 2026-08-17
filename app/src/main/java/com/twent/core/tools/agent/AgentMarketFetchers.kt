@@ -54,7 +54,7 @@ object AgentMarketFetchers {
                         val displayName = server.title.ifBlank { server.name }
                         val installConfig = buildMcpInstallConfig(server)
                         val bodyText = buildString {
-                            append("<!-- operit-mcp-json: ")
+                            append("<!-- twent-mcp-json: ")
                             append("{\"description\":\"${server.description.replace("\"", "\\\"")}\",")
                             append("\"repositoryUrl\":\"${server.repository?.url?.replace("\"", "\\\"") ?: ""}\",")
                             append("\"installConfig\":\"${(installConfig ?: "").replace("\"", "\\\"")}\",")
@@ -178,7 +178,7 @@ object AgentMarketFetchers {
                 id = result.slug.hashCode().toLong() + index,
                 number = result.slug.hashCode() + index,
                 title = result.displayName.ifBlank { result.slug },
-                body = "<!-- operit-skill-json: {\"description\":\"${result.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${result.summary}",
+                body = "<!-- twent-skill-json: {\"description\":\"${result.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${result.summary}",
                 html_url = repoUrl,
                 state = "open",
                 labels = emptyList(),
@@ -203,7 +203,7 @@ object AgentMarketFetchers {
                 id = pkg.name.hashCode().toLong() + index,
                 number = pkg.name.hashCode() + index,
                 title = pkg.displayName.ifBlank { pkg.name },
-                body = "<!-- operit-skill-json: {\"description\":\"${pkg.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${pkg.summary}",
+                body = "<!-- twent-skill-json: {\"description\":\"${pkg.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${pkg.summary}",
                 html_url = repoUrl,
                 state = "open",
                 labels = emptyList(),
@@ -258,7 +258,7 @@ object AgentMarketFetchers {
             id = repo.id + index,
             number = (repo.id % 100000).toInt() + index,
             title = repo.full_name,
-            body = "<!-- operit-skill-json: {\"description\":\"$desc\",\"repositoryUrl\":\"${repo.html_url}\"} -->\n\n${repo.description ?: ""}",
+            body = "<!-- twent-skill-json: {\"description\":\"$desc\",\"repositoryUrl\":\"${repo.html_url}\"} -->\n\n${repo.description ?: ""}",
             html_url = repo.html_url,
             state = "open",
             labels = listOfNotNull(
@@ -280,7 +280,7 @@ object AgentMarketFetchers {
             id = repoPath.hashCode().toLong() + 500000 + index,
             number = repoPath.hashCode() + index,
             title = repoPath,
-            body = "<!-- operit-skill-json: {\"description\":\"Curated skill repository\",\"repositoryUrl\":\"$repoUrl\"} -->\n\nCurated skill repository",
+            body = "<!-- twent-skill-json: {\"description\":\"Curated skill repository\",\"repositoryUrl\":\"$repoUrl\"} -->\n\nCurated skill repository",
             html_url = repoUrl,
             state = "open",
             labels = emptyList(),

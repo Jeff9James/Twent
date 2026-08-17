@@ -6,7 +6,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.twent.core.tools.NotificationData
 
-object OperitNotificationStore {
+object TwentNotificationStore {
     private data class Entry(
         val key: String,
         val packageName: String,
@@ -105,21 +105,21 @@ object OperitNotificationStore {
     }
 }
 
-class OperitNotificationListenerService : NotificationListenerService() {
+class TwentNotificationListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
-                activeNotifications?.forEach { OperitNotificationStore.upsert(it) }
+                activeNotifications?.forEach { TwentNotificationStore.upsert(it) }
             } catch (_: Exception) {
             }
         }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        OperitNotificationStore.upsert(sbn)
+        TwentNotificationStore.upsert(sbn)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        OperitNotificationStore.remove(sbn)
+        TwentNotificationStore.remove(sbn)
     }
 }

@@ -116,7 +116,7 @@ private val LightColorScheme =
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
-fun OperitTheme(content: @Composable () -> Unit) {
+fun TwentTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val coroutineScope = rememberCoroutineScope()
@@ -302,7 +302,7 @@ fun OperitTheme(content: @Composable () -> Unit) {
                                     prepare()
                                 } catch (e: Exception) {
                                     AppLogger.e(
-                                            "OperitTheme",
+                                            "TwentTheme",
                                             "Error loading video background: ${e.message}",
                                             e
                                     )
@@ -326,7 +326,7 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 exoPlayer?.clearMediaItems()
                 exoPlayer?.release()
             } catch (e: Exception) {
-                AppLogger.e("OperitTheme", "ExoPlayerreleaseerror", e)
+                AppLogger.e("TwentTheme", "ExoPlayerreleaseerror", e)
             }
         }
     }
@@ -382,7 +382,7 @@ fun OperitTheme(content: @Composable () -> Unit) {
                     LaunchedEffect(painter) {
                         if (painter.state is AsyncImagePainter.State.Error) {
                             AppLogger.e(
-                                    "OperitTheme",
+                                    "TwentTheme",
                                     "Error loading background image from URI: $backgroundImageUri"
                             )
 
@@ -391,12 +391,12 @@ fun OperitTheme(content: @Composable () -> Unit) {
                                 val file = uri.path?.let { File(it) }
                                 if (file == null || !file.exists()) {
                                     AppLogger.e(
-                                            "OperitTheme",
+                                            "TwentTheme",
                                             "Internal file doesn't exist: ${file?.absolutePath}"
                                     )
                                 } else {
                                     AppLogger.e(
-                                            "OperitTheme",
+                                            "TwentTheme",
                                             "File exists but couldn't be loaded: ${file.absolutePath}, size: ${file.length()}"
                                     )
                                 }

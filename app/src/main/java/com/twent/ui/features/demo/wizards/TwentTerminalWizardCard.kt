@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.twent.R
 
 @Composable
-fun OperitTerminalWizardCard(
+fun TwentTerminalWizardCard(
     isPnpmInstalled: Boolean,
     isPipInstalled: Boolean,
     isEnvironmentReady: Boolean,

@@ -103,7 +103,6 @@ fun AppContent(
         onGoBack: () -> Unit,
         isNavigatingBack: Boolean = false,
         actions: @Composable RowScope.() -> Unit = {},
-        isPro: Boolean = false
 ) {
     // Get background image state
     val context = LocalContext.current

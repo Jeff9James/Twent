@@ -23,8 +23,8 @@ object RoomDatabaseRestoreManager {
     private const val MANUAL_BACKUP_FILE_PREFIX = "room_db_manual_backup_"
 
     fun listRecentAutoBackups(context: Context, limit: Int = 3): List<File> {
-        val newDir = OperitBackupDirs.roomDbDir()
-        val legacyDir = OperitBackupDirs.operitRootDir()
+        val newDir = TwentBackupDirs.roomDbDir()
+        val legacyDir = TwentBackupDirs.twentRootDir()
 
         val backups = sequenceOf(newDir, legacyDir)
             .flatMap { dir ->
@@ -39,8 +39,8 @@ object RoomDatabaseRestoreManager {
     }
 
     fun listRecentBackups(context: Context, limit: Int = 3): List<File> {
-        val newDir = OperitBackupDirs.roomDbDir()
-        val legacyDir = OperitBackupDirs.operitRootDir()
+        val newDir = TwentBackupDirs.roomDbDir()
+        val legacyDir = TwentBackupDirs.twentRootDir()
 
         val backups = sequenceOf(newDir, legacyDir)
             .flatMap { dir ->

@@ -158,7 +158,7 @@ class SkillMarketViewModel(
     companion object {
         private const val TAG = "SkillMarketViewModel"
         private const val MARKET_REPO_OWNER = "AAswordman"
-        private const val MARKET_REPO_NAME = "OperitSkillMarket"
+        private const val MARKET_REPO_NAME = "TwentSkillMarket"
         private const val SKILL_LABEL = "skill-plugin"
         private const val MARKET_PAGE_SIZE = 30
         private const val CLAWHUB_BASE_URL = "https://clawhub.ai/api/v1"
@@ -392,7 +392,7 @@ class SkillMarketViewModel(
             id = repo.id + index,
             number = (repo.id % 100000).toInt() + index,
             title = repo.full_name,
-            body = "<!-- operit-skill-json: {\"description\":\"$desc\",\"repositoryUrl\":\"${repo.html_url}\"} -->\n\n${repo.description ?: ""}",
+            body = "<!-- twent-skill-json: {\"description\":\"$desc\",\"repositoryUrl\":\"${repo.html_url}\"} -->\n\n${repo.description ?: ""}",
             html_url = repo.html_url,
             state = "open",
             labels = listOfNotNull(
@@ -423,7 +423,7 @@ class SkillMarketViewModel(
             id = repoPath.hashCode().toLong() + 500000 + index,
             number = repoPath.hashCode() + index,
             title = repoPath,
-            body = "<!-- operit-skill-json: {\"description\":\"Curated skill repository\",\"repositoryUrl\":\"$repoUrl\"} -->\n\nCurated skill repository",
+            body = "<!-- twent-skill-json: {\"description\":\"Curated skill repository\",\"repositoryUrl\":\"$repoUrl\"} -->\n\nCurated skill repository",
             html_url = repoUrl,
             state = "open",
             labels = emptyList(),
@@ -479,7 +479,7 @@ class SkillMarketViewModel(
                     id = result.slug.hashCode().toLong() + index,
                     number = result.slug.hashCode() + index,
                     title = result.displayName.ifBlank { result.slug },
-                    body = "<!-- operit-skill-json: {\"description\":\"${result.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${result.summary}",
+                    body = "<!-- twent-skill-json: {\"description\":\"${result.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${result.summary}",
                     html_url = repoUrl,
                     state = "open",
                     labels = emptyList(),
@@ -511,7 +511,7 @@ class SkillMarketViewModel(
                     id = pkg.name.hashCode().toLong() + index,
                     number = pkg.name.hashCode() + index,
                     title = pkg.displayName.ifBlank { pkg.name },
-                    body = "<!-- operit-skill-json: {\"description\":\"${pkg.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${pkg.summary}",
+                    body = "<!-- twent-skill-json: {\"description\":\"${pkg.summary.replace("\"", "\\\"")}\",\"repositoryUrl\":\"$repoUrl\"} -->\n\n${pkg.summary}",
                     html_url = repoUrl,
                     state = "open",
                     labels = emptyList(),
@@ -571,7 +571,7 @@ class SkillMarketViewModel(
             val installedNames = installed.keys.toSet()
             val installedRepoUrls = installed.values.mapNotNull { pkg ->
                 try {
-                    val marker = pkg.directory.resolve(".operit_repo_url")
+                    val marker = pkg.directory.resolve(".twent_repo_url")
                     if (marker.exists() && marker.isFile) {
                         marker.readText().trim().ifBlank { null }
                     } else {
@@ -840,12 +840,12 @@ class SkillMarketViewModel(
                 )
                 val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
                 val metadataJson = json.encodeToString(metadata)
-                appendLine("<!-- operit-skill-json: $metadataJson -->")
+                appendLine("<!-- twent-skill-json: $metadataJson -->")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to serialize skill metadata", e)
             }
 
-            appendLine("<!-- operit-parser-version: $version -->")
+            appendLine("<!-- twent-parser-version: $version -->")
             appendLine()
 
             appendLine(context.getString(R.string.skill_publish_body_section_skill_info))
@@ -888,7 +888,7 @@ class SkillMarketViewModel(
     }
 
     private fun parseSkillMetadata(body: String): SkillMetadata? {
-        val prefix = "<!-- operit-skill-json: "
+        val prefix = "<!-- twent-skill-json: "
         val start = body.indexOf(prefix)
         if (start < 0) return null
 

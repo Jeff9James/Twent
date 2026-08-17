@@ -42,7 +42,7 @@ import com.twent.ui.main.screens.ScreenNavigationHandler
 import com.twent.ui.features.demo.components.PermissionLevelCard
 import com.twent.ui.features.demo.viewmodel.ShizukuDemoViewModel
 import com.twent.ui.features.demo.wizards.AccessibilityWizardCard
-import com.twent.ui.features.demo.wizards.OperitTerminalWizardCard
+import com.twent.ui.features.demo.wizards.TwentTerminalWizardCard
 import com.twent.ui.twent.components.*
 import com.twent.ui.twent.components.TwentSpacing
 import com.twent.ui.theme.*
@@ -91,10 +91,10 @@ fun ShizukuDemoScreen(
     val hasOverlayPermission by remember { derivedStateOf { uiState.hasOverlayPermission.value } }
     val hasBatteryOptimizationExemption by remember { derivedStateOf { uiState.hasBatteryOptimizationExemption.value } }
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
-    val isOperitTerminalInstalled by remember { derivedStateOf { uiState.isOperitTerminalInstalled.value } }
+    val isTwentTerminalInstalled by remember { derivedStateOf { uiState.isTwentTerminalInstalled.value } }
     val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
     val showAccessibilityWizard by remember { derivedStateOf { uiState.showAccessibilityWizard.value } }
-    val showOperitTerminalWizard by remember { derivedStateOf { uiState.showOperitTerminalWizard.value } }
+    val showTwentTerminalWizard by remember { derivedStateOf { uiState.showTwentTerminalWizard.value } }
 
     // Granular terminal package status
     val isNodejsInstalled by remember { derivedStateOf { viewModel.isNodejsInstalled.value } }
@@ -382,10 +382,10 @@ fun ShizukuDemoScreen(
                 Spacer(modifier = Modifier.height(TwentSpacing.xl))
 
                 // Setup wizards section - DIFFERENT layout
-                val needOperitTerminalSetupGuide = !viewModel.isNodejsPythonEnvironmentReady.value
+                val needTwentTerminalSetupGuide = !viewModel.isNodejsPythonEnvironmentReady.value
                 val needAccessibilitySetupGuide = !hasAccessibilityServiceEnabled
 
-                if (needOperitTerminalSetupGuide || needAccessibilitySetupGuide) {
+                if (needTwentTerminalSetupGuide || needAccessibilitySetupGuide) {
                     PermissionSection(
                         title = "Setup Wizards",
                         subtitle = "Configure required components"
@@ -473,13 +473,13 @@ fun ShizukuDemoScreen(
                             }
                         }
 
-                        if (needOperitTerminalSetupGuide) {
+                        if (needTwentTerminalSetupGuide) {
                             WizardCard(
                                 title = "Terminal Setup",
                                 description = "Configure development environment",
                                 icon = Icons.Outlined.Code,
-                                isExpanded = showOperitTerminalWizard,
-                                onToggle = { viewModel.toggleOperitTerminalWizard() }
+                                isExpanded = showTwentTerminalWizard,
+                                onToggle = { viewModel.toggleTwentTerminalWizard() }
                             ) {
                                 Column(
                                     verticalArrangement = Arrangement.spacedBy(TwentSpacing.md)
@@ -509,7 +509,7 @@ fun ShizukuDemoScreen(
                                             onClick = {
                                                 navigateTo?.invoke(Screen.Terminal(forceShowSetup = true))
                                             },
-                                            text = if (isOperitTerminalInstalled) "Open Setup" else "Start Setup",
+                                            text = if (isTwentTerminalInstalled) "Open Setup" else "Start Setup",
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                 }

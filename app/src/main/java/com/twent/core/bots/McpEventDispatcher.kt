@@ -165,7 +165,7 @@ object McpEventDispatcher {
     }
 
     /**
-     * Application context binding. Called from OperitApplication.onCreate() so the
+     * Application context binding. Called from TwentApplication.onCreate() so the
      * dispatcher can read bot configs and dispatch runs.
      */
     private var lastContext: Context? = null

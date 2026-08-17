@@ -68,10 +68,10 @@ class MCPRepository(private val context: Context) {
     // plugininstalldirectory
     private val pluginsBaseDir by lazy {
         val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val operitDir = File(downloadsDir, OPERIT_DIR_NAME)
-        val pluginsDir = File(operitDir, PLUGINS_DIR_NAME)
+        val twentDir = File(downloadsDir, OPERIT_DIR_NAME)
+        val pluginsDir = File(twentDir, PLUGINS_DIR_NAME)
 
-        if (!operitDir.exists()) operitDir.mkdirs()
+        if (!twentDir.exists()) twentDir.mkdirs()
         if (!pluginsDir.exists()) pluginsDir.mkdirs()
 
         if (pluginsDir.exists() && pluginsDir.canWrite()) {

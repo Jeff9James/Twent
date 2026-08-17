@@ -33,7 +33,7 @@ import android.util.Base64
 import com.twent.core.tools.BinaryResultData
 import com.twent.core.tools.javascript.JsTimeoutConfig
 import com.twent.util.ImagePoolManager
-import com.twent.util.OperitPaths
+import com.twent.util.TwentPaths
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -92,7 +92,7 @@ class JsEngine(private val context: Context) {
                                 settings.allowContentAccess = false
 
                                 // settingsUser Agent
-                                settings.userAgentString = "Operit-JsEngine/1.0"
+                                settings.userAgentString = "Twent-JsEngine/1.0"
                                 addJavascriptInterface(toolCallInterface, "NativeInterface")
                                 loadDataWithBaseURL("https://localhost", "<html></html>", "text/html", "UTF-8", null)
                             }
@@ -111,8 +111,8 @@ class JsEngine(private val context: Context) {
             return // ifalreadyviainitialize，back
         }
 
-        val operitDownloadDir = OperitPaths.operitRootPathSdcard()
-        val operitCleanOnExitDir = OperitPaths.cleanOnExitPathSdcard()
+        val twentDownloadDir = TwentPaths.twentRootPathSdcard()
+        val twentCleanOnExitDir = TwentPaths.cleanOnExitPathSdcard()
 
         val initScript =
                 """
@@ -389,7 +389,7 @@ class JsEngine(private val context: Context) {
 
             function getState() {
                 try {
-                    var v = window['__operit_package_state'];
+                    var v = window['__twent_package_state'];
                     if (v === null || v === undefined || v === "") {
                         return undefined;
                     }
@@ -401,7 +401,7 @@ class JsEngine(private val context: Context) {
 
             function getLang() {
                 try {
-                    var v = window['__operit_package_lang'];
+                    var v = window['__twent_package_lang'];
                     if (v === null || v === undefined || v === "") {
                         return "en";
                     }
@@ -413,7 +413,7 @@ class JsEngine(private val context: Context) {
 
             function getCallerName() {
                 try {
-                    var v = window['__operit_package_caller_name'];
+                    var v = window['__twent_package_caller_name'];
                     if (v === null || v === undefined || v === "") {
                         return undefined;
                     }
@@ -425,7 +425,7 @@ class JsEngine(private val context: Context) {
 
             function getChatId() {
                 try {
-                    var v = window['__operit_package_chat_id'];
+                    var v = window['__twent_package_chat_id'];
                     if (v === null || v === undefined || v === "") {
                         return undefined;
                     }
@@ -437,7 +437,7 @@ class JsEngine(private val context: Context) {
 
             function getCallerCardId() {
                 try {
-                    var v = window['__operit_package_caller_card_id'];
+                    var v = window['__twent_package_caller_card_id'];
                     if (v === null || v === undefined || v === "") {
                         return undefined;
                     }
@@ -447,9 +447,9 @@ class JsEngine(private val context: Context) {
                 }
             }
 
-            // Operit standard directories (injected from native)
-            var OPERIT_DOWNLOAD_DIR = ${JSONObject.quote(operitDownloadDir)};
-            var OPERIT_CLEAN_ON_EXIT_DIR = ${JSONObject.quote(operitCleanOnExitDir)};
+            // Twent standard directories (injected from native)
+            var OPERIT_DOWNLOAD_DIR = ${JSONObject.quote(twentDownloadDir)};
+            var OPERIT_CLEAN_ON_EXIT_DIR = ${JSONObject.quote(twentCleanOnExitDir)};
             
             ${getJsToolsDefinition()}
             
@@ -704,38 +704,38 @@ class JsEngine(private val context: Context) {
             var params = $paramsJson;
             window._hasCompleted = false;
             try {
-                var __operitState = (params && params.__operit_package_state !== undefined && params.__operit_package_state !== null && String(params.__operit_package_state).length > 0)
-                    ? String(params.__operit_package_state)
+                var __twentState = (params && params.__twent_package_state !== undefined && params.__twent_package_state !== null && String(params.__twent_package_state).length > 0)
+                    ? String(params.__twent_package_state)
                     : undefined;
-                window['__operit_package_state'] = __operitState;
+                window['__twent_package_state'] = __twentState;
             } catch (e) {
             }
             try {
-                var __operitLang = (params && params.__operit_package_lang !== undefined && params.__operit_package_lang !== null && String(params.__operit_package_lang).length > 0)
-                    ? String(params.__operit_package_lang)
+                var __twentLang = (params && params.__twent_package_lang !== undefined && params.__twent_package_lang !== null && String(params.__twent_package_lang).length > 0)
+                    ? String(params.__twent_package_lang)
                     : undefined;
-                window['__operit_package_lang'] = __operitLang;
+                window['__twent_package_lang'] = __twentLang;
             } catch (e) {
             }
             try {
-                var __operitCallerName = (params && params.__operit_package_caller_name !== undefined && params.__operit_package_caller_name !== null && String(params.__operit_package_caller_name).length > 0)
-                    ? String(params.__operit_package_caller_name)
+                var __twentCallerName = (params && params.__twent_package_caller_name !== undefined && params.__twent_package_caller_name !== null && String(params.__twent_package_caller_name).length > 0)
+                    ? String(params.__twent_package_caller_name)
                     : undefined;
-                window['__operit_package_caller_name'] = __operitCallerName;
+                window['__twent_package_caller_name'] = __twentCallerName;
             } catch (e) {
             }
             try {
-                var __operitChatId = (params && params.__operit_package_chat_id !== undefined && params.__operit_package_chat_id !== null && String(params.__operit_package_chat_id).length > 0)
-                    ? String(params.__operit_package_chat_id)
+                var __twentChatId = (params && params.__twent_package_chat_id !== undefined && params.__twent_package_chat_id !== null && String(params.__twent_package_chat_id).length > 0)
+                    ? String(params.__twent_package_chat_id)
                     : undefined;
-                window['__operit_package_chat_id'] = __operitChatId;
+                window['__twent_package_chat_id'] = __twentChatId;
             } catch (e) {
             }
             try {
-                var __operitCallerCardId = (params && params.__operit_package_caller_card_id !== undefined && params.__operit_package_caller_card_id !== null && String(params.__operit_package_caller_card_id).length > 0)
-                    ? String(params.__operit_package_caller_card_id)
+                var __twentCallerCardId = (params && params.__twent_package_caller_card_id !== undefined && params.__twent_package_caller_card_id !== null && String(params.__twent_package_caller_card_id).length > 0)
+                    ? String(params.__twent_package_caller_card_id)
                     : undefined;
-                window['__operit_package_caller_card_id'] = __operitCallerCardId;
+                window['__twent_package_caller_card_id'] = __twentCallerCardId;
             } catch (e) {
             }
             
