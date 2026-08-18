@@ -312,6 +312,20 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                     )
                     SettingsItem(
+                        icon = Icons.Outlined.Feedback,
+                        title = "Send Feedback",
+                        subtitle = "Share your thoughts about the app",
+                        onClick = {
+                            val url = "https://tally.so/r/81DyMk"
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            context.startActivity(intent)
+                        }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+                    )
+                    SettingsItem(
                         icon = Icons.Filled.Warning,
                         title = stringResource(R.string.data_deletion_section_title),
                         subtitle = stringResource(R.string.data_deletion_section_subtitle),
