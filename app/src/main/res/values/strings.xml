@@ -114,6 +114,8 @@
 <string name="a11y_ui_listener_started">A11Y Ui Listener Started</string>
 <string name="about_avatar_formats">About Avatar Formats</string>
 <string name="about_contact">About Contact</string>
+<string name="support_email">jeffrinjames@twent.xyz</string>
+<string name="support_email_subject">Twent Support</string>
 <string name="about_copyright">About Copyright</string>
 <string name="about_developer">About Developer</string>
 <string name="about_version">About Version</string>

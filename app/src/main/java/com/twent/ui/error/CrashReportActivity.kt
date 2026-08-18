@@ -139,6 +139,24 @@ fun CrashReportScreen(stackTrace: String) {
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            val email = context.getString(R.string.support_email)
+                            val subject = Uri.encode(context.getString(R.string.support_email_subject))
+                            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email?subject=$subject"))
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Email,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                        )
+                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                        Text(stringResource(id = R.string.contact))
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     Card(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         shape = RoundedCornerShape(8.dp),

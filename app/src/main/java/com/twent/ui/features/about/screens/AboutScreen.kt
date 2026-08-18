@@ -314,11 +314,13 @@ fun AboutScreen() {
                         icon = Icons.Default.Email,
                         iconTint = MaterialTheme.colorScheme.primary,
                         title = stringResource(id = R.string.contact),
-                        subtitleText = "jeffrinjames@twent.xyz",
+                        subtitleText = context.getString(R.string.support_email),
                         onClick = {
+                            val email = context.getString(R.string.support_email)
+                            val subject = Uri.encode(context.getString(R.string.support_email_subject))
                             val intent = Intent(
                                 Intent.ACTION_SENDTO,
-                                Uri.parse("mailto:jeffrinjames@twent.xyz?subject=Twent%20Support")
+                                Uri.parse("mailto:$email?subject=$subject")
                             )
                             context.startActivity(intent)
                         }
