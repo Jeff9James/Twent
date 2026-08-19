@@ -36,12 +36,12 @@ class ActionExecutor(
         Log.d(TAG, "tool=$name input=$input")
         return try {
             when (name) {
-                "tap" -> tap(input.int("index"))
-                "tap_coordinates" -> tapCoordinates(input.int("x"), input.int("y"))
-                "type" -> type(input.int("index"), input.str("text"), input.bool("press_enter"))
-                "scroll" -> scroll(input.str("direction"), input.intOrNull("index"))
-                "swipe" -> swipe(input.int("x1"), input.int("y1"), input.int("x2"), input.int("y2"))
-                "pinch" -> pinch(input.str("direction"), input.intOrNull("center_x"), input.intOrNull("center_y"), input.intOrNull("distance"))
+                "tap" -> tap(intValue(input, "index"))
+                "tap_coordinates" -> tapCoordinates(intValue(input, "x"), intValue(input, "y"))
+                "type" -> type(intValue(input, "index"), strValue(input, "text"), boolValue(input, "press_enter"))
+                "scroll" -> scroll(strValue(input, "direction"), intValue(input, "index"))
+                "swipe" -> swipe(intValue(input, "x1"), intValue(input, "y1"), intValue(input, "x2"), intValue(input, "y2"))
+                "pinch" -> pinch(strValue(input, "direction"), intValue(input, "center_x"), intValue(input, "center_y"), intValue(input, "distance"))
                 "back" -> {
                     driver.pressBack()
                     ActionOutcome.Acted("Pressed back.")
@@ -50,21 +50,21 @@ class ActionExecutor(
                     driver.pressHome()
                     ActionOutcome.Acted("Went to home screen.")
                 }
-                "open_app" -> openApp(input.str("package"))
-                "open_url" -> openUrl(input.str("uri"), input.str("package"))
+                "open_app" -> openApp(strValue(input, "package"))
+                "open_url" -> openUrl(strValue(input, "uri"), strValue(input, "package"))
                 "wait" -> {
-                    val seconds = (input.doubleOrNull("seconds") ?: 1.0).coerceIn(0.0, 5.0)
+                    val seconds = (doubleValue(input, "seconds") ?: 1.0).coerceIn(0.0, 5.0)
                     kotlinx.coroutines.delay((seconds * 1000).toLong())
                     ActionOutcome.Acted("Waited ${seconds}s.")
                 }
                 "take_screenshot" -> ActionOutcome.Screenshot
                 "ask_user" -> ActionOutcome.AskUser(
-                    input.str("question") ?: "Could you clarify what you'd like me to do?",
+                    strValue(input, "question") ?: "Could you clarify what you'd like me to do?",
                 )
                 "task_complete" -> ActionOutcome.Complete(
-                    success = input.boolOrNull("success") ?: true,
-                    summary = input.str("summary") ?: "Done.",
-                    report = input.str("report") ?: "",
+                    success = boolValue(input, "success") ?: true,
+                    summary = strValue(input, "summary") ?: "Done.",
+                    report = strValue(input, "report") ?: "",
                 )
                 else -> ActionOutcome.Acted("Unknown tool \"$name\" — ignored.")
             }
@@ -181,15 +181,27 @@ class ActionExecutor(
 
 // ---- JsonObject accessors ----------------------------------------------------
 
-private fun asPrimitive(element: kotlinx.serialization.json.JsonElement?): kotlinx.serialization.json.JsonPrimitive? =
-    element as? kotlinx.serialization.json.JsonPrimitive
+private fun elementValue(input: Map<String, kotlinx.serialization.json.JsonElement>, key: String): kotlinx.serialization.json.JsonElement? =
+    input[key]
 
-private fun JsonObject.int(key: String): Int? = asPrimitive(this[key])?.intOrNull
-private fun JsonObject.intOrNull(key: String): Int? = asPrimitive(this[key])?.intOrNull
-private fun JsonObject.doubleOrNull(key: String): Double? = asPrimitive(this[key])?.doubleOrNull
-private fun JsonObject.str(key: String): String? = asPrimitive(this[key])?.contentOrNullSafe()
-private fun JsonObject.bool(key: String): Boolean? = asPrimitive(this[key])?.booleanOrNull
-private fun JsonObject.boolOrNull(key: String): Boolean? = asPrimitive(this[key])?.booleanOrNull
+private fun intValue(input: Map<String, kotlinx.serialization.json.JsonElement>, key: String): Int? =
+    (elementValue(input, key) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+
+private fun doubleValue(input: Map<String, kotlinx.serialization.json.JsonElement>, key: String): Double? =
+    (elementValue(input, key) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
+
+private fun strValue(input: Map<String, kotlinx.serialization.json.JsonElement>, key: String): String? =
+    (elementValue(input, key) as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNullSafe()
+
+private fun boolValue(input: Map<String, kotlinx.serialization.json.JsonElement>, key: String): Boolean? =
+    (elementValue(input, key) as? kotlinx.serialization.json.JsonPrimitive)?.booleanOrNullSafe()
 
 private fun kotlinx.serialization.json.JsonPrimitive.contentOrNullSafe(): String? =
     if (this is kotlinx.serialization.json.JsonNull) null else content
+
+private fun kotlinx.serialization.json.JsonPrimitive.booleanOrNullSafe(): Boolean? =
+    when (content.lowercase()) {
+        "true" -> true
+        "false" -> false
+        else -> null
+    }
