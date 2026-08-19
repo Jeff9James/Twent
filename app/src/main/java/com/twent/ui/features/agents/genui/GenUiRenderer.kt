@@ -152,7 +152,7 @@ private fun OpenuiBlock(
     remember(program) {
         for (s in program.stmts) {
             if (s is Stmt.Query) {
-                val defaults = s.defaults.mapValues { (_, e) -> evalLiteral(e) }
+                val defaults = (s.defaults ?: emptyMap()).mapValues { (_, e) -> evalLiteral(e) }
                 dataMap[s.id] = defaults
             }
         }
@@ -405,7 +405,7 @@ internal fun evalExpr(
         val s = ctx.program.findComponent(e.name)
         when {
             s != null && s in argCache -> mapOf("name" to s.name, "args" to (argCache[s] ?: emptyList<Any?>()))
-            ctx.data.containsKey(e.name) -> ctx.data[e.name]
+            ctx.data != null && ctx.data.containsKey(e.name) -> ctx.data[e.name]
             else -> null
         }
     }
