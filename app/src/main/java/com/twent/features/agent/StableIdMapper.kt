@@ -194,6 +194,4 @@ object StableIdMapper {
         return digest.joinToString("") { "%02x".format(it) }.take(HASH_PREFIX_LENGTH)
     }
 
-    companion object {
-    }
 }

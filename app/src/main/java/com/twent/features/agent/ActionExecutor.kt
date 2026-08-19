@@ -181,12 +181,15 @@ class ActionExecutor(
 
 // ---- JsonObject accessors ----------------------------------------------------
 
-private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
-private fun JsonObject.intOrNull(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
-private fun JsonObject.doubleOrNull(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull
-private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNullSafe()
-private fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
-private fun JsonObject.boolOrNull(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
+private fun asPrimitive(element: kotlinx.serialization.json.JsonElement?): kotlinx.serialization.json.JsonPrimitive? =
+    element as? kotlinx.serialization.json.JsonPrimitive
 
-private fun JsonPrimitive.contentOrNullSafe(): String? =
-    if (this is JsonNull) null else content
+private fun JsonObject.int(key: String): Int? = asPrimitive(this[key])?.intOrNull
+private fun JsonObject.intOrNull(key: String): Int? = asPrimitive(this[key])?.intOrNull
+private fun JsonObject.doubleOrNull(key: String): Double? = asPrimitive(this[key])?.doubleOrNull
+private fun JsonObject.str(key: String): String? = asPrimitive(this[key])?.contentOrNullSafe()
+private fun JsonObject.bool(key: String): Boolean? = asPrimitive(this[key])?.booleanOrNull
+private fun JsonObject.boolOrNull(key: String): Boolean? = asPrimitive(this[key])?.booleanOrNull
+
+private fun kotlinx.serialization.json.JsonPrimitive.contentOrNullSafe(): String? =
+    if (this is kotlinx.serialization.json.JsonNull) null else content
