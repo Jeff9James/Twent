@@ -23,7 +23,7 @@ object StableIdMapper {
         val stableId: String,
         var lastKnownText: String? = null,
         var lastKnownResourceId: String? = null,
-        val lastKnownBounds: StableBounds,
+        var lastKnownBounds: StableBounds,
         var lastSeenTimestamp: Long = 0L,
         var stale: Boolean = false,
     )

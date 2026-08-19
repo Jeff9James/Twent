@@ -181,14 +181,12 @@ class ActionExecutor(
 
 // ---- JsonObject accessors ----------------------------------------------------
 
-private val JsonElement.primitive: JsonPrimitive? get() = this as? JsonPrimitive
-
-private fun JsonObject.int(key: String): Int? = this[key]?.primitive?.intOrNull
-private fun JsonObject.intOrNull(key: String): Int? = this[key]?.primitive?.intOrNull
-private fun JsonObject.doubleOrNull(key: String): Double? = this[key]?.primitive?.doubleOrNull
-private fun JsonObject.str(key: String): String? = this[key]?.primitive?.contentOrNullSafe()
-private fun JsonObject.bool(key: String): Boolean? = this[key]?.primitive?.booleanOrNull
-private fun JsonObject.boolOrNull(key: String): Boolean? = this[key]?.primitive?.booleanOrNull
+private fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+private fun JsonObject.intOrNull(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+private fun JsonObject.doubleOrNull(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull
+private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNullSafe()
+private fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
+private fun JsonObject.boolOrNull(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 
 private fun JsonPrimitive.contentOrNullSafe(): String? =
     if (this is JsonNull) null else content
