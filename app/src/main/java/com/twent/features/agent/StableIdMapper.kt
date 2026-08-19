@@ -21,10 +21,10 @@ object StableIdMapper {
 
     data class StableRef(
         val stableId: String,
-        val lastKnownText: String?,
-        val lastKnownResourceId: String?,
+        var lastKnownText: String? = null,
+        var lastKnownResourceId: String? = null,
         val lastKnownBounds: StableBounds,
-        val lastSeenTimestamp: Long,
+        var lastSeenTimestamp: Long = 0L,
         var stale: Boolean = false,
     )
 
@@ -166,6 +166,12 @@ object StableIdMapper {
 
     // ---- Internals ----
 
+    private const val BOUNDS_GRID = 10
+    private const val MAX_REMAP_DISTANCE_PX = 40
+    private const val MAX_AREA_DELTA = 4000
+    private const val MAX_REGISTRY_SIZE = 2000
+    private const val STALE_THRESHOLD_MS = 5 * 60 * 1000L // 5 minutes
+
     private fun generateStableId(
         resourceId: String?,
         className: String?,
@@ -189,10 +195,5 @@ object StableIdMapper {
     }
 
     companion object {
-        private const val BOUNDS_GRID = 10
-        private const val MAX_REMAP_DISTANCE_PX = 40
-        private const val MAX_AREA_DELTA = 4000
-        private const val MAX_REGISTRY_SIZE = 2000
-        private const val STALE_THRESHOLD_MS = 5 * 60 * 1000L // 5 minutes
     }
 }

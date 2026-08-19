@@ -53,8 +53,7 @@ class SlowPathExecutor(
     suspend fun listApps(filter: String = "all"): List<AppEntry> = withContext(Dispatchers.IO) {
         val packages = packageManager.getInstalledPackages(0)
         val result = packages.mapNotNull { pkg ->
-            val appInfo = pkg.applicationInfo
-            val isSystem = (appInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+            val isSystem = pkg.applicationInfo?.let { (it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 } ?: false
             when (filter) {
                 "system" -> if (!isSystem) null else pkg
                 "third_party" -> if (isSystem) null else pkg
@@ -63,8 +62,8 @@ class SlowPathExecutor(
         }.map { pkg ->
             AppEntry(
                 packageName = pkg.packageName,
-                label = pkg.applicationInfo.loadLabel(packageManager).toString(),
-                isSystem = (pkg.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
+                label = pkg.applicationInfo?.loadLabel(packageManager).toString(),
+                isSystem = pkg.applicationInfo?.let { (it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 } ?: false,
             )
         }
         result
