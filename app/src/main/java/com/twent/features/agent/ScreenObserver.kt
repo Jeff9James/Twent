@@ -13,6 +13,9 @@ import java.io.ByteArrayOutputStream
  * can reason over, plus an index→node map the [ActionExecutor] uses to act. This
  * is the "eyes" of the agent: an a11y-tree-first observation, with screenshots
  * captured separately only when the tree is too sparse to be trustworthy.
+ *
+ * Output format (NeuralBridge-compatible compact table):
+ *   IDX | resource_id | text | desc | flags | bounds
  */
 class ScreenObserver(private val service: AgentAccessibilityService) {
 
@@ -20,6 +23,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         val index: Int,
         val node: AccessibilityNodeInfo,
         val bounds: Rect,
+        val stableId: String,
     )
 
     data class Observation(
@@ -38,6 +42,14 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
          */
         val imageWidth: Int,
         val imageHeight: Int,
+        val captureTimestampMs: Long,
+    )
+
+    data class ScreenContextBundle(
+        val observation: Observation,
+        val screenshotBase64: String?,
+        val screenshotWidth: Int,
+        val screenshotHeight: Int,
     )
 
     private val ownPackage = service.packageName
@@ -48,7 +60,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         val screenH = metrics.heightPixels
 
         val elements = LinkedHashMap<Int, Element>()
-        val lines = StringBuilder()
+        val tableRows = mutableListOf<String>()
         val seen = HashSet<String>()
         var index = 0
         var interactive = 0
@@ -59,14 +71,14 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.addAll(rootWindows())
         var visited = 0
+        var parentId: String? = null
 
         while (queue.isNotEmpty() && index < MAX_ELEMENTS && visited < MAX_VISIT) {
             val node = queue.removeFirst()
             visited++
 
-            // Browser/WebView trees can be rebuilt while a page is loading.
-            // Android may recycle a node between property reads, so one stale
-            // node must never abort the entire agent run.
+            // Depth tracking via a parallel stack is expensive; use a simpler
+            // parent-id pass from StableIdMapper for stable identity.
             try {
                 for (i in 0 until node.childCount) {
                     runCatching { node.getChild(i) }.getOrNull()?.let { queue.add(it) }
@@ -92,6 +104,10 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
                 val signature = "$actionable|$label|${bounds.toShortString()}"
                 if (!seen.add(signature)) continue
 
+                // Stable ID from NeuralBridge-style hash of key properties.
+                val stableData = StableIdMapper.fromNode(node, parentId)
+                parentId = stableData.stableId
+
                 val cls = node.className?.toString()?.substringAfterLast('.') ?: "View"
                 val flags = buildString {
                     if (clickable) append('C')
@@ -101,24 +117,17 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
                 }
                 if (actionable) interactive++
 
-                // Centers are reported in the model's (image-space) coordinate grid.
+                // Compact table row (NeuralBridge format).
                 val cx = if (screenW > 0) bounds.centerX() * imageW / screenW else bounds.centerX()
                 val cy = if (screenH > 0) bounds.centerY() * imageH / screenH else bounds.centerY()
-                lines.append('[').append(index).append("] ").append(cls)
-                if (label.isNotEmpty()) lines.append(" \"").append(label).append('"')
-                if (flags.isNotEmpty()) lines.append(' ').append(flags)
-                lines.append(" @(").append(cx).append(',').append(cy).append(')')
-                lines.append('\n')
+                tableRows.add(
+                    "$index | ${node.viewIdResourceName ?: ""} | ${label.escapePipe()} | ${node.contentDescription?.toString()?.escapePipe() ?: ""} | $flags | [${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]"
+                )
 
-                // Keep the node only for this immediate action step. The next
-                // observation creates a fresh tree snapshot, so stale WebView
-                // nodes are never relied on for later turns.
-                elements[index] = Element(index, node, bounds)
+                // Keep the node only for this immediate action step.
+                elements[index] = Element(index, node, bounds, stableData.stableId)
                 index++
             } catch (_: Exception) {
-                // IllegalStateException/DeadObjectException and other binder
-                // failures can occur while the browser swaps its WebView tree.
-                // Retry on the next observation instead of aborting the run.
                 skippedNodes++
             }
         }
@@ -140,12 +149,12 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
                 append("(No readable UI elements — the screen is likely custom-rendered; ")
                 append("use take_screenshot and tap_coordinates.)\n")
             } else {
-                append("Elements (index, type, label, flags C=click E=edit S=scroll K=check, @(centerX,centerY)):\n")
+                append("IDX | resource_id | text | desc | flags | bounds\n")
             }
         }
 
         return Observation(
-            text = header + lines.toString(),
+            text = header + tableRows.joinToString("\n"),
             elements = elements,
             packageName = pkg,
             interactiveCount = interactive,
@@ -154,23 +163,15 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
             screenHeight = screenH,
             imageWidth = imageW,
             imageHeight = imageH,
+            captureTimestampMs = System.currentTimeMillis(),
         )
-    }
-
-    /** Size of the downscaled screenshot for the given screen — the model's coordinate space. */
-    private fun imageDimensions(screenW: Int, screenH: Int): Pair<Int, Int> {
-        val longest = maxOf(screenW, screenH)
-        if (longest <= MAX_IMAGE_DIM) return screenW to screenH
-        val scale = MAX_IMAGE_DIM.toFloat() / longest
-        return (screenW * scale).toInt().coerceAtLeast(1) to
-            (screenH * scale).toInt().coerceAtLeast(1)
     }
 
     /** Captures the screen and returns a downscaled base64 JPEG, or null. */
     suspend fun screenshotBase64(): String? = withContext(Dispatchers.Default) {
         val bitmap = service.captureScreenshot()
         if (bitmap == null) {
-            AgentLog.log("SCREENSHOT", "capture returned null (see SCREENSHOT_FAIL above for the code)")
+            AgentLog.log("SCREENSHOT", "capture returned null")
             return@withContext null
         }
         val scaled = downscale(bitmap, MAX_IMAGE_DIM)
@@ -179,6 +180,18 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         if (scaled !== bitmap) scaled.recycle()
         bitmap.recycle()
         Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /** Combined observation bundle: compact UI table + optional screenshot. */
+    suspend fun observeWithScreenshot(includeScreenshot: Boolean = false): ScreenContextBundle {
+        val observation = observe()
+        val screenshotBase64 = if (includeScreenshot) screenshotBase64() else null
+        return ScreenContextBundle(
+            observation = observation,
+            screenshotBase64 = screenshotBase64,
+            screenshotWidth = observation.imageWidth,
+            screenshotHeight = observation.imageHeight,
+        )
     }
 
     private fun downscale(src: Bitmap, maxDim: Int): Bitmap {
@@ -199,7 +212,6 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         return roots
     }
 
-    /** One-line description of every retrievable window, for the debug trace. */
     private fun windowSummary(): String =
         runCatching { service.windows }.getOrNull().orEmpty().joinToString(", ") { window ->
             val root = runCatching { window.root }.getOrNull()
@@ -214,6 +226,16 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
             ?: node.hintText?.toString()?.takeIf { it.isNotBlank() }?.let { "hint:$it" }
             ?: ""
         return raw.replace('\n', ' ').trim().take(MAX_LABEL)
+    }
+
+    private fun String.escapePipe(): String = replace("|", "\\|")
+
+    private fun imageDimensions(screenW: Int, screenH: Int): Pair<Int, Int> {
+        val longest = maxOf(screenW, screenH)
+        if (longest <= MAX_IMAGE_DIM) return screenW to screenH
+        val scale = MAX_IMAGE_DIM.toFloat() / longest
+        return (screenW * scale).toInt().coerceAtLeast(1) to
+            (screenH * scale).toInt().coerceAtLeast(1)
     }
 
     companion object {

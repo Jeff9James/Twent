@@ -204,6 +204,8 @@ object AgentTools {
         )
 }
 
+// ---- JsonObject helpers ------------------------------------------------------
+
 private fun kotlinx.serialization.json.JsonObjectBuilder.putJsonArray(
     key: String,
     values: List<String>,
@@ -236,74 +238,66 @@ class ActionExecutor(
 ) {
     private val scaler = CoordinateScaler.of(observation)
 
-    suspend fun execute(name: String, input: JsonObject): ActionOutcome {
+    suspend fun execute(name: String, input: kotlinx.serialization.json.JsonObject): ActionOutcome {
         Log.d(TAG, "tool=$name input=$input")
         return try {
             when (name) {
-            "tap" -> tap(input.int("index"))
-            "tap_coordinates" -> tapCoordinates(input.int("x"), input.int("y"))
-            "type" -> type(input.int("index"), input.str("text"), input.bool("press_enter"))
-            "scroll" -> scroll(input.str("direction"), input.intOrNull("index"))
-            "swipe" -> swipe(
-                input.int("x1"), input.int("y1"), input.int("x2"), input.int("y2"),
-            )
-            "pinch" -> pinch(input.str("direction"), input.intOrNull("center_x"), input.intOrNull("center_y"), input.intOrNull("distance"))
-            "back" -> {
-                driver.pressBack()
-                ActionOutcome.Acted("Pressed back.")
+                "tap" -> tap(input.int("index"))
+                "tap_coordinates" -> tapCoordinates(input.int("x"), input.int("y"))
+                "type" -> type(input.int("index"), input.str("text"), input.bool("press_enter"))
+                "scroll" -> scroll(input.str("direction"), input.intOrNull("index"))
+                "swipe" -> swipe(input.int("x1"), input.int("y1"), input.int("x2"), input.int("y2"))
+                "pinch" -> pinch(input.str("direction"), input.intOrNull("center_x"), input.intOrNull("center_y"), input.intOrNull("distance"))
+                "back" -> {
+                    driver.pressBack()
+                    ActionOutcome.Acted("Pressed back.")
+                }
+                "home" -> {
+                    driver.pressHome()
+                    ActionOutcome.Acted("Went to home screen.")
+                }
+                "open_app" -> openApp(input.str("package"))
+                "open_url" -> openUrl(input.str("uri"), input.str("package"))
+                "wait" -> {
+                    val seconds = (input.doubleOrNull("seconds") ?: 1.0).coerceIn(0.0, 5.0)
+                    kotlinx.coroutines.delay((seconds * 1000).toLong())
+                    ActionOutcome.Acted("Waited ${seconds}s.")
+                }
+                "take_screenshot" -> ActionOutcome.Screenshot
+                "ask_user" -> ActionOutcome.AskUser(
+                    input.str("question") ?: "Could you clarify what you'd like me to do?",
+                )
+                "task_complete" -> ActionOutcome.Complete(
+                    success = input.boolOrNull("success") ?: true,
+                    summary = input.str("summary") ?: "Done.",
+                    report = input.str("report") ?: "",
+                )
+                else -> ActionOutcome.Acted("Unknown tool \"$name\" — ignored.")
             }
-            "home" -> {
-                driver.pressHome()
-                ActionOutcome.Acted("Went to home screen.")
-            }
-            "open_app" -> openApp(input.str("package"))
-            "open_url" -> openUrl(input.str("uri"), input.str("package"))
-            "wait" -> {
-                val seconds = (input.doubleOrNull("seconds") ?: 1.0).coerceIn(0.0, 5.0)
-                delay((seconds * 1000).toLong())
-                ActionOutcome.Acted("Waited ${seconds}s.")
-            }
-            "take_screenshot" -> ActionOutcome.Screenshot
-            "ask_user" -> ActionOutcome.AskUser(
-                input.str("question") ?: "Could you clarify what you'd like me to do?",
-            )
-            "task_complete" -> ActionOutcome.Complete(
-                input.boolOrNull("success") ?: true,
-                input.str("summary") ?: "Done.",
-                input.str("report") ?: "",
-            )
-            else -> ActionOutcome.Acted("Unknown tool \"$name\" — ignored.")
-            }
-        } catch (e: CancellationException) {
+        } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Browser accessibility trees can replace nodes between observation
-            // and action execution. A stale node is an action failure, not a
-            // reason to terminate the entire agent run.
             AgentLog.log("ACTION_FAIL", "tool=$name error=${e.javaClass.simpleName}: ${e.message}")
             ActionOutcome.Acted("$name could not be completed because the screen changed. Re-observe and try another action.")
         }
     }
 
     private suspend fun tap(index: Int?): ActionOutcome {
-        val element = index?.let { observation.elements[it] }
+        if (index == null) return ActionOutcome.Acted("tap needs an element index.")
+        val element = observation.elements[index]
             ?: return ActionOutcome.Acted("No element with index $index. Re-check the elements list.")
         element.node.refresh()
         if (driver.click(element.node)) {
             return ActionOutcome.Acted("Tapped element [$index].")
         }
         val ok = driver.tapAt(element.bounds.centerX(), element.bounds.centerY())
-        return ActionOutcome.Acted(
-            if (ok) "Tapped [$index] by coordinates." else "Tap on [$index] failed.",
-        )
+        return ActionOutcome.Acted(if (ok) "Tapped [$index] by coordinates." else "Tap on [$index] failed.")
     }
 
     private suspend fun tapCoordinates(x: Int?, y: Int?): ActionOutcome {
         if (x == null || y == null) return ActionOutcome.Acted("tap_coordinates needs x and y.")
         val sx = scaleX(x)
         val sy = scaleY(y)
-        // Node click first: gesture injection is unreliable on some devices
-        // (silently swallowed), while ACTION_CLICK goes through the app itself.
         val node = driver.clickableNodeAt(sx, sy)
         if (node != null && driver.click(node)) {
             AgentLog.log("DISPATCH", "tap model=($x,$y) device=($sx,$sy) via node click")
@@ -325,15 +319,10 @@ class ActionExecutor(
             TextInputResult.FAILED -> "failed"
         }
         if (result == TextInputResult.FAILED) {
-            return ActionOutcome.Acted(
-                "Could not type into [$index] — the field rejected the text even after tapping it to focus. " +
-                    "It may not be a real text field; re-observe the screen and check for a different input element.",
-            )
+            return ActionOutcome.Acted("Could not type into [$index] — the field rejected the text even after tapping it to focus. It may not be a real text field; re-observe and check for a different input element.")
         }
         var msg = "Typed \"$text\" into [$index] (via $path)."
         if (pressEnter == true) {
-            // The text may have landed on the focused editable rather than the
-            // handed node (web wrappers) — submit from wherever the field is.
             val submitted = driver.pressImeAction(null)
             msg += if (submitted) " Submitted." else " (Could not press enter; tap the search/go button.)"
         }
@@ -358,9 +347,7 @@ class ActionExecutor(
     }
 
     private suspend fun swipe(x1: Int?, y1: Int?, x2: Int?, y2: Int?): ActionOutcome {
-        if (x1 == null || y1 == null || x2 == null || y2 == null) {
-            return ActionOutcome.Acted("swipe needs x1,y1,x2,y2.")
-        }
+        if (x1 == null || y1 == null || x2 == null || y2 == null) return ActionOutcome.Acted("swipe needs x1,y1,x2,y2.")
         val ok = driver.swipe(scaleX(x1), scaleY(y1), scaleX(x2), scaleY(y2))
         return ActionOutcome.Acted(if (ok) "Swiped." else "Swipe failed.")
     }
@@ -377,20 +364,10 @@ class ActionExecutor(
         return ActionOutcome.Acted(if (ok) "Pinched $dir (zoom ${if (dir == "out") "in" else "out"})." else "Pinch $dir failed.")
     }
 
-    /**
-     * The model gives coordinates in the downscaled screenshot's pixel grid
-     * (Observation.imageWidth/Height); the gesture dispatcher needs real pixels.
-     */
-    private fun scaleX(x: Int): Int = scaler.x(x)
-
-    private fun scaleY(y: Int): Int = scaler.y(y)
-
     private suspend fun openApp(pkg: String?): ActionOutcome {
         if (pkg.isNullOrBlank()) return ActionOutcome.Acted("open_app needs a package name.")
         val ok = driver.launchApp(pkg)
-        return ActionOutcome.Acted(
-            if (ok) "Launched $pkg." else "Could not launch $pkg (not installed?).",
-        )
+        return ActionOutcome.Acted(if (ok) "Launched $pkg." else "Could not launch $pkg (not installed?).")
     }
 
     private suspend fun openUrl(uri: String?, pkg: String?): ActionOutcome {
@@ -399,7 +376,14 @@ class ActionExecutor(
         return ActionOutcome.Acted(if (ok) "Opened $uri." else "Could not open $uri.")
     }
 
+    private fun scaleX(x: Int): Int = scaler.x(x)
+    private fun scaleY(y: Int): Int = scaler.y(y)
     private data class Quad(val a: Int, val b: Int, val c: Int, val d: Int)
+
+    private fun AccessibilityNodeInfo.nodeText(): String = this.text?.toString() ?: ""
+    private fun AccessibilityNodeInfo.nodeContentDesc(): String = this.contentDescription?.toString() ?: ""
+    private fun AccessibilityNodeInfo.nodeResourceId(): String = this.viewIdResourceName ?: ""
+    private fun AccessibilityNodeInfo.nodeClass(): String = this.className?.toString() ?: ""
 
     companion object {
         private const val TAG = "ActionExecutor"
@@ -408,12 +392,12 @@ class ActionExecutor(
 
 // ---- JsonObject accessors ----------------------------------------------------
 
-private fun JsonObject.int(key: String): Int? = this[key]?.jsonPrimitive?.intOrNull
-private fun JsonObject.intOrNull(key: String): Int? = this[key]?.jsonPrimitive?.intOrNull
-private fun JsonObject.doubleOrNull(key: String): Double? = this[key]?.jsonPrimitive?.doubleOrNull
-private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.contentOrNullSafe()
-private fun JsonObject.bool(key: String): Boolean? = this[key]?.jsonPrimitive?.booleanOrNull
-private fun JsonObject.boolOrNull(key: String): Boolean? = this[key]?.jsonPrimitive?.booleanOrNull
+private fun kotlinx.serialization.json.JsonObject.int(key: String): Int? = this[key]?.jsonPrimitive?.intOrNull
+private fun kotlinx.serialization.json.JsonObject.intOrNull(key: String): Int? = this[key]?.jsonPrimitive?.intOrNull
+private fun kotlinx.serialization.json.JsonObject.doubleOrNull(key: String): Double? = this[key]?.jsonPrimitive?.doubleOrNull
+private fun kotlinx.serialization.json.JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.contentOrNullSafe()
+private fun kotlinx.serialization.json.JsonObject.bool(key: String): Boolean? = this[key]?.jsonPrimitive?.booleanOrNull
+private fun kotlinx.serialization.json.JsonObject.boolOrNull(key: String): Boolean? = this[key]?.jsonPrimitive?.booleanOrNull
 
 private fun kotlinx.serialization.json.JsonPrimitive.contentOrNullSafe(): String? =
     if (this is kotlinx.serialization.json.JsonNull) null else content
