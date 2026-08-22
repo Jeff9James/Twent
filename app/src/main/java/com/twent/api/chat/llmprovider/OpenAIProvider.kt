@@ -1474,7 +1474,11 @@ open class OpenAIProvider(
         emitter: StreamEmitter,
         onTokensUpdated: suspend (input: Int, cachedInput: Int, output: Int) -> Unit
     ) {
-        if (finishReason == "tool_calls" && state.lastProcessedToolIndex != null) {
+        // "tool_calls" = normal end of a tool-calling turn.
+        // "length"   = output-token truncation. The tool call may still be OPEN mid-JSON;
+        //              closing it here lets EnhancedAIService detect the unterminated
+        //              </tool> block and auto-resume instead of silently dropping it.
+        if ((finishReason == "tool_calls" || finishReason == "length") && state.lastProcessedToolIndex != null) {
             val index = state.lastProcessedToolIndex!!
             if (state.toolCallState.closed[index] != true &&
                 state.toolCallState.nameEmitted[index] == true) {

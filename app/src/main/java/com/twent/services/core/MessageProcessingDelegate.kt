@@ -626,6 +626,20 @@ val effectiveOnTokenLimitExceeded = if (enableSummary) {
                 )
                 withContext(Dispatchers.Main) { showErrorMessage(context.getString(R.string.message_send_failed, e.message)) }
             } finally {
+                // CRITICAL FIX (vanishing content): the stream-collection job may still be
+                // draining its last buffered chunks when the SharedStream signals onComplete.
+                // If we persist the final message before the collector has appended those
+                // chunks, aiMessage.content is missing the tail — and once the complete
+                // (contentStream=null) message lands, ChatHistoryDelegate refuses later
+                // streaming replacements, so the tail is lost permanently. Joining the
+                // collector guarantees every chunk is applied before finalization.
+                try {
+                    chatRuntime.streamCollectionJob?.let { job ->
+                        kotlinx.coroutines.withTimeoutOrNull(15_000L) { job.join() }
+                    }
+                } catch (e: Exception) {
+                    AppLogger.w(TAG, "streamcollectorjoinduringfinalfailed: ${e.message}")
+                }
                 finalizeMessageAndNotify(
                     chatId = chatId,
                     activeChatId = activeChatId,

@@ -115,6 +115,26 @@ class EnhancedAIService private constructor(private val context: Context) {
             return getInstance(context).multiServiceManager.getServiceForFunction(functionType)
         }
 
+        /**
+         * Max consecutive auto-resumes after a truncated tool call within one turn.
+         * Prevents infinite resume loops if the provider keeps cutting off.
+         */
+        private const val MAX_TRUNCATION_RESUMES = 5
+
+        /**
+         * Heuristic: does [content] end inside an unterminated tool/tool_call block?
+         * True only when the LAST opening tag of either kind is never closed — i.e. the
+         * response was cut mid-tool-call (typical when max_tokens truncates the output).
+         */
+        fun looksLikeTruncatedToolCall(content: String): Boolean {
+            if (!content.contains("<tool")) return false
+            val lastOpen = maxOf(content.lastIndexOf("<tool"), content.lastIndexOf("<tool_call"))
+            if (lastOpen < 0) return false
+            val closeTool = content.indexOf("</tool>", lastOpen)
+            val closeAlt = content.indexOf("</tool_call>", lastOpen)
+            return closeTool < 0 && closeAlt < 0
+        }
+
         suspend fun getModelConfigForFunction(
             context: Context,
             functionType: FunctionType
@@ -321,7 +341,12 @@ class EnhancedAIService private constructor(private val context: Context) {
         val roundManager: ConversationRoundManager = ConversationRoundManager(),
         val isConversationActive: AtomicBoolean = AtomicBoolean(true),
         val conversationHistory: MutableList<Pair<String, String>>,
+        /** Consecutive times this turn has been auto-resumed after an output truncation. */
+        var consecutiveTruncationResumes: Int = 0,
     )
+
+    /** Consecutive auto-resume cap + truncation detector live in the class companion object below. */
+
 
     // Coroutine management
     private val toolProcessingScope = CoroutineScope(Dispatchers.IO)
@@ -745,6 +770,32 @@ class EnhancedAIService private constructor(private val context: Context) {
                 return
             }
 
+            // ─── TRUNCATED-TOOL AUTO-CONTINUE (fix: agent stops after a few tool rounds) ───
+            // When a long agent response hits the output-token limit, the model's
+            // <tool name="..."> block arrives WITHOUT its closing </tool>. extractToolInvocations()
+            // then finds zero invocations and the conversation silently ends, forcing the user
+            // to manually send "continue". Detect an unterminated tool block and resume the
+            // model so it finishes the call — up to a bounded number of consecutive resumes.
+            if (extractedToolInvocations.isEmpty() && looksLikeTruncatedToolCall(enhancedContent)) {
+                context.consecutiveTruncationResumes++
+                if (context.isConversationActive.get()) {
+                    if (context.consecutiveTruncationResumes <= MAX_TRUNCATION_RESUMES) {
+                        AppLogger.w(TAG, "Response truncated mid-tool-call (no </tool>). Auto-resuming (${context.consecutiveTruncationResumes}/$MAX_TRUNCATION_RESUMES).")
+                        resumeAfterTruncation(
+                            context, functionType, collector, enableThinking,
+                            onNonFatalError, maxTokens, tokenUsageThreshold, isSubTask,
+                            characterName, avatarUri, roleCardId, chatId, onToolInvocation, stream
+                        )
+                        return
+                    }
+                    AppLogger.e(TAG, "Truncated tool-call resume limit ($MAX_TRUNCATION_RESUMES) hit; ending turn to avoid a loop.")
+                    handleWaitForUserNeed(context, enhancedContent, isSubTask, characterName, avatarUri)
+                    return
+                }
+            } else if (extractedToolInvocations.isNotEmpty()) {
+                context.consecutiveTruncationResumes = 0
+            }
+
             // Check again if conversation is active
             if (!context.isConversationActive.get()) {
                 return
@@ -1163,6 +1214,104 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
         }
     }
+    /**
+     * Auto-continue after the model's response was cut off mid-tool-call (output-token
+     * truncation). Re-sends the partial assistant output as an assistant message plus a
+     * system-style instruction to continue EXACTLY from where it stopped, then feeds the
+     * continuation back through processStreamCompletion so normal tool execution resumes.
+     */
+    private suspend fun resumeAfterTruncation(
+        context: MessageExecutionContext,
+        functionType: FunctionType,
+        collector: StreamCollector<String>,
+        enableThinking: Boolean,
+        onNonFatalError: suspend (error: String) -> Unit,
+        maxTokens: Int,
+        tokenUsageThreshold: Double,
+        isSubTask: Boolean,
+        characterName: String?,
+        avatarUri: String?,
+        roleCardId: String?,
+        chatId: String?,
+        onToolInvocation: (suspend (String) -> Unit)?,
+        stream: Boolean
+    ) {
+        val partial = context.streamBuffer.toString().trim()
+
+        // Record the truncated assistant output in history so the model has its own
+        // partial tool call as context for continuing seamlessly.
+        try {
+            context.conversationHistory.add(Pair("assistant", partial))
+            context.conversationHistory.add(
+                Pair(
+                    "user",
+                    "[SYSTEM] Your previous response was cut off by an output-length limit while you were emitting a tool call. Continue from the exact point of interruption: complete the unterminated <tool> block (including its closing </tool> tag) and any remaining parameters. Do NOT repeat any content already emitted and do NOT re-explain."
+                )
+            )
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "resumeAfterTruncationhistoryaddfailed", e)
+        }
+
+        val modelParameters = multiServiceManager.getModelParametersForFunction(functionType)
+        val serviceForFunction = getAIServiceForFunction(functionType)
+        val availableTools = getAvailableToolsForFunction(functionType)
+
+        _perRequestTokenCounts.value = null
+
+        withContext(Dispatchers.IO) {
+            try {
+                // New round so continuation text streams into a fresh buffer segment.
+                context.roundManager.startNewRound()
+                context.streamBuffer.clear()
+                // Seed the round with the partial content so the final display keeps it.
+                context.roundManager.updateContent(partial)
+                collector.emit("\n")
+
+                if (!isSubTask) {
+                    withContext(Dispatchers.Main) {
+                        _inputProcessingState.value =
+                            InputProcessingState.Receiving(this@EnhancedAIService.context.getString(R.string.enhanced_receiving_response))
+                    }
+                }
+
+                val responseStream = serviceForFunction.sendMessage(
+                    context = this@EnhancedAIService.context,
+                    message = context.conversationHistory.lastOrNull()?.second ?: "",
+                    chatHistory = context.conversationHistory.dropLast(1),
+                    modelParameters = modelParameters,
+                    enableThinking = enableThinking,
+                    stream = stream,
+                    availableTools = availableTools,
+                    onTokensUpdated = { input, _, output ->
+                        _perRequestTokenCounts.value = Pair(input, output)
+                    },
+                    onNonFatalError = onNonFatalError
+                )
+
+                responseStream.collect { content ->
+                    context.streamBuffer.append(content)
+                    context.roundManager.appendContent(content)
+                    collector.emit(content)
+                }
+
+                processStreamCompletion(
+                    context, functionType, collector, enableThinking, true,
+                    onNonFatalError, null, maxTokens, tokenUsageThreshold, isSubTask,
+                    characterName, avatarUri, roleCardId, chatId, onToolInvocation, stream
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "resumeAfterTruncationfailed", e)
+                withContext(Dispatchers.Main) {
+                    _inputProcessingState.value = InputProcessingState.Error(
+                        this@EnhancedAIService.context.getString(R.string.enhanced_process_tool_result_failed, e.message ?: "")
+                    )
+                }
+            }
+        }
+    }
+
     /**
      * Get the current input token count from the last API call
      * @return The number of input tokens used in the most recent request
