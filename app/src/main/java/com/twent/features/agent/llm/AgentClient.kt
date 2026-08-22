@@ -142,6 +142,24 @@ class AgentClient(private val context: Context) {
             }
 
             if (sendError != null) {
+                // Rate limiting (HTTP 429): wait and retry the SAME attempt shape
+                // instead of failing the run or burning the image-retry. Free /
+                // flash-tier endpoints throttle aggressively, and Twent's own
+                // screenshot-retry doubles request rate right when the server is
+                // telling us to slow down.
+                if (sendError.contains("429") && attempt <= 5) {
+                    val backoffMs = 2000L * (1 shl (attempt - 1)) // 2s, 4s, 8s, 16s, 32s
+                    AppLogger.w(TAG, "Rate limited (429); backing off ${backoffMs}ms before retry $attempt/5")
+                    try {
+                        kotlinx.coroutines.delay(backoffMs)
+                    } catch (c: CancellationException) {
+                        throw c
+                    }
+                    // Don't count the 429 backoff as an image-dropping attempt:
+                    // re-run with the same payload by decrementing the counter.
+                    attempt--
+                    continue
+                }
                 // Some compact/free models reject image inputs outright — OpenCode
                 // Zen's mimo-v2.5-free famously dies with "Upstream request failed:
                 // [400]" the moment a screenshot is attached, and the error can
