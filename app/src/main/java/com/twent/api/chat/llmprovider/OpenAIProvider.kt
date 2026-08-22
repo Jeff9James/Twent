@@ -689,11 +689,21 @@ open class OpenAIProvider(
             for ((role, content) in mergedHistory) {
                 if (useToolCall) {
                     if (role == "assistant") {
-                        val (textContent, toolCalls) = parseXmlToolCalls(content)
+                        // Thinking-mode endpoints (e.g. DeepSeek-style OpenAI-compatible APIs)
+                        // require the assistant's reasoning_content to be passed back on
+                        // subsequent turns; otherwise they reject the request with a 400
+                        // "The reasoning_content in the thinking mode must be passed back".
+                        val (thinkStrippedContent, reasoningContent) =
+                            if (preserveThinkInHistory) ChatUtils.extractThinkingContent(content)
+                            else Pair(content, "")
+                        val (textContent, toolCalls) = parseXmlToolCalls(thinkStrippedContent)
                         val historyMessage = JSONObject()
                         historyMessage.put("role", role)
+                        if (preserveThinkInHistory) {
+                            historyMessage.put("reasoning_content", reasoningContent)
+                        }
 
-                        val effectiveContent = if (content.isBlank()) {
+                        val effectiveContent = if (thinkStrippedContent.isBlank()) {
                             AppLogger.d("AIService", "nownullassistantmessage，for[nullmessage]")
                             "[Empty]"
                         } else if (textContent.isNotEmpty()) {
@@ -774,11 +784,21 @@ open class OpenAIProvider(
                     val historyMessage = JSONObject()
                     historyMessage.put("role", role)
 
-                    val effectiveContent = if (role == "assistant" && content.isBlank()) {
+                    var effectiveContent: Any = if (role == "assistant" && content.isBlank()) {
                         AppLogger.d("AIService", "nownullassistantmessage，for[nullmessage]")
                         "[Empty]"
                     } else {
                         content
+                    }
+
+                    if (preserveThinkInHistory && role == "assistant") {
+                        // Pass thinking back as reasoning_content for reasoning-mode endpoints.
+                        val (thinkStrippedContent, reasoningContent) =
+                            ChatUtils.extractThinkingContent(if (content.isBlank()) "[Empty]" else content)
+                        if (reasoningContent.isNotEmpty()) {
+                            historyMessage.put("reasoning_content", reasoningContent)
+                        }
+                        effectiveContent = thinkStrippedContent.ifBlank { "[Empty]" }
                     }
 
                     historyMessage.put("content", buildContentField(context, effectiveContent))

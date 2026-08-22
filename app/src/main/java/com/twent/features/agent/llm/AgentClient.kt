@@ -121,7 +121,14 @@ class AgentClient(private val context: Context) {
                     enableThinking = false,
                     stream = true,
                     availableTools = toolPrompts?.takeIf { it.isNotEmpty() },
-                    preserveThinkInHistory = false,
+                    // Reasoning-mode OpenAI-compatible endpoints (DeepSeek-style) stream
+                    // <think>...</think> inside the content and REQUIRE that reasoning
+                    // to be sent back as reasoning_content on every subsequent turn
+                    // ("The reasoning_content in the thinking mode must be passed back
+                    // to the API" 400 otherwise). Non-reasoning OpenAI-compatible
+                    // servers simply ignore the extra field. Scoped to OpenAI-family
+                    // providers only — Claude/Gemini handle their own thinking format.
+                    preserveThinkInHistory = service is com.twent.api.chat.llmprovider.OpenAIProvider,
                     onTokensUpdated = { _, _, _ -> },
                     onNonFatalError = { error -> lastNonFatalError = error },
                 ).collect { chunk -> full.append(chunk) }
