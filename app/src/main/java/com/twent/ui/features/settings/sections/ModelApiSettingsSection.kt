@@ -119,6 +119,7 @@ fun ModelApiSettingsSection(
             ApiProviderType.OPENCODE_ZEN -> "mimo-v2.5-free"
             ApiProviderType.OPENCODE_GO -> "mimo-v2.5-free"
             ApiProviderType.NVIDIA_NIMS_GATEWAY -> "meta/llama-3.1-405b-instruct"
+            ApiProviderType.NOUS -> "Hermes-4-70B"
             ApiProviderType.OTHER -> ""
         }
     }
@@ -344,6 +345,7 @@ fun ModelApiSettingsSection(
             ApiProviderType.OPENCODE_ZEN -> "https://opencode.ai/zen/v1/chat/completions"
             ApiProviderType.OPENCODE_GO -> "https://opencode.ai/zen/go/v1/chat/completions"
             ApiProviderType.NVIDIA_NIMS_GATEWAY -> "https://integrate.api.nvidia.com/v1/chat/completions"
+            ApiProviderType.NOUS -> "https://inference-api.nousresearch.com/v1/chat/completions"
             ApiProviderType.OPENAI_GENERIC -> ""
             ApiProviderType.OTHER -> ""
         }
@@ -357,7 +359,7 @@ fun ModelApiSettingsSection(
         AppLogger.d("ModelApiSettingsSection", "API")
         if (selectedApiProvider == ApiProviderType.OPENAI || selectedApiProvider == ApiProviderType.OPENAI_RESPONSES || selectedApiProvider == ApiProviderType.OPENAI_GENERIC || selectedApiProvider == ApiProviderType.GOOGLE
             || selectedApiProvider == ApiProviderType.GEMINI_GENERIC
-            || selectedApiProvider == ApiProviderType.ANTHROPIC || selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC || selectedApiProvider == ApiProviderType.MISTRAL) {
+            || selectedApiProvider == ApiProviderType.ANTHROPIC || selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC || selectedApiProvider == ApiProviderType.MISTRAL || selectedApiProvider == ApiProviderType.NOUS) {
             val inChina = LocationUtils.isDeviceInMainlandChina(context)
             showRegionWarning = inChina
             if (inChina) {
@@ -1096,6 +1098,7 @@ private fun getProviderDisplayName(provider: ApiProviderType, context: android.c
         ApiProviderType.OPENCODE_ZEN -> context.getString(R.string.provider_opencode_zen)
         ApiProviderType.OPENCODE_GO -> context.getString(R.string.provider_opencode_go)
         ApiProviderType.NVIDIA_NIMS_GATEWAY -> context.getString(R.string.provider_nvidia_nims_gateway)
+        ApiProviderType.NOUS -> context.getString(R.string.provider_nous)
         ApiProviderType.OTHER -> context.getString(R.string.provider_other)
     }
 }
@@ -1682,6 +1685,7 @@ private fun getProviderColor(provider: ApiProviderType): androidx.compose.ui.gra
         ApiProviderType.OPENCODE_ZEN -> MaterialTheme.colorScheme.secondary
         ApiProviderType.OPENCODE_GO -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.85f)
         ApiProviderType.NVIDIA_NIMS_GATEWAY -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.85f)
+        ApiProviderType.NOUS -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f)
         ApiProviderType.OTHER -> MaterialTheme.colorScheme.surfaceVariant
     }
 }

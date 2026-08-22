@@ -2971,7 +2971,8 @@
     <string name="provider_opencode_zen">Opencode Zen</string>
     <string name="provider_opencode_go">Opencode Go</string>
     <string name="provider_nvidia_nims_gateway">NVIDIA NIMS Gateway</string>
-<string name="provider_llama_cpp">Provider Llama Cpp</string>
+        <string name="provider_nous">Nous Research</string>
+    <string name="provider_llama_cpp">Provider Llama Cpp</string>
 <string name="provider_lmstudio">Provider Lmstudio</string>
 <string name="provider_mistral">Provider Mistral</string>
 <string name="provider_mnn">Provider Mnn</string>

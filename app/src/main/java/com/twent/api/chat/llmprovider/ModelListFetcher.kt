@@ -88,6 +88,10 @@ object ModelListFetcher {
                     ApiProviderType.NVIDIA_NIMS_GATEWAY -> {
                         "${extractBaseUrl(apiEndpoint)}/v1/models"
                     }
+                    ApiProviderType.NOUS -> {
+                        // Nous Research Inference API: https://inference-api.nousresearch.com/v1/models
+                        "${extractBaseUrl(apiEndpoint)}/v1/models"
+                    }
                     else -> "${extractBaseUrl(apiEndpoint)}/v1/models" // defaultOpenAIformat
                 }
 
@@ -256,7 +260,8 @@ object ModelListFetcher {
                                     ApiProviderType.KILO_GATEWAY,
                                     ApiProviderType.OPENCODE_ZEN,
                                     ApiProviderType.OPENCODE_GO,
-                                    ApiProviderType.NVIDIA_NIMS_GATEWAY -> parseOpenAIModelResponse(context, responseBody)
+                                    ApiProviderType.NVIDIA_NIMS_GATEWAY,
+                                    ApiProviderType.NOUS -> parseOpenAIModelResponse(context, responseBody)
                                     ApiProviderType.ANTHROPIC,
                                     ApiProviderType.ANTHROPIC_GENERIC -> parseAnthropicModelResponse(context, responseBody)
                                     ApiProviderType.GOOGLE,

@@ -32,6 +32,7 @@ enum class ApiProviderType {
         OPENCODE_ZEN, // OpenCode Zen API (OpenAI-compatible)
         OPENCODE_GO, // OpenCode GO alternative catalog (OpenAI-compatible)
         NVIDIA_NIMS_GATEWAY, // NVIDIA NIMS Gateway (OpenAI)
+        NOUS, // Nous Research Inference API (OpenAI-compatible)
         OTHER // other（customendpoint）
 }
 

@@ -2968,6 +2968,7 @@
     <string name="provider_opencode_zen">Opencode Zen</string>
     <string name="provider_opencode_go">Opencode Go</string>
     <string name="provider_nvidia_nims_gateway">NVIDIA NIMS Gateway</string>
+    <string name="provider_nous">Nous Research</string>
     <string name="provider_openai_generic">OpenAI (Generic)</string>
     <string name="provider_other">Other Providers</string>
     <string name="provider_doubao">Doubao</string>

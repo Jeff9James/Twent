@@ -219,8 +219,16 @@ object ProviderApiKeyConfig {
             displayName = "NVIDIA NIMS",
             apiKeyUrl = "https://build.nvidia.com/explore/discover",
             signInUrl = "https://build.nvidia.com/login"
+        ),
+
+        // Nous Research
+        ProviderApiKeyInfo(
+            providerType = ApiProviderType.NOUS,
+            displayName = "Nous Research",
+            apiKeyUrl = "https://portal.nousresearch.com",
+            signInUrl = "https://portal.nousresearch.com"
         )
-        
+
         // Note: LMSTUDIO, MNN, LLAMA_CPP, and OTHER are not included
         // as they are local providers or generic providers without specific API key pages
     )

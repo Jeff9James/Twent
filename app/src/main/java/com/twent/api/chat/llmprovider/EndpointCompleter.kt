@@ -106,6 +106,29 @@ object EndpointCompleter {
                 return completeEndpoint(endpoint)
             }
 
+            // Nous Research Inference API: OpenAI-compatible at
+            // https://inference-api.nousresearch.com/v1/chat/completions.
+            ApiProviderType.NOUS -> {
+                try {
+                    val url = URL(trimmedEndpoint)
+                    val path = url.path.removeSuffix("/")
+
+                    if (path.isEmpty()) {
+                        return "$endpointWithoutSlash/v1/chat/completions"
+                    }
+
+                    if (path.endsWith("/v1", ignoreCase = true)) {
+                        return "$endpointWithoutSlash/chat/completions"
+                    }
+
+                    if (path.endsWith("/chat/completions", ignoreCase = true)) {
+                        return endpoint
+                    }
+                } catch (e: Exception) {
+                }
+                return completeEndpoint(endpoint)
+            }
+
             ApiProviderType.OPENCODE_GO -> {
                 return completeEndpoint(endpoint)
             }
