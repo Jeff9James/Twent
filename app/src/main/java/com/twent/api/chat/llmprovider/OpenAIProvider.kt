@@ -784,7 +784,7 @@ open class OpenAIProvider(
                     val historyMessage = JSONObject()
                     historyMessage.put("role", role)
 
-                    var effectiveContent: Any = if (role == "assistant" && content.isBlank()) {
+                    var effectiveContent = if (role == "assistant" && content.isBlank()) {
                         AppLogger.d("AIService", "nownullassistantmessage，for[nullmessage]")
                         "[Empty]"
                     } else {
