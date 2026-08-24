@@ -373,9 +373,9 @@ fun AuthCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Toggle sign in / sign up / reset
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (!isResetMode) {
                     TextButton(onClick = {
@@ -385,7 +385,9 @@ fun AuthCard(
                     }) {
                         Text(
                             text = if (isSignUpMode) "Already have an account? Sign In" else "Don't have an account? Sign Up",
-                            color = CyanPrimary
+                            color = CyanPrimary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -398,7 +400,9 @@ fun AuthCard(
                 }) {
                     Text(
                         text = if (isResetMode) "Back to Sign In" else "Forgot Password?",
-                        color = if (isResetMode) CyanPrimary else Color.White.copy(alpha = 0.5f)
+                        color = if (isResetMode) CyanPrimary else Color.White.copy(alpha = 0.5f),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
