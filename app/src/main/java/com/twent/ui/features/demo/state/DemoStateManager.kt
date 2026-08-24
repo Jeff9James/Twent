@@ -37,11 +37,9 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
     val isNodejsInstalled = mutableStateOf(false)
     val isPipInstalled = mutableStateOf(false)
 
-    init {
-        coroutineScope.launch {
-            refreshAllStates()
-        }
-    }
+    // NOTE: no init-time work here. Terminal-backed probes are expensive
+    // (session boot + multiple shell spawns); they run only when explicitly
+    // requested from the screen, after fast permission states are shown.
 
     /** Initialize state */
     fun initialize() {
@@ -143,7 +141,18 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
     /** Initialize state asynchronously */
     suspend fun initializeAsync() {
         AppLogger.d(TAG, "Async initializing state...")
-        refreshStatusAsync()
+
+        // 1) Instant local permission checks first, then release the
+        //    loading gate so cards render immediately.
+        refreshPermissionsOnly()
+        _uiState.update { currentState -> currentState.copy(isLoading = mutableStateOf(false)) }
+
+        // 2) Slow terminal-backed environment probe afterwards.
+        try {
+            refreshNodejsPythonEnvironment()
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error refreshing NodeJS/Python environment: ${e.message}", e)
+        }
     }
 
     /** Refresh permissions and component status asynchronously */
@@ -151,39 +160,37 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
         _uiState.update { currentState -> currentState.copy(isRefreshing = mutableStateOf(true)) }
 
         try {
-            // Refresh permissions FIRST — these are instant local checks
-            // (PackageManager / Settings / PowerManager), so the permission
-            // cards render immediately without waiting on shell commands.
-            refreshPermissionsAndStatus(
-                    context = context,
-                    updateTwentTerminalInstalled = { _uiState.value.isTwentTerminalInstalled.value = it },
-                    updateStoragePermission = { _uiState.value.hasStoragePermission.value = it },
-                    updateOverlayPermission = { _uiState.value.hasOverlayPermission.value = it },
-                    updateBatteryOptimizationExemption = {
-                        _uiState.value.hasBatteryOptimizationExemption.value = it
-                    },
-                    updateAccessibilityServiceEnabled = {
-                        _uiState.value.hasAccessibilityServiceEnabled.value = it
-                    },
-                    updateDigitalAssistantPermission = {
-                        _uiState.value.hasDigitalAssistantPermission.value = it
-                    }
-            )
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Error refreshing permission states: ${e.message}", e)
-        }
-
-        // Terminal-backed environment probe is slow (spawns shells); run it
-        // last so it never delays the permission cards.
-        try {
+            refreshPermissionsOnly()
             refreshNodejsPythonEnvironment()
         } catch (e: Exception) {
-            AppLogger.e(TAG, "Error refreshing NodeJS/Python environment: ${e.message}", e)
+            AppLogger.e(TAG, "Error refreshing permission states: ${e.message}", e)
         } finally {
             _uiState.update { currentState ->
                 currentState.copy(isRefreshing = mutableStateOf(false))
             }
         }
+    }
+
+    /**
+     * Instant, local-only permission checks (PackageManager / Settings /
+     * PowerManager). Never touches the terminal session.
+     */
+    private suspend fun refreshPermissionsOnly() {
+        refreshPermissionsAndStatus(
+                context = context,
+                updateTwentTerminalInstalled = { _uiState.value.isTwentTerminalInstalled.value = it },
+                updateStoragePermission = { _uiState.value.hasStoragePermission.value = it },
+                updateOverlayPermission = { _uiState.value.hasOverlayPermission.value = it },
+                updateBatteryOptimizationExemption = {
+                    _uiState.value.hasBatteryOptimizationExemption.value = it
+                },
+                updateAccessibilityServiceEnabled = {
+                    _uiState.value.hasAccessibilityServiceEnabled.value = it
+                },
+                updateDigitalAssistantPermission = {
+                    _uiState.value.hasDigitalAssistantPermission.value = it
+                }
+        )
     }
 
     /**

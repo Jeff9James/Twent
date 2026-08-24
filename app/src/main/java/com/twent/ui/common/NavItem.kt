@@ -27,6 +27,7 @@ sealed class NavItem(
     data object MCP : NavItem(R.string.nav_mcp, Icons.Outlined.AccountTree, "mcp")
     data object Terminal : NavItem(R.string.nav_terminal, Icons.Outlined.Code, "terminal")
     data object Permissions : NavItem(R.string.nav_permissions, Icons.Outlined.Security, "permissions")
+    data object Advanced : NavItem(R.string.nav_advanced, Icons.Outlined.Layers, "advanced")
 }
 
 /**
@@ -45,18 +46,14 @@ val defaultNavGroups = listOf(
         titleResId = R.string.nav_group_main,
         items = listOf(
             NavItem.AiChat,
-            NavItem.Tasks,
-            NavItem.MemoryBase,
-            NavItem.AgentCLIs,
-            NavItem.Packages,
-            NavItem.MCP,
-            NavItem.Terminal
+            NavItem.Tasks
         )
     ),
     NavGroup(
         titleResId = R.string.nav_group_utilities,
         items = listOf(
-            NavItem.TokenConfig,
+            NavItem.Advanced,
+            NavItem.Permissions,
             NavItem.Settings,
             NavItem.Help,
             NavItem.About

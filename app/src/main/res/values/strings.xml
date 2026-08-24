@@ -2402,6 +2402,13 @@
 <string name="nav_update_history">Update History</string>
 <string name="nav_mcp">MCP</string>
 <string name="nav_terminal">Terminal</string>
+    <string name="nav_advanced">Advanced</string>
+    <string name="advanced_subtitle_terminal">Shell sessions and command execution</string>
+    <string name="advanced_subtitle_memory">What the AI remembers across chats</string>
+    <string name="advanced_subtitle_plugins">Skills and MCP servers</string>
+    <string name="advanced_subtitle_token">API keys and provider configuration</string>
+    <string name="advanced_subtitle_cli">External agent CLI sessions</string>
+    <string name="back_to_advanced_tabs">Back to Advanced tabs</string>
 <string name="nav_group_main">Main</string>
 <string name="nav_group_utilities">Utilities</string>
 <string name="nav_permissions">Permissions</string>

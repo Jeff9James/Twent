@@ -161,23 +161,20 @@ fun TwentApp(
     // - 600dp and above: tablet
     val useTabletLayout = screenWidthDp >= 600
 
-    // Navigation items grouped by category - Workspace and Configuration only
+    // Navigation items grouped by category — consumer surfaces only;
+    // prosumer tools live under the "Advanced" tab switcher.
     val navGroups = listOf(
         NavGroup(
             R.string.nav_group_ai_features, // "Workspace"
         listOfNotNull(
             NavItem.AiChat,
-            NavItem.Terminal,
-            NavItem.Tasks,
-            NavItem.AgentCLIs,
-            NavItem.Packages
+            NavItem.Tasks
         )
         ),
         NavGroup(
             R.string.nav_group_system, // "Configuration"
             listOfNotNull(
-                NavItem.MemoryBase,
-                NavItem.TokenConfig,
+                NavItem.Advanced,
                 NavItem.Permissions,
                 NavItem.Settings,
                 NavItem.Help

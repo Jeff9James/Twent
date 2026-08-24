@@ -26,6 +26,10 @@ import androidx.navigation.NavController
 import com.twent.R
 import com.twent.ui.common.NavItem
 import com.twent.ui.features.about.screens.AboutScreen
+import com.twent.ui.features.advanced.advancedTabForRoute
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.twent.ui.features.chat.screens.AIChatScreen
 import com.twent.ui.features.demo.screens.ShizukuDemoScreen
 import com.twent.ui.features.help.screens.HelpScreen
@@ -149,6 +153,69 @@ sealed class Screen(
                     onError = onError,
                     onGestureConsumed = onGestureConsumed
             )
+        }
+    }
+
+    // Advanced — Arc-style tab switcher hosting the prosumer surfaces.
+    // The selected tab is carried in the screen's route string so the
+    // back stack and screen cache treat each open tab as its own entry.
+    data class Advanced(val initialTabRoute: String? = null) :
+            Screen(navItem = NavItem.Advanced, titleRes = R.string.nav_advanced) {
+        @Composable
+        override fun Content(
+                navController: NavController,
+                navigateTo: ScreenNavigationHandler,
+                updateNavItem: NavItemChangeHandler,
+                onGoBack: () -> Unit,
+                hasBackgroundImage: Boolean,
+                onLoading: (Boolean) -> Unit,
+                onError: (String) -> Unit,
+                onGestureConsumed: (Boolean) -> Unit
+        ) {
+            var selectedRoute by remember { mutableStateOf(initialTabRoute) }
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                com.twent.ui.features.advanced.AdvancedTabGrid(
+                    selectedRoute = selectedRoute,
+                    onBackToGrid = { selectedRoute = null },
+                    onTabSelected = { tab -> selectedRoute = tab.route }
+                )
+
+                if (selectedRoute != null) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        when (advancedTabForRoute(selectedRoute)?.route) {
+                    "terminal" -> {
+                        val context = LocalContext.current
+                        val terminalManager = remember { TerminalManager.getInstance(context) }
+                        val env = rememberTerminalEnv(
+                            terminalManager = terminalManager,
+                            forceShowSetup = false,
+                            initialCommand = null
+                        )
+                        TerminalScreen(env = env)
+                    }
+                    "memory_base" -> MemoryScreen()
+                    "packages" -> PackageManagerScreen(
+                        onNavigateToMCPMarket = { navigateTo(MCPMarket) },
+                        onNavigateToSkillMarket = { navigateTo(SkillMarket) }
+                    )
+                    "token_config" -> TokenConfigWebViewScreen(
+                        onNavigateBack = { selectedRoute = null },
+                        onNavigateToModelConfig = { navigateTo(ModelConfig) }
+                    )
+                    "agent_clis" -> AgentSessionsScreen(
+                        onNavigateBack = { selectedRoute = null },
+                        onNavigateToCommands = { agentId ->
+                            navigateTo(Screen.AgentCommands(agentId))
+                        },
+                            onNavigateToTerminal = { command ->
+                                navigateTo(Screen.Terminal(command))
+                            }
+                        )
+                    }
+                }
+                }
+            }
         }
     }
 
@@ -1027,8 +1094,8 @@ object TwentRouter {
             NavItem.Help -> Screen.Help
             NavItem.About -> Screen.About
             NavItem.TokenConfig -> Screen.TokenConfig
-            NavItem.AgentCLIs -> Screen.AgentCLIs
-        NavItem.Terminal -> Screen.Terminal()
+            NavItem.Advanced -> Screen.Advanced()
+            NavItem.Terminal -> Screen.Terminal()
         else -> Screen.AiChat
         }
     }
