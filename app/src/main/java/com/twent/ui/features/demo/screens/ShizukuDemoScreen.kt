@@ -265,7 +265,7 @@ fun ShizukuDemoScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = authUiState.userEmail,
+                                text = authUiState.userEmail ?: "—",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
