@@ -9,7 +9,6 @@ import com.twent.util.AppLogger
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -152,7 +151,9 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
         _uiState.update { currentState -> currentState.copy(isRefreshing = mutableStateOf(true)) }
 
         try {
-            // Refresh permissions and status
+            // Refresh permissions FIRST — these are instant local checks
+            // (PackageManager / Settings / PowerManager), so the permission
+            // cards render immediately without waiting on shell commands.
             refreshPermissionsAndStatus(
                     context = context,
                     updateTwentTerminalInstalled = { _uiState.value.isTwentTerminalInstalled.value = it },
@@ -168,14 +169,16 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
                         _uiState.value.hasDigitalAssistantPermission.value = it
                     }
             )
-
-            // Check NodeJS and Python environment status
-            refreshNodejsPythonEnvironment()
-
-            // Delay to ensure UI can refresh
-            delay(300)
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error refreshing permission states: ${e.message}", e)
+        }
+
+        // Terminal-backed environment probe is slow (spawns shells); run it
+        // last so it never delays the permission cards.
+        try {
+            refreshNodejsPythonEnvironment()
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Error refreshing NodeJS/Python environment: ${e.message}", e)
         } finally {
             _uiState.update { currentState ->
                 currentState.copy(isRefreshing = mutableStateOf(false))
@@ -236,6 +239,9 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
             // Environment is ready only if both pnpm and python (with pip) are ready
             isNodejsPythonEnvironmentReady.value = isPnpmInstalled.value && isPythonInstalled.value
 
+            // Feed the same single-pass result into the TwentTerminal flag
+            _uiState.value.isTwentTerminalInstalled.value = isNodejsPythonEnvironmentReady.value
+
             AppLogger.d(TAG, "NodeJS environment check - nodejs: ${isNodejsInstalled.value}, pnpm: ${isPnpmInstalled.value}, python: $hasPython, pip: $hasPip (${isPipInstalled.value}), python env: ${isPythonInstalled.value}, overall ready: ${isNodejsPythonEnvironmentReady.value}")
 
         } catch (e: Exception) {
@@ -245,6 +251,7 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
             isNodejsPythonEnvironmentReady.value = false
             isNodejsInstalled.value = false
             isPipInstalled.value = false
+            _uiState.value.isTwentTerminalInstalled.value = false
         }
     }
 }
@@ -261,42 +268,12 @@ suspend fun refreshPermissionsAndStatus(
 ) {
     AppLogger.d(TAG, "Refreshing app permission status...")
 
-    // Check NodeJS and Python environment status (replaces TwentTerminal installation check)
-    val isNodejsPythonEnvironmentReady = try {
-        val sessionId = MCPSharedSession.getOrCreateSharedSession(context)
-        if (sessionId != null) {
-            val terminal = Terminal.getInstance(context)
-            val pnpmResult = terminal.executeCommand(sessionId, "command -v pnpm")
-            val isPnpmInstalled = pnpmResult != null && pnpmResult.contains("pnpm")
-
-            val pythonResult = terminal.executeCommand(sessionId, "command -v python")
-            var hasPython = pythonResult != null && (pythonResult.contains("python") || pythonResult.contains("/python"))
-
-            if (!hasPython) {
-                val python3Result = terminal.executeCommand(sessionId, "command -v python3")
-                hasPython = python3Result != null && (python3Result.contains("python3") || python3Result.contains("/python3"))
-            }
-
-            var hasPip = false
-            if (hasPython) {
-                val pipResult = terminal.executeCommand(sessionId, "command -v pip")
-                hasPip = pipResult != null && pipResult.contains("pip")
-
-                if (!hasPip) {
-                    val pip3Result = terminal.executeCommand(sessionId, "command -v pip3")
-                    hasPip = pip3Result != null && pip3Result.contains("pip3")
-                }
-            }
-
-            isPnpmInstalled && hasPython && hasPip
-        } else {
-            false
-        }
-    } catch (e: Exception) {
-        AppLogger.e(TAG, "Error checking NodeJS and Python environment", e)
-        false
-    }
-    updateTwentTerminalInstalled(isNodejsPythonEnvironmentReady)
+    // NOTE: no shell commands here — this runs before the cards render.
+    // The TwentTerminal readiness flag is derived from the granular
+    // MutableStates updated by refreshNodejsPythonEnvironment(), which the
+    // caller invokes right after; until then keep the last known value.
+    // (Previously this re-ran 5-6 `command -v` shells sequentially, which
+    // blocked every permission card on terminal startup.)
 
     // Check storage permission
     val hasStoragePermission =
