@@ -42,14 +42,6 @@ fun AuthScreen(
     onClearEmailSent: () -> Unit,
     onGoogleSignIn: () -> Unit = {}
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var isSignUpMode by remember { mutableStateOf(false) }
-    var isResetMode by remember { mutableStateOf(false) }
-    var passwordVisible by remember { mutableStateOf(false) }
-    var copiedToClipboard by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -79,14 +71,63 @@ fun AuthScreen(
                 color = Color.White,
                 letterSpacing = 4.sp
             )
-            Spacer(modifier = Modifier.height(8.dp))
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            AuthCard(
+                uiState = uiState,
+                onSignIn = onSignIn,
+                onSignUp = onSignUp,
+                onResetPassword = onResetPassword,
+                onClearError = onClearError,
+                onClearEmailSent = onClearEmailSent,
+                onGoogleSignIn = onGoogleSignIn
+            )
+        }
+    }
+}
+
+/**
+ * Reusable auth form rendered inside a Card. Used by [AuthScreen] as the
+ * full-screen sign-in gate and embedded as a card on the Permissions page.
+ */
+@Composable
+fun AuthCard(
+    modifier: Modifier = Modifier,
+    uiState: AuthUiState,
+    onSignIn: (String, String) -> Unit,
+    onSignUp: (String, String) -> Unit,
+    onResetPassword: (String) -> Unit,
+    onClearError: () -> Unit,
+    onClearEmailSent: () -> Unit,
+    onGoogleSignIn: () -> Unit = {}
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isSignUpMode by remember { mutableStateOf(false) }
+    var isResetMode by remember { mutableStateOf(false) }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var copiedToClipboard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF161B22)
+        ),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 text = if (isResetMode) "Reset Password" else if (isSignUpMode) "Create Account" else "Welcome Back",
                 fontSize = 18.sp,
                 color = Color.White.copy(alpha = 0.7f)
             )
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Email field
             OutlinedTextField(

@@ -37,6 +37,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.twent.R
+import com.twent.auth.AuthCard
+import com.twent.auth.AuthViewModel
 import com.twent.ui.main.screens.Screen
 import com.twent.ui.main.screens.ScreenNavigationHandler
 import com.twent.ui.features.demo.components.PermissionLevelCard
@@ -213,6 +215,66 @@ fun ShizukuDemoScreen(
             }
 
             Spacer(modifier = Modifier.height(TwentSpacing.xxl))
+
+            // Account section - embedded auth card
+            val authViewModel: AuthViewModel = viewModel()
+            val authUiState by authViewModel.uiState.collectAsState()
+            if (!authUiState.isLoggedIn) {
+                PermissionSection(
+                    title = "Account",
+                    subtitle = "Sign in to sync chats and cloud models"
+                ) {
+                    AuthCard(
+                        uiState = authUiState,
+                        onSignIn = authViewModel::signIn,
+                        onSignUp = authViewModel::signUp,
+                        onResetPassword = authViewModel::resetPassword,
+                        onClearError = authViewModel::clearError,
+                        onClearEmailSent = authViewModel::clearEmailSent,
+                        onGoogleSignIn = authViewModel::signInWithGoogle
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(TwentSpacing.xl))
+            } else {
+                // Signed-in summary
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = CyanPrimary
+                        )
+                        Column {
+                            Text(
+                                text = "Signed in",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = authUiState.userEmail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(TwentSpacing.xl))
+            }
 
             // Loading indicator - Different style
             if (isLoading) {
