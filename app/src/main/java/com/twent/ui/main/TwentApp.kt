@@ -168,7 +168,6 @@ fun TwentApp(
         listOfNotNull(
             NavItem.AiChat,
             NavItem.Terminal,
-            NavItem.Workspace,
             NavItem.Tasks,
             NavItem.AgentCLIs,
             NavItem.Packages

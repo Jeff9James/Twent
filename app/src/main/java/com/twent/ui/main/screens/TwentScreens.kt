@@ -978,22 +978,6 @@ sealed class Screen(
     }
 
 
-    data object Workspace : Screen(navItem = NavItem.Workspace) {
-        @Composable
-        override fun Content(
-                navController: NavController,
-                navigateTo: ScreenNavigationHandler,
-                updateNavItem: NavItemChangeHandler,
-                onGoBack: () -> Unit,
-                hasBackgroundImage: Boolean,
-                onLoading: (Boolean) -> Unit,
-                onError: (String) -> Unit,
-                onGestureConsumed: (Boolean) -> Unit
-        ) {
-            com.twent.ui.features.workspace.WorkspaceScreen(onBack = onGoBack)
-        }
-    }
-
     // Terminal screen - can accept an optional initial command
     data class Terminal(val initialCommand: String? = null, val forceShowSetup: Boolean = false) :
             Screen(navItem = NavItem.Terminal, titleRes = R.string.screen_title_terminal) {
@@ -1044,7 +1028,6 @@ object TwentRouter {
             NavItem.About -> Screen.About
             NavItem.TokenConfig -> Screen.TokenConfig
             NavItem.AgentCLIs -> Screen.AgentCLIs
-        NavItem.Workspace -> Screen.Workspace
         NavItem.Terminal -> Screen.Terminal()
         else -> Screen.AiChat
         }
