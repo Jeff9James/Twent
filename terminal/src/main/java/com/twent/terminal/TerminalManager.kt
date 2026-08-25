@@ -533,11 +533,17 @@ class TerminalManager private constructor(
             return
         }
 
+        // Remove stale talloc link from older builds (new proot has no talloc dependency)
+        try {
+            Files.deleteIfExists(File(binDir, "libtalloc.so.2").toPath())
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to remove stale libtalloc link", e)
+        }
+
         // Symlink other binaries
         val libraries = mapOf(
-            "libproot.so" to "proot",
-            "libloader.so" to "loader",
-            "liblibtalloc.so.2.so" to "libtalloc.so.2", // Keep .so extension for libs
+            "liboperit_proot.so" to "proot",
+            "liboperit_loader.so" to "loader",
             "libbash.so" to "bash",
             "libsudo.so" to "sudo"
         )

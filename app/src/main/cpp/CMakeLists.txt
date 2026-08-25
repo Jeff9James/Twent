@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.22.1)
 
 project(streamnative)
 
+# 16 KB page-size support (required for Android 15+ / Google Play)
+target_link_options(streamnative PRIVATE "-Wl,-z,max-page-size=16384")
+
 add_library(
         streamnative
         SHARED
