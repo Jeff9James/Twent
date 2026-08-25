@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
@@ -27,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +64,6 @@ import com.twent.ui.features.memory.screens.dialogs.LinkMemoryDialog
 import com.twent.ui.features.memory.screens.dialogs.MemoryInfoDialog
 import com.twent.ui.features.memory.screens.dialogs.EdgeInfoDialog
 import com.twent.ui.features.memory.screens.dialogs.EditEdgeDialog
-import com.twent.ui.features.memory.screens.dialogs.ToolTestDialog
 import com.twent.ui.features.memory.viewmodel.MemoryViewModel
 import com.twent.ui.features.memory.viewmodel.MemoryViewModelFactory
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +80,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -90,7 +90,6 @@ fun MemorySearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
-    onTestToolClick: () -> Unit,
     onMenuClick: () -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -120,11 +119,28 @@ fun MemorySearchBar(
                 onSearch()
             })
         )
-        IconButton(onClick = onTestToolClick) {
-            Icon(
-                Icons.Default.Psychology, 
-                contentDescription = "Test AI Memory",
-                tint = MaterialTheme.colorScheme.secondary
+    }
+}
+
+@Composable
+private fun LabeledFab(
+    label: String,
+    containerColor: androidx.compose.ui.graphics.Color,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        containerColor = containerColor,
+        modifier = Modifier.size(width = 160.dp, height = 48.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            icon()
+            Text(
+                label,
+                modifier = Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
             )
         }
     }
@@ -149,6 +165,7 @@ fun MemoryScreen() {
 
     var selectedProfileId by remember { mutableStateOf(activeProfileId) }
     var showFolderNavigator by remember { mutableStateOf(false) }
+    var speedDialOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(activeProfileId) { selectedProfileId = activeProfileId }
 
@@ -239,68 +256,94 @@ fun MemoryScreen() {
 
     CustomScaffold(
         floatingActionButton = {
+            // SpeedDial: one primary ➕ FAB that expands into a labeled action stack.
+            // Stays open when a mode is active (linking / box selection / batch delete)
+            // so the user can see and exit the mode they triggered.
+            val modeActive = uiState.isLinkingMode || uiState.isBoxSelectionMode
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (uiState.isBoxSelectionMode) {
-                    FloatingActionButton(
-                        onClick = { viewModel.showBatchDeleteConfirm() },
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete Selected")
+                if (speedDialOpen || modeActive) {
+                    if (uiState.isBoxSelectionMode && uiState.boxSelectedNodeIds.isNotEmpty()) {
+                        LabeledFab(
+                            label = "Delete (${uiState.boxSelectedNodeIds.size})",
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            icon = { Icon(Icons.Default.Delete, contentDescription = "Delete Selected") },
+                            onClick = {
+                                speedDialOpen = false
+                                viewModel.showBatchDeleteConfirm()
+                            }
+                        )
+                    }
+
+                    LabeledFab(
+                        label = if (uiState.isBoxSelectionMode) "Exit select" else "Select",
+                        containerColor = if (uiState.isBoxSelectionMode) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondaryContainer,
+                        icon = { Icon(Icons.Default.SelectAll, contentDescription = "Toggle Box Selection Mode") },
+                        onClick = {
+                            viewModel.toggleBoxSelectionMode(!uiState.isBoxSelectionMode)
+                            if (!uiState.isBoxSelectionMode) speedDialOpen = false
+                        }
+                    )
+
+                    LabeledFab(
+                        label = if (uiState.isLinkingMode) "Exit link" else "Link",
+                        containerColor = if (uiState.isLinkingMode) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primaryContainer,
+                        icon = { Icon(Icons.Default.Link, contentDescription = "Toggle Linking Mode") },
+                        onClick = {
+                            viewModel.toggleLinkingMode(!uiState.isLinkingMode)
+                            if (!uiState.isLinkingMode) speedDialOpen = false
+                        }
+                    )
+
+                    AnimatedVisibility(visible = speedDialOpen) {
+                        LabeledFab(
+                            label = "Import doc",
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            icon = { Icon(Icons.Default.UploadFile, contentDescription = "Import Document") },
+                            onClick = {
+                                speedDialOpen = false
+                                filePickerLauncher.launch(
+                                    arrayOf(
+                                        "text/*",
+                                        "application/pdf",
+                                        "application/msword",
+                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    AnimatedVisibility(visible = speedDialOpen) {
+                        LabeledFab(
+                            label = "New memory",
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            icon = { Icon(Icons.Default.Add, contentDescription = "Create Memory") },
+                            onClick = {
+                                speedDialOpen = false
+                                viewModel.startEditing(null)
+                            }
+                        )
                     }
                 }
 
                 FloatingActionButton(
                     onClick = {
-                        com.twent.util.AppLogger.d(
-                            "MemoryScreen",
-                            "Box selection button clicked. Current mode: ${uiState.isBoxSelectionMode}, toggling to ${!uiState.isBoxSelectionMode}"
-                        )
-                        viewModel.toggleBoxSelectionMode(!uiState.isBoxSelectionMode)
+                        if (!uiState.isLinkingMode && !uiState.isBoxSelectionMode) {
+                            speedDialOpen = !speedDialOpen
+                        } else {
+                            // A mode is active — primary tap exits all modes.
+                            viewModel.toggleLinkingMode(false)
+                            viewModel.toggleBoxSelectionMode(false)
+                            speedDialOpen = false
+                        }
                     },
-                    containerColor = if (uiState.isBoxSelectionMode) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.size(48.dp)
+                    containerColor = if (speedDialOpen || modeActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(Icons.Default.SelectAll, contentDescription = "Toggle Box Selection Mode")
-                }
-
-                FloatingActionButton(
-                    onClick = {
-                        com.twent.util.AppLogger.d(
-                            "MemoryScreen",
-                            "Linking button clicked. Current mode: ${uiState.isLinkingMode}, toggling to ${!uiState.isLinkingMode}"
-                        )
-                        viewModel.toggleLinkingMode(!uiState.isLinkingMode)
-                    },
-                    containerColor = if (uiState.isLinkingMode) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Link, contentDescription = "Toggle Linking Mode")
-                }
-                FloatingActionButton(
-                    onClick = {
-                        filePickerLauncher.launch(
-                            arrayOf(
-                                "text/*",
-                                "application/pdf",
-                                "application/msword",
-                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                            )
-                        )
-                    },
-                    modifier = Modifier.size(48.dp),
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = "Import Document")
-                }
-                FloatingActionButton(
-                    onClick = { viewModel.startEditing(null) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Create Memory")
+                    Icon(if (speedDialOpen || modeActive) Icons.Default.Close else Icons.Default.Add, contentDescription = if (speedDialOpen) "Close actions" else "Open actions")
                 }
             }
         }
@@ -322,7 +365,6 @@ fun MemoryScreen() {
                         keyboardController?.hide()
                         viewModel.searchMemories()
                     },
-                    onTestToolClick = { viewModel.showToolTestDialog(true) },
                     onMenuClick = { showFolderNavigator = !showFolderNavigator }
                 )
 
@@ -372,15 +414,6 @@ fun MemoryScreen() {
                     selectedProfileId = selectedProfileId,
                     onProfileSelected = { selectedProfileId = it },
                     onDismissRequest = { showFolderNavigator = false }
-                )
-            }
-
-            if (uiState.isToolTestDialogVisible) {
-                ToolTestDialog(
-                    onDismiss = { viewModel.showToolTestDialog(false) },
-                    onExecute = { query -> viewModel.testQueryTool(query) },
-                    result = uiState.toolTestResult,
-                    isLoading = uiState.isToolTestLoading
                 )
             }
 
