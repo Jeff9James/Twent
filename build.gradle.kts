@@ -1,5 +1,5 @@
 buildscript {
-    val objectboxVersion by extra("3.8.0")
+    val objectboxVersion by extra("4.3.1")
     repositories {
         mavenCentral()
     }
