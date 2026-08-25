@@ -306,7 +306,7 @@ dependencies {
     implementation(libs.mediapipe.tasks.text)
 
     // ONNX Runtime for Android - supportmorelargemanyEmbeddingmodel
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.17.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 
     // Room database
     implementation(libs.room.runtime)
