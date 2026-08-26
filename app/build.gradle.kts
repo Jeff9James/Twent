@@ -57,7 +57,7 @@ android {
         applicationId = "com.twent"
         minSdk = 26
         targetSdk = 36
-        versionCode = 59
+        versionCode = 60
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -302,7 +302,6 @@ dependencies {
     implementation(libs.hnswlib.utils)
 
     // used forTF Lite (ifneedwantcustom)
-    implementation(libs.tensorflow.lite)
     implementation(libs.mediapipe.tasks.text)
 
     // ONNX Runtime for Android - supportmorelargemanyEmbeddingmodel
