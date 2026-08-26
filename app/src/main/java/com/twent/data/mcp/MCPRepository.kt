@@ -3,7 +3,6 @@ package com.twent.data.mcp
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import com.twent.R
 import com.twent.util.AppLogger
 import com.twent.core.tools.AIToolHandler
@@ -67,8 +66,7 @@ class MCPRepository(private val context: Context) {
 
     // plugininstalldirectory
     private val pluginsBaseDir by lazy {
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val twentDir = File(downloadsDir, OPERIT_DIR_NAME)
+        val twentDir = com.twent.util.TwentPaths.downloadsDir()
         val pluginsDir = File(twentDir, PLUGINS_DIR_NAME)
 
         if (!twentDir.exists()) twentDir.mkdirs()

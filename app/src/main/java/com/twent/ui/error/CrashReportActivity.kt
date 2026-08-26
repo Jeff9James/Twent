@@ -10,7 +10,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import com.twent.util.AppLogger
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -193,7 +192,7 @@ private fun copyToClipboard(context: Context, text: String) {
 
 private fun exportToFile(context: Context, text: String) {
     try {
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadsDir = com.twent.util.TwentPaths.downloadsDir()
         val errorDir = File(downloadsDir, "Twent/error")
         if (!errorDir.exists()) {
             errorDir.mkdirs()

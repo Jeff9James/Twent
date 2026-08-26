@@ -2,7 +2,6 @@ package com.twent.data.exporter
 
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import com.twent.data.mcp.MCPLocalServer
 import com.twent.data.mcp.MCPRepository
 import com.twent.data.converter.ChatFormat
@@ -70,7 +69,7 @@ class ImportExportManager(private val context: Context) {
      * Get the export directory
      */
     private fun getExportDirectory(): File {
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadsDir = com.twent.util.TwentPaths.downloadsDir()
         val exportDir = File(downloadsDir, EXPORT_DIR_NAME)
         if (!exportDir.exists()) {
             exportDir.mkdirs()

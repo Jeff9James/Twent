@@ -49,7 +49,7 @@ object SystemToolPrompts {
                 name = "list_files",
                 description = "List files in a directory.",
                 parametersStructured = listOf(
-                    ToolParameterSchema(name = "path", type = "string", description = "e.g. /sdcard/Download", required = true),
+                    ToolParameterSchema(name = "path", type = "string", description = "e.g. /sdcard/Android/data/com.twent/files/Twent", required = true),
                     ToolParameterSchema(name = "environment", type = "string", description = "optional, same as read_file environment", required = false)
                 )
             ),
@@ -120,7 +120,7 @@ object SystemToolPrompts {
                 name = "find_files",
                 description = "Search for files matching a pattern.",
                 parametersStructured = listOf(
-                    ToolParameterSchema(name = "path", type = "string", description = "search path. Android: /sdcard/... Linux: /home/... or /etc/...", required = true),
+                    ToolParameterSchema(name = "path", type = "string", description = "search path. Android: /sdcard/Android/data/com.twent/files/Twent... Linux: /home/... or /etc/...", required = true),
                     ToolParameterSchema(name = "environment", type = "string", description = "optional, same as read_file environment", required = false),
                     ToolParameterSchema(name = "pattern", type = "string", description = "search pattern, e.g. *.jpg", required = true),
                     ToolParameterSchema(name = "max_depth", type = "integer", description = "optional, controls depth of subdirectory search, -1=unlimited", required = false),

@@ -16,7 +16,6 @@ import com.twent.util.stream.StreamCollector
 import com.twent.util.stream.stream
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.util.Base64
 import com.twent.R
 import java.io.File
@@ -546,8 +545,8 @@ class GeminiProvider(
     }
 
      private fun getOutputImagesDir(): File {
-         val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-         return File(downloadsDir, "Twent/output images")
+         val base = com.twent.util.TwentPaths.baseDir()
+         return File(base, "output images")
      }
 
      private fun fileExtensionForImageMime(mimeType: String): String {

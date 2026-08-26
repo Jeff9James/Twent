@@ -79,9 +79,7 @@ class WebViewHandler(private val context: Context) {
 
                 // createdownloaddirectory
                 val downloadsDir =
-                        Environment.getExternalStoragePublicDirectory(
-                                Environment.DIRECTORY_DOWNLOADS
-                        )
+                        com.twent.util.TwentPaths.downloadsDir()
 
                 val cleanFileName = sanitizeFileName(fileName)
 

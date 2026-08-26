@@ -65,7 +65,7 @@ fun getWorkspacePath(context: Context, chatId: String): String {
 }
 
 /**
- * path: /sdcard/Download/Twent/workspace/{chatId}
+ * path: <app-specific-external>/Twent/workspace/{chatId}
  */
 fun getLegacyWorkspacePath(chatId: String): String {
     return TwentPaths.workspacePathSdcard(chatId)

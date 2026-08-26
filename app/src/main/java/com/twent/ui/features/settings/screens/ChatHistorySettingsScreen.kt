@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Environment
 import com.twent.util.AppLogger
 import android.widget.Toast
 import java.io.File
@@ -130,7 +129,7 @@ fun ChatHistorySettingsScreen() {
                     }
                 }
 
-                val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val downloadDir = com.twent.util.TwentPaths.downloadsDir()
                 val externalWorkspaceDir = File(downloadDir, "Twent/workspace")
                 if (externalWorkspaceDir.exists() && externalWorkspaceDir.isDirectory) {
                     externalWorkspaceDir.listFiles { file -> file.isDirectory }?.forEach { dir ->

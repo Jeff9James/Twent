@@ -1,7 +1,6 @@
 package com.twent.core.bots
 
 import android.content.Context
-import android.os.Environment
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,7 +20,7 @@ import java.io.IOException
  * scratch):
  *
  * ```
- *   /sdcard/Download/Twent/bots/
+ *   <app-specific-external>/Twent/bots/
  *     ├─ <uuid-1>.json   # one file per bot
  *     ├─ <uuid-2>.json
  *     └─ ...
@@ -75,7 +74,7 @@ class BotRepository private constructor(private val context: Context) {
     val botUpdateEvents: SharedFlow<Unit> = _botUpdateEvents.asSharedFlow()
 
     private fun botsDirectory(): File {
-        val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadDir = com.twent.util.TwentPaths.downloadsDir()
         val botsDir = File(downloadDir, BOTS_DIR)
         if (!botsDir.exists()) botsDir.mkdirs()
         return botsDir

@@ -1,7 +1,6 @@
 package com.twent.api.chat.llmprovider
 
 import android.content.Context
-import android.os.Environment
 import com.twent.R
 import com.twent.util.AppLogger
 import com.twent.data.model.ApiProviderType
@@ -463,7 +462,7 @@ object ModelListFetcher {
         return withContext(Dispatchers.IO) {
             try {
                 val modelsDir = File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    com.twent.util.TwentPaths.downloadsDir(),
                     "Twent/models/mnn"
                 )
                 
@@ -508,7 +507,7 @@ object ModelListFetcher {
         return withContext(Dispatchers.IO) {
             try {
                 val modelsDir = File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    com.twent.util.TwentPaths.downloadsDir(),
                     "Twent/models/llama"
                 )
 

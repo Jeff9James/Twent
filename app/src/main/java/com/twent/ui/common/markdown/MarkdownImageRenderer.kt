@@ -423,11 +423,8 @@ private suspend fun saveImageFromUrl(context: Context, imageUrl: String): Boolea
                         }
                     }
                 } else {
-                    val imagesDir =
-                            Environment.getExternalStoragePublicDirectory(
-                                    Environment.DIRECTORY_PICTURES
-                            )
-                    val markdownDir = File(imagesDir, "Markdown").apply { if (!exists()) mkdirs() }
+                    val markdownDir =
+                            File(com.twent.util.TwentPaths.baseDir(), "Pictures/Markdown").apply { if (!exists()) mkdirs() }
 
                     val imageFile = File(markdownDir, fileName)
                     FileOutputStream(imageFile).use { outputStream ->

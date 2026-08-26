@@ -1,7 +1,6 @@
 package com.twent.core.approvals
 
 import android.content.Context
-import android.os.Environment
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,7 +19,7 @@ import java.io.IOException
  *
  * Storage:
  * ```
- *   /sdcard/Download/Twent/approvals/{id}.json
+ *   <app-specific-external>/Twent/approvals/{id}.json
  * ```
  */
 class ApprovalRepository private constructor(private val context: Context) {
@@ -49,7 +48,7 @@ class ApprovalRepository private constructor(private val context: Context) {
     val events: SharedFlow<Unit> = _events.asSharedFlow()
 
     private fun dir(): File {
-        val d = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), APPROVALS_DIR)
+        val d = File(com.twent.util.TwentPaths.downloadsDir(), APPROVALS_DIR)
         if (!d.exists()) d.mkdirs()
         return d
     }

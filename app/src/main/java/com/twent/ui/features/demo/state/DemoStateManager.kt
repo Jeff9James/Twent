@@ -3,7 +3,6 @@ package com.twent.ui.features.demo.state
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
 import com.twent.util.AppLogger
 import androidx.compose.runtime.MutableState
@@ -282,18 +281,10 @@ suspend fun refreshPermissionsAndStatus(
     // (Previously this re-ran 5-6 `command -v` shells sequentially, which
     // blocked every permission card on terminal startup.)
 
-    // Check storage permission
-    val hasStoragePermission =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Environment.isExternalStorageManager()
-        } else {
-            context.checkSelfPermission(
-                android.Manifest.permission.READ_EXTERNAL_STORAGE
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
-                    context.checkSelfPermission(
-                        android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        }
+    // Storage permission: app uses scoped storage (no All Files Access).
+    // App-specific external storage needs no runtime permission, so this is
+    // always effectively granted; kept as a state for the UI card.
+    val hasStoragePermission = true
     updateStoragePermission(hasStoragePermission)
 
     // Check overlay permission

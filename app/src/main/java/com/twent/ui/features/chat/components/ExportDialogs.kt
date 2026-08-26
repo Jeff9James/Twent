@@ -662,10 +662,8 @@ suspend fun exportAndroidApp(
             onProgress(0.8f, context.getString(R.string.export_signing_apk))
             val outputDir =
                     File(
-                            android.os.Environment.getExternalStoragePublicDirectory(
-                                    android.os.Environment.DIRECTORY_DOWNLOADS
-                            ),
-                            "Twent/exports"
+                            com.twent.util.TwentPaths.exportsDir(),
+                            "exports"
                     )
             if (!outputDir.exists()) {
                 outputDir.mkdirs()
@@ -721,10 +719,8 @@ suspend fun exportWindowsApp(
 
             val outputDir =
                     File(
-                            android.os.Environment.getExternalStoragePublicDirectory(
-                                    android.os.Environment.DIRECTORY_DOWNLOADS
-                            ),
-                            "Twent/exports"
+                            com.twent.util.TwentPaths.exportsDir(),
+                            "exports"
                     )
             if (!outputDir.exists()) {
                 outputDir.mkdirs()

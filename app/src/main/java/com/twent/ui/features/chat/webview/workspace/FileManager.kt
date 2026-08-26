@@ -177,7 +177,7 @@ fun FileBrowser(
             ),
             QuickPathEntry(
                 name = "SDCard",
-                path = Environment.getExternalStorageDirectory().absolutePath,
+                path = com.twent.util.TwentPaths.downloadsDir().absolutePath,
                 icon = Icons.Default.SdCard
             ),
             QuickPathEntry(

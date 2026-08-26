@@ -50,7 +50,7 @@ open class StandardDeviceInfoToolExecutor(private val context: Context) : ToolEx
             val totalMemory = formatSize(memoryInfo.totalMem)
 
             // Get storage information
-            val statFs = StatFs(Environment.getExternalStorageDirectory().path)
+            val statFs = StatFs(android.os.Environment.getDataDirectory().path)
             val availableBlocks = statFs.availableBlocksLong
             val blockSize = statFs.blockSizeLong
             val totalBlocks = statFs.blockCountLong

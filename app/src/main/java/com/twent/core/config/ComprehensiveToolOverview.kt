@@ -199,7 +199,7 @@ Supported file types and how to generate them:
 **Spreadsheets (.csv, .xlsx):**
 - CSV: Write directly using `write_file` — no dependencies needed
 - XLSX: `pip install openpyxl` then use Python to generate .xlsx with formatting, formulas, charts
-- Example: `write_file(path="/sdcard/Download/report.csv", content="Name,Score\nAlice,95\nBob,87")`
+- Example: `write_file(path="/sdcard/Android/data/com.twent/files/Twent/exports/report.csv", content="Name,Score\nAlice,95\nBob,87")`
 
 **Presentations (.pptx):**
 - `pip install python-pptx` then use Python to generate slides with text, images, charts, layouts
@@ -220,7 +220,7 @@ Recommended steps:
 1. Use `execute_shell` or `execute_in_terminal_session` to install dependencies
 2. Write a Python script using `write_file` or `execute_shell` with heredoc
 3. Execute the script with `execute_shell(command="python3 /path/to/script.py")`
-4. The generated file is saved to the specified path (use /sdcard/Download/ for user-accessible files)
+4. The generated file is saved to the specified path (use /sdcard/Android/data/com.twent/files/Twent/exports/ for files)
 
 You can combine multiple file types in a single task (e.g., generate a spreadsheet AND a presentation from the same data).
 
@@ -278,9 +278,9 @@ GETTING HELP:
   • Parameters marked as "optional" can be omitted
 
 GENERATING FILES:
-  • Spreadsheets: write_file(path="/sdcard/Download/data.csv", content="...") or pip install openpyxl && python3 script.py
+  • Spreadsheets: write_file(path="/sdcard/Android/data/com.twent/files/Twent/exports/data.csv", content="...") or pip install openpyxl && python3 script.py
   • Presentations: pip install python-pptx && python3 script.py
-  • Webpages: write_file(path="/sdcard/Download/page.html", content="<html>...")
+  • Webpages: write_file(path="/sdcard/Android/data/com.twent/files/Twent/exports/page.html", content="<html>...")
   • Documents: pip install python-docx && python3 script.py
 
 ════════════════════════════════════════════════════════════════════════

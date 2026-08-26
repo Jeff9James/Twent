@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.LocaleList
 import android.system.Os
 import com.twent.util.AppLogger
+import com.twent.util.LegacyStorageMigrator
+import com.twent.util.TwentPaths
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.work.Configuration as WorkConfiguration
@@ -96,6 +98,14 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
         super.onCreate()
         val startTime = System.currentTimeMillis()
         instance = this
+
+        // Must be first: every TwentPaths accessor depends on it.
+        TwentPaths.init(this)
+
+        // One-time migration of data from the legacy public-storage location
+        // (/sdcard/Download/Twent) into app-specific storage. No-op for fresh
+        // installs and after a completed migration.
+        LegacyStorageMigrator.migrateIfNeeded(this)
 
         configureOpenMpEnvironment()
 

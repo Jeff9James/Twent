@@ -2,7 +2,6 @@ package com.twent.api.chat.llmprovider
 
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.util.Base64
 import com.twent.R
 import com.twent.data.model.ApiProviderType
@@ -219,7 +218,7 @@ open class OpenAIProvider(
      }
 
     private fun getOutputImagesDir(): File {
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadsDir = com.twent.util.TwentPaths.downloadsDir()
         return File(downloadsDir, "Twent/output images")
     }
 

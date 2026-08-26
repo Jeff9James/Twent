@@ -1,7 +1,6 @@
 package com.twent.api.chat.llmprovider
 
 import android.content.Context
-import android.os.Environment
 import android.util.Base64
 import com.twent.R
 import com.twent.util.AppLogger
@@ -46,7 +45,7 @@ class MNNProvider(
          */
         fun getModelDir(_context: Context, modelName: String): String {
             val modelsDir = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                com.twent.util.TwentPaths.downloadsDir(),
                 "Twent/models/mnn"
             )
             return File(modelsDir, modelName).absolutePath

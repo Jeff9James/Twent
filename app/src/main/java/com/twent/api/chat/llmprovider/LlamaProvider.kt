@@ -1,7 +1,6 @@
 package com.twent.api.chat.llmprovider
 
 import android.content.Context
-import android.os.Environment
 import com.ai.assistance.llama.LlamaSession
 import com.twent.R
 import com.twent.data.model.ApiProviderType
@@ -29,7 +28,7 @@ class LlamaProvider(
 
         fun getModelsDir(): File {
             return File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                com.twent.util.TwentPaths.downloadsDir(),
                 "Twent/models/llama"
             )
         }

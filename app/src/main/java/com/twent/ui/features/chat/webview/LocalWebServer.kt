@@ -1,7 +1,6 @@
 package com.twent.ui.features.chat.webview
 
 import android.content.Context
-import android.os.Environment
 import com.twent.util.AppLogger
 import com.twent.core.tools.AIToolHandler
 import com.twent.core.tools.BinaryFileContentData
@@ -70,7 +69,7 @@ private constructor(
                 val server: LocalWebServer = when (type) {
                     ServerType.WORKSPACE -> {
                         val workspaceRoot = File(
-                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                            com.twent.util.TwentPaths.downloadsDir(),
                             "Twent/workspace"
                         )
                         LocalWebServer(
@@ -97,7 +96,7 @@ private constructor(
         }
 
         private fun getComputerRootPath(): File {
-            val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val downloadDir = com.twent.util.TwentPaths.downloadsDir()
             return File(downloadDir, "Twent/computer")
         }
 

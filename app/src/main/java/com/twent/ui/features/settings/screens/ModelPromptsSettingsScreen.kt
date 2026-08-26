@@ -2110,8 +2110,8 @@ private suspend fun saveBitmapToGallery(context: Context, bitmap: Bitmap, fileNa
                 }
                 return@withContext false
             } else {
-                val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-                val targetDir = File(imagesDir, "Twent").apply { if (!exists()) mkdirs() }
+                val imagesDir = File(com.twent.util.TwentPaths.baseDir(), "Pictures").apply { if (!exists()) mkdirs() }
+                val targetDir = imagesDir
                 val imageFile = File(targetDir, fileName)
                 FileOutputStream(imageFile).use { outputStream ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
@@ -2156,8 +2156,7 @@ private suspend fun saveBytesToDownloads(context: Context, bytes: ByteArray, fil
                 }
                 return@withContext false
             } else {
-                val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                val targetDir = File(downloadsDir, "Twent/exports").apply { if (!exists()) mkdirs() }
+                val targetDir = File(com.twent.util.TwentPaths.exportsDir()).apply { if (!exists()) mkdirs() }
                 val outFile = File(targetDir, fileName)
                 FileOutputStream(outFile).use { outputStream ->
                     outputStream.write(bytes)

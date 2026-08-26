@@ -1,9 +1,16 @@
 package com.twent.util
 
 import android.content.Context
-import android.os.Environment
 import java.io.File
 
+/**
+ * Central path helper. All Twent data lives in the app-specific external
+ * directory (`Android/data/<pkg>/files/Twent`), which requires no storage
+ * permission (Google Play All Files Access policy compliance).
+ *
+ * Initialize once from Application.onCreate() via [init]; all accessors then
+ * work without a Context parameter.
+ */
 object TwentPaths {
 
     private const val OPERIT_DIR_NAME = "Twent"
@@ -14,6 +21,10 @@ object TwentPaths {
     private const val WORKSPACE_DIR_NAME = "workspace"
     private const val TEST_DIR_NAME = "test"
 
+    // Legacy public-storage location used by old builds; only referenced by
+    // the one-time migration in [LegacyStorageMigrator].
+    const val LEGACY_PUBLIC_ROOT = "/sdcard/Download/Twent"
+
     const val SHERPA_NCNN_MODELS_DIR_NAME = ".sherpa_ncnn_models"
     const val VECTOR_INDEX_DIR_NAME = ".vector_index"
 
@@ -21,12 +32,35 @@ object TwentPaths {
     const val MEDIA_POOL_DIR_NAME = "media_pool"
     const val SKILL_REPO_ZIP_POOL_DIR_NAME = "skill_repo_zip_pool"
 
+    @Volatile
+    private var appExternalFilesDir: File? = null
+
+    /** Call once from Application.onCreate(). Safe to call again. */
+    fun init(context: Context) {
+        val appContext = context.applicationContext
+        if (appExternalFilesDir == null) {
+            synchronized(this) {
+                if (appExternalFilesDir == null) {
+                    appExternalFilesDir = appContext.getExternalFilesDir(null)
+                        ?: File(appContext.filesDir, "external")
+                }
+            }
+        }
+    }
+
+    /** Root of all Twent data: <external-files>/Twent */
+    fun baseDir(): File {
+        val ext = appExternalFilesDir
+            ?: throw IllegalStateException("TwentPaths.init(context) not called")
+        return ensureDir(File(ext, OPERIT_DIR_NAME))
+    }
+
     fun downloadsDir(): File {
-        return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        return baseDir()
     }
 
     fun twentRootDir(): File {
-        return ensureDir(File(downloadsDir(), OPERIT_DIR_NAME))
+        return baseDir()
     }
 
     fun cleanOnExitDir(): File {
@@ -83,28 +117,34 @@ object TwentPaths {
         )
     }
 
+    // ------------------------------------------------------------------
+    // String-path variants. Previously these pointed at /sdcard/Download;
+    // they now resolve inside the app-specific dir so every consumer keeps
+    // working unchanged.
+    // ------------------------------------------------------------------
+
     fun twentRootPathSdcard(): String {
-        return "/sdcard/Download/$OPERIT_DIR_NAME"
+        return baseDir().absolutePath
     }
 
     fun cleanOnExitPathSdcard(): String {
-        return "${twentRootPathSdcard()}/$CLEAN_ON_EXIT_DIR_NAME"
+        return cleanOnExitDir().absolutePath
     }
 
     fun bridgePathSdcard(): String {
-        return "${twentRootPathSdcard()}/$BRIDGE_DIR_NAME"
+        return bridgeDir().absolutePath
     }
 
     fun exportsPathSdcard(): String {
-        return "${twentRootPathSdcard()}/$EXPORTS_DIR_NAME"
+        return exportsDir().absolutePath
     }
 
     fun workspacePathSdcard(chatId: String): String {
-        return "${twentRootPathSdcard()}/$WORKSPACE_DIR_NAME/$chatId"
+        return File(workspaceDir(), chatId).absolutePath
     }
 
     fun testPathSdcard(): String {
-        return "${twentRootPathSdcard()}/$TEST_DIR_NAME"
+        return testDir().absolutePath
     }
 
     private fun ensureDir(dir: File): File {

@@ -384,10 +384,7 @@ private suspend fun performExport(
     exportMemory: Boolean
 ): String = withContext(Dispatchers.IO) {
     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(
-        android.os.Environment.DIRECTORY_DOWNLOADS
-    )
-    val exportDir = File(downloadsDir, "Twent").apply { mkdirs() }
+    val exportDir = com.twent.util.TwentPaths.baseDir().apply { mkdirs() }
     val zipFile = File(exportDir, "twent_backup_$timestamp.zip")
 
     var chatExported = 0

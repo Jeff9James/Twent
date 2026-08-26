@@ -1,7 +1,6 @@
 package com.twent.core.tools.skill
 
 import android.content.Context
-import android.os.Environment
 import com.twent.R
 import com.twent.util.AppLogger
 import java.io.File
@@ -27,8 +26,7 @@ class SkillManager private constructor(private val context: Context) {
     private val availableSkills = mutableMapOf<String, SkillPackage>()
 
     private fun getSkillsRootDir(): File {
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val twentDir = File(downloadsDir, "Twent")
+        val twentDir = com.twent.util.TwentPaths.downloadsDir()
         val skillsDir = File(twentDir, "skills")
         if (!skillsDir.exists()) {
             skillsDir.mkdirs()

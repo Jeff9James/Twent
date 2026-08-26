@@ -1,7 +1,6 @@
 package com.twent.core.agentrun
 
 import android.content.Context
-import android.os.Environment
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,7 +18,7 @@ import java.io.IOException
  * Storage layout, mirroring [com.twent.core.bots.BotRepository]:
  *
  * ```
- *   /sdcard/Download/Twent/agent_runs/
+ *   <app-specific-external>/Twent/agent_runs/
  *     ├─ <run-uuid-1>.json
  *     ├─ <run-uuid-2>.json
  *     └─ ...
@@ -71,7 +70,7 @@ class AgentRunRepository private constructor(private val context: Context) {
     val runUpdateEvents: SharedFlow<Unit> = _runUpdateEvents.asSharedFlow()
 
     private fun runsDirectory(): File {
-        val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadDir = com.twent.util.TwentPaths.downloadsDir()
         val runsDir = File(downloadDir, RUNS_DIR)
         if (!runsDir.exists()) runsDir.mkdirs()
         return runsDir
