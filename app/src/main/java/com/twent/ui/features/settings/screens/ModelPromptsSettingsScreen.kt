@@ -2156,7 +2156,7 @@ private suspend fun saveBytesToDownloads(context: Context, bytes: ByteArray, fil
                 }
                 return@withContext false
             } else {
-                val targetDir = File(com.twent.util.TwentPaths.exportsDir()).apply { if (!exists()) mkdirs() }
+                val targetDir = com.twent.util.TwentPaths.exportsDir().apply { if (!exists()) mkdirs() }
                 val outFile = File(targetDir, fileName)
                 FileOutputStream(outFile).use { outputStream ->
                     outputStream.write(bytes)

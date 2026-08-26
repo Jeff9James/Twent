@@ -111,7 +111,7 @@ class MnnModelDownloadManager private constructor(private val context: Context) 
         
         val MODEL_DIR = File(
             com.twent.util.TwentPaths.downloadsDir(),
-            "Twent/models/mnn"
+            "models/mnn"
         )
     }
 

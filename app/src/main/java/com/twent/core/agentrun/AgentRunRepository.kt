@@ -48,7 +48,7 @@ class AgentRunRepository private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "AgentRunRepository"
-        private const val RUNS_DIR = "Twent/agent_runs"
+        private const val RUNS_DIR = "agent_runs"
         private const val RUN_FILE_EXT = ".json"
 
         @Volatile

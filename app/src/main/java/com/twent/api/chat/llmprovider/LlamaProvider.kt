@@ -29,7 +29,7 @@ class LlamaProvider(
         fun getModelsDir(): File {
             return File(
                 com.twent.util.TwentPaths.downloadsDir(),
-                "Twent/models/llama"
+                "models/llama"
             )
         }
 

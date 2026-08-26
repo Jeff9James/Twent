@@ -46,7 +46,7 @@ class MNNProvider(
         fun getModelDir(_context: Context, modelName: String): String {
             val modelsDir = File(
                 com.twent.util.TwentPaths.downloadsDir(),
-                "Twent/models/mnn"
+                "models/mnn"
             )
             return File(modelsDir, modelName).absolutePath
         }

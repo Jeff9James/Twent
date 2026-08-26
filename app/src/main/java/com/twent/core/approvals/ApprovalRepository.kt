@@ -26,7 +26,7 @@ class ApprovalRepository private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "ApprovalRepository"
-        private const val APPROVALS_DIR = "Twent/approvals"
+        private const val APPROVALS_DIR = "approvals"
         private const val FILE_EXT = ".json"
 
         @Volatile

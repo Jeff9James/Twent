@@ -463,7 +463,7 @@ object ModelListFetcher {
             try {
                 val modelsDir = File(
                     com.twent.util.TwentPaths.downloadsDir(),
-                    "Twent/models/mnn"
+                    "models/mnn"
                 )
                 
                 AppLogger.d(TAG, "MNNmodeldirectory: ${modelsDir.absolutePath}")
@@ -508,7 +508,7 @@ object ModelListFetcher {
             try {
                 val modelsDir = File(
                     com.twent.util.TwentPaths.downloadsDir(),
-                    "Twent/models/llama"
+                    "models/llama"
                 )
 
                 AppLogger.d(TAG, "llama.cppmodeldirectory: ${modelsDir.absolutePath}")

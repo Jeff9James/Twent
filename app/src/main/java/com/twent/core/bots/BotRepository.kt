@@ -47,7 +47,7 @@ class BotRepository private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "BotRepository"
-        private const val BOTS_DIR = "Twent/bots"
+        private const val BOTS_DIR = "bots"
         private const val BOT_FILE_EXT = ".json"
 
         @Volatile

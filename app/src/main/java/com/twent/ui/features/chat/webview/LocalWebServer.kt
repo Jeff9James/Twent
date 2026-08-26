@@ -68,10 +68,7 @@ private constructor(
             return instances.getOrPut(type) {
                 val server: LocalWebServer = when (type) {
                     ServerType.WORKSPACE -> {
-                        val workspaceRoot = File(
-                            com.twent.util.TwentPaths.downloadsDir(),
-                            "Twent/workspace"
-                        )
+                        val workspaceRoot = com.twent.util.TwentPaths.workspaceDir()
                         LocalWebServer(
                             context.applicationContext,
                             WORKSPACE_PORT,
