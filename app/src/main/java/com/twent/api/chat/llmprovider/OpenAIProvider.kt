@@ -447,7 +447,15 @@ open class OpenAIProvider(
     ): String {
         val jsonObject = JSONObject()
         jsonObject.put("model", modelName)
-        jsonObject.put("stream", stream) // according tostreamparameterssettings
+        jsonObject.put("stream", stream) // according to stream parameters settings
+
+        // Nous Research Inference API requires a `tags` field with at least a `user=` entry.
+        if (providerType == ApiProviderType.NOUS) {
+            val tagsArray = JSONArray()
+            tagsArray.put("user=twent")
+            jsonObject.put("tags", tagsArray)
+            AppLogger.d("AIService", "Nous Research API: added tags user=twent")
+        }
 
         for (param in modelParameters) {
             if (param.isEnabled) {
