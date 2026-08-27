@@ -1,27 +1,20 @@
 package com.twent.api.chat.brain
 
-import android.app.PendingIntent
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.twent.R
 import com.twent.data.preferences.DisplayPreferencesManager
 import com.twent.ui.main.MainActivity
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
-/**
- * Proactive engine: decides whether to notify the user from follow-ups.
- *
- * Constraints:
- * - Only uses existing notification permission + existing notification patterns.
- * - No new permission requests (location/calendar/etc.) are required.
- * - Respects existing notification toggle and foreground-app gating.
- */
 object TwProactiveEngine {
 
     private const val TAG = "TwProactiveEngine"
@@ -61,8 +54,8 @@ object TwProactiveEngine {
 
         try {
             sendProactiveNotification(context, notificationManager, candidate)
-            (candidate as? com.twent.api.chat.brain.TwFollowUp)?.let {
-                com.twent.api.chat.brain.TwFollowUpManager.getInstance(context).markNotified(it.id)
+            if (candidate is TwFollowUp) {
+                TwFollowUpManager.getInstance(context).markNotified(candidate.id)
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to send proactive notif", e)
@@ -71,10 +64,10 @@ object TwProactiveEngine {
 
     private fun memoryUpcoming(context: Context): List<ProactiveItem> {
         return try {
-            val memory = runCatching { com.twent.api.chat.brain.TwMemoryManager.getInstance(context).loadMemory() }.getOrNull()
+            val memory = runCatching { runBlocking { TwMemoryManager.getInstance(context).loadMemory() } }.getOrNull()
                 ?: return emptyList()
             val keywords = listOf("deadline", "due", "reminder", "upcoming", "tomorrow", "next week", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-            val items = memory.memories
+            memory.memories
                 .filter { it.supersededBy == null }
                 .mapNotNull { entry ->
                     val text = "${entry.title} ${entry.content}".lowercase()
@@ -90,7 +83,7 @@ object TwProactiveEngine {
                         )
                     } else null
                 }
-            items.sortedWith(compareByDescending<ProactiveItem> { it.priority }.thenBy { it.title })
+                .sortedWith(compareByDescending<ProactiveItem> { it.priority }.thenBy { it.title })
         } catch (e: Exception) {
             emptyList()
         }
@@ -98,13 +91,13 @@ object TwProactiveEngine {
 
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = context.getSystemService(android.app.NotificationManager::class.java)
+            val manager = context.getSystemService(NotificationManager::class.java)
             val existing = manager.getNotificationChannel(CHANNEL_ID)
             if (existing == null) {
-                val channel = androidx.core.app.NotificationChannel(
+                val channel = NotificationChannel(
                     CHANNEL_ID,
                     "Twent Proactive",
-                    android.app.NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_LOW
                 ).apply {
                     description = "Follow-up reminders and proactive nudges"
                 }
@@ -119,13 +112,13 @@ object TwProactiveEngine {
         item: ProactiveItem
     ) {
         val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val pendingIntent = PendingIntent.getActivity(
+        val pendingIntent = android.app.PendingIntent.getActivity(
             context,
             item.id.hashCode(),
             launchIntent,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            else PendingIntent.FLAG_UPDATE_CURRENT
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            else android.app.PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         val text = buildProactiveText(item)

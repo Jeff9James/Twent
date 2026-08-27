@@ -60,7 +60,7 @@ class TwPromptBuilder(private val context: Context) {
         }
 
         // 1. Active follow-ups: what the assistant is tracking for the user right now.
-        val followUps = runCatching { TwFollowUpManager.getInstance(context).getOpen() }.getOrNull().orEmpty()
+        val followUps = runCatching { TwFollowUpManager.getInstance(context).getOpenSnapshot() }.getOrNull().orEmpty()
         val topFollowUps = followUps
             .sortedWith(compareByDescending<TwFollowUp> { it.priority }.thenBy { it.dueAt ?: Long.MAX_VALUE })
             .take(5)

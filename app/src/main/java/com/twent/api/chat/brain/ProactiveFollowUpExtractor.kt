@@ -12,13 +12,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Lightweight follow-up extractor: scans a finished conversation and proposes
- * up to [MAX_CANDIDATES] follow-ups from user/assistant messages.
- *
- * Uses the same provider/model the user configured for chat, via a fresh
- * non-streaming call. If that fails or is unavailable, extraction is skipped.
- */
 object ProactiveFollowUpExtractor {
 
     private const val TAG = "ProactiveFollowUpExtractor"
@@ -52,7 +45,6 @@ object ProactiveFollowUpExtractor {
             if (candidates.isEmpty()) return
 
             val manager = TwFollowUpManager.getInstance(context)
-            val now = System.currentTimeMillis()
             candidates.take(MAX_CANDIDATES).forEach { c ->
                 manager.add(
                     title = c.title,
@@ -129,7 +121,7 @@ object ProactiveFollowUpExtractor {
                             title = obj.optString("title", "").trim(),
                             description = obj.optString("description", "").trim(),
                             priority = obj.optInt("priority", 5),
-                            tags = jsonArrayToList(obj.optJSONArray("tags"))
+                            tags = jsonStringList(obj.optJSONArray("tags"))
                         )
                     )
                 }
@@ -137,6 +129,16 @@ object ProactiveFollowUpExtractor {
         } catch (e: Exception) {
             emptyList()
         }
+    }
+
+    private fun jsonStringList(arr: JSONArray?): List<String> {
+        if (arr == null || arr.length() == 0) return emptyList()
+        val out = ArrayList<String>(arr.length())
+        for (i in 0 until arr.length()) {
+            val v = arr.optString(i, null)
+            if (!v.isNullOrBlank()) out += v.trim()
+        }
+        return out
     }
 
     private data class Candidate(

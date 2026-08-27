@@ -1,21 +1,15 @@
 package com.twent.api.chat.brain
 
 import android.content.Context
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.twent.util.AppLogger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
 
-/**
- * Persistence + CRUD for proactive follow-ups.
- *
- * File: {app brain dir}/follow_up_data.json
- */
 class TwFollowUpManager(private val context: Context) {
 
     companion object {
@@ -23,22 +17,17 @@ class TwFollowUpManager(private val context: Context) {
         private const val FILE_NAME = "follow_up_data.json"
 
         @Volatile private var INSTANCE: TwFollowUpManager? = null
+        private val gson = Gson()
 
         fun getInstance(context: Context): TwFollowUpManager {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: TwFollowUpManager(context.applicationContext).also { INSTANCE = it }
             }
         }
-
-        internal val json = Json {
-            prettyPrint = true
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-        }
     }
 
     private val file: File by lazy {
-        val dir = TwMemoryManager.getInstance(context).brainDir
+        val dir = context.applicationContext.filesDir
         File(dir, FILE_NAME)
     }
 
@@ -137,6 +126,10 @@ class TwFollowUpManager(private val context: Context) {
 
     fun getOpenSnapshot(): List<TwFollowUp> = cachedOpen
 
+    suspend fun getOpen(): List<TwFollowUp> = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        loadAllLocked().filter { it.status == FollowUpStatus.OPEN }
+    }
+
     suspend fun getDueNow(topK: Int = 10): List<TwFollowUp> = withContext(kotlinx.coroutines.Dispatchers.IO) {
         val now = System.currentTimeMillis()
         loadAllLocked()
@@ -156,7 +149,12 @@ class TwFollowUpManager(private val context: Context) {
         if (!file.exists()) return emptyList()
         return try {
             val text = file.readText()
-            if (text.isBlank()) emptyList() else json.decodeFromString(fuListSerializer, text)
+            if (text.isBlank()) {
+                emptyList()
+            } else {
+                val type = object : TypeToken<List<TwFollowUp>>() {}.type
+                gson.fromJson(text, type)
+            }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to load follow-ups", e)
             emptyList()
@@ -164,16 +162,10 @@ class TwFollowUpManager(private val context: Context) {
     }
 
     private fun saveLocked(list: List<TwFollowUp>) {
-        file.writeText(json.encodeToString(fuListSerializer, list))
+        file.writeText(gson.toJson(list))
     }
 
     private fun refreshCacheLocked(list: List<TwFollowUp>) {
-        val now = System.currentTimeMillis()
         cachedOpen = list.filter { it.status == FollowUpStatus.OPEN }
     }
-
-    @Serializable
-    private data class FuList(val items: List<TwFollowUp>)
-
-    private val fuListSerializer = FuList.serializer()
 }
