@@ -258,15 +258,6 @@ fun ShizukuDemoScreen(
                             showA11yGuide = true
                         }
                     )
-
-                    PermissionCard(
-                        name = "Storage",
-                        description = "File access (scoped storage — no permission needed)",
-                        icon = Icons.Outlined.Folder,
-                        isGranted = hasStoragePermission,
-                        isRequired = false,
-                        onClick = { }
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(TwentSpacing.xl))
