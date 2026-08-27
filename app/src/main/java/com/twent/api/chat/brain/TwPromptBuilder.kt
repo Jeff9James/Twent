@@ -54,17 +54,29 @@ class TwPromptBuilder(private val context: Context) {
         val sb = StringBuilder()
 
         // 0. Auto-recall context injection FIRST (subconscious memory)
-        // These are BM25-scored memories relevant to the current user query,
-        // retrieved programmatically before the AI responds.
-        // The same LLM reasons over them naturally as part of its context.
         if (autoRecallContext != null) {
             sb.appendLine(autoRecallContext)
             sb.appendLine()
         }
 
-        // 1. The active persona's voice/instructions FIRST
-        // hermes-agent's SOUL.md = voice of the agent
-        // (Persona is pre-loaded by TwAgentChatBrain.buildEnhancedSystemPrompt before calling here)
+        // 1. Active follow-ups: what the assistant is tracking for the user right now.
+        val followUps = runCatching { TwFollowUpManager.getInstance(context).getOpen() }.getOrNull().orEmpty()
+        val topFollowUps = followUps
+            .sortedWith(compareByDescending<TwFollowUp> { it.priority }.thenBy { it.dueAt ?: Long.MAX_VALUE })
+            .take(5)
+        if (topFollowUps.isNotEmpty()) {
+            sb.appendLine("=== ACTIVE FOLLOW-UPS ===")
+            sb.appendLine("These are pending tasks the agent is tracking. Treat them like a personal assistant's todo list:")
+            for (fu in topFollowUps) {
+                val due = if (fu.dueAt == null) "" else " | due=${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(fu.dueAt))}"
+                val tags = fu.tags.take(3).joinToString("#", prefix = "#")
+                val suffix = if (tags.isNotBlank()) " $tags" else ""
+                sb.appendLine("- ${fu.title}$due$suffix: ${fu.description.take(140)}")
+            }
+            sb.appendLine()
+        }
+
+        // 2. The active persona's voice/instructions FIRST
         if (persona != null) {
             sb.appendLine("=== PERSONA (${persona.name}) ===")
             sb.appendLine(persona.systemPromptAddition)

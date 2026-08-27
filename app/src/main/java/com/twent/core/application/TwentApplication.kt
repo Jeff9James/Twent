@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit
 import com.twent.BuildConfig
 import com.twent.R
 import com.twent.api.chat.brain.MemoryMaintenanceScheduler
+import com.twent.api.chat.brain.ProactiveFollowUpScheduler
 import com.twent.core.chat.AIMessageManager
 import com.twent.api.chat.AIForegroundService
 import com.twent.core.config.SystemPromptConfig
@@ -274,6 +275,16 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
                 AppLogger.d(TAG, "Memory maintenance scheduler initialized")
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Memory maintenance schedule init failed", e)
+            }
+        }
+
+        // Schedule periodic proactive follow-up evaluation + notification
+        applicationScope.launch {
+            try {
+                ProactiveFollowUpScheduler.ensureScheduled(applicationContext)
+                AppLogger.d(TAG, "Proactive follow-up scheduler initialized")
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Proactive follow-up schedule init failed", e)
             }
         }
 

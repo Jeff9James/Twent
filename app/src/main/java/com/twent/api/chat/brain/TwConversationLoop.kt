@@ -177,6 +177,8 @@ class TwConversationLoop(private val context: Context) {
                     "tw_export_soul" -> handleExportSoul(parameters, state)
                     "tw_import_soul" -> handleImportSoul(parameters, state)
                     "tw_maintain" -> handleMaintain(parameters, state)
+                    "tw_followups" -> handleFollowUps(parameters, state)
+                    "tw_followup_add" -> handleFollowUpAdd(parameters, state)
                     else -> "Error: Unknown brain tool: $toolName"
                 }
                 ToolResult(
@@ -834,6 +836,17 @@ class TwConversationLoop(private val context: Context) {
             } else {
                 AppLogger.d(TAG, "Skipping auto-remember: no conversation history set")
             }
+
+            // ── 3. Proactive follow-up extraction ───────────────────────────
+            val historyForFollowUps = brainState.conversationHistory
+            if (historyForFollowUps.isNotEmpty()) {
+                try {
+                    AppLogger.d(TAG, "Starting proactive follow-up extraction...")
+                    ProactiveFollowUpExtractor.extractAndPersist(context, historyForFollowUps)
+                } catch (e: Exception) {
+                    AppLogger.e(TAG, "Proactive follow-up extraction failed", e)
+                }
+            }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to save on conversation end", e)
         }
@@ -1014,6 +1027,51 @@ class TwConversationLoop(private val context: Context) {
                 AppLogger.e(TAG, "Maintenance failed", e)
                 "Error: Maintenance failed — ${e.message}"
             }
+        }
+    }
+
+    // ─── FOLLOW-UPS ─────────────────────────────────────────────────────
+
+    private suspend fun handleFollowUps(params: Map<String, String>, state: TwBrainState): String {
+        return withContext(Dispatchers.IO) {
+            val manager = TwFollowUpManager.getInstance(context)
+            val list = manager.getOpenSnapshot().takeIf { it.isNotEmpty() }
+                ?: manager.getDueNow(topK = 20)
+            if (list.isEmpty()) {
+                "No active follow-ups right now."
+            } else {
+                "Active follow-ups:\n" +
+                list.sortedWith(compareByDescending<TwFollowUp> { it.priority }.thenBy { it.dueAt ?: Long.MAX_VALUE })
+                    .joinToString("\n") { fu ->
+                        val due = fu.dueAt?.let { "\n  Due: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(it))}" } ?: ""
+                        val tags = fu.tags.take(3).joinToString("#", prefix = "#")
+                        val suffix = if (tags.isNotBlank()) " $tags" else ""
+                        "- ${fu.title}${due}${suffix}\n  ${fu.description.take(200)}"
+                    }
+            }
+        }
+    }
+
+    private suspend fun handleFollowUpAdd(params: Map<String, String>, state: TwBrainState): String {
+        val title = params["title"]?.trim().orEmpty()
+        val description = params["description"]?.trim().orEmpty()
+        if (title.isBlank() || description.isBlank()) {
+            return "Error: title and description are required for tw_followup_add."
+        }
+        return withContext(Dispatchers.IO) {
+            val priority = params["priority"]?.toIntOrNull()?.coerceIn(1, 10) ?: 5
+            val dueAt = params["dueAt"]?.toLongOrNull()
+            val tags = params["tags"]?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+            val fu = TwFollowUpManager.getInstance(context).add(
+                title = title,
+                description = description,
+                priority = priority,
+                dueAt = dueAt,
+                source = "brain_tool",
+                tags = tags,
+                entities = emptyList()
+            )
+            "✅ Follow-up added.\n\n- ${fu.title}\n- Priority: ${fu.priority}/10\n${if (fu.dueAt != null) "- Due: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(fu.dueAt))}\n" else ""}${if (tags.isNotEmpty()) "- Tags: ${tags.joinToString("#", prefix = "#")}\n" else ""}- Description: ${fu.description.take(200)}"
         }
     }
 

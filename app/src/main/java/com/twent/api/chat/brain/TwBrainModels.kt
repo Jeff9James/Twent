@@ -237,6 +237,32 @@ data class TwUserProfile(
     val notes: String = "" // Free-form notes about the user
 )
 
+// ─── FOLLOW-UPS (proactive assistant tasks) ──────────────────────────────────
+
+/**
+ * A proactive follow-up the agent can surface later: dropped thread, reminder,
+ * action to arrange, etc. Persisted in follow_up_data.json and evaluated by
+ * TwProactiveEngine / ProactiveFollowUpWorker.
+ */
+enum class FollowUpStatus { OPEN, SNOOZED, DONE, CANCELLED }
+
+data class TwFollowUp(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val description: String,
+    val status: FollowUpStatus = FollowUpStatus.OPEN,
+    val priority: Int = 5,
+    val dueAt: Long? = null,
+    val snoozedUntil: Long? = null,
+    val source: String = "chat",
+    val entities: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val lastNotifiedAt: Long? = null,
+    val extra: Map<String, String> = emptyMap()
+)
+
 // ─── FILE SNAPSHOT (filesystem rollback) ─────────────────────────────────────
 
 /**
