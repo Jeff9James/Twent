@@ -203,6 +203,17 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine(GenUiPrompt.section())
         }
 
+        // 9. Current date and time — injected so the agent always knows "now".
+        // The LLM's training cutoff doesn't include the real current time; this
+        // gives every message an accurate wall-clock anchor down to the second.
+        val now = java.util.Date()
+        val clockFmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.US)
+        sb.appendLine()
+        sb.appendLine("=== CURRENT DATE AND TIME ===")
+        sb.appendLine("Current date and time: ${clockFmt.format(now)}")
+        sb.appendLine()
+        sb.appendLine("If you ever need the current date/time again later in this turn, you can also fetch it yourself via the `execute_shell` tool: `execute_shell(command=\"date\")` (Android/Linux `date` output). Use that if the wall-clock reference above is no longer fresh enough for your task.")
+
         val finalPrompt = sb.toString()
         AppLogger.d(TAG, "Built enhanced prompt: ${finalPrompt.length} chars")
         return finalPrompt
