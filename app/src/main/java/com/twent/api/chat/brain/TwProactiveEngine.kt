@@ -35,10 +35,10 @@ object TwProactiveEngine {
             val manager = TwFollowUpManager.getInstance(context)
             val due = manager.getDueNow(topK = MAX_NOTIFY_PER_EVALUATION)
             if (due.isNotEmpty()) {
-                due.first()
+                Candidate.FollowUpCandidate(due.first())
             } else {
                 val upcoming = memoryUpcoming(context)
-                if (upcoming.isNotEmpty()) upcoming.first() else null
+                if (upcoming.isNotEmpty()) Candidate.MemoryCandidate(upcoming.first()) else null
             }
         }
 
@@ -54,8 +54,8 @@ object TwProactiveEngine {
 
         try {
             sendProactiveNotification(context, notificationManager, candidate)
-            if (candidate is TwFollowUp) {
-                TwFollowUpManager.getInstance(context).markNotified(candidate.id)
+            if (candidate is Candidate.FollowUpCandidate) {
+                TwFollowUpManager.getInstance(context).markNotified(candidate.item.id)
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to send proactive notif", e)
@@ -109,19 +109,21 @@ object TwProactiveEngine {
     private fun sendProactiveNotification(
         context: Context,
         notificationManager: NotificationManagerCompat,
-        item: ProactiveItem
+        candidate: Candidate
     ) {
+        val itemId = candidate.id
+        val title = candidate.title
+        val text = buildProactiveText(candidate)
+
         val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pendingIntent = android.app.PendingIntent.getActivity(
             context,
-            item.id.hashCode(),
+            itemId.hashCode(),
             launchIntent,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
                 android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
             else android.app.PendingIntent.FLAG_UPDATE_CURRENT
         )
-
-        val text = buildProactiveText(item)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -135,14 +137,14 @@ object TwProactiveEngine {
             .setContentIntent(pendingIntent)
             .build()
 
-        notificationManager.notify(NOTIF_ID + item.id.hashCode(), notification)
-        AppLogger.d(TAG, "Sent proactive notification: ${item.title}")
+        notificationManager.notify(NOTIF_ID + itemId.hashCode(), notification)
+        AppLogger.d(TAG, "Sent proactive notification: $title")
     }
 
-    private fun buildProactiveText(item: ProactiveItem): String {
-        val desc = item.description.ifBlank { item.title }
-        val whenClause = if (item.dueAt == null) "" else " due soon"
-        val tags = item.tags.take(3).joinToString("#", prefix = "#")
+    private fun buildProactiveText(candidate: Candidate): String {
+        val desc = candidate.description.ifBlank { candidate.title }
+        val whenClause = if (candidate.dueAt == null) "" else " due soon"
+        val tags = candidate.tags.take(3).joinToString("#", prefix = "#")
         val suffix = if (tags.isNotBlank()) " $tags" else ""
         return "$desc$whenClause$suffix"
     }
@@ -155,4 +157,31 @@ object TwProactiveEngine {
         val dueAt: Long?,
         val tags: List<String>
     )
+
+    private sealed interface Candidate {
+        val id: String
+        val title: String
+        val description: String
+        val priority: Int
+        val dueAt: Long?
+        val tags: List<String>
+
+        data class FollowUpCandidate(val item: TwFollowUp) : Candidate {
+            override val id: String get() = item.id
+            override val title: String get() = item.title
+            override val description: String get() = item.description
+            override val priority: Int get() = item.priority
+            override val dueAt: Long? get() = item.dueAt
+            override val tags: List<String> get() = item.tags
+        }
+
+        data class MemoryCandidate(val item: ProactiveItem) : Candidate {
+            override val id: String get() = item.id
+            override val title: String get() = item.title
+            override val description: String get() = item.description
+            override val priority: Int get() = item.priority
+            override val dueAt: Long? get() = item.dueAt
+            override val tags: List<String> get() = item.tags
+        }
+    }
 }

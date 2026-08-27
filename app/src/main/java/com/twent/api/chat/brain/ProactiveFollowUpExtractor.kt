@@ -7,6 +7,7 @@ import com.twent.data.model.FunctionType
 import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.ModelConfigManager
 import com.twent.util.AppLogger
+import com.twent.util.stream.Stream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -98,7 +99,19 @@ object ProactiveFollowUpExtractor {
             }
 
             val response = try {
-                service.sendMessage(prompt)
+                val stream = service.sendMessage(
+                    context = context,
+                    message = prompt,
+                    chatHistory = emptyList(),
+                    modelParameters = emptyList(),
+                    enableThinking = false,
+                    stream = false,
+                    availableTools = null,
+                    preserveThinkInHistory = false
+                )
+                val sb = StringBuilder()
+                stream.collect { chunk -> sb.append(chunk) }
+                sb.toString()
             } catch (e: Exception) {
                 AppLogger.w(TAG, "Follow-up extraction call failed: ${e.message}")
                 return@withContext emptyList()
