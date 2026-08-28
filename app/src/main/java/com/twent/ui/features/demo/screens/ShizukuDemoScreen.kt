@@ -92,7 +92,7 @@ fun ShizukuDemoScreen(
     val hasBatteryOptimizationExemption by remember { derivedStateOf { uiState.hasBatteryOptimizationExemption.value } }
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
     val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
-    val showA11yGuide by remember { mutableStateOf(false) }
+    var showA11yGuide by remember { mutableStateOf(false) }
 
     // Microphone permission launcher
     var hasMicrophonePermission by remember { mutableStateOf(false) }
