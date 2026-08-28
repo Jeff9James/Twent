@@ -156,38 +156,16 @@ fun AccessibilityWizardCard(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            // Info button to show help dialog
-                            Row(
+                            Button(
+                                onClick = onOpenAccessibilitySettings,
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(vertical = 12.dp)
                             ) {
-                                // Help button
-                                OutlinedIconButton(
-                                    onClick = { showHelpDialog = true },
-                                    modifier = Modifier.size(48.dp),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = stringResource(R.string.accessibility_help_dialog_title),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                // Open settings button
-                                Button(
-                                    onClick = onOpenAccessibilitySettings,
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(vertical = 12.dp)
-                                ) {
-                                    Text(
-                                        stringResource(R.string.accessibility_wizard_open_settings),
-                                        fontSize = 14.sp
-                                    )
-                                }
+                                Text(
+                                    stringResource(R.string.accessibility_wizard_open_settings),
+                                    fontSize = 14.sp
+                                )
                             }
                         }
                     }
