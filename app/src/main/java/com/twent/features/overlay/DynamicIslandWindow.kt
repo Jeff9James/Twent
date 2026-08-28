@@ -272,7 +272,10 @@ class DynamicIslandWindow(
                 row.visibility = View.GONE
                 bars.visibility = View.GONE
                 result.visibility = View.VISIBLE
-                result.text = state.text
+                // The overlay agent's final reply is markdown. The island is a
+                // plain TextView (no Compose), so render the markdown to a
+                // Spanned here — raw asterisks/brackets must never reach the user.
+                result.text = MarkdownToSpannable.render(state.text)
                 appList?.visibility = View.GONE
             }
             else -> Unit

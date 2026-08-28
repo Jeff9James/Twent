@@ -454,6 +454,8 @@ class VoiceSessionController(
                 DelegatedOverlayOutcome(
                     reply = STOPPED_REPLY,
                     stepReport = buildStepReport(logFileAtStart, partialReply = reply),
+                    success = false,
+                    stoppedByUser = true,
                 )
             } else {
                 // The ISLAND shows/speaks the agent's SHORT user-facing summary —
@@ -467,9 +469,14 @@ class VoiceSessionController(
                 if (_voiceState.value is VoiceState.Result) {
                     _voiceState.value = VoiceState.Input(hint = HINT_FOLLOW_UP, listening = false)
                 }
+                // success=false here means the agent itself ended the run via
+                // task_complete(success=false) — e.g. it genuinely could not
+                // finish. Surface that so the delegating chat agent does not
+                // treat an incomplete result as a win and re-delegate.
                 DelegatedOverlayOutcome(
                     reply = reply,
                     stepReport = agentReport.ifBlank { buildStepReport(logFileAtStart) },
+                    success = runResult.success,
                 )
             }
         } catch (c: CancellationException) {
@@ -759,8 +766,18 @@ class VoiceSessionController(
  * never a truncated version of the report. The final chat message shows the
  * reply followed by the report so the parent agent and the user both see the
  * full account of the run.
+ *
+ * [success] / [stoppedByUser] carry the run's terminal status so the caller
+ * ([AgentRunExecutor]) can classify the run correctly. A genuine task FAILURE
+ * (the agent returned success=false — e.g. it hit a stall) must be reported as
+ * a failure, NOT as a successful (but empty) result, otherwise the delegating
+ * chat agent re-delegates the same task. [stoppedByUser] distinguishes a user
+ * tap-to-stop from an autonomous failure so the latter still marks the run
+ * FAILED while a user stop is reported as CANCELLED.
  */
 data class DelegatedOverlayOutcome(
     val reply: String,
     val stepReport: String = "",
+    val success: Boolean = true,
+    val stoppedByUser: Boolean = false,
 )

@@ -151,7 +151,13 @@ class AgentRunExecutor(private val context: Context) {
                     cancelled = true
                 } else if (reply.startsWith(VoiceSessionController.DELEGATED_FAILURE_PREFIX) ||
                     reply.startsWith("Overlay agent is off") ||
-                    reply.startsWith("No model configured")
+                    reply.startsWith("No model configured") ||
+                    // A genuine overlay run that HIT A STALL / FAILED ITS TASK
+                    // (not a user stop) must be reported as a failure so the
+                    // delegating chat agent does NOT mistake an incomplete result
+                    // for success and re-delegate the exact same task. Wire the
+                    // overlay agent's terminal status through the outcome.
+                    (outcome.success == false && outcome.stoppedByUser != true)
                 ) {
                     failed = true
                 }

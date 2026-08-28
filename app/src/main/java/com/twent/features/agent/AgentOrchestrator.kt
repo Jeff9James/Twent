@@ -36,7 +36,7 @@ import kotlinx.coroutines.sync.withLock
  * agent did (read by the agent that delegated the task). The agent generates
  * both separately via task_complete.
  */
-data class AgentReply(val summary: String, val report: String = "")
+data class AgentReply(val summary: String, val report: String = "", val success: Boolean = true)
 
 class AgentOrchestrator(
     private val context: Context,
@@ -350,7 +350,7 @@ class AgentOrchestrator(
                 // conversation (the loop holds the full task history).
                 service?.overlay?.hide()
                 bringChatToForeground()
-                AgentReply(result.summary, result.report)
+                AgentReply(result.summary, result.report, success = true)
             }
             is LoopResult.Failure -> {
                 updateMessage(result.message, MessageStatus.ERROR, awaitInsert = true)
@@ -358,7 +358,7 @@ class AgentOrchestrator(
                 // the failed attempt's full context.
                 service?.overlay?.hide()
                 bringChatToForeground()
-                AgentReply(result.message)
+                AgentReply(result.message, success = false)
             }
             is LoopResult.NeedsInput -> {
                 updateMessage(
@@ -369,7 +369,7 @@ class AgentOrchestrator(
                 // Keep pendingLoop so the next chat message resumes it.
                 service?.overlay?.hide()
                 bringChatToForeground()
-                AgentReply(result.question)
+                AgentReply(result.question, success = true)
             }
         }
     }

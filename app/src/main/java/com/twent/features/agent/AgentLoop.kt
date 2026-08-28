@@ -208,19 +208,13 @@ class AgentLoop(
     }
 
     private suspend fun runLoop(): LoopResult {
-        val deadline = SystemClock.uptimeMillis() + DEADLINE_MS
-
+        // No arbitrary step or time cap. A UI-automation task may require any
+        // number of gestures, and there must be NO limit on how many the agent
+        // can perform in one run. The ONLY automatic stop is a genuine stall —
+        // the screen not changing after STUCK_LIMIT consecutive actions (see the
+        // Acted branch) — so a stuck run cannot loop forever while blocking the
+        // user, without imposing any artificial gesture/time ceiling.
         while (true) {
-            if (steps >= MAX_STEPS) {
-                AgentLog.log("RUN_END", "failure: max steps ($MAX_STEPS) reached")
-                return LoopResult.Failure(
-                    "Stopped after $MAX_STEPS steps without finishing. Try a more specific instruction.",
-                )
-            }
-            if (SystemClock.uptimeMillis() > deadline) {
-                AgentLog.log("RUN_END", "failure: deadline exceeded")
-                return LoopResult.Failure("Timed out before finishing the task.")
-            }
             steps++
 
             AgentLog.log("REQUEST step=$steps", "messages=${messages.size}")
@@ -373,6 +367,22 @@ class AgentLoop(
                     }
                     val changed = observation.text != lastObservationText
                     noChangeStreak = if (changed) 0 else noChangeStreak + 1
+                    // Stall guard (NOT a step/time cap): if the screen has not
+                    // changed for STUCK_LIMIT consecutive actions, the agent is
+                    // looping on a dead element and cannot make progress. Stop it
+                    // so it never blocks the user forever. A healthy long task
+                    // (screen changes between gestures) is never affected.
+                    if (noChangeStreak >= STUCK_LIMIT) {
+                        AgentLog.log(
+                            "RUN_END",
+                            "failure: screen unchanged for $noChangeStreak consecutive steps (stuck)",
+                        )
+                        return LoopResult.Failure(
+                            "Stopped — the screen didn't change after $noChangeStreak actions. " +
+                                "The task may be impossible from here, or the UI needs a different " +
+                                "element. Try a clearer instruction or open the right screen first."
+                        )
+                    }
                     val escalate = observation.isSparse || noChangeStreak >= 1
 
                     AgentLog.log("TOOL_RESULT step=$steps", outcome.result)
@@ -545,8 +555,13 @@ class AgentLoop(
     private fun emptyInput() = kotlinx.serialization.json.JsonObject(emptyMap())
 
     companion object {
-        private const val MAX_STEPS = 25
-        private const val DEADLINE_MS = 180_000L
+        // NOTE: There is intentionally NO step or time cap on a run. A
+        // UI-automation task may need any number of gestures; imposing a hard
+        // MAX_STEPS / DEADLINE_MS ceiling made long tasks abort after ~10-15
+        // gestures. The only automatic stop is a genuine STALL (the screen not
+        // changing for STUCK_LIMIT consecutive actions) so a stuck run cannot
+        // loop forever while blocking the user.
+        private const val STUCK_LIMIT = 10
         private const val MAX_TOKENS = 1024
         private const val FIRST_SCREEN_WAIT_MS = 2_500L
         private const val FIRST_SCREEN_RETRY_MS = 300L
