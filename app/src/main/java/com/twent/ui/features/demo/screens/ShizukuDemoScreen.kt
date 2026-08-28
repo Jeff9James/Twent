@@ -323,8 +323,9 @@ fun ShizukuDemoScreen(
                         }
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(TwentSpacing.xl))
+            Spacer(modifier = Modifier.height(TwentSpacing.xl))
 
             // Account section - embedded auth card (bottom of page)
             val authViewModel: AuthViewModel = viewModel()
