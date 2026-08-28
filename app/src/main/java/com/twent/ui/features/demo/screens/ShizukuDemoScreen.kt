@@ -43,8 +43,6 @@ import com.twent.ui.main.screens.Screen
 import com.twent.ui.main.screens.ScreenNavigationHandler
 import com.twent.ui.features.demo.components.PermissionLevelCard
 import com.twent.ui.features.demo.viewmodel.ShizukuDemoViewModel
-import com.twent.ui.features.demo.wizards.AccessibilityWizardCard
-import com.twent.ui.features.demo.wizards.TwentTerminalWizardCard
 import com.twent.ui.twent.components.*
 import com.twent.ui.twent.components.TwentSpacing
 import com.twent.ui.theme.*
@@ -93,19 +91,8 @@ fun ShizukuDemoScreen(
     val hasOverlayPermission by remember { derivedStateOf { uiState.hasOverlayPermission.value } }
     val hasBatteryOptimizationExemption by remember { derivedStateOf { uiState.hasBatteryOptimizationExemption.value } }
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
-    val isTwentTerminalInstalled by remember { derivedStateOf { uiState.isTwentTerminalInstalled.value } }
     val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
-    val showAccessibilityWizard by remember { derivedStateOf { uiState.showAccessibilityWizard.value } }
-    val showTwentTerminalWizard by remember { derivedStateOf { uiState.showTwentTerminalWizard.value } }
-
-    // Granular terminal package status
-    val isNodejsInstalled by remember { derivedStateOf { viewModel.isNodejsInstalled.value } }
-    val isPnpmInstalledState by remember { derivedStateOf { viewModel.isPnpmInstalled.value } }
-    val isPythonInstalledState by remember { derivedStateOf { viewModel.isPythonInstalled.value } }
-    val isPipInstalledState by remember { derivedStateOf { viewModel.isPipInstalled.value } }
-
-    // Accessibility guide dialog state
-    var showA11yGuide by remember { mutableStateOf(false) }
+    val showA11yGuide by remember { mutableStateOf(false) }
 
     // Microphone permission launcher
     var hasMicrophonePermission by remember { mutableStateOf(false) }
@@ -339,144 +326,6 @@ fun ShizukuDemoScreen(
 
                 Spacer(modifier = Modifier.height(TwentSpacing.xl))
 
-                // Setup wizards section - DIFFERENT layout
-                val needTwentTerminalSetupGuide = !viewModel.isNodejsPythonEnvironmentReady.value
-                val needAccessibilitySetupGuide = !hasAccessibilityServiceEnabled
-
-                if (needTwentTerminalSetupGuide || needAccessibilitySetupGuide) {
-                    PermissionSection(
-                        title = "Setup Wizards",
-                        subtitle = "Configure required components"
-                    ) {
-                        if (needAccessibilitySetupGuide) {
-                            WizardCard(
-                                title = "Accessibility Setup",
-                                description = "Configure accessibility service",
-                                icon = Icons.Outlined.AccessibilityNew,
-                                isExpanded = showAccessibilityWizard,
-                                onToggle = { viewModel.toggleAccessibilityWizard() }
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(TwentSpacing.md)
-                                ) {
-                                    Text(
-                                        text = "Enable accessibility service for UI automation. On Android 13+, this requires an extra \"Allow restricted settings\" step first.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                    )
-
-                                    // Step-by-step instructions
-                                    val steps = listOf(
-                                        "Open Settings → Apps and find Twent",
-                                        "Tap the ⋮ menu → \"Allow restricted settings\" (enter PIN)",
-                                        "Come back here and tap \"Open Settings\" below",
-                                        "Go to Installed apps → find Twent → toggle ON"
-                                    )
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                            .padding(12.dp)
-                                    ) {
-                                        steps.forEachIndexed { i, step ->
-                                            Row(
-                                                verticalAlignment = Alignment.Top,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${i + 1}.",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = OrangePrimary,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = step,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    // Supademo tutorial link
-                                    OutlinedButton(
-                                        onClick = {
-                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://app.supademo.com/demo/cmo4mfzy702e2yd0jl0j1z1c8?preview=true"))
-                                            context.startActivity(intent)
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(vertical = 12.dp)
-                                    ) {
-                                        Icon(Icons.Outlined.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Watch Video Tutorial", fontSize = 14.sp)
-                                    }
-
-                                    TwentButton(
-                                        onClick = {
-                                            try {
-                                                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                                                context.startActivity(intent)
-                                            } catch (e: Exception) {
-                                                Toast.makeText(context, context.getString(R.string.cannot_open_accessibility_settings), Toast.LENGTH_SHORT).show()
-                                            }
-                                        },
-                                        text = "Open Accessibility Settings",
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-
-                        if (needTwentTerminalSetupGuide) {
-                            WizardCard(
-                                title = "Terminal Setup",
-                                description = "Configure development environment",
-                                icon = Icons.Outlined.Code,
-                                isExpanded = showTwentTerminalWizard,
-                                onToggle = { viewModel.toggleTwentTerminalWizard() }
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(TwentSpacing.md)
-                                ) {
-                                    Text(
-                                        text = "Install Node.js and Python for terminal tools",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                    )
-
-                                    // Package status indicators
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                            .padding(12.dp)
-                                    ) {
-                                        PackageStatusRow("Node.js", isNodejsInstalled)
-                                        PackageStatusRow("pnpm", isPnpmInstalledState)
-                                        PackageStatusRow("Python", isPythonInstalledState)
-                                        PackageStatusRow("pip", isPipInstalledState)
-                                    }
-
-                                    TwentButton(
-                                            onClick = {
-                                                navigateTo?.invoke(Screen.Terminal(forceShowSetup = true))
-                                            },
-                                            text = if (isTwentTerminalInstalled) "Open Setup" else "Start Setup",
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             // Account section - embedded auth card (bottom of page)
             val authViewModel: AuthViewModel = viewModel()
             val authUiState by authViewModel.uiState.collectAsState()
@@ -696,108 +545,6 @@ private fun PermissionCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun WizardCard(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    isExpanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onToggle),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(TwentSpacing.md)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(OrangePrimary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = OrangePrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                }
-                
-                Icon(
-                    imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                )
-            }
-            
-            // Expandable content
-            if (isExpanded) {
-                Spacer(modifier = Modifier.height(TwentSpacing.lg))
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun PackageStatusRow(
-    name: String,
-    isInstalled: Boolean
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            imageVector = if (isInstalled) Icons.Filled.CheckCircle else Icons.Filled.RemoveCircle,
-            contentDescription = null,
-            tint = if (isInstalled) SuccessGreen else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (isInstalled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = if (isInstalled) "Installed" else "Not installed",
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isInstalled) SuccessGreen else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-        )
     }
 }
 
