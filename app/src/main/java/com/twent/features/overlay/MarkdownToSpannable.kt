@@ -6,6 +6,7 @@ import android.text.Spanned
 import android.text.style.LeadingMarginSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.text.style.UnderlineSpan
 import java.util.regex.Matcher
 import java.util.regex.Pattern
@@ -70,7 +71,7 @@ object MarkdownToSpannable {
                 val code = fences[fenceHit.groupValues[1].toInt()]
                 val start = out.length
                 out.append(code).append("\n")
-                out.setSpan(StyleSpan(Typeface.MONOSPACE), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                out.setSpan(TypefaceSpan(Typeface.MONOSPACE), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 out.setSpan(RelativeSizeSpan(0.92f), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 continue
             }
@@ -144,7 +145,7 @@ object MarkdownToSpannable {
         // then links, then bold, then italics. Each replacement runs to a fixed
         // point so nested patterns are not double-processed.
         replaceAll(sb, INLINE_CODE) { m ->
-            setSpan(sb, m, StyleSpan(Typeface.MONOSPACE))
+            setSpan(sb, m, TypefaceSpan(Typeface.MONOSPACE))
             m.group(1) ?: ""
         }
         replaceAll(sb, LINK) { m ->
