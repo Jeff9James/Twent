@@ -76,7 +76,7 @@ data class MediaGenEntry(
  * Generators, ordered by preference and individually enabled/disabled. When the
  * AI Chat agent delegates an OVERLAY subagent to create a media asset, the code
  * resolves WHICH tool to use (see [resolve]) and prepends it as an @-tag at the
- * start of the delegation prompt so the overlay agent auto-opens it — no LLM
+ * start of the delegation prompt so the system pre-launches it — no LLM
  * copying of URLs/app names involved.
  */
 object MediaGenTools {

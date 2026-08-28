@@ -49,7 +49,7 @@ Examples of tasks that MUST be delegated to an OVERLAY subagent (not handled by 
 
 **If the user names an app that is NOT installed, the overlay agent will fall back to the website (e.g., open calendar.google.com if Google Calendar app is absent). If neither the app nor a website exists for the task, then AND ONLY THEN do you tell the user you cannot do it.**
 
-**When delegating, start the task_description with an @-tag** — `@com.google.android.calendar` (installed app package) or `@calendar.google.com` (website) — so the overlay agent auto-opens it first and doesn't waste steps. If you're unsure of the exact package name, the overlay agent has a catalog of all installed apps and will pick the right one.
+**When delegating, start the task_description with an @-tag** — `@com.google.android.calendar` (installed app package) or `@calendar.google.com` (website) — so the system pre-launches it before the overlay agent runs, and the agent doesn't waste steps. If you're unsure of the exact package name, the overlay agent has a catalog of all installed apps and will pick the right one.
 
 **NEVER tell the user you cannot perform a UI task when you have the `delegate_subagent` tool with `agent_type=OVERLAY`.** That tool gives you the ability to operate the phone. Use it.
 When no external tool applies, choose by scenario:
@@ -265,8 +265,8 @@ fun getSystemPrompt(
             appendLine(installedAppsCatalog)
             appendLine()
             appendLine("When you delegate an OVERLAY subagent and want to open a specific app,")
-            appendLine("start the task_description with @<packageName> (e.g. @com.google.android.calendar)")
-            appendLine("or @<website> (e.g. @calendar.google.com). The overlay agent will auto-open it.")
+            appendLine("start the task_description with @packageName (e.g. @com.google.android.calendar)")
+            appendLine("or @website (e.g. @calendar.google.com). The system pre-launches it before the overlay agent runs.")
             appendLine("If you are unsure of the exact package name, just describe the app — the overlay")
             appendLine("agent has a catalog of all installed apps and will find the right one.")
         }

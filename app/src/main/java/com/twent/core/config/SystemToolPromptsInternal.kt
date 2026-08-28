@@ -569,7 +569,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. You can start the bot's prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the bot runs, so the bot doesn't waste steps opening it. MEDIA GENERATION: for a bot that produces AI-generated assets (image/video/audio/music/3d), set agent_type=OVERLAY plus media_type to the matching category — the configured generator from Settings is auto-tagged by the system at run time.",
+                            description = "Create a new bot with a pre-configured prompt and trigger. Bots are persistent AI agents triggered by schedule / webhook / MCP event / manual. You can start the bot's prompt with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is pre-launched by the system before the bot runs, so the bot doesn't waste steps opening it. MEDIA GENERATION: for a bot that produces AI-generated assets (image/video/audio/music/3d), set agent_type=OVERLAY plus media_type to the matching category — the configured generator from Settings is auto-tagged by the system at run time.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -581,7 +581,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do). May start with an @-tag like @gmail or @x.com to auto-open that app/website first (unless media_type is set — then the system auto-tags the configured generator instead).",
+                                        description = "the bot's pre-configured initial user message (instructions for what the bot should do). May start with an @-tag like @gmail or @x.com to pre-launch that app/website first (unless media_type is set — then the system auto-tags the configured generator instead).",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -662,7 +662,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "new bot prompt (optional; may start with an @-tag like @gmail or @x.com to auto-open that app/website)",
+                                        description = "new bot prompt (optional; may start with an @-tag like @gmail or @x.com to pre-launch that app/website)",
                                         required = false
                                     ),
                                     ToolParameterSchema(
@@ -883,13 +883,13 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "delegate_subagent",
-                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6. You can start the task_description with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is auto-opened before the subagent runs, so it doesn't waste steps opening it. The OVERLAY agent's full tool set: tap (tap on-screen element by index), tap_coordinates (tap at pixel coordinates), type (type text into editable field), scroll (scroll screen), swipe (free-form swipe/drag), pinch (two-finger zoom in/out), back (system Back), home (home screen), open_app (launch installed app by package name), open_url (open any website/link/deep link), wait (wait for content to load), take_screenshot (capture current screen), ask_user (pause and ask user a question), task_complete (finish with summary + detailed report). It sees the screen as a list of elements with indices, types, labels, and coordinates, plus screenshots. MEDIA GENERATION: when the user asks for an AI-generated asset (image/video/audio/music/3d), do NOT generate it yourself and do NOT write your own @-tag — instead call delegate_subagent with agent_type=OVERLAY and media_type set to the matching category. The configured generator from Settings is auto-tagged by the system at the start of the task.",
+                            description = "Delegate a sub-task to a subagent. Spawns a subagent with the same tools/prompts; runs synchronously and returns the result. Use agent_type=OVERLAY when the subtask needs UI automation or an explanation of what is on screen — it runs on the overlay agent (operates the phone's screen directly via UI automation; replies with a short spoken message to the user and returns a full report to you). Recursion bounded to depth 6. You can start the task_description with an @-tag — @gmail (an installed app) or @x.com (a website) — and that app/website is pre-launched by the system before the subagent runs, so it doesn't waste steps opening it. The OVERLAY agent's full tool set: tap (tap on-screen element by index), tap_coordinates (tap at pixel coordinates), type (type text into editable field), scroll (scroll screen), swipe (free-form swipe/drag), pinch (two-finger zoom in/out), back (system Back), home (home screen), open_app (launch installed app by package name), open_url (open any website/link/deep link), wait (wait for content to load), take_screenshot (capture current screen), ask_user (pause and ask user a question), task_complete (finish with summary + detailed report). It sees the screen as a list of elements with indices, types, labels, and coordinates, plus screenshots. MEDIA GENERATION: when the user asks for an AI-generated asset (image/video/audio/music/3d), do NOT generate it yourself and do NOT write your own @-tag — instead call delegate_subagent with agent_type=OVERLAY and media_type set to the matching category. The configured generator from Settings is auto-tagged by the system at the start of the task.",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "task_description",
                                         type = "string",
-                                        description = "the subtask to delegate to the subagent (becomes its initial user message). May start with an @-tag like @gmail or @x.com to auto-open that app/website first (unless media_type is set — then the system auto-tags the configured generator instead).",
+                                        description = "the subtask to delegate to the subagent (becomes its initial user message). May start with an @-tag like @gmail or @x.com to pre-launch that app/website first (unless media_type is set — then the system auto-tags the configured generator instead).",
                                         required = true
                                     ),
                                     ToolParameterSchema(
@@ -1737,7 +1737,7 @@ object SystemToolPromptsInternal {
                     listOf(
                         ToolPrompt(
                             name = "create_bot",
-                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。promptmaystart@tag（@gmailapp/@x.comwebsite）auto-openbefore run。",
+                            description = "createnewbot。BotyesconfigurationpromptandtriggerAI Agent，canbyscheduled/Webhook/MCPevent/manualtrigger。promptmaystart@tag（@gmailapp/@x.comwebsite）pre-launchbefore run。",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
@@ -1749,7 +1749,7 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "prompt",
                                         type = "string",
-                                        description = "botconfigurationstartusermessage; startwith@tag（@gmail/@x.com）auto-openapp/website",
+                                        description = "botconfigurationstartusermessage; startwith@tag（@gmail/@x.com）pre-launchapp/website",
                                         required = true
                                     ),
                                     ToolParameterSchema(

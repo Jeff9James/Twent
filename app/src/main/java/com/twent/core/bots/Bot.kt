@@ -72,7 +72,7 @@ data class Bot(
      * Optional media-generation category (image/video/audio/music/3d) this bot
      * produces. When set (with [agentType] OVERLAY), the user-configured generator
      * for that category is @-tagged at the START of the bot's task by code at run
-     * time, so the overlay agent auto-opens it. Null = not a media-gen bot.
+     * time, so the system pre-launches it. Null = not a media-gen bot.
      */
     val mediaType: String? = null,
 

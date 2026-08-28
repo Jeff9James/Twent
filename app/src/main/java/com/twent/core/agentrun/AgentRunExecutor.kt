@@ -102,7 +102,7 @@ class AgentRunExecutor(private val context: Context) {
         // user-configured generator @-tagged HERE by code at the start of the
         // task — same guarantee as SubagentTools.delegateSubagent: the model
         // never copies URLs/app names; the exact configured value is injected
-        // at run time so the overlay agent auto-opens it.
+        // at run time so the system pre-launches it.
         if (agentType == AgentType.OVERLAY) {
             val bot = run.botId?.let { BotRepository.getInstance(context).getBotById(it).getOrNull() }
             val mediaTypeRaw = bot?.mediaType?.takeIf { it.isNotBlank() }
@@ -313,7 +313,7 @@ class AgentRunExecutor(private val context: Context) {
     /**
      * AI_CHAT runs have no screen tools, so an @-tag at the start of a bot or
      * subagent prompt ("@gmail …", "@x.com …") is handled HERE instead of by the
-     * agent: the target app or website is auto-opened with a plain Intent (no
+     * agent: the target app or website is pre-launched by the system with a plain Intent (no
      * accessibility needed) and the tag is stripped from the prompt, so the
      * bot/subagent never wastes a step opening it — exactly like user-sent
      * @-tags. Returns the cleaned prompt (unchanged when there is no leading

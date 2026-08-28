@@ -70,7 +70,7 @@ class SubagentTools(private val context: Context) {
          // picks the CATEGORY via media_type (and optionally names a preferred
          // generator via media_tool when the user asked for one explicitly); the
          // resolved tool is @-tagged HERE by code at the start of the task so the
-         // overlay agent auto-opens it. Code-level tagging (never LLM copying)
+         // system pre-launches it. Code-level tagging (never LLM copying)
          // keeps the URL/app exact and current.
          val mediaTypeStr = tool.parameters.find { it.name == "media_type" }?.value?.trim().orEmpty()
          if (mediaTypeStr.isNotBlank()) {

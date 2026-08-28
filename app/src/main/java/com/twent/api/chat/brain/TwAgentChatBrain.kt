@@ -253,7 +253,7 @@ class TwAgentChatBrain private constructor(
     /**
      * Build condensed prompt for tight context windows.
      */
-    fun buildCondensedPrompt(basePrompt: String? = null): String {
+    suspend fun buildCondensedPrompt(basePrompt: String? = null): String {
         val state = _brainState.value ?: return basePrompt ?: ""
 
         val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(
@@ -276,7 +276,7 @@ class TwAgentChatBrain private constructor(
      * delegation to an OVERLAY subagent (which has the companion
      * InstalledAppsRepository catalog for lookup by package name).
      */
-    private fun buildInstalledAppsCatalog(): String {
+    private suspend fun buildInstalledAppsCatalog(): String {
         return runCatching {
             val apps = com.twent.features.agent.apps.InstalledAppsRepository(context).loadApps()
             apps.joinToString("\n") { "${it.label} — ${it.packageName}" }
@@ -285,6 +285,7 @@ class TwAgentChatBrain private constructor(
             ""
         }
     }
+    /**
      * Called by ChatViewModel when user types a /command.
      *
      * hermes-agent equivalent: `skillsManager.loadSkill(skillId)`
