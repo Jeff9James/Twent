@@ -262,6 +262,35 @@ class UiDriver(private val service: AccessibilityService) {
             return TextInputResult.SET_OK
         }
 
+        // Path 3 (OPT-IN, heybro-style IME substrate): when the user enabled
+        // imeTypingEnabled, inject via the agent's own InputMethodService. This
+        // is the one channel that reliably lands text in the most hostile
+        // custom editors (contenteditable / shadow-DOM / CodeMirror) where
+        // ACTION_SET_TEXT is silently ignored even after a real tap. It is
+        // strictly opt-in because it transiently switches the device keyboard;
+        // we restore the previous IME immediately afterwards, and bail to FAILED
+        // if the switch permission (WRITE_SECURE_SETTINGS) isn't present.
+        if ((service as? AgentAccessibilityService)?.imeTypingEnabled == true) {
+            val ctx = service.applicationContext ?: service
+            if (ImeSwitcher.enableTwentIme(ctx)) {
+                try {
+                    // Ensure the field is focused (tap again in case the IME
+                    // switch reset focus), then commit through the IME pipeline.
+                    if (!bounds.isEmpty) tapAt(bounds.centerX(), bounds.centerY())
+                    delay(400)
+                    val committed = AgentInputMethodService.typeViaIme(value)
+                    if (committed && textLandedEventually(value)) {
+                        AgentLog.log("DISPATCH", "type: IME commit verified")
+                        return TextInputResult.SET_OK
+                    }
+                } finally {
+                    ImeSwitcher.restorePrevious(ctx)
+                }
+            } else {
+                AgentLog.log("DISPATCH", "type: IME requested but permission missing — skipping")
+            }
+        }
+
         AgentLog.log("DISPATCH", "type: typing failed for \"$value\"")
         return TextInputResult.FAILED
     }

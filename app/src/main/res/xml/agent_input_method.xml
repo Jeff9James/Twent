@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal IME metadata for the opt-in agent input method. The keyboard
+     renders no UI; it exists only so the agent can inject text via the IME
+     pipeline for hostile custom editors. It is never selected as a user
+     keyboard unless opt-in IME typing is enabled and the device grants
+     WRITE_SECURE_SETTINGS. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.twent.features.agent.AgentInputMethodService"
+    android:supportsInlineSuggestions="false" />

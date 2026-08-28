@@ -33,9 +33,34 @@ class AgentAccessibilityService : AccessibilityService() {
      * to know when a screen has stopped mutating (event-debounced idle) instead
      * of sleeping a fixed amount after each action.
      */
+    /** See [CaptureMode]. */
     @Volatile
-    var lastEventUptime: Long = 0L
-        private set
+    var captureMode: CaptureMode = CaptureMode.ACCESSIBILITY
+
+    /**
+     * Opt-in typing substrate. Default OFF (Twent's deliberate choice: SET_TEXT
+     * + tap-to-focus covers native and custom web editors without becoming a
+     * system-wide keyboard). When ON, [com.twent.features.agent.AgentInputMethodService]
+     * injects text at the IME layer for the most hostile fields — strictly
+     * superior to SET_TEXT there, but it transiently switches the device
+     * keyboard, so it is never the default and is reverted immediately after use.
+     */
+    @Volatile
+    var imeTypingEnabled: Boolean = false
+
+    /** Opt-in: use MediaProjection (higher fidelity) for agent screenshots. */
+    enum class CaptureMode {
+        /** Default. Uses AccessibilityService.takeScreenshot (API 30+). */
+        ACCESSIBILITY,
+
+        /**
+         * Uses Android's MediaProjection when a live projection token is
+         * available (see [com.twent.core.tools.system.MediaProjectionHolder]).
+         * Falls back to [ACCESSIBILITY] automatically when no projection is
+         * active. Requires the user to have granted screen-capture consent.
+         */
+        MEDIA_PROJECTION,
+    }
 
     private val screenshotExecutor = Executors.newSingleThreadExecutor()
 

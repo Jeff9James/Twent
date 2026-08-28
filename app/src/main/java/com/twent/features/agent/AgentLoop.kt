@@ -34,8 +34,10 @@ class AgentLoop(
     private var executor: ActionExecutor? = null
     private var pendingAsk: List<ContentBlock>? = null
     private var lastObservationText: String? = null
+    private var lastStructureHash: Int = 0
     private var noChangeStreak = 0
     private var steps = 0
+    private val loopDetector = LoopDetector()
 
     val isAwaitingUser: Boolean get() = pendingAsk != null
 
@@ -50,6 +52,7 @@ class AgentLoop(
     ): LoopResult {
         messages.clear()
         steps = 0
+        loopDetector.reset()
         AgentLog.startRun(task)
 
         // Apps with splash screens (Flutter/React Native) expose an empty a11y
@@ -152,6 +155,7 @@ class AgentLoop(
         }
         steps = 0
         noChangeStreak = 0
+        loopDetector.reset()
         AgentLog.startRun(task)
 
         // Same readiness wait + screenshot fallback as start(): the screen may
@@ -258,20 +262,30 @@ class AgentLoop(
                 return LoopResult.Success(text?.trim() ?: "Done.", "")
             }
 
-            val primary = toolUses.first()
-            AgentLog.log("TOOL_USE step=$steps", "${primary.name ?: "?"} ${primary.input ?: "{"}}")
-            // Record the target-app event watermark before dispatching the action.
-            // This prevents a stale event from a previous screen from making a
-            // fast observation look settled before the action was published.
+            // Bounded action-plan sequencing (heybro-style "action plan" round-trip
+            // reduction). The model may return several tool_use blocks in one
+            // response; we execute them as a plan, re-observing the screen after
+            // EVERY step so each subsequent action acts on real, observed state
+            // (not a guessed state). This is NOT blind sequencing: a plan is
+            // capped at MAX_PLAN_STEPS, and any terminal action (task_complete /
+            // ask_user) or a thrown error ends the plan immediately. Without the
+            // per-step re-observe this would be exactly the failure mode Twent's
+            // one-action-per-step rule was built to avoid, so the re-observe is
+            // mandatory and non-optional.
+            val planned = toolUses.take(MAX_PLAN_STEPS)
+            if (planned.size < toolUses.size) {
+                AgentLog.log("PLAN", "model returned ${toolUses.size} tool calls; executing first $MAX_PLAN_STEPS as a plan")
+            }
+            for (use in planned) {
             val actionEventBaseline = service.lastEventUptime
-            val outcome = executor!!.execute(primary.name ?: "", primary.input ?: emptyInput())
+            val outcome = executor!!.execute(use.name ?: "", use.input ?: emptyInput())
 
             when (outcome) {
                 is ActionOutcome.Complete -> {
                     messages.add(
                         ApiMessage(
                             "user",
-                            toolResultsFor(toolUses, primary, listOf(ContentBlock.text("Ended."))),
+                            toolResultsFor(toolUses, use, listOf(ContentBlock.text("Ended."))),
                         ),
                     )
                     AgentLog.log(
@@ -318,7 +332,7 @@ class AgentLoop(
                 }
 
                 is ActionOutcome.Acted -> {
-                    val settleKind = settleKindFor(primary.name ?: "")
+                    val settleKind = settleKindFor(use.name ?: "")
                     val observation = when (settleKind) {
                         SettleKind.Fast -> {
                             // Global actions (back/home) settle nearly instantly.
@@ -366,7 +380,22 @@ class AgentLoop(
                         }
                     }
                     val changed = observation.text != lastObservationText
+                    lastStructureHash = observation.structureHash
                     noChangeStreak = if (changed) 0 else noChangeStreak + 1
+
+                    // Fine-grained loop detection (exact / semantic / stall tiers,
+                    // ported from heybro's LoopDetection). On detection we hand the
+                    // model a recovery suggestion and keep going — a healthy run
+                    // that's merely repeating a verb while the screen changes
+                    // must never be halted. The coarse text-diff STUCK_LIMIT below
+                    // remains the last-resort stop for a genuinely dead screen.
+                    loopDetector.record(
+                        action = use.name ?: "?",
+                        paramSig = paramSignature(use),
+                        structureHash = observation.structureHash,
+                    )
+                    val loopResult = loopDetector.analyze()
+
                     // Stall guard (NOT a step/time cap): if the screen has not
                     // changed for STUCK_LIMIT consecutive actions, the agent is
                     // looping on a dead element and cannot make progress. Stop it
@@ -383,17 +412,26 @@ class AgentLoop(
                                 "element. Try a clearer instruction or open the right screen first."
                         )
                     }
-                    val escalate = observation.isSparse || noChangeStreak >= 1
+                    val escalate = observation.isSparse || noChangeStreak >= 1 ||
+                        loopResult is LoopDetector.Result.Loop
 
                     AgentLog.log("TOOL_RESULT step=$steps", outcome.result)
                     AgentLog.log(
                         "OBSERVATION step=$steps",
-                        "changed=$changed sparse=${observation.isSparse} escalate=$escalate\n" +
+                        "changed=$changed sparse=${observation.isSparse} escalate=$escalate " +
+                            "loopTier=${(loopResult as? LoopDetector.Result.Loop)?.tier}" + "\n" +
                             observation.text,
                     )
                     val blocks = buildList {
-                        add(ContentBlock.text(outcome.result + "\n\nCurrent screen:\n" + observation.text))
-                        if (escalate || (primary.name == "open_url" && observation.isSparse)) {
+                        val note = buildString {
+                            append(outcome.result)
+                            append("\n\nCurrent screen:\n").append(observation.text)
+                            if (loopResult is LoopDetector.Result.Loop) {
+                                append("\n\nLOOP DETECTED — ").append(loopResult.suggestion)
+                            }
+                        }
+                        add(ContentBlock.text(note))
+                        if (escalate || (use.name == "open_url" && observation.isSparse)) {
                             val shot = observer.screenshotBase64()
                             AgentLog.log(
                                 "SCREENSHOT step=$steps",
@@ -402,37 +440,45 @@ class AgentLoop(
                             if (shot != null) add(ContentBlock.image(shot))
                         }
                     }
-                    finishStep(toolUses, primary, blocks, observation)
+                    finishStep(toolUses, use, blocks, observation)
                 }
             }
+            } // end for (use in planned)
             pruneHistory()
         }
     }
 
     private fun finishStep(
         toolUses: List<ContentBlock>,
-        primary: ContentBlock,
-        blocks: List<ContentBlock>,
+        currentUse: ContentBlock,
+        currentBlocks: List<ContentBlock>,
         observation: ScreenObserver.Observation,
     ) {
-        messages.add(ApiMessage("user", toolResultsFor(toolUses, primary, blocks)))
+        messages.add(ApiMessage("user", toolResultsFor(toolUses, currentUse, currentBlocks)))
         executor = ActionExecutor(service.driver, observation)
         lastObservationText = observation.text
     }
 
-    /** Builds one tool_result per tool_use; only [primary] carries real content. */
+    /**
+     * Builds one tool_result per tool_use in the response. The [currentUse]
+     * (the action actually executed this step) carries its real [currentBlocks];
+     * sibling actions that were executed in earlier plan steps already have
+     * their own tool_results recorded, and any not-yet-executed sibling carries
+     * a short "executed as part of the plan" placeholder so every tool_use has a
+     * matching result in the conversation.
+     */
     private fun toolResultsFor(
         toolUses: List<ContentBlock>,
-        primary: ContentBlock,
-        primaryBlocks: List<ContentBlock>,
+        currentUse: ContentBlock,
+        currentBlocks: List<ContentBlock>,
     ): List<ContentBlock> = toolUses.map { use ->
         val id = use.id ?: ""
-        if (use === primary) {
-            ContentBlock.toolResult(id, primaryBlocks)
+        if (use === currentUse) {
+            ContentBlock.toolResult(id, currentBlocks)
         } else {
             ContentBlock.toolResult(
                 id,
-                listOf(ContentBlock.text("Ignored — only one action per step.")),
+                listOf(ContentBlock.text("Executed as part of the same plan step.")),
             )
         }
     }
@@ -562,6 +608,10 @@ class AgentLoop(
         // changing for STUCK_LIMIT consecutive actions) so a stuck run cannot
         // loop forever while blocking the user.
         private const val STUCK_LIMIT = 10
+        // Max number of tool_use blocks executed from a single model response.
+        // Bounded so a runaway plan can't act on a stale screen indefinitely;
+        // each step is still re-observed, so this is throughput, not blind batching.
+        private const val MAX_PLAN_STEPS = 4
         private const val MAX_TOKENS = 1024
         private const val FIRST_SCREEN_WAIT_MS = 2_500L
         private const val FIRST_SCREEN_RETRY_MS = 300L
@@ -600,7 +650,7 @@ class AgentLoop(
             Each step you receive a text list of on-screen elements, each with an index like [5], a type, a label, flags (C=clickable, E=editable, S=scrollable, K=checkbox), and its center coordinates @(x,y). Coordinates and any screenshots share the same pixel grid (the "Screen: WxH" size in the observation). After every action you get the updated screen.
 
             How to act:
-            - Output exactly ONE tool call per step. Before it, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
+            - You may emit up to $MAX_PLAN_STEPS tool calls in ONE response when the steps are independent and you already know the next target from the current screen (e.g. open an app then tap a known button, or type then press_enter). Each call you emit is executed in order, and the screen is re-observed after every step before the next runs — so never assume a later call's target exists; base it only on what you see now. If a step's outcome is uncertain, emit ONE call and wait for the next observation. Before the first call, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
             - Prefer interacting by element index (tap, type, scroll). Use tap_coordinates or swipe for targets that are visible in a screenshot but missing from the element list (custom-drawn screens, maps, canvases).
             - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form. The tool verifies the text landed (for web fields that ignore direct input it taps the field like a human to open the editor, then types again). If it still reports failure, the element is probably not a real text field — re-observe and look for a different input.
             - To zoom in or out on a map, image, or browser page, use `pinch` with direction 'out' to zoom in or 'in' to zoom out.
@@ -669,6 +719,23 @@ private fun settleKindFor(toolName: String): SettleKind = when (toolName) {
     "wait" -> SettleKind.Wait
     "tap", "tap_coordinates", "type", "scroll", "swipe", "pinch" -> SettleKind.Normal
     else -> SettleKind.Normal
+}
+
+/**
+ * Builds a compact, order-independent parameter signature for an action so
+ * [LoopDetector] can tell "tapped the same element twice" (exact loop) from
+ * "tapped two different elements" (semantic loop). Coordinates and free-text
+ * bodies are intentionally NOT sig-participating: a tap at [5] vs [5] again is
+ * exact even if bounds jitter; a `type` of "a" vs "ab" into the same field is
+ * still the same verb-against-the-same-target.
+ */
+private fun paramSignature(block: ContentBlock): String {
+    val input = block.input ?: return ""
+    val parts = mutableListOf<String>()
+    for (key in listOf("index", "x", "y", "x1", "y1", "x2", "y2", "package", "uri", "direction", "center_x", "center_y")) {
+        (input[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { parts.add("$key=$it") }
+    }
+    return parts.joinToString(",")
 }
 
 sealed interface LoopResult {

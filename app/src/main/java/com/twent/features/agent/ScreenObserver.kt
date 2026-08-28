@@ -43,6 +43,14 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         val imageWidth: Int,
         val imageHeight: Int,
         val captureTimestampMs: Long,
+        /**
+         * Hash of the screen's structure (per-element actionable|label|flags),
+         * excluding coordinates. Stable across layout shifts / pixel jitter but
+         * changes when the set of interactive elements changes. Used by
+         * [LoopDetector] to detect a genuinely stalled run (screen unchanged)
+         * independent of the coarse full-text diff in [AgentLoop].
+         */
+        val structureHash: Int,
     )
 
     data class ScreenContextBundle(
@@ -72,6 +80,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         queue.addAll(rootWindows())
         var visited = 0
         var parentId: String? = null
+        val structureParts = mutableListOf<String>()
 
         while (queue.isNotEmpty() && index < MAX_ELEMENTS && visited < MAX_VISIT) {
             val node = queue.removeFirst()
@@ -116,6 +125,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
                     if (checkable) append(if (node.isChecked) "K+" else "K-")
                 }
                 if (actionable) interactive++
+                structureParts.add("$actionable|$label|$flags")
 
                 // Compact table row (NeuralBridge format).
                 val cx = if (screenW > 0) bounds.centerX() * imageW / screenW else bounds.centerX()
@@ -164,11 +174,20 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
             imageWidth = imageW,
             imageHeight = imageH,
             captureTimestampMs = System.currentTimeMillis(),
+            structureHash = structureParts.joinToString("\n").hashCode(),
         )
     }
 
     /** Captures the screen and returns a downscaled base64 JPEG, or null. */
     suspend fun screenshotBase64(): String? = withContext(Dispatchers.Default) {
+        // Opt-in high-fidelity path: MediaProjection captures true pixels
+        // (better than AccessibilityService.takeScreenshot on some OEM skins,
+        // which can blank out or rate-limit). Falls back to the a11y path when
+        // no live projection token exists.
+        if (service.captureMode == AgentAccessibilityService.CaptureMode.MEDIA_PROJECTION) {
+            captureViaMediaProjection()?.let { return@withContext it }
+            AgentLog.log("SCREENSHOT", "MediaProjection unavailable — falling back to a11y capture")
+        }
         val bitmap = service.captureScreenshot()
         if (bitmap == null) {
             AgentLog.log("SCREENSHOT", "capture returned null")
@@ -180,6 +199,37 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         if (scaled !== bitmap) scaled.recycle()
         bitmap.recycle()
         Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /**
+     * Captures via an active MediaProjection (if one is held) and returns a
+     * downscaled base64 JPEG, or null when no projection is active / capture
+     * fails. Reuses the app-wide [MediaProjectionHolder] + capture manager so we
+     * don't stand up a second virtual display.
+     */
+    private suspend fun captureViaMediaProjection(): String? = withContext(Dispatchers.IO) {
+        val projection = com.twent.core.tools.system.MediaProjectionHolder.mediaProjection
+            ?: return@withContext null
+        runCatching {
+            val manager = com.twent.core.tools.system.MediaProjectionCaptureManager(
+                service.applicationContext,
+                projection,
+            )
+            manager.setupDisplay()
+            val tmp = java.io.File(service.cacheDir, "agent_mp_shot.png")
+            if (!manager.captureToFile(tmp)) return@withContext null
+            val bitmap = android.graphics.BitmapFactory.decodeFile(tmp.absolutePath)
+                ?: return@withContext null
+            val scaled = downscale(bitmap, MAX_IMAGE_DIM)
+            val stream = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
+            if (scaled !== bitmap) scaled.recycle()
+            bitmap.recycle()
+            runCatching { tmp.delete() }
+            Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+        }.onFailure {
+            AgentLog.log("SCREENSHOT", "MediaProjection capture failed: ${it.message}")
+        }.getOrNull()
     }
 
     /** Combined observation bundle: compact UI table + optional screenshot. */

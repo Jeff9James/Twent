@@ -325,6 +325,23 @@
                         android:resource="@xml/accessibility_service_config" />
                 </service>
 
+                <!-- Opt-in agent IME (heybro-style typing substrate). Disabled by
+                     default at runtime; only switches the device keyboard when
+                     the user enables imeTypingEnabled AND the device grants
+                     WRITE_SECURE_SETTINGS. -->
+                <service
+                    android:name=".features.agent.AgentInputMethodService"
+                    android:exported="true"
+                    android:label="@string/app_name"
+                    android:permission="android.permission.BIND_INPUT_METHOD">
+                    <intent-filter>
+                        <action android:name="android.view.InputMethod" />
+                    </intent-filter>
+                    <meta-data
+                        android:name="android.view.im"
+                        android:resource="@xml/agent_input_method" />
+                </service>
+
                 <!-- System-wide voice session host (mic + dynamic-island pill over any app). -->
                 <service
                     android:name=".features.voice.VoiceSessionService"
