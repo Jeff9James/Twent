@@ -1,8 +1,6 @@
 ﻿package com.twent.ui.features.demo.screens
 
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import android.content.pm.PackageManager
@@ -12,8 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,19 +45,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * COMPLETELY REDESIGNED Permissions Page
- * Different layouts, card positions, section groupings, component sizes, spacing, visual hierarchy
+ * Permissions Page
  */
-
-// Permission data class for different organization
-data class PermissionItem(
-    val name: String,
-    val description: String,
-    val icon: ImageVector,
-    val isGranted: Boolean,
-    val isRequired: Boolean,
-    val onClick: () -> Unit
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,10 +65,8 @@ fun ShizukuDemoScreen(
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    // Collect UI state from ViewModel
     val uiState by viewModel.uiState.collectAsState()
 
-    // Remember state values to avoid snapshot issues during navigation
     val isLoading by remember { derivedStateOf { uiState.isLoading.value } }
     val isRefreshing by remember { derivedStateOf { uiState.isRefreshing.value } }
     val hasStoragePermission by remember { derivedStateOf { uiState.hasStoragePermission.value } }
@@ -92,18 +74,14 @@ fun ShizukuDemoScreen(
     val hasBatteryOptimizationExemption by remember { derivedStateOf { uiState.hasBatteryOptimizationExemption.value } }
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
     val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
-    var showA11yGuide by remember { mutableStateOf(false) }
 
-    // Microphone permission launcher
     var hasMicrophonePermission by remember { mutableStateOf(false) }
     val microphonePermissionLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { isGranted ->
             hasMicrophonePermission = isGranted
-            if (isGranted) {
-                // Optionally refresh or update UI further if needed
-            } else {
+            if (!isGranted) {
                 android.widget.Toast.makeText(
                     context,
                     context.getString(R.string.microphone_permission_denied_toast),
@@ -111,15 +89,13 @@ fun ShizukuDemoScreen(
                 ).show()
             }
         }
-        // Check initial microphone permission
-        LaunchedEffect(Unit) {
-            hasMicrophonePermission = ContextCompat.checkSelfPermission(
-                context,
-                android.Manifest.permission.RECORD_AUDIO
-            ) == PackageManager.PERMISSION_GRANTED
-        }
+    LaunchedEffect(Unit) {
+        hasMicrophonePermission = ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+    }
 
-    // Contacts permission launcher
     var hasContactsPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -147,19 +123,16 @@ fun ShizukuDemoScreen(
         viewModel.initializeAsync(context)
     }
 
-    // Refresh permissions when returning from system settings (e.g. battery, digital assistant)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { viewModel.refreshStatus(context) }
     }
 
-    // REDESIGNED LAYOUT - Completely different from original
     TwentScreenPadding {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
         ) {
-            // Different header style
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -167,7 +140,7 @@ fun ShizukuDemoScreen(
             ) {
                 Column {
                     Text(
-                        text = "Access Control",
+                        text = "Permissions",
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -180,7 +153,6 @@ fun ShizukuDemoScreen(
                     )
                 }
 
-                // Refresh button - Different style
                 IconButton(
                     onClick = {
                         scope.launch(Dispatchers.IO) {
@@ -203,7 +175,6 @@ fun ShizukuDemoScreen(
 
             Spacer(modifier = Modifier.height(TwentSpacing.xxl))
 
-            // Loading indicator - Different style
             if (isLoading) {
                 Box(
                     modifier = Modifier
@@ -228,38 +199,30 @@ fun ShizukuDemoScreen(
                 }
             }
 
-            // Permission cards - DIFFERENT layout (horizontal cards instead of vertical)
             if (!isLoading) {
-                // Critical permissions section
-                PermissionSection(
-                    title = "Critical Permissions",
-                    subtitle = "Required for core functionality"
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(TwentSpacing.md)
                 ) {
                     PermissionCard(
                         name = "Accessibility",
                         description = "UI automation",
                         icon = Icons.Outlined.AccessibilityNew,
                         isGranted = hasAccessibilityServiceEnabled,
-                        isRequired = true,
                         onClick = {
-                            showA11yGuide = true
+                            try {
+                                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                Toast.makeText(context, context.getString(R.string.cannot_open_accessibility_settings), Toast.LENGTH_SHORT).show()
+                            }
                         }
                     )
-                }
 
-                Spacer(modifier = Modifier.height(TwentSpacing.xl))
-
-                // Optional permissions section
-                PermissionSection(
-                    title = "Optional Permissions",
-                    subtitle = "Enhance functionality"
-                ) {
                     PermissionCard(
                         name = "Overlay",
                         description = "Floating windows",
                         icon = Icons.Outlined.Layers,
                         isGranted = hasOverlayPermission,
-                        isRequired = false,
                         onClick = {
                             try {
                                 val intent =
@@ -279,7 +242,6 @@ fun ShizukuDemoScreen(
                         description = "Voice input",
                         icon = Icons.Outlined.Mic,
                         isGranted = hasMicrophonePermission,
-                        isRequired = false,
                         onClick = {
                             if (!hasMicrophonePermission) {
                                 microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
@@ -292,7 +254,6 @@ fun ShizukuDemoScreen(
                         description = "Background",
                         icon = Icons.Outlined.BatteryChargingFull,
                         isGranted = hasBatteryOptimizationExemption,
-                        isRequired = false,
                         onClick = {
                             try {
                                 val intent =
@@ -311,7 +272,6 @@ fun ShizukuDemoScreen(
                         description = "Set Twent as default assistant",
                         icon = Icons.Outlined.Assistant,
                         isGranted = hasDigitalAssistantPermission,
-                        isRequired = false,
                         onClick = {
                             try {
                                 val intent = Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
@@ -327,10 +287,8 @@ fun ShizukuDemoScreen(
 
             Spacer(modifier = Modifier.height(TwentSpacing.xl))
 
-            // Account section - embedded auth card (bottom of page)
             val authViewModel: AuthViewModel = viewModel()
             val authUiState by authViewModel.uiState.collectAsState()
-            Spacer(modifier = Modifier.height(TwentSpacing.xl))
             if (!authUiState.isLoggedIn) {
                 PermissionSection(
                     title = "Account",
@@ -347,7 +305,6 @@ fun ShizukuDemoScreen(
                     )
                 }
             } else {
-                // Signed-in summary
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
@@ -383,26 +340,6 @@ fun ShizukuDemoScreen(
                     }
                 }
             }
-
-            // Accessibility guide dialog
-            if (showA11yGuide) {
-                AccessibilityGuideDialog(
-                    onDismiss = { showA11yGuide = false },
-                    onOpenSettings = {
-                        showA11yGuide = false
-                        try {
-                            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            Toast.makeText(context, context.getString(R.string.cannot_open_accessibility_settings), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    onWatchDemo = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://app.supademo.com/demo/cmo4mfzy702e2yd0jl0j1z1c8?preview=true"))
-                        context.startActivity(intent)
-                    }
-                )
-            }
         }
     }
 }
@@ -414,13 +351,11 @@ private fun PermissionSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column {
-        // Different section header style
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TwentSpacing.md),
             modifier = Modifier.padding(bottom = TwentSpacing.md)
         ) {
-            // Accent bar
             Box(
                 modifier = Modifier
                     .width(4.dp)
@@ -428,7 +363,7 @@ private fun PermissionSection(
                     .clip(RoundedCornerShape(2.dp))
                     .background(OrangePrimary)
             )
-            
+
             Column {
                 Text(
                     text = title,
@@ -443,8 +378,7 @@ private fun PermissionSection(
                 )
             }
         }
-        
-        // Content
+
         Column(
             verticalArrangement = Arrangement.spacedBy(TwentSpacing.md),
             content = content
@@ -458,11 +392,10 @@ private fun PermissionCard(
     description: String,
     icon: ImageVector,
     isGranted: Boolean,
-    isRequired: Boolean,
     onClick: () -> Unit
 ) {
     var isPressed by remember { mutableStateOf(false) }
-    
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -486,7 +419,6 @@ private fun PermissionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TwentSpacing.md)
         ) {
-            // Different icon style
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -507,8 +439,7 @@ private fun PermissionCard(
                     modifier = Modifier.size(24.dp)
                 )
             }
-            
-            // Text content
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
@@ -523,177 +454,25 @@ private fun PermissionCard(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }
-            
-            // Status indicator
-            if (isRequired) {
-                Surface(
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isGranted) {
-                        SuccessGreen.copy(alpha = 0.15f)
-                    } else {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                    }
-                ) {
-                    Text(
-                        text = if (isGranted) "GRANTED" else "REQUIRED",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isGranted) SuccessGreen else MaterialTheme.colorScheme.error,
-                        letterSpacing = 0.5.sp
-                    )
-                }
-            }
-        }
-    }
-}
 
-@Composable
-private fun AccessibilityGuideDialog(
-    onDismiss: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onWatchDemo: () -> Unit
-) {
-    val isAndroid13Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    val oem = remember {
-        val m = Build.MANUFACTURER.lowercase()
-        when {
-            m.contains("samsung") -> "Samsung"
-            m.contains("xiaomi") || m.contains("redmi") || m.contains("poco") -> "Xiaomi"
-            m.contains("oppo") -> "OPPO"
-            m.contains("vivo") -> "vivo"
-            m.contains("oneplus") -> "OnePlus"
-            m.contains("huawei") || m.contains("honor") -> "Huawei"
-            m.contains("realme") -> "Realme"
-            m.contains("google") || m.contains("pixel") -> "Pixel"
-            else -> Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = if (isAndroid13Plus) "Enable Accessibility ($oem)" else "Enable Accessibility",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (isAndroid13Plus) {
-                    // Phase A
-                    Text(
-                        "PHASE A — Allow Restricted Settings",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFFF9800),
-                        fontWeight = FontWeight.Bold
-                    )
-                    val phaseASteps = listOf(
-                        "Open your phone's Settings app",
-                        "Go to Settings → Apps and find \"Twent\"",
-                        "Tap the ⋮ menu (top-right) → \"Allow restricted settings\"",
-                        "Enter your PIN/password to confirm"
-                    )
-                    phaseASteps.forEachIndexed { i, step ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${i + 1}.", color = Color(0xFFFF9800), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                            Text(step, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-
-                    Spacer(Modifier.height(4.dp))
-
-                    // Phase B
-                    Text(
-                        "PHASE B — Enable Accessibility",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFF4CAF50),
-                        fontWeight = FontWeight.Bold
-                    )
-                    val phaseBSteps = listOf(
-                        "Come back here and tap \"Open Settings\" below",
-                        "Tap \"Installed apps\" → find \"Twent\"",
-                        "Tap the toggle switch to turn it ON",
-                        "Tap \"Allow\" in the confirmation popup"
-                    )
-                    phaseBSteps.forEachIndexed { i, step ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${i + 5}.", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                            Text(step, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+            Surface(
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                shape = RoundedCornerShape(8.dp),
+                color = if (isGranted) {
+                    SuccessGreen.copy(alpha = 0.15f)
                 } else {
-                    // Simple flow for Android 12 and below
-                    val steps = listOf(
-                        "Tap \"Open Settings\" below",
-                        "Find \"Installed apps\" → tap \"Twent\"",
-                        "Tap the toggle switch to turn it ON",
-                        "Tap \"Allow\" in the confirmation popup"
-                    )
-                    steps.forEachIndexed { i, step ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${i + 1}.", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                            Text(step, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
+                    MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
                 }
-
-                // Supademo link
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))
-                        .clickable { onWatchDemo() }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        Icons.Outlined.PlayCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Watch video tutorial",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "Interactive step-by-step demo",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    }
-                    Icon(
-                        Icons.Outlined.OpenInNew,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+            ) {
+                Text(
+                    text = if (isGranted) "GRANTED" else "REQUIRED",
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isGranted) SuccessGreen else MaterialTheme.colorScheme.error,
+                    letterSpacing = 0.5.sp
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onOpenSettings) {
-                Text("Open Settings", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface
-    )
+        }
+    }
 }
