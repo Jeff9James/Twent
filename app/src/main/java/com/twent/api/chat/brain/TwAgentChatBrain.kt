@@ -193,7 +193,8 @@ class TwAgentChatBrain private constructor(
 
         val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(
             packageManager = packageManager,
-            mediaGenToolsSummary = com.twent.core.media.MediaGenTools.summary(context)
+            mediaGenToolsSummary = com.twent.core.media.MediaGenTools.summary(context),
+            installedAppsCatalog = buildInstalledAppsCatalog()
         )
 
         // ── AUTO-RECALL HOOK (subconscious memory) ────────────────
@@ -257,7 +258,8 @@ class TwAgentChatBrain private constructor(
 
         val effectiveBase = basePrompt ?: SystemPromptConfig.getSystemPrompt(
             packageManager = packageManager,
-            mediaGenToolsSummary = com.twent.core.media.MediaGenTools.summary(context)
+            mediaGenToolsSummary = com.twent.core.media.MediaGenTools.summary(context),
+            installedAppsCatalog = buildInstalledAppsCatalog()
         )
         return promptBuilder.buildCondensedPrompt(
             effectiveBase,
@@ -268,7 +270,21 @@ class TwAgentChatBrain private constructor(
     }
 
     /**
-     * Process a slash command — e.g. /android-development.
+     * Build a pre-formatted catalog of installed apps for the system prompt.
+     * Format: "label — packageName" per line, only launchable apps.
+     * The AI Chat agent uses this to know what apps are available for
+     * delegation to an OVERLAY subagent (which has the companion
+     * InstalledAppsRepository catalog for lookup by package name).
+     */
+    private fun buildInstalledAppsCatalog(): String {
+        return runCatching {
+            val apps = com.twent.features.agent.apps.InstalledAppsRepository(context).loadApps()
+            apps.joinToString("\n") { "${it.label} — ${it.packageName}" }
+        }.getOrElse {
+            AppLogger.w(TAG, "Failed to build installed apps catalog: ${it.message}")
+            ""
+        }
+    }
      * Called by ChatViewModel when user types a /command.
      *
      * hermes-agent equivalent: `skillsManager.loadSkill(skillId)`

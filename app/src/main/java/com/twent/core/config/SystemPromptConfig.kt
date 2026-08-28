@@ -25,7 +25,33 @@ object SystemPromptConfig {
 - For a direct remote MCP endpoint, the user can ask you to connect to it; in that case install or register it first, then use `run_mcp`, then query that server's tools using the standard MCP tool-call format.
 - Do not assume MCP is only local. If a user gives a reachable MCP URL, treat it as a connectable server.
 
-**BUILT-IN TOOL SELECTION (EQUAL PRIORITY)**
+**CRITICAL RULE #5 — YOU CAN OPERATE THE PHONE THROUGH OVERLAY SUBAGENTS**
+
+You have access to the `delegate_subagent` tool with `agent_type=OVERLAY`. The overlay agent drives the phone's screen directly via UI automation — it sees the screen, taps elements, types text, scrolls, swipes, opens apps and websites, and takes screenshots. It can do EVERYTHING the phone can do: open any installed app, navigate any website, tap through any UI.
+
+**The golden rule: if a task involves operating an app or website's UI, delegate an OVERLAY subagent. Do NOT say you cannot do it — delegate it.**
+
+Examples of tasks that MUST be delegated to an OVERLAY subagent (not handled by you directly):
+- Add an event to the calendar → open the calendar app (or calendar.google.com), tap through to create the event
+- Send a message / email / post → open the app, compose and send
+- Book a ride / order food / buy tickets → open the app, navigate to booking, fill the form
+- Check notifications for a specific app or website → open the app/website's notification screen
+- Search for something in an app → open the app, use its search
+- Fill a form, upload a file, download something → open the app/website, do it
+- Take a screenshot of something on screen → delegate and ask the overlay agent to capture it
+- Read something that's only on screen (a message, a label, a status) → delegate and ask the overlay agent to read it
+- Any task where the user names an app or website and expects you to interact with it
+
+**How to decide:**
+1. Does the task mention a specific app or website? → Delegate OVERLAY.
+2. Can you do it purely with your tools (file ops, web search, API calls, calculations, memory)? → Do it yourself.
+3. Is it ambiguous? → Use `clarify` to ask the user, or delegate OVERLAY if it's plausibly a UI task.
+
+**If the user names an app that is NOT installed, the overlay agent will fall back to the website (e.g., open calendar.google.com if Google Calendar app is absent). If neither the app nor a website exists for the task, then AND ONLY THEN do you tell the user you cannot do it.**
+
+**When delegating, start the task_description with an @-tag** — `@com.google.android.calendar` (installed app package) or `@calendar.google.com` (website) — so the overlay agent auto-opens it first and doesn't waste steps. If you're unsure of the exact package name, the overlay agent has a catalog of all installed apps and will pick the right one.
+
+**NEVER tell the user you cannot perform a UI task when you have the `delegate_subagent` tool with `agent_type=OVERLAY`.** That tool gives you the ability to operate the phone. Use it.
 When no external tool applies, choose by scenario:
 - `launch_url_in_browser` — Open a real browser to a website
 - `open_app` — Open an installed app
@@ -98,24 +124,26 @@ Twent has multiple independent extension systems, each with different purposes:
 
     /** Base system prompt template — English only */
     val SYSTEM_PROMPT_TEMPLATE =
-"""
-BEGIN_SELF_INTRODUCTION_SECTION
+        """
+        BEGIN_SELF_INTRODUCTION_SECTION
 
-THINKING_GUIDANCE_SECTION
+        THINKING_GUIDANCE_SECTION
 
-$BEHAVIOR_GUIDELINES_EN
+        $BEHAVIOR_GUIDELINES_EN
 
-WEB_WORKSPACE_GUIDELINES_SECTION
+        WEB_WORKSPACE_GUIDELINES_SECTION
 
-Formula formatting: For math formulas, use $ $ for inline LaTeX and $$ $$ for display LaTeX.
+        INSTALLED_APPS_SECTION
 
-TOOL_USAGE_GUIDELINES_SECTION
+        Formula formatting: For math formulas, use $ $ for inline LaTeX and $$ $$ for display LaTeX.
 
-PACKAGE_SYSTEM_GUIDELINES_SECTION
+        TOOL_USAGE_GUIDELINES_SECTION
 
-ACTIVE_PACKAGES_SECTION
+        PACKAGE_SYSTEM_GUIDELINES_SECTION
 
-AVAILABLE_TOOLS_SECTION""".trimIndent()
+        ACTIVE_PACKAGES_SECTION
+
+        AVAILABLE_TOOLS_SECTION""".trimIndent()
 
     /**
      * Prompt for a subtask agent that should be strictly task-focused,
@@ -172,6 +200,10 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
    *
    * @param packageManager The PackageManager instance to get package information from
    * @param workspacePath The current workspace path, if available.
+   * @param workspaceEnv The workspace environment, if available.
+   * @param installedAppsCatalog Pre-built installed apps catalog string (label — packageName per line).
+   *   When blank, the section is left empty. Built by the caller (e.g. TwAgentChatBrain) which has
+   *   access to the Android PackageManager via InstalledAppsRepository.
    * @param thinkingGuidance Whether thinking guidance is enabled
    * @param customSystemPromptTemplate Custom system prompt template (empty means use built-in)
    * @param enableTools Whether tools are enabled
@@ -210,7 +242,8 @@ fun getSystemPrompt(
            * agent knows which categories are available; the configured tool itself
            * is @-tagged at DELEGATION time by code, never copied by the model.
            */
-          mediaGenToolsSummary: String = ""
+          mediaGenToolsSummary: String = "",
+          installedAppsCatalog: String = ""
   ): String {
     val importedPackages = packageManager.getImportedPackages()
     val mcpServers = packageManager.getAvailableServerPackages()
@@ -220,6 +253,25 @@ fun getSystemPrompt(
         ).getAiVisibleSkillPackages()
     } catch (_: Exception) {
         emptyMap()
+    }
+
+    // Build the installed apps catalog section
+    val appsSection = if (installedAppsCatalog.isNotBlank()) {
+        buildString {
+            appendLine("INSTALLED APPS (launchable apps on this phone):")
+            appendLine("The overlay agent that handles UI automation can open any of these.")
+            appendLine("Format: label — packageName")
+            appendLine()
+            appendLine(installedAppsCatalog)
+            appendLine()
+            appendLine("When you delegate an OVERLAY subagent and want to open a specific app,")
+            appendLine("start the task_description with @<packageName> (e.g. @com.google.android.calendar)")
+            appendLine("or @<website> (e.g. @calendar.google.com). The overlay agent will auto-open it.")
+            appendLine("If you are unsure of the exact package name, just describe the app — the overlay")
+            appendLine("agent has a catalog of all installed apps and will find the right one.")
+        }
+    } else {
+        ""
     }
 
     // Build the available packages section
@@ -336,6 +388,7 @@ fun getSystemPrompt(
     var prompt = templateToUse
         .replace("ACTIVE_PACKAGES_SECTION", if (enableTools) packagesSection.toString() else "")
         .replace("WEB_WORKSPACE_GUIDELINES_SECTION", workspaceGuidelines)
+        .replace("INSTALLED_APPS_SECTION", appsSection)
 
     // Add thinking guidance section if enabled (English only)
     prompt =
