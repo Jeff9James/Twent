@@ -5,8 +5,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,7 +15,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.twent.R
-import com.twent.ui.features.demo.components.AccessibilityHelpDialog
 
 /**
  *
@@ -29,14 +26,6 @@ fun AccessibilityWizardCard(
     onToggleWizard: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit
 ) {
-    var showHelpDialog by remember { mutableStateOf(false) }
-
-    // Show help dialog
-    AccessibilityHelpDialog(
-        show = showHelpDialog,
-        onDismiss = { showHelpDialog = false }
-    )
-
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         color = MaterialTheme.colorScheme.surface,

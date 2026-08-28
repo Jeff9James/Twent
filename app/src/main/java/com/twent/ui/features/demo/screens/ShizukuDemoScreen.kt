@@ -1,6 +1,7 @@
 ﻿package com.twent.ui.features.demo.screens
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import android.content.pm.PackageManager
