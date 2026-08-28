@@ -33,6 +33,10 @@ class AgentAccessibilityService : AccessibilityService() {
      * to know when a screen has stopped mutating (event-debounced idle) instead
      * of sleeping a fixed amount after each action.
      */
+    @Volatile
+    var lastEventUptime: Long = 0L
+        private set
+
     /** See [CaptureMode]. */
     @Volatile
     var captureMode: CaptureMode = CaptureMode.ACCESSIBILITY

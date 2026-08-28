@@ -61,7 +61,7 @@ class LoopDetector {
         if (exactStreak >= EXACT_LIMIT) {
             return Result.Loop(
                 Tier.EXACT,
-                "You have repeated the exact action '$actionLabel(last)' on an unchanged " +
+                "You have repeated the exact action '${last.action}' on an unchanged " +
                     "screen $exactStreak times. Stop doing it. Change strategy: pick a different " +
                     "element, scroll to reveal hidden content, press back to leave this screen, " +
                     "or use open_url / open_app to reach the target directly.",
@@ -73,7 +73,7 @@ class LoopDetector {
         if (verbStreak >= SEMANTIC_LIMIT) {
             return Result.Loop(
                 Tier.SEMANTIC,
-                "You have used '$actionLabel(last)' $verbStreak times in a row without progress. " +
+                "You have used '${last.action}' $verbStreak times in a row without progress. " +
                     "The screen is not responding to this verb. Try a different approach: if " +
                     "tapping keeps failing, scroll or back out; if typing fails, the field may " +
                     "need a different element or a deep link.",

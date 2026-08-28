@@ -29,8 +29,8 @@ class AgentInputMethodService : InputMethodService() {
         currentInputConnection?.let { updateInputViewShown() }
     }
 
-    override fun onBindInput(binding: android.view.inputmethod.InputBinding?) {
-        super.onBindInput(binding)
+    override fun onBindInput() {
+        super.onBindInput()
         // Surface the live connection so typeViaIme can reach it.
         activeConnection = currentInputConnection
     }

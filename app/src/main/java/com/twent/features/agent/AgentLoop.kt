@@ -328,7 +328,7 @@ class AgentLoop(
                             )
                         }
                     }
-                    finishStep(toolUses, primary, blocks, observation)
+                    finishStep(toolUses, use, blocks, observation)
                 }
 
                 is ActionOutcome.Acted -> {
