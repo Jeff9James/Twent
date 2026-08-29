@@ -88,9 +88,11 @@ class VoiceSessionController(
     @Volatile
     private var interceptorStop: (() -> Unit)? = null
 
-    /** Set when the user taps the working pill during a DELEGATED overlay run. */
     @Volatile
     private var delegatedStopRequested = false
+
+    @Volatile
+    private var userOverlaySession: Boolean? = null
 
     val isActive: Boolean get() = sessionJob?.isActive == true
 
@@ -162,6 +164,7 @@ class VoiceSessionController(
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         stopListening()
+        userOverlaySession = true
         beginRun(trimmed)
     }
 
@@ -320,12 +323,10 @@ class VoiceSessionController(
         guide?.clearOverlay()
         _voiceState.value = VoiceState.Working(task)
 
+        val userSession = userOverlaySession == true
+
         runJob = scope.launch {
             try {
-                // Decode HTML/XML references (&quot;, &amp;, …) the model or the
-                // guide may have left in the final reply before it is shown on
-                // the island and read aloud by TTS. The user sees the SHORT
-                // user-facing summary; the detailed report is for the parent.
                 val reply = handleUtterance(task).summary.decodeHtmlEntities()
                 guide?.clearOverlay()
                 stopTapInterceptor()
@@ -342,6 +343,12 @@ class VoiceSessionController(
                 AgentLog.log("VOICE", "run error: ${e.message}")
                 _voiceState.value =
                     VoiceState.Result("Something went wrong: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                if (userSession) {
+                    val reply = (_voiceState.value as? VoiceState.Result)?.text.orEmpty()
+                    AppGraph.saveOverlayChatHistory(task = task, reply = reply)
+                    userOverlaySession = null
+                }
             }
         }
     }
@@ -559,8 +566,7 @@ class VoiceSessionController(
         return sb.toString().trim()
     }
 
-    /**
-     * "tap {"text":"Search"}" → "tap(Search)". Falls back to the bare tool name. */
+    /** "tap {"text":"Search"}" → "tap(Search)". Falls back to the bare tool name. */
     private fun formatToolAction(detail: String): String {
         val brace = detail.indexOfAny(charArrayOf('{', '['))
         val tool = if (brace > 0) detail.substring(0, brace).trim()

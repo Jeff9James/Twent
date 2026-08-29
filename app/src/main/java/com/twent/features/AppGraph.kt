@@ -9,12 +9,18 @@ import com.twent.features.data.ChatRepository
 import com.twent.features.settings.AgentSettings
 import com.twent.features.voice.VoiceSessionController
 import com.twent.features.voice.VoiceSessionService
+import com.twent.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+import com.twent.data.model.ChatHistory
+import com.twent.data.model.ChatMessage
+import com.twent.data.repository.ChatHistoryManager
+import java.util.UUID
 
 /**
  * Process-wide wiring for the agent + voice assistant. Replaces Tappy's DI
@@ -68,5 +74,32 @@ object AppGraph {
 
         initialized = true
         scope.launch { _installedApps.value = appsRepository.loadApps() }
+    }
+
+    fun saveOverlayChatHistory(task: String, reply: String) {
+        if (!isInitialized) return
+        scope.launch {
+            try {
+                val manager = ChatHistoryManager.getInstance(voiceController.context)
+                val chatId = UUID.randomUUID().toString()
+                val now = System.currentTimeMillis()
+                manager.saveChatHistory(
+                    ChatHistory(
+                        id = chatId,
+                        title = task.take(80).replace("\n", " ").trim(),
+                        messages = listOf(
+                            ChatMessage(sender = "user", content = task, timestamp = now),
+                            ChatMessage(sender = "ai", content = reply, timestamp = now + 1),
+                        ),
+                        source = "overlay_voice",
+                        group = "On-screen AI",
+                    )
+                )
+                manager.setCurrentChatId(chatId)
+                AppLogger.d("AppGraph", "Overlay chat saved: $chatId")
+            } catch (e: Exception) {
+                AppLogger.e("AppGraph", "Failed to save overlay chat history", e)
+            }
+        }
     }
 }
