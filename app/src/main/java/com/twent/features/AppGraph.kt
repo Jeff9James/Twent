@@ -77,26 +77,35 @@ object AppGraph {
     }
 
     fun saveOverlayChatHistory(task: String, reply: String) {
+        saveOverlayChatHistory(task, reply, emptyList())
+    }
+
+    fun saveOverlayChatHistory(task: String, reply: String, progressLines: List<String>) {
         if (!isInitialized) return
         scope.launch {
             try {
                 val manager = ChatHistoryManager.getInstance(voiceController.context)
                 val chatId = UUID.randomUUID().toString()
                 val now = System.currentTimeMillis()
+                val userMsg = ChatMessage(sender = "user", content = task, timestamp = now)
+                val aiMsgs = mutableListOf<ChatMessage>()
+                val seen = mutableSetOf<String>()
+                progressLines.map { it.trim() }.filter { it.isNotBlank() && seen.add(it) }
+                    .forEachIndexed { idx, line ->
+                        aiMsgs.add(ChatMessage(sender = "ai", content = line, timestamp = now + 2 + idx))
+                    }
+                aiMsgs.add(ChatMessage(sender = "ai", content = reply, timestamp = now + 1))
                 manager.saveChatHistory(
                     ChatHistory(
                         id = chatId,
                         title = task.take(80).replace("\n", " ").trim(),
-                        messages = listOf(
-                            ChatMessage(sender = "user", content = task, timestamp = now),
-                            ChatMessage(sender = "ai", content = reply, timestamp = now + 1),
-                        ),
+                        messages = listOf(userMsg) + aiMsgs,
                         source = "overlay_voice",
                         group = "On-screen AI",
                     )
                 )
                 manager.setCurrentChatId(chatId)
-                AppLogger.d("AppGraph", "Overlay chat saved: $chatId")
+                AppLogger.d("AppGraph", "Overlay chat saved: $chatId with ${aiMsgs.size} ai msgs")
             } catch (e: Exception) {
                 AppLogger.e("AppGraph", "Failed to save overlay chat history", e)
             }

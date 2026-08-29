@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.UUID
 
 /**
  * Bridges chat/voice input to the universal agent loop. With an @-mention it
@@ -78,6 +79,12 @@ class AgentOrchestrator(
      */
     @Volatile
     var bringChatForwardOnFinish: Boolean = true
+
+    @Volatile
+    var progressCollector: MutableList<String>? = null
+
+    @Volatile
+    private var userOverlaySession: Boolean? = null
 
     /** True when a parked loop is waiting on an ask_user reply. */
     val isAwaitingUser: Boolean get() = pendingLoop?.isAwaitingUser == true
@@ -403,10 +410,13 @@ class AgentOrchestrator(
         // Progress persistence is best-effort and must never delay the next model
         // request or UI action. The visible overlay update remains immediate.
         updateMessage(note, MessageStatus.WORKING)
-        // show() (not update()): the pill is created lazily on the FIRST progress
-        // note — no static "Agent working — …" placeholder at run start. Later
-        // notes reuse the existing window and just swap the text.
         AgentAccessibilityService.instance?.overlay?.show("Agent — " + note.trim())
+
+        val collector = progressCollector
+        if (collector != null) {
+            val trimmed = note.trim()
+            if (trimmed.isNotBlank()) collector.add(trimmed)
+        }
     }
 
     /**

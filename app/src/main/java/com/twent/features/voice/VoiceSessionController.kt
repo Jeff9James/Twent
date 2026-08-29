@@ -95,6 +95,9 @@ class VoiceSessionController(
     @Volatile
     private var userOverlaySession: Boolean? = null
 
+    @Volatile
+    private var overlayProgressLines: MutableList<String>? = null
+
     val isActive: Boolean get() = sessionJob?.isActive == true
 
     /** [VoiceSessionService] wires the tap-to-stop interceptor teardown here. */
@@ -325,6 +328,13 @@ class VoiceSessionController(
         _voiceState.value = VoiceState.Working(task)
 
         val userSession = userOverlaySession == true
+        if (userSession) {
+            overlayProgressLines = mutableListOf()
+            orchestrator.progressCollector = overlayProgressLines
+        } else {
+            overlayProgressLines = null
+            orchestrator.progressCollector = null
+        }
 
         runJob = scope.launch {
             try {
@@ -347,8 +357,14 @@ class VoiceSessionController(
             } finally {
                 if (userSession) {
                     val reply = (_voiceState.value as? VoiceState.Result)?.text.orEmpty()
-                    AppGraph.saveOverlayChatHistory(task = task, reply = reply)
+                    AppGraph.saveOverlayChatHistory(
+                        task = task,
+                        reply = reply,
+                        progressLines = overlayProgressLines.orEmpty(),
+                    )
                     userOverlaySession = null
+                    overlayProgressLines = null
+                    orchestrator.progressCollector = null
                 }
             }
         }
@@ -673,6 +689,9 @@ class VoiceSessionController(
 
     @Volatile
     private var onSessionEnd: () -> Unit = {}
+
+    @Volatile
+    private var onOverlayProgress: ((String) -> Unit)? = null
 
     private fun stopTapInterceptor() {
         interceptorStop?.invoke()
