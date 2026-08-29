@@ -19,6 +19,7 @@ import com.twent.features.guide.GuideSession
 import com.twent.features.settings.AgentSettings
 import com.twent.features.voice.VoiceState.Companion.HINT_FOLLOW_UP
 import com.twent.features.voice.VoiceState.Companion.HINT_WAKE
+import com.twent.features.AppGraph
 import com.twent.util.decodeHtmlEntities
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -58,7 +59,7 @@ import kotlinx.coroutines.runBlocking
  * to the [AgentOrchestrator] when the user wants it DONE.
  */
 class VoiceSessionController(
-    private val context: Context,
+    internal val context: Context,
     private val repository: ChatRepository,
     private val settings: AgentSettings,
     private val orchestrator: AgentOrchestrator,
