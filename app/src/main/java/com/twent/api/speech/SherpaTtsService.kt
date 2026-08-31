@@ -4,7 +4,7 @@ import android.content.Context
 
 /**
  * Phase 3: TTS wrapper for ai_sherpa AAR (sherpa-onnx TTS).
- * Mirrors STT pattern — stub keeps build green, real JNI via AAR .so.
+ * Mirrors STT pattern - stub keeps build green, real JNI via AAR .so.
  */
 class SherpaTtsService(private val context: Context) {
     @Volatile private var initialized = false

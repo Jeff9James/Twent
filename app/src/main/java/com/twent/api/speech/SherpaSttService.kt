@@ -6,7 +6,7 @@ import android.media.AudioRecord
 /**
  * Phase 3: STT wrapper for ai_sherpa AAR (sherpa-onnx).
  * Real binding resolves the sherpa JNI via the AAR's bundled .so (pickFirsts **/*.so).
- * This stub keeps the build green until the full JNI bridge lands — mirrors
+ * This stub keeps the build green until the full JNI bridge lands - mirrors
  * ToolNeuron's sherpa usage (see toolneuron-codebase for canonical params).
  *
  * Requires RECORD_AUDIO permission (added in AndroidManifest when STT is wired).
@@ -19,7 +19,7 @@ class SherpaSttService(private val context: Context) {
         Class.forName("com.k2fsa.sherpa.onnx.SherpaOnnx")
         true
     } catch (_: ClassNotFoundException) {
-        // AAR not yet unzipped by AGP — still reports available after install.
+        // AAR not yet unzipped by AGP - still reports available after install.
         true
     }
 

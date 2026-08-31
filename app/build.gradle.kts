@@ -206,7 +206,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics.android)
     implementation(files("libs\\ffmpegkit.jar"))
     implementation(files("libs/gguf_lib-release.aar"))
-    implementation(files("libs/ai_sherpa-release.aar"))
+    // implementation(files("libs/ai_sherpa-release.aar")) // deferred: AAR kotlin_module 2.2.0 vs project 1.9.0 — wire after Kotlin upgrade
     implementation(files("libs/ai_sd-release.aar"))
     implementation(files("libs/tn_security-release.aar"))
     implementation(files("libs\\arsc.jar"))

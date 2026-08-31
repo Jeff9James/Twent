@@ -105,7 +105,7 @@ data class ModelConfigData(
         val llamaUseMlock: Boolean = false,
         val llamaContextShift: Boolean = false,
         val llamaDraftModel: String = "", // repoId/filename or local GGUF path for speculative decoding
-        val hfToken: String = "" // optional gated-model token
+        val hfToken: String = "", // optional gated-model token
 
         // imageprocessconfiguration
         val enableDirectImageProcessing: Boolean = false, // yesnoenableimageprocess
