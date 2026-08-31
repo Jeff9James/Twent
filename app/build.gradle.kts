@@ -156,6 +156,10 @@ android {
 
         jniLibs {
             useLegacyPackaging = true
+            pickFirsts += "**/libtn_security.so"
+            pickFirsts += "**/libggml*.so"
+            pickFirsts += "**/libllama*.so"
+            pickFirsts += "**/*.so"
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
