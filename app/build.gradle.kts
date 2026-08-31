@@ -55,7 +55,7 @@ android {
 
     defaultConfig {
         applicationId = "com.twent"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 36
         versionCode = 61
         versionName = "1.0"
