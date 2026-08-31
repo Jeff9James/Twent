@@ -100,6 +100,12 @@ data class ModelConfigData(
 
         val llamaThreadCount: Int = 4, // thread
         val llamaContextSize: Int = 4096, // n_ctx
+        val llamaGpuLayers: Int = 0, // 0=CPU, 99=all (n_gpu_layers)
+        val llamaUseMmap: Boolean = true,
+        val llamaUseMlock: Boolean = false,
+        val llamaContextShift: Boolean = false,
+        val llamaDraftModel: String = "", // repoId/filename or local GGUF path for speculative decoding
+        val hfToken: String = "" // optional gated-model token
 
         // imageprocessconfiguration
         val enableDirectImageProcessing: Boolean = false, // yesnoenableimageprocess

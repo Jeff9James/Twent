@@ -155,6 +155,12 @@ fun ModelApiSettingsSection(
 
     var llamaThreadCountInput by remember(config.id) { mutableStateOf(config.llamaThreadCount.toString()) }
     var llamaContextSizeInput by remember(config.id) { mutableStateOf(config.llamaContextSize.toString()) }
+    var llamaGpuLayersInput by remember(config.id) { mutableStateOf(config.llamaGpuLayers.toString()) }
+    var llamaUseMmapInput by remember(config.id) { mutableStateOf(config.llamaUseMmap) }
+    var llamaUseMlockInput by remember(config.id) { mutableStateOf(config.llamaUseMlock) }
+    var llamaContextShiftInput by remember(config.id) { mutableStateOf(config.llamaContextShift) }
+    var llamaDraftModelInput by remember(config.id) { mutableStateOf(config.llamaDraftModel) }
+    var hfTokenInput by remember(config.id) { mutableStateOf(config.hfToken) }
     
     // imageprocessconfigurationstate
     var enableDirectImageProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectImageProcessing) }
@@ -188,6 +194,12 @@ fun ModelApiSettingsSection(
         val enableDirectVideoProcessing: Boolean,
         val enableGoogleSearch: Boolean,
         val enableToolCall: Boolean,
+        val llamaGpuLayers: Int = 0,
+        val llamaUseMmap: Boolean = true,
+        val llamaUseMlock: Boolean = false,
+        val llamaContextShift: Boolean = false,
+        val llamaDraftModel: String = "",
+        val hfToken: String = "",
     )
 
     suspend fun persist(state: ApiAutoSaveState) {
@@ -1480,7 +1492,19 @@ private fun LlamaSettingsBlock(
         llamaThreadCountInput: String,
         onThreadCountChange: (String) -> Unit,
         llamaContextSizeInput: String,
-        onContextSizeChange: (String) -> Unit
+        onContextSizeChange: (String) -> Unit,
+        llamaGpuLayersInput: String = "0",
+        onGpuLayersChange: (String) -> Unit = {},
+        llamaUseMmap: Boolean = true,
+        onUseMmapChange: (Boolean) -> Unit = {},
+        llamaUseMlock: Boolean = false,
+        onUseMlockChange: (Boolean) -> Unit = {},
+        llamaContextShift: Boolean = false,
+        onContextShiftChange: (Boolean) -> Unit = {},
+        llamaDraftModel: String = "",
+        onDraftModelChange: (String) -> Unit = {},
+        hfToken: String = "",
+        onHfTokenChange: (String) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsInfoBanner(text = stringResource(R.string.llama_local_model_tip))
