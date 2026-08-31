@@ -325,7 +325,13 @@ class ModelConfigManager(private val context: Context) {
             enableDirectAudioProcessing: Boolean,
             enableDirectVideoProcessing: Boolean,
             enableGoogleSearch: Boolean,
-            enableToolCall: Boolean
+            enableToolCall: Boolean,
+            llamaGpuLayers: Int = 0,
+            llamaUseMmap: Boolean = true,
+            llamaUseMlock: Boolean = false,
+            llamaContextShift: Boolean = false,
+            llamaDraftModel: String = "",
+            hfToken: String = ""
     ): ModelConfigData {
         return updateConfigInternal(configId) {
             val resolvedEnableToolCall =
@@ -343,6 +349,12 @@ class ModelConfigManager(private val context: Context) {
                     mnnThreadCount = mnnThreadCount,
                     llamaThreadCount = llamaThreadCount,
                     llamaContextSize = llamaContextSize,
+                    llamaGpuLayers = llamaGpuLayers,
+                    llamaUseMmap = llamaUseMmap,
+                    llamaUseMlock = llamaUseMlock,
+                    llamaContextShift = llamaContextShift,
+                    llamaDraftModel = llamaDraftModel,
+                    hfToken = hfToken,
                     enableDirectImageProcessing = enableDirectImageProcessing,
                     enableDirectAudioProcessing = enableDirectAudioProcessing,
                     enableDirectVideoProcessing = enableDirectVideoProcessing,
