@@ -361,6 +361,22 @@ def check_operit_nightly_release_is_optional() -> List[Check]:
     )]
 
 
+def check_phase3() -> List[Check]:
+    checks: List[Check] = []
+    for name in ["gguf_lib-release.aar", "ai_sherpa-release.aar", "ai_sd-release.aar", "tn_security-release.aar"]:
+        p = REPO_ROOT / "app" / "libs" / name
+        checks.append(Check(name=f"phase3: {name} present", passed=p.is_file(), detail=f"size={p.stat().st_size if p.is_file() else 0}"))
+    build = REPO_ROOT / "app" / "build.gradle.kts"
+    if build.is_file():
+        t = build.read_text(encoding="utf-8")
+        checks.append(Check(name="phase3: build.gradle.kts wires gguf AAR", passed="gguf_lib-release.aar" in t))
+        checks.append(Check(name="phase3: build.gradle.kts wires sherpa AAR", passed="ai_sherpa-release.aar" in t))
+        checks.append(Check(name="phase3: build.gradle.kts wires sd AAR", passed="ai_sd-release.aar" in t))
+        checks.append(Check(name="phase3: packaging pickFirsts **/*.so", passed='pickFirsts' in t and '**/*.so' in t))
+        checks.append(Check(name="phase3: packaging useLegacyPackaging true", passed="useLegacyPackaging = true" in t))
+    return checks
+
+
 def check_phase2() -> List[Check]:
     checks: List[Check] = []
     curated = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "chat" / "local" / "CuratedLocalModels.kt"
@@ -396,6 +412,7 @@ def main() -> int:
         checks += check_llama()
         checks += check_mnn()
         checks += check_phase2()
+        checks += check_phase3()
         checks += check_operit_nightly_release_is_optional()
         return write_result(checks)
     except Exception as e:
