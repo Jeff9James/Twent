@@ -5,7 +5,7 @@ import android.media.AudioRecord
 
 /**
  * Phase 3: STT wrapper for ai_sherpa AAR (sherpa-onnx).
- * Real binding resolves the sherpa JNI via the AAR's bundled .so (pickFirsts **/*.so).
+ * Real binding resolves the sherpa JNI via the AAR's bundled .so (pickFirsts - via packaging jniLibs).
  * This stub keeps the build green until the full JNI bridge lands - mirrors
  * ToolNeuron's sherpa usage (see toolneuron-codebase for canonical params).
  *
