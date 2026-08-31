@@ -361,11 +361,41 @@ def check_operit_nightly_release_is_optional() -> List[Check]:
     )]
 
 
+def check_phase2() -> List[Check]:
+    checks: List[Check] = []
+    curated = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "chat" / "local" / "CuratedLocalModels.kt"
+    hf = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "chat" / "local" / "HfApi.kt"
+    checks.append(Check(name="phase2: CuratedLocalModels.kt exists", passed=curated.is_file()))
+    checks.append(Check(name="phase2: HfApi.kt exists", passed=hf.is_file()))
+    if curated.is_file():
+        t = curated.read_text(encoding="utf-8")
+        checks.append(Check(name="phase2: curated has gemma-3-1b entry", passed="gemma-3-1b" in t.lower()))
+        checks.append(Check(name="phase2: curated has LFM2 entry", passed="lfm2" in t.lower()))
+        checks.append(Check(name="phase2: curated id = repo/filename", passed="repoId" in t and "filename" in t))
+        checks.append(Check(name="phase2: tiers low/mid/high present", passed="LOW" in t and "MID" in t and "HIGH" in t))
+    if hf.is_file():
+        t = hf.read_text(encoding="utf-8")
+        checks.append(Check(name="phase2: HfApi has searchModels", passed="searchModels" in t))
+        checks.append(Check(name="phase2: HfApi has fetchFileDetails", passed="fetchFileDetails" in t))
+        checks.append(Check(name="phase2: HfApi filters sharded GGUF", passed="RE_GGUF_SHARD" in t))
+        checks.append(Check(name="phase2: HfApi downloadUrl uses /resolve/main/", passed="/resolve/main/" in t))
+    cfg = REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "data" / "model" / "ModelConfigData.kt"
+    if cfg.is_file():
+        t = cfg.read_text(encoding="utf-8")
+        checks.append(Check(name="phase2: ModelConfigData has llamaGpuLayers", passed="llamaGpuLayers" in t))
+        checks.append(Check(name="phase2: ModelConfigData has llamaUseMmap/mlock", passed="llamaUseMmap" in t and "llamaUseMlock" in t))
+        checks.append(Check(name="phase2: ModelConfigData has llamaContextShift", passed="llamaContextShift" in t))
+        checks.append(Check(name="phase2: ModelConfigData has llamaDraftModel", passed="llamaDraftModel" in t))
+        checks.append(Check(name="phase2: ModelConfigData has hfToken", passed="hfToken" in t))
+    return checks
+
+
 def main() -> int:
     try:
         checks: List[Check] = []
         checks += check_llama()
         checks += check_mnn()
+        checks += check_phase2()
         checks += check_operit_nightly_release_is_optional()
         return write_result(checks)
     except Exception as e:
