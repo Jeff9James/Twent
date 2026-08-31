@@ -600,7 +600,8 @@ sealed class Screen(
         ) {
             ModelConfigScreen(
                 onBackPressed = onGoBack,
-                navigateToMnnModelDownload = { navigateTo(MnnModelDownload) }
+                navigateToMnnModelDownload = { navigateTo(MnnModelDownload) },
+                navigateToLocalModelDownload = { navigateTo(LocalModelDownload) }
             )
         }
     }
@@ -656,6 +657,23 @@ sealed class Screen(
             onGestureConsumed: (Boolean) -> Unit
         ) {
             MnnModelDownloadScreen(onBackPressed = onGoBack)
+        }
+    }
+
+    data object LocalModelDownload :
+        Screen(parentScreen = Settings, navItem = NavItem.Settings, titleRes = R.string.llama_model_download) {
+        @Composable
+        override fun Content(
+            navController: NavController,
+            navigateTo: ScreenNavigationHandler,
+            updateNavItem: NavItemChangeHandler,
+            onGoBack: () -> Unit,
+            hasBackgroundImage: Boolean,
+            onLoading: (Boolean) -> Unit,
+            onError: (String) -> Unit,
+            onGestureConsumed: (Boolean) -> Unit
+        ) {
+            com.twent.ui.features.settings.screens.LocalModelDownloadScreen(onBack = onGoBack)
         }
     }
 

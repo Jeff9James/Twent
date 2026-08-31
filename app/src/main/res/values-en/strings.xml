@@ -2978,8 +2978,8 @@
     <string name="provider_openai_generic">OpenAI (Generic)</string>
     <string name="provider_other">Other Providers</string>
     <string name="provider_doubao">Doubao</string>
-    <string name="provider_llama_cpp">llama.cpp Local Inference</string>
-    <string name="provider_mnn">MNN Local Inference</string>
+    <string name="provider_llama_cpp">Local Inference</string>
+    <string name="provider_mnn">Local Inference (Legacy MNN)</string>
     <string name="select_api_provider_title">Select API Provider</string>
     <string name="search_providers">Search providers</string>
     <!-- llama.cpp Local Inference -->
@@ -2987,6 +2987,7 @@
     <string name="llama_local_model_download_tip">llama.cpp models must be downloaded manually (.gguf). Put the model file in the folder below, then enter the file name in “Model name”:</string>
     <string name="llama_local_model_dir">Default model folder: %1$s</string>
     <string name="llama_select_downloaded_model">Select downloaded model</string>
+    <string name="llama_model_download">Download Models</string>
     <string name="llama_thread_count">Thread count</string>
     <string name="llama_context_size">Context size</string>
     <!-- ModelParametersSection strings -->

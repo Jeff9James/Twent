@@ -63,7 +63,8 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun ModelConfigScreen(
     onBackPressed: () -> Unit = {},
-    navigateToMnnModelDownload: (() -> Unit)? = null
+    navigateToMnnModelDownload: (() -> Unit)? = null,
+    navigateToLocalModelDownload: (() -> Unit)? = navigateToMnnModelDownload
 ) {
     val context = LocalContext.current
     val configManager = remember { ModelConfigManager(context) }
@@ -662,7 +663,8 @@ fun ModelConfigScreen(
                         configManager = configManager,
                         showNotification = { message -> showNotification(message) },
                         onSaveRequested = { saveFunction -> saveApiSettings = saveFunction },
-                        navigateToMnnModelDownload = navigateToMnnModelDownload
+                        navigateToMnnModelDownload = navigateToMnnModelDownload,
+                        navigateToLocalModelDownload = navigateToLocalModelDownload
                     )
                 }
 

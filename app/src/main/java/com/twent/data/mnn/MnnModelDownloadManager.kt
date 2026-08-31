@@ -118,8 +118,9 @@ class MnnModelDownloadManager private constructor(private val context: Context) 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     
     private val okHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
     
     private val json = Json {
@@ -236,23 +237,60 @@ class MnnModelDownloadManager private constructor(private val context: Context) 
     }
     
     suspend fun fetchModelList(): Result<List<MnnModel>> = withContext(Dispatchers.IO) {
-        try {
-            val request = Request.Builder().url(MODEL_MARKET_URL).build()
-            val response = okHttpClient.newCall(request).execute()
-            
-            if (!response.isSuccessful) {
-                return@withContext loadFromCache()
+        var lastException: Exception? = null
+        // 3 attempts with backoff — meta.alicdn.com is GFW-flaky and returns Connection reset.
+        for (attempt in 1..3) {
+            try {
+                val request = Request.Builder()
+                    .url(MODEL_MARKET_URL)
+                    .header("User-Agent", "Twent/1.0 (Android)")
+                    .header("Accept", "application/json")
+                    .header("Connection", "close")
+                    .build()
+                val response = okHttpClient.newCall(request).execute()
+                
+                if (!response.isSuccessful) {
+                    AppLogger.w(TAG, "fetchModelList HTTP ${response.code} attempt $attempt/3")
+                    lastException = Exception("HTTP ${response.code}")
+                    // try cache before retrying
+                    val cached = loadFromCache()
+                    if (cached.isSuccess && cached.getOrNull()?.isNotEmpty() == true) return@withContext cached
+                    if (attempt < 3) { Thread.sleep(800L * attempt); continue }
+                    return@withContext cached
+                }
+                
+                val jsonString = response.body?.string() ?: ""
+                if (jsonString.isBlank()) {
+                    lastException = Exception("Empty response")
+                    if (attempt < 3) { Thread.sleep(800L * attempt); continue }
+                    return@withContext loadFromCache()
+                }
+                val marketData = json.decodeFromString<ModelMarketData>(jsonString)
+                saveToCache(jsonString)
+                return@withContext Result.success(marketData.models)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "fetchModelList attempt $attempt/3 failed: ${e.javaClass.simpleName}: ${e.message}", e)
+                lastException = e
+                if (attempt < 3) {
+                    try { Thread.sleep(800L * attempt) } catch (_: InterruptedException) {}
+                    continue
+                }
             }
-            
-            val jsonString = response.body?.string() ?: ""
-            val marketData = json.decodeFromString<ModelMarketData>(jsonString)
-            saveToCache(jsonString)
-            return@withContext Result.success(marketData.models)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "getmodellistfailed", e)
-            val cachedResult = loadFromCache()
-            return@withContext if (cachedResult.isSuccess) cachedResult else Result.failure(e)
         }
+        // Final fallback: cache -> local downloaded models as synthetic entries -> failure
+        val cachedResult = loadFromCache()
+        if (cachedResult.isSuccess && cachedResult.getOrNull()?.isNotEmpty() == true) return@withContext cachedResult
+        // No cache: synthesize entries from already-downloaded local folders so UI is not empty
+        try {
+            val local = getDownloadedModels().map { dir ->
+                MnnModel(modelName = dir.name, size_gb = 0.0, tags = listOf("local"), sources = emptyMap(), description = "Downloaded")
+            }
+            if (local.isNotEmpty()) {
+                AppLogger.w(TAG, "fetchModelList falling back to ${local.size} local models after network failure")
+                return@withContext Result.success(local)
+            }
+        } catch (_: Exception) {}
+        return@withContext Result.failure(lastException ?: Exception(context.getString(R.string.mnn_no_cache_data)))
     }
     
     private fun saveToCache(jsonString: String) {

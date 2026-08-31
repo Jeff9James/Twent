@@ -81,7 +81,8 @@ fun ModelApiSettingsSection(
         configManager: ModelConfigManager,
         showNotification: (String) -> Unit,
         onSaveRequested: (() -> Unit) -> Unit = {},
-        navigateToMnnModelDownload: (() -> Unit)? = null
+        navigateToMnnModelDownload: (() -> Unit)? = null,
+        navigateToLocalModelDownload: (() -> Unit)? = navigateToMnnModelDownload
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -490,7 +491,8 @@ fun ModelApiSettingsSection(
                         if (input.isEmpty() || input.toIntOrNull() != null) {
                             llamaContextSizeInput = input
                         }
-                    }
+                    },
+                    navigateToLocalModelDownload = navigateToLocalModelDownload
                 )
             } else {
                 if (endpointOptions != null) {
@@ -1505,9 +1507,25 @@ private fun LlamaSettingsBlock(
         onDraftModelChange: (String) -> Unit = {},
         hfToken: String = "",
         onHfTokenChange: (String) -> Unit = {},
+        navigateToLocalModelDownload: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsInfoBanner(text = stringResource(R.string.llama_local_model_tip))
+
+        navigateToLocalModelDownload?.let { navigate ->
+            Button(
+                onClick = navigate,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(R.string.llama_model_download))
+            }
+        }
 
         SettingsInfoBanner(
             text =
@@ -1561,7 +1579,9 @@ private fun ApiProviderDialog(
         onDismissRequest: () -> Unit,
         onProviderSelected: (ApiProviderType) -> Unit
 ) {
-    val providers = ApiProviderType.values()
+    // Unified local inference: hide legacy MNN entry — LLAMA_CPP is the single "Local Inference".
+    // MNN configs remain functional via factory/migration, but new picks go through LLAMA_CPP.
+    val providers = ApiProviderType.values().filter { it != ApiProviderType.MNN }
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     

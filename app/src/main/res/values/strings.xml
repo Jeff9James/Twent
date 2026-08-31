@@ -1847,7 +1847,8 @@
 <string name="llama_local_model_download_tip">Llama Local Model Download Tip</string>
 <string name="llama_local_model_tip">Llama Local Model Tip</string>
 <string name="llama_select_downloaded_model">Llama Select Downloaded Model</string>
-<string name="llama_thread_count">Llama Thread Count</string>
+<string name="llama_model_download">Download Models</string>
+    <string name="llama_thread_count">Llama Thread Count</string>
 <string name="load_folder_failed">Load Folder Failed</string>
 <string name="load_more_history">Load More History</string>
 <string name="loading_app_state">Loading App State</string>
@@ -2978,10 +2979,10 @@
     <string name="provider_opencode_go">Opencode Go</string>
     <string name="provider_nvidia_nims_gateway">NVIDIA NIMS Gateway</string>
         <string name="provider_nous">Nous Research</string>
-    <string name="provider_llama_cpp">Provider Llama Cpp</string>
+    <string name="provider_llama_cpp">Local Inference</string>
 <string name="provider_lmstudio">Provider Lmstudio</string>
 <string name="provider_mistral">Provider Mistral</string>
-<string name="provider_mnn">Provider Mnn</string>
+<string name="provider_mnn">Local Inference (Legacy MNN)</string>
 <string name="provider_moonshot">Provider Moonshot</string>
 <string name="provider_openai">Provider Openai</string>
 <string name="provider_openai_generic">Provider Openai Generic</string>
