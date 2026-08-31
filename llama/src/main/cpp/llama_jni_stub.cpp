@@ -371,6 +371,11 @@ Java_com_ai_assistance_llama_LlamaNative_nativeGetUnavailableReason(JNIEnv * env
     return env->NewStringUTF("");
 }
 
+// Forward-declare so the legacy wrapper (defined first) can call the extended entrypoint.
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_ai_assistance_llama_LlamaNative_nativeCreateSessionEx(
+        JNIEnv *, jclass, jstring, jstring, jint, jint, jint, jboolean, jboolean);
+
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_ai_assistance_llama_LlamaNative_nativeCreateSession(JNIEnv * env, jclass clazz, jstring pathModel, jint nThreads, jint nCtx) {
     (void) clazz;
