@@ -1,6 +1,6 @@
 name: Build App
 
-on:
+"on":
   push:
     # Trigger only for main branch.
     branches: [ main, master ]
@@ -26,6 +26,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      # Pre-flight: verify the local-inference build graph is healthy (submodules
+      # populated, JNI symbols aligned, MNN LLM engine sources present). Fails fast
+      # before the multi-minute Gradle build.
+      - name: Local smoke test (local-inference build graph)
+        run: |
+          python tests/local_smoke/run.py
+          cat tests/local_smoke/out/result.json
 
       - name: Setup JDK
         uses: actions/setup-java@v4
