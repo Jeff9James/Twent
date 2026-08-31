@@ -12,6 +12,19 @@ object LlamaNative {
 
     @JvmStatic external fun nativeCreateSession(pathModel: String, nThreads: Int, nCtx: Int): Long
 
+    // Phase 1: extended engine knobs — mirrors
+    // Java_com_ai_assistance_llama_LlamaNative_nativeCreateSessionEx
+    //   (pathModel, pathDraftModel, nThreads, nCtx, nGpuLayers, useMmap, useMlock)
+    @JvmStatic external fun nativeCreateSessionEx(
+        pathModel: String,
+        pathDraftModel: String?,
+        nThreads: Int,
+        nCtx: Int,
+        nGpuLayers: Int,
+        useMmap: Boolean,
+        useMlock: Boolean
+    ): Long
+
     @JvmStatic external fun nativeReleaseSession(sessionPtr: Long)
 
     @JvmStatic external fun nativeCancel(sessionPtr: Long)
@@ -45,6 +58,13 @@ object LlamaNative {
         maxTokens: Int,
         callback: GenerationCallback
     ): Boolean
+
+    // Phase 1: engine-knob helpers
+    @JvmStatic external fun nativeSetContextShift(sessionPtr: Long, enabled: Boolean): Boolean
+
+    @JvmStatic external fun nativeExtractThinking(text: String): String?
+
+    @JvmStatic external fun nativeGetBackendInfo(): String
 
     interface GenerationCallback {
         fun onToken(token: String): Boolean

@@ -208,6 +208,55 @@ def check_llama() -> List[Check]:
             passed=declares_llama_api,
         ))
 
+    # Phase 1: engine-knob surface
+    if cpp_stub.is_file():
+        stub_text = cpp_stub.read_text(encoding="utf-8")
+        # Struct extensions
+        has_draft = "draftModel" in stub_text and "draftCtx" in stub_text and "draftSampler" in stub_text
+        checks.append(Check(name="llama: LlamaSessionNative has draft fields", passed=has_draft))
+        has_context_shift = "contextShift" in stub_text
+        checks.append(Check(name="llama: LlamaSessionNative has contextShift flag", passed=has_context_shift))
+        has_logw = "#define LOGW" in stub_text
+        checks.append(Check(name="llama: LOGW macro defined", passed=has_logw))
+        # Extended create signature
+        has_create_ex = "nativeCreateSessionEx" in stub_text
+        checks.append(Check(name="llama: nativeCreateSessionEx defined (both branches)", passed=has_create_ex))
+        has_set_shift = "nativeSetContextShift" in stub_text
+        checks.append(Check(name="llama: nativeSetContextShift defined (both branches)", passed=has_set_shift))
+        has_extract = "nativeExtractThinking" in stub_text
+        checks.append(Check(name="llama: nativeExtractThinking defined (both branches)", passed=has_extract))
+        has_backend = "nativeGetBackendInfo" in stub_text
+        checks.append(Check(name="llama: nativeGetBackendInfo defined (both branches)", passed=has_backend))
+        # Engine param wiring
+        has_gpu_layers = "n_gpu_layers" in stub_text
+        checks.append(Check(name="llama: n_gpu_layers wired via mparams", passed=has_gpu_layers))
+        has_mmap = "use_mmap" in stub_text
+        checks.append(Check(name="llama: use_mmap wired", passed=has_mmap))
+        has_mlock = "use_mlock" in stub_text
+        checks.append(Check(name="llama: use_mlock wired", passed=has_mlock))
+        # Speculative + shift handling
+        has_spec = "generateStreamWithDraft" in stub_text
+        checks.append(Check(name="llama: speculative decoding path present", passed=has_spec))
+        has_shift_handling = "llama_memory_seq_rm" in stub_text and "llama_memory_seq_add" in stub_text
+        checks.append(Check(name="llama: context-shift eviction uses memory API", passed=has_shift_handling))
+        has_abort_draft = "draftCtx" in stub_text and "abort_callback" in stub_text
+        checks.append(Check(name="llama: draft context has abort_callback", passed=has_abort_draft))
+
+    # Kotlin mirror checks
+    if native_kt.is_file():
+        kt_text = native_kt.read_text(encoding="utf-8")
+        checks.append(Check(name="llama: LlamaNative.kt declares nativeCreateSessionEx", passed="nativeCreateSessionEx" in kt_text))
+        checks.append(Check(name="llama: LlamaNative.kt declares nativeSetContextShift", passed="nativeSetContextShift" in kt_text))
+        checks.append(Check(name="llama: LlamaNative.kt declares nativeExtractThinking", passed="nativeExtractThinking" in kt_text))
+        checks.append(Check(name="llama: LlamaNative.kt declares nativeGetBackendInfo", passed="nativeGetBackendInfo" in kt_text))
+        session_kt = llama_dir / "src" / "main" / "java" / "com" / "ai" / "assistance" / "llama" / "LlamaSession.kt"
+        if session_kt.is_file():
+            s_text = session_kt.read_text(encoding="utf-8")
+            checks.append(Check(name="llama: LlamaSession.kt has createOptimized()", passed="createOptimized" in s_text))
+            checks.append(Check(name="llama: LlamaSession.kt has setContextShift()", passed="setContextShift" in s_text))
+            checks.append(Check(name="llama: LlamaSession.kt keeps legacy create() signature", passed="fun create(" in s_text))
+            checks.append(Check(name="llama: LlamaSession.kt has getBackendInfo()/extractThinking", passed="getBackendInfo" in s_text and "extractThinking" in s_text))
+
     return checks
 
 

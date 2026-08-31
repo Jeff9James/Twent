@@ -20,6 +20,38 @@ class LlamaSession private constructor(
             if (ptr == 0L) return null
             return LlamaSession(ptr)
         }
+
+        /**
+         * Phase 1: optimized creator mirroring PocketPal engine knobs.
+         * Keeps [create] intact for legacy callers (LlamaProvider).
+         *
+         * @param nGpuLayers 99 = offload all layers; 0 = CPU only.
+         * @param useMmap false on Android per PocketPal (repack style).
+         * @param useMlock true = lock weights in RAM.
+         * @param draftModelPath null = no speculative decoding.
+         */
+        fun createOptimized(
+            pathModel: String,
+            nThreads: Int,
+            nCtx: Int,
+            nGpuLayers: Int = 0,
+            useMmap: Boolean = true,
+            useMlock: Boolean = false,
+            draftModelPath: String? = null
+        ): LlamaSession? {
+            if (!isAvailable()) return null
+            val ptr = LlamaNative.nativeCreateSessionEx(
+                pathModel, draftModelPath, nThreads, nCtx, nGpuLayers, useMmap, useMlock
+            )
+            if (ptr == 0L) return null
+            return LlamaSession(ptr)
+        }
+
+        fun getBackendInfo(): String = runCatching { LlamaNative.nativeGetBackendInfo() }
+            .getOrDefault("llama.cpp backend unavailable")
+
+        fun extractThinking(text: String): String = runCatching { LlamaNative.nativeExtractThinking(text) }
+            .getOrDefault(text) ?: text
     }
 
     @Volatile
@@ -101,6 +133,13 @@ class LlamaSession private constructor(
             presencePenalty,
             penaltyLastN
         )
+    }
+
+    fun setContextShift(enabled: Boolean): Boolean {
+        synchronized(lock) {
+            checkValid()
+            return LlamaNative.nativeSetContextShift(sessionPtr, enabled)
+        }
     }
 
     fun cancel() {
