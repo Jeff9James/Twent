@@ -374,6 +374,26 @@ def check_phase3() -> List[Check]:
         checks.append(Check(name="phase3: build.gradle.kts wires sd AAR", passed="ai_sd-release.aar" in t))
         checks.append(Check(name="phase3: packaging pickFirsts **/*.so", passed='pickFirsts' in t and '**/*.so' in t))
         checks.append(Check(name="phase3: packaging useLegacyPackaging true", passed="useLegacyPackaging = true" in t))
+    # phase3 stubs
+    for p, label in [
+        (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "speech" / "SherpaSttService.kt", "SherpaSttService.kt"),
+        (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "speech" / "SherpaTtsService.kt", "SherpaTtsService.kt"),
+        (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "vision" / "StableDiffusionService.kt", "StableDiffusionService.kt"),
+    ]:
+        checks.append(Check(name=f"phase3: {label} exists", passed=p.is_file()))
+    return checks
+
+
+def check_phase4() -> List[Check]:
+    checks: List[Check] = []
+    for p, label in [
+        (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "api" / "chat" / "local" / "HfSearchViewModel.kt", "HfSearchViewModel.kt"),
+        (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "twent" / "ui" / "features" / "benchmark" / "BenchmarkViewModel.kt", "BenchmarkViewModel.kt"),
+    ]:
+        checks.append(Check(name=f"phase4: {label} exists", passed=p.is_file()))
+        if p.is_file():
+            t = p.read_text(encoding="utf-8")
+            checks.append(Check(name=f"phase4: {label} has ViewModel", passed="ViewModel" in t))
     return checks
 
 
@@ -413,6 +433,7 @@ def main() -> int:
         checks += check_mnn()
         checks += check_phase2()
         checks += check_phase3()
+        checks += check_phase4()
         checks += check_operit_nightly_release_is_optional()
         return write_result(checks)
     except Exception as e:
