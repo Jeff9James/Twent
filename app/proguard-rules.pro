@@ -120,3 +120,15 @@
 -dontwarn net.i2p.crypto.eddsa.**
 -dontwarn autovalue.shaded.com.squareup.javapoet.$
 -dontwarn org.apache.sshd.common.util.security.eddsa.**
+
+# ToolNeuron AARs are built with Kotlin 2.2 (metadata 2.2.0) while app is on 1.9;
+# keep their code and suppress the coroutine-internal mismatch until Kotlin upgrade.
+-keep class com.dark.gguf_lib.** { *; }
+-keep class com.dark.sherpa.** { *; }
+-keep class com.dark.sd.** { *; }
+-keep class com.dark.tn_security.** { *; }
+-keep class kotlin.coroutines.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-dontwarn kotlin.coroutines.jvm.internal.SpillingKt
+-dontwarn kotlin.coroutines.**
+-dontwarn kotlinx.coroutines.**
