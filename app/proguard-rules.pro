@@ -132,3 +132,17 @@
 -dontwarn kotlin.coroutines.jvm.internal.SpillingKt
 -dontwarn kotlin.coroutines.**
 -dontwarn kotlinx.coroutines.**
+
+# Llama JNI — nativeGetMethodID("onToken","(Ljava/lang/String;)Z") is literal.
+# R8 renames the interface/anon impl to ae.a and strips the method → NoSuchMethodError.
+-keep class com.ai.assistance.llama.** { *; }
+-keep interface com.ai.assistance.llama.LlamaNative$GenerationCallback { *; }
+-keepclassmembers class * implements com.ai.assistance.llama.LlamaNative$GenerationCallback {
+    public boolean onToken(java.lang.String);
+}
+-keepclasseswithmembers class * {
+    native <methods>;
+}
+# Keep Llama provider stack so R8 does not inline/obfuscate the dispatcher that calls withContext
+-keep class com.twent.api.chat.llmprovider.LlamaProvider { *; }
+-keep class com.twent.api.chat.llmprovider.LlamaProvider$* { *; }
