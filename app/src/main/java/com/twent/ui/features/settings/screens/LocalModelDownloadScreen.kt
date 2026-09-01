@@ -276,7 +276,23 @@ fun LocalModelDownloadScreen(
                         }
                     }
                     if (!isActive) { tmp.delete(); throw kotlinx.coroutines.CancellationException("Cancelled") }
-                    tmp.renameTo(dest)
+                    // Validate GGUF magic — HF gated/404 HTML saved as .gguf causes native SIGABRT -> silent "has a bug" toast
+                    val valid = try {
+                        tmp.inputStream().use { ins ->
+                            val hdr = ByteArray(4)
+                            if (ins.read(hdr) != 4) false
+                            else hdr[0] == 'G'.code.toByte() && hdr[1] == 'G'.code.toByte() && hdr[2] == 'U'.code.toByte() && hdr[3] == 'F'.code.toByte()
+                        }
+                    } catch (_: Exception) { false }
+                    if (!valid && dest.absolutePath.endsWith(".gguf", true)) {
+                        tmp.delete()
+                        throw Exception("Downloaded file is not a valid GGUF (gated model or 404 HTML). If gated, set HF token in settings and retry.")
+                    }
+                    // rename may fail across volumes — fallback to copy-then-delete
+                    if (!tmp.renameTo(dest)) {
+                        tmp.inputStream().use { inp -> dest.outputStream().use { out -> inp.copyTo(out) } }
+                        tmp.delete()
+                    }
                 }
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, "Downloaded $fileName", Toast.LENGTH_SHORT).show()

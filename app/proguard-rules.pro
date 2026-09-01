@@ -135,14 +135,20 @@
 
 # Llama JNI — nativeGetMethodID("onToken","(Ljava/lang/String;)Z") is literal.
 # R8 renames the interface/anon impl to ae.a and strips the method → NoSuchMethodError.
+# Broadened: anon is synth in both llama module and provider dispatch (R8 fullMode
+# renames even -keep members if signature misses final).
 -keep class com.ai.assistance.llama.** { *; }
+-keep class com.twent.api.chat.llmprovider.** { *; }
 -keep interface com.ai.assistance.llama.LlamaNative$GenerationCallback { *; }
 -keepclassmembers class * implements com.ai.assistance.llama.LlamaNative$GenerationCallback {
-    public boolean onToken(java.lang.String);
+    boolean onToken(java.lang.String);
+    <methods>;
 }
+-keepclassmembers class com.ai.assistance.llama.LlamaSession$* { *; }
 -keepclasseswithmembers class * {
     native <methods>;
 }
 # Keep Llama provider stack so R8 does not inline/obfuscate the dispatcher that calls withContext
 -keep class com.twent.api.chat.llmprovider.LlamaProvider { *; }
 -keep class com.twent.api.chat.llmprovider.LlamaProvider$* { *; }
+-keepattributes InnerClasses,EnclosingMethod

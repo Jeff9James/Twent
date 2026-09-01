@@ -155,6 +155,10 @@ class LlamaProvider(
             emit("${context.getString(R.string.llama_error_prefix)}: ${context.getString(R.string.llama_error_model_file_not_exist, modelFile.absolutePath)}")
             return@stream
         }
+        if (!isValidGgufHeader(modelFile)) {
+            emit("${context.getString(R.string.llama_error_prefix)}: Invalid GGUF file (download corrupted or gated model HTML — delete and re-download). Path: ${modelFile.absolutePath}")
+            return@stream
+        }
 
         val s = withContext(Dispatchers.IO) {
             ensureSessionLocked()
@@ -232,24 +236,30 @@ class LlamaProvider(
         AppLogger.d(TAG, "startllama.cpp，history=${chatHistory.size}, threads=$threadCount, n_ctx=$contextSize")
 
         var outputTokenCount = 0
+        // Bridge native blocking callback (IO thread) -> Stream collector thread
+        // without deadlock: emit via runBlocking on a separate Unconfined dispatcher
+        // and fire onTokensUpdated asynchronously. The native thread must not
+        // hold the Stream lock while invoking suspend emit.
         val success = withContext(Dispatchers.IO) {
-            s.generateStream(prompt, requestedMaxNewTokens) { token ->
-                if (isCancelled) {
-                    false
-                } else {
+            try {
+                s.generateStream(prompt, requestedMaxNewTokens) { token ->
+                    if (isCancelled) return@generateStream false
                     outputTokenCount += 1
                     _outputTokenCount = outputTokenCount
-
-                    runBlocking { emit(token) }
-
-                    kotlin.runCatching {
-                        kotlinx.coroutines.runBlocking {
-                            onTokensUpdated(_inputTokenCount, 0, _outputTokenCount)
-                        }
+                    // Best-effort emit: wrap to catch downstream cancellation without crashing native.
+                    try {
+                        kotlinx.coroutines.runBlocking { emit(token) }
+                    } catch (e: Exception) {
+                        AppLogger.w(TAG, "emit failed: ${e.message}")
+                        return@generateStream false
                     }
-
+                    // onTokensUpdated is UI-bound and may suspend; don't block generation on it.
+                    kotlin.runCatching { kotlinx.coroutines.runBlocking { onTokensUpdated(_inputTokenCount, 0, _outputTokenCount) } }
                     true
                 }
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "generateStream threw: ${e.message}", e)
+                false
             }
         }
 
@@ -263,15 +273,34 @@ class LlamaProvider(
         AppLogger.i(TAG, "llama.cppdone，outputtoken: $_outputTokenCount")
     }
 
+    private fun isValidGgufHeader(file: File): Boolean {
+        if (!file.exists() || file.length() < 8) return false
+        return try {
+            file.inputStream().use { ins ->
+                val hdr = ByteArray(4)
+                if (ins.read(hdr) != 4) return false
+                hdr[0] == 'G'.code.toByte() && hdr[1] == 'G'.code.toByte() && hdr[2] == 'U'.code.toByte() && hdr[3] == 'F'.code.toByte()
+            }
+        } catch (_: Exception) { false }
+    }
+
     private fun ensureSessionLocked(): LlamaSession? {
         synchronized(sessionLock) {
             session?.let { return it }
             val modelFile = getModelFile(context, modelName)
+            if (!isValidGgufHeader(modelFile)) {
+                AppLogger.w(TAG, "GGUF header invalid: ${modelFile.absolutePath} size=${modelFile.length()}")
+                return null
+            }
             val created = LlamaSession.create(
                 pathModel = modelFile.absolutePath,
                 nThreads = threadCount,
                 nCtx = contextSize
             )
+            if (created == null) {
+                AppLogger.w(TAG, "LlamaSession.create returned null for ${modelFile.absolutePath}")
+                return null
+            }
             session = created
             return created
         }

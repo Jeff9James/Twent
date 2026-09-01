@@ -1028,46 +1028,57 @@ Java_com_ai_assistance_llama_LlamaNative_nativeGenerateStream(JNIEnv * env, jcla
 
     int32_t n_past = 0;
 
-    // Evaluate prompt
-    llama_batch batch = llama_batch_get_one(promptTokens.data(), static_cast<int32_t>(promptTokens.size()));
-    // llama_batch_get_one() may leave batch.logits == nullptr (default behavior is: only last token outputs logits)
-    // so never write to it unless it's allocated.
-    if (batch.logits != nullptr && batch.n_tokens > 0) {
-        batch.logits[batch.n_tokens - 1] = 1;
-    }
-
+    // Evaluate prompt in chunks of n_batch to avoid GGML_ASSERT(batch.size <= n_batch)
+    // when history grows. After multiple messages the templated prompt easily exceeds
+    // the default 512-batch limit → native SIGABRT → silent "has a bug / clear cache".
     if (llama_model_has_encoder(session->model)) {
-        if (llama_encode(session->ctx, batch) != 0) {
-            LOGE("llama_encode failed");
-            return JNI_FALSE;
+        // Encoder models: still chunk the batch through llama_encode
+        const int32_t totalPrompt = static_cast<int32_t>(promptTokens.size());
+        const int32_t CHUNK = 512;
+        for (int32_t off = 0; off < totalPrompt; off += CHUNK) {
+            int32_t cur = std::min(CHUNK, totalPrompt - off);
+            llama_batch batch = llama_batch_get_one(promptTokens.data() + off, cur);
+            if (batch.logits != nullptr && batch.n_tokens > 0) {
+                for (int i = 0; i < batch.n_tokens; i++) batch.logits[i] = 0;
+                batch.logits[batch.n_tokens - 1] = (off + cur == totalPrompt) ? 1 : 0;
+            }
+            if (llama_encode(session->ctx, batch) != 0) {
+                LOGE("llama_encode chunk failed off=%d cur=%d", off, cur);
+                return JNI_FALSE;
+            }
+            if (session->cancel.load()) { LOGI("encode cancelled"); return JNI_FALSE; }
         }
-
         llama_token decoder_start_token_id = llama_model_decoder_start_token(session->model);
-        if (decoder_start_token_id == -1) {
-            decoder_start_token_id = llama_vocab_bos(vocab);
+        if (decoder_start_token_id == -1) decoder_start_token_id = llama_vocab_bos(vocab);
+        llama_batch dBatch = llama_batch_get_one(&decoder_start_token_id, 1);
+        if (dBatch.logits != nullptr) dBatch.logits[0] = 1;
+        int32_t retD = llama_decode(session->ctx, dBatch);
+        if (retD != 0 && retD != 1) { LOGE("decode after encode failed ret=%d", retD); return JNI_FALSE; }
+        n_past = 1;
+    } else {
+        const int32_t totalPrompt = static_cast<int32_t>(promptTokens.size());
+        const int32_t CHUNK = 512;
+        for (int32_t off = 0; off < totalPrompt; ) {
+            int32_t cur = std::min(CHUNK, totalPrompt - off);
+            llama_batch batch = llama_batch_get_one(promptTokens.data() + off, cur);
+            if (batch.logits != nullptr && batch.n_tokens > 0) {
+                for (int i = 0; i < batch.n_tokens; i++) batch.logits[i] = 0;
+                batch.logits[batch.n_tokens - 1] = (off + cur == totalPrompt) ? 1 : 0;
+            }
+            if (batch.pos != nullptr) {
+                for (int32_t i = 0; i < cur; i++) batch.pos[i] = static_cast<llama_pos>(off + i);
+            }
+            int32_t ret = llama_decode(session->ctx, batch);
+            if (ret != 0 && ret != 1) {
+                if (ret == 2) LOGI("decode aborted (prompt chunk off=%d)", off);
+                else LOGE("llama_decode chunk failed off=%d cur=%d ret=%d", off, cur, ret);
+                return JNI_FALSE;
+            }
+            if (session->cancel.load()) { LOGI("prompt decode cancelled"); return JNI_FALSE; }
+            off += cur;
         }
-
-        batch = llama_batch_get_one(&decoder_start_token_id, 1);
-        if (batch.logits != nullptr) {
-            batch.logits[0] = 1;
-        }
+        n_past = totalPrompt;
     }
-
-    int32_t ret = llama_decode(session->ctx, batch);
-    if (ret != 0 && ret != 1) {
-        // 1 is a warning; 2 is aborted
-        if (ret == 2) {
-            LOGI("decode aborted (prompt)");
-        } else {
-            LOGE("llama_decode failed for prompt ret=%d", ret);
-        }
-        return JNI_FALSE;
-    }
-
-    // n_past for subsequent single-token decoding
-    n_past = llama_model_has_encoder(session->model)
-        ? 1
-        : static_cast<int32_t>(promptTokens.size());
 
     // Generation loop
     int maxNew = maxTokens <= 0 ? 256 : static_cast<int>(maxTokens);
