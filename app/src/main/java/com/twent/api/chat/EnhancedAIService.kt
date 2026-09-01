@@ -1394,6 +1394,9 @@ class EnhancedAIService private constructor(private val context: Context) {
         val chatModelHasDirectImage = config.enableDirectImageProcessing
         val chatModelHasDirectAudio = config.enableDirectAudioProcessing
         val chatModelHasDirectVideo = config.enableDirectVideoProcessing
+        // Gospel: ToolNeuron + PocketPal disable tools/memory for local gguf small models
+        val isLocal = config.apiProviderType == com.twent.data.model.ApiProviderType.LLAMA_CPP
+                || config.apiProviderType == com.twent.data.model.ApiProviderType.MNN
 
         return conversationService.prepareConversationHistory(
                 chatHistory,
@@ -1414,7 +1417,8 @@ class EnhancedAIService private constructor(private val context: Context) {
                 chatModelHasDirectVideo,
                 useToolCallApi,
                 chatModelHasDirectImage,
-                functionType
+                functionType,
+                isLocalProvider = isLocal
         )
     }
 
@@ -1464,6 +1468,14 @@ class EnhancedAIService private constructor(private val context: Context) {
      */
     private suspend fun getAvailableToolsForFunction(functionType: FunctionType): List<ToolPrompt>? {
         return try {
+            val config = multiServiceManager.getModelConfigForFunction(functionType)
+            // Gospel: local gguf models are weak — ToolNeuron/PocketPal disable tools for local
+            // Sending 80+ tool definitions to a 0.5B model overflows n_ctx and stalls TTFT.
+            if (config.apiProviderType == com.twent.data.model.ApiProviderType.LLAMA_CPP
+                || config.apiProviderType == com.twent.data.model.ApiProviderType.MNN) {
+                AppLogger.d(TAG, "local provider ${config.apiProviderType} — suppressing tools (gospel: weak local model)")
+                return null
+            }
             val enableTools = apiPreferences.enableToolsFlow.first()
             val enableMemoryQuery = apiPreferences.enableMemoryQueryFlow.first()
 
@@ -1471,8 +1483,6 @@ class EnhancedAIService private constructor(private val context: Context) {
                 AppLogger.d(TAG, "globalsettingsdisabledtooland，nextnotTool Calltool")
                 return null
             }
-
-            val config = multiServiceManager.getModelConfigForFunction(functionType)
 
             // checkyesnoenableTool Call
             if (!config.enableToolCall) {

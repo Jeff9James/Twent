@@ -12,10 +12,12 @@ import com.twent.util.stream.Stream
 import com.twent.util.stream.stream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class LlamaProvider(
     private val context: Context,
@@ -27,14 +29,12 @@ class LlamaProvider(
 
     companion object {
         private const val TAG = "LlamaProvider"
-
         fun getModelsDir(): File {
             return File(
                 com.twent.util.TwentPaths.downloadsDir(),
                 "models/llama"
             )
         }
-
         fun getModelFile(_context: Context, modelName: String): File {
             return File(getModelsDir(), modelName)
         }
@@ -90,12 +90,10 @@ class LlamaProvider(
         if (!LlamaSession.isAvailable()) {
             return@withContext Result.failure(Exception(LlamaSession.getUnavailableReason()))
         }
-
         val modelFile = getModelFile(context, modelName)
         if (!modelFile.exists()) {
             return@withContext Result.failure(Exception(context.getString(R.string.llama_error_model_file_not_exist, modelFile.absolutePath)))
         }
-
         val testSession = LlamaSession.createOptimized(
             pathModel = modelFile.absolutePath,
             nThreads = threadCount.coerceAtLeast(1),
@@ -118,19 +116,9 @@ class LlamaProvider(
             kotlin.runCatching {
                 val s = ensureSessionLocked()
                 if (s == null) return@runCatching null
-
-                val roles = ArrayList<String>(chatHistory.size + 1)
-                val contents = ArrayList<String>(chatHistory.size + 1)
-                for ((role, content) in chatHistory) {
-                    roles.add(role)
-                    contents.add(content)
-                }
-                roles.add("user")
-                contents.add(message)
-
+                val (roles, contents) = buildSanitizedHistory(chatHistory, message)
                 val prompt = s.applyChatTemplate(roles, contents, true)
                     ?: return@runCatching null
-
                 s.countTokens(prompt)
             }.getOrNull() ?: 0
         }
@@ -154,7 +142,6 @@ class LlamaProvider(
             emit("${context.getString(R.string.llama_error_prefix)}: ${LlamaSession.getUnavailableReason()}")
             return@stream
         }
-
         val modelFile = getModelFile(context, modelName)
         if (!modelFile.exists()) {
             emit("${context.getString(R.string.llama_error_prefix)}: ${context.getString(R.string.llama_error_model_file_not_exist, modelFile.absolutePath)}")
@@ -164,7 +151,6 @@ class LlamaProvider(
             emit("${context.getString(R.string.llama_error_prefix)}: Invalid GGUF file (download corrupted or gated model HTML — delete and re-download). Path: ${modelFile.absolutePath}")
             return@stream
         }
-
         val s = withContext(Dispatchers.IO) {
             ensureSessionLocked()
         }
@@ -173,26 +159,20 @@ class LlamaProvider(
             return@stream
         }
 
-        val roles = ArrayList<String>(chatHistory.size + 1)
-        val contents = ArrayList<String>(chatHistory.size + 1)
-        for ((role, content) in chatHistory) {
-            roles.add(role)
-            contents.add(content)
-        }
-        roles.add("user")
-        contents.add(message)
+        // ── DEFENSE-IN-DEPTH: sanitize history even if upstream fast-path was bypassed ──
+        val (roles, contents) = buildSanitizedHistory(chatHistory, message)
 
         var prompt: String? = withContext(Dispatchers.IO) {
             s.applyChatTemplate(roles, contents, true)
         }
         if (prompt.isNullOrBlank()) {
-            // Gospel fallback (ToolNeuron gguf_lib + PocketPal MustacheRenderer): when GGUF has no chat template
-            // llama_chat_apply_template returns null. PocketPal then uses raw concat / Jinja fallback.
-            // We must not error on base models — use plain user message.
             AppLogger.w(TAG, "chat template missing -> raw prompt fallback for hi")
             prompt = message
         }
-        val finalPrompt = prompt!!
+        // Truncate prompt if token count would overflow n_ctx (PocketPal gospel: keep prompt < n_ctx * 0.75)
+        val finalPrompt = withContext(Dispatchers.IO) {
+            truncatePromptIfNeeded(s, prompt!!, contextSize)
+        }
 
         val temperature = modelParameters
             .firstOrNull { it.id == "temperature" && it.isEnabled }
@@ -243,19 +223,20 @@ class LlamaProvider(
             ?: 512
         val clampedMax = requestedMaxNewTokens.coerceIn(32, 1024)
 
-        AppLogger.d(TAG, "start llama.cpp history=${chatHistory.size}, threads=$threadCount, n_ctx=$contextSize maxNew=$clampedMax")
+        AppLogger.d(TAG, "start llama.cpp history=${chatHistory.size} sanitized=${roles.size} threads=$threadCount, n_ctx=$contextSize maxNew=$clampedMax promptChars=${finalPrompt.length} tokens=$_inputTokenCount")
 
-        var outputTokenCount = 0
+        val outputSeen = AtomicBoolean(false)
+        val outputTokenCount = AtomicInteger(0)
         val channel = Channel<String>(Channel.UNLIMITED)
-        var nativeSuccess = true
+        @Volatile var nativeSuccess = true
         var ttftMs: Long = -1
         val startNs = System.nanoTime()
-        // Structured concurrency: producer is child of stream coroutine, auto-cancelled on stream cancel.
-        // Use Dispatchers.IO for native blocking call.
+
         val producer = kotlinx.coroutines.CoroutineScope(kotlin.coroutines.coroutineContext + Dispatchers.IO).launch {
             try {
                 val ok = s.generateStream(finalPrompt, clampedMax) { token ->
                     if (isCancelled) return@generateStream false
+                    outputSeen.set(true)
                     val res = channel.trySend(token)
                     if (!res.isSuccess) AppLogger.w(TAG, "channel trySend failed: $res")
                     true
@@ -268,38 +249,49 @@ class LlamaProvider(
                 channel.close()
             }
         }
-        // TTFT watchdog: if first token not received within 30s, close channel and surface error
-        // This prevents "forever spinner" seen in PocketPal/ToolNeuron when KV overflow or template stall.
+
+        // TTFT watchdog: PocketPal-style 45s but ToolNeuron uses 30s. If no token in 30s, abort native.
         val watchdog = kotlinx.coroutines.CoroutineScope(kotlin.coroutines.coroutineContext).launch {
             kotlinx.coroutines.delay(30_000)
-            if (outputTokenCount == 0) {
-                AppLogger.w(TAG, "TTFT timeout 30s — no token yet for prompt len ${finalPrompt.length}, history=${chatHistory.size}")
+            if (!outputSeen.get() && !isCancelled) {
+                AppLogger.w(TAG, "TTFT timeout 30s — no token yet promptChars=${finalPrompt.length} tokens=$_inputTokenCount history=${chatHistory.size}. Cancelling native.")
+                isCancelled = false // don't mark user-cancel, but abort native to unblock
+                synchronized(sessionLock) { session?.cancel() }
+                // Also close channel so consumer can emit error (native may still be stuck, channel close unblocks for-loop)
                 channel.close()
             }
         }
+
         for (token in channel) {
             if (ttftMs < 0) ttftMs = (System.nanoTime() - startNs) / 1_000_000
             if (isCancelled) break
-            outputTokenCount += 1
-            _outputTokenCount = outputTokenCount
+            val c = outputTokenCount.incrementAndGet()
+            _outputTokenCount = c
             emit(token)
             kotlin.runCatching { onTokensUpdated(_inputTokenCount, 0, _outputTokenCount) }
         }
         watchdog.cancel()
-        try { producer.join() } catch (_: Exception) {}
-        if (ttftMs >= 0) AppLogger.d(TAG, "TTFT ${ttftMs}ms, tokens=$outputTokenCount")
-        // If watchdog fired and no token, treat as failure so UI shows error not silent empty.
-        val timedOut = outputTokenCount == 0 && ttftMs < 0
-        val success = if (timedOut) false else (nativeSuccess && !isCancelled && outputTokenCount > 0 || nativeSuccess)
+
+        // Don't block forever on native - give it 2s to finish after channel closed, else abandon (native thread will be interrupted via cancel flag)
+        withTimeoutOrNull(2000) { producer.join() }
+        if (producer.isActive) {
+            AppLogger.w(TAG, "producer still active after 2s post-channel-close — abandoning (native may be decoding heavy prompt, cancel already sent)")
+            producer.cancel()
+        }
+
+        if (ttftMs >= 0) AppLogger.d(TAG, "TTFT ${ttftMs}ms, tokens=${outputTokenCount.get()}")
+        val timedOut = outputTokenCount.get() == 0 && ttftMs < 0
+        val success = if (timedOut) false else nativeSuccess
 
         if (!success && !isCancelled) {
-            kotlin.runCatching {
-                onNonFatalError(context.getString(R.string.llama_error_inference_failed))
-            }
+            val reason = if (timedOut) "TTFT timeout (model may be too large for device or prompt overflow). Try a smaller model or reduce context size."
+            else LlamaSession.getUnavailableReason().ifBlank { context.getString(R.string.llama_error_inference_failed) }
+            AppLogger.w(TAG, "inference failed timedOut=$timedOut nativeSuccess=$nativeSuccess tokens=${outputTokenCount.get()}")
+            kotlin.runCatching { onNonFatalError(reason) }
             emit("\n\n${context.getString(R.string.llama_error_inference_tag)}")
         }
 
-        AppLogger.i(TAG, "llama.cppdone，outputtoken: $_outputTokenCount")
+        AppLogger.i(TAG, "llama.cppdone, outputtoken: ${_outputTokenCount} nativeSuccess=$nativeSuccess timedOut=$timedOut")
     }
 
     private fun isValidGgufHeader(file: File): Boolean {
@@ -311,6 +303,80 @@ class LlamaProvider(
                 hdr[0] == 'G'.code.toByte() && hdr[1] == 'G'.code.toByte() && hdr[2] == 'U'.code.toByte() && hdr[3] == 'F'.code.toByte()
             }
         } catch (_: Exception) { false }
+    }
+
+    /** Build sanitized roles/contents: strip heavy system, clip long turns, cap history for local n_ctx */
+    private fun buildSanitizedHistory(
+        chatHistory: List<Pair<String, String>>,
+        message: String
+    ): Pair<List<String>, List<String>> {
+        // Keep only meaningful turns, strip heavy system (>500 chars) -> replace with minimal
+        val filtered = mutableListOf<Pair<String, String>>()
+        for ((role, content) in chatHistory) {
+            if (role == "system" && content.length > 500) continue
+            val clipped = if (content.length > 4000) content.take(4000) else content
+            filtered.add(role to clipped)
+        }
+        // If no system at all, inject minimal (PocketPal gospel) — but only if caller didn't already sanitize
+        val hasSystem = filtered.any { it.first == "system" }
+        val withSystem = if (!hasSystem) {
+            mutableListOf("system" to "You are a helpful assistant.") .also { it.addAll(filtered) }
+        } else filtered
+
+        // Cap total turns to 16 recent non-system (keep system + last 16) to fit 4096 ctx even for 0.5B
+        val capped = if (withSystem.size > 17) {
+            val sys = withSystem.filter { it.first == "system" }.take(1)
+            val nonSys = withSystem.filter { it.first != "system" }.takeLast(16)
+            sys + nonSys
+        } else withSystem
+
+        val roles = ArrayList<String>(capped.size + 1)
+        val contents = ArrayList<String>(capped.size + 1)
+        for ((role, content) in capped) {
+            roles.add(role)
+            contents.add(content)
+        }
+        roles.add("user")
+        contents.add(message)
+        return roles to contents
+    }
+
+    /** Truncate prompt token-wise if it would overflow context (keep 75% of n_ctx for prompt, 25% for generation) */
+    private fun truncatePromptIfNeeded(session: LlamaSession, prompt: String, nCtx: Int): String {
+        val maxPromptTokens = (nCtx * 0.75).toInt().coerceAtLeast(512)
+        return try {
+            val tok = session.countTokens(prompt)
+            if (tok <= maxPromptTokens) return prompt
+            AppLogger.w(TAG, "prompt tokens $tok > $maxPromptTokens (n_ctx=$nCtx) — truncating (gospel: PocketPal context fitting)")
+            // Binary search truncate by chars (approx 4 chars/token)
+            var lo = 0
+            var hi = prompt.length
+            var best = prompt.take((maxPromptTokens * 3.5).toInt().coerceAtMost(prompt.length))
+            // Fast path: iteratively trim head (keep tail which has user message) until it fits
+            var candidate = prompt
+            // Keep system head + tail: drop middle turns first
+            // Simple: take last N chars that fit
+            val approxChars = (maxPromptTokens * 3.5).toInt()
+            if (prompt.length > approxChars) {
+                candidate = prompt.takeLast(approxChars)
+                // Ensure we keep from a turn boundary if possible
+                val nl = candidate.indexOf("\n")
+                if (nl in 1..500) candidate = candidate.substring(nl + 1)
+            }
+            // Verify token count
+            var cTok = session.countTokens(candidate)
+            var iter = 0
+            while (cTok > maxPromptTokens && candidate.length > 200 && iter < 5) {
+                candidate = candidate.takeLast((candidate.length * 0.85).toInt())
+                cTok = session.countTokens(candidate)
+                iter++
+            }
+            AppLogger.d(TAG, "truncated prompt $tok -> $cTok tokens, chars ${prompt.length} -> ${candidate.length}")
+            candidate
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "truncatePromptIfNeeded failed: ${e.message}")
+            prompt
+        }
     }
 
     private fun ensureSessionLocked(): LlamaSession? {
@@ -337,5 +403,4 @@ class LlamaProvider(
             return created
         }
     }
-
 }

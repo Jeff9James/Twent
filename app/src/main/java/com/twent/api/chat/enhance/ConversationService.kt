@@ -220,6 +220,7 @@ class ConversationService(
             useToolCallApi: Boolean = false,
             chatModelHasDirectImage: Boolean = false,
             functionType: FunctionType = FunctionType.CHAT,
+            isLocalProvider: Boolean = false,
             /**
              * Brain-level injection appended AFTER base prompt (hermes-agent layering).
              * DO NOT confuse with customSystemPromptTemplate which replaces the template.
@@ -227,6 +228,42 @@ class ConversationService(
              */
             brainPromptInjection: String = ""
     ): List<Pair<String, String>> {
+        // ── LOCAL FAST PATH (POCKETPAL / TOOLNEURON GOSPEL) ─────────────
+        // For llama.cpp / MNN on-device models, skip the 10k-char agent system prompt
+        // (tools, packages, SAF, waifu, preferences, etc.). Small 0.5-1B local models
+        // cannot handle it — n_ctx 4096 overflows → 30s TTFT hang → timeout.
+        // PocketPal uses a tiny "You are helpful" prompt; ToolNeuron uses gguf_lib's
+        // minimal template. We mirror that: pass through user history only, with a
+        // minimal system if none exists.
+        if (isLocalProvider) {
+            val out = mutableListOf<Pair<String, String>>()
+            if (chatHistory.none { it.first == "system" }) {
+                // Keep it tiny and English — small instruct models handle this instantly
+                out.add("system" to "You are a helpful assistant.")
+            }
+            // Strip any heavy system that slipped in via chatHistory (e.g. resumed session)
+            // Keep only last system if present, else the minimal one above.
+            for ((role, content) in chatHistory) {
+                if (role == "system") {
+                    // Replace heavy system (>500 chars) with minimal
+                    if (content.length > 500) continue
+                    out.add(role to content)
+                } else {
+                    // Truncate absurdly large tool-result / attachment blobs for local
+                    val clipped = if (content.length > 4000) content.take(4000) else content
+                    out.add(role to clipped)
+                }
+            }
+            // Ensure at most last 8 turns to fit n_ctx 4096 even for small models
+            // Keep system + last 16 messages max (PocketPal keeps last 4-6 turns)
+            if (out.size > 17) {
+                val systemMsgs = out.filter { it.first == "system" }.take(1)
+                val nonSystem = out.filter { it.first != "system" }
+                val kept = nonSystem.takeLast(16)
+                return systemMsgs + kept
+            }
+            return out
+        }
         val preparedHistory = mutableListOf<Pair<String, String>>()
         conversationMutex.withLock {
             // Add system prompt if not already present
