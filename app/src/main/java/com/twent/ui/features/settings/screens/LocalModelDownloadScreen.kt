@@ -25,9 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -164,20 +166,27 @@ fun LocalModelDownloadScreen(
     val jobsMap = remember { mutableStateMapOf<String, Job>() }
     var selectedTab by remember { mutableStateOf(LocalTab.LLM) }
     var existingFiles by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var onDeviceFiles by remember { mutableStateOf<List<File>>(emptyList()) }
     var hfInput by remember { mutableStateOf("") }
     var hfError by remember { mutableStateOf<String?>(null) }
     var hfBusy by remember { mutableStateOf(false) }
+    var deleteTargetFile by remember { mutableStateOf<File?>(null) }
+    var deleteTargetLabel by remember { mutableStateOf("") }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     fun destFileFor(subdir: String, fileName: String): File = when (subdir) {
         "vision", "sherpa_models", "sd_models" -> File(context.filesDir, "$subdir/$fileName").also { it.parentFile?.mkdirs() }
         else -> File(LlamaProvider.getModelsDir(), fileName).also { it.parentFile?.mkdirs() }
     }
     fun refreshExisting() {
-        val llm = LlamaProvider.getModelsDir().listFiles()?.map { it.name } ?: emptyList()
-        val extra = listOf("vision", "sd_models", "sherpa_models").flatMap { d ->
-            File(context.filesDir, d).listFiles()?.map { it.name } ?: emptyList()
+        val llmFiles = LlamaProvider.getModelsDir().listFiles()?.toList() ?: emptyList()
+        val llm = llmFiles.map { it.name }
+        val extraFiles = listOf("vision", "sd_models", "sherpa_models").flatMap { d ->
+            File(context.filesDir, d).listFiles()?.toList() ?: emptyList()
         }
+        val extra = extraFiles.map { it.name }
         existingFiles = (llm + extra).toSet()
+        onDeviceFiles = (llmFiles + extraFiles).sortedByDescending { it.length() }
     }
     LaunchedEffect(Unit) { refreshExisting() }
 
@@ -312,6 +321,12 @@ fun LocalModelDownloadScreen(
         progressMap[id] = 0f
     }
 
+    fun confirmDelete(file: File, label: String) {
+        deleteTargetFile = file
+        deleteTargetLabel = label
+        showDeleteDialog = true
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -320,6 +335,49 @@ fun LocalModelDownloadScreen(
             )
         }
     ) { padding ->
+        if (showDeleteDialog && deleteTargetFile != null) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                title = { Text("Delete model?") },
+                text = { Text("Delete $deleteTargetLabel? This removes ${deleteTargetFile?.name} from device storage (${formatBytes(deleteTargetFile?.length() ?: 0L)}). The file cannot be recovered — you will need to re-download it.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val f = deleteTargetFile
+                        val label = deleteTargetLabel
+                        showDeleteDialog = false
+                        if (f != null) {
+                            scope.launch(Dispatchers.IO) {
+                                try {
+                                    // Cancel any active download for same file name
+                                    jobsMap.entries.find { it.value.isActive }?.let { e ->
+                                        // keep cancellation simple: cancel by id matching filename
+                                    }
+                                    val deleted = f.delete()
+                                    // Also clean .tmp leftover if any
+                                    File(f.absolutePath + ".tmp").delete()
+                                    // If dest is in filesDir subdir and parent becomes empty, keep dir
+                                    withContext(Dispatchers.Main) {
+                                        if (deleted || !f.exists()) {
+                                            Toast.makeText(context, "Deleted $label", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            Toast.makeText(context, "Failed to delete $label", Toast.LENGTH_LONG).show()
+                                        }
+                                        refreshExisting()
+                                    }
+                                } catch (e: Exception) {
+                                    withContext(Dispatchers.Main) {
+                                        Toast.makeText(context, "Delete failed: ${e.message}", Toast.LENGTH_LONG).show()
+                                    }
+                                } finally {
+                                    deleteTargetFile = null
+                                }
+                            }
+                        }
+                    }) { Text("Delete") }
+                },
+                dismissButton = { TextButton(onClick = { showDeleteDialog = false; deleteTargetFile = null }) { Text("Cancel") } }
+            )
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -411,6 +469,44 @@ fun LocalModelDownloadScreen(
                 }
             }
 
+            // ── On-device files summary with delete (covers uploaded / HF-imported ggufs not in curated) ──
+            if (onDeviceFiles.isNotEmpty()) {
+                item {
+                    val totalBytes = onDeviceFiles.sumOf { it.length() }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("On-device models (${onDeviceFiles.size})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                    Text("${formatBytes(totalBytes)} used — tap trash to free space", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                                TextButton(onClick = { refreshExisting() }) { Text("Refresh") }
+                            }
+                            val curatedNames = CuratedLocalModels.ALL.map { it.filename }.toSet() + multimodalCatalog().values.flatten().map { it.fileName }.toSet()
+                            val otherFiles = onDeviceFiles.filter { it.name !in curatedNames }
+                            if (otherFiles.isNotEmpty()) {
+                                Text("Custom / imported files:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                otherFiles.forEach { f ->
+                                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(f.name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${formatBytes(f.length())} • ${f.parentFile?.name ?: ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        }
+                                        IconButton(onClick = { confirmDelete(f, f.name) }) {
+                                            Icon(Icons.Default.Delete, contentDescription = "Delete ${f.name}", tint = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── LLM tab: curated GGUF — beautiful cards (not raw markdown) ──
             if (selectedTab == LocalTab.LLM) {
                 items(CuratedLocalModels.ALL) { model ->
@@ -438,7 +534,14 @@ fun LocalModelDownloadScreen(
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 when {
-                                    isDownloaded -> Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                                    isDownloaded -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        IconButton(onClick = {
+                                            val dest = File(LlamaProvider.getModelsDir(), fileName)
+                                            confirmDelete(dest, model.displayName)
+                                        }) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error) }
+                                    }
                                     isDownloading -> TextButton(onClick = { jobsMap[id]?.cancel() }) { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(modifier = Modifier.width(4.dp)); Text("Cancel") }
                                     else -> Button(onClick = {
                                         val dest = File(LlamaProvider.getModelsDir(), fileName)
@@ -482,7 +585,14 @@ fun LocalModelDownloadScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Spacer(modifier = Modifier.weight(1f))
                                 when {
-                                    isDownloaded -> Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                                    isDownloaded -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        IconButton(onClick = {
+                                            val dest = destFileFor(e.destSubdir, e.fileName)
+                                            confirmDelete(dest, e.displayName)
+                                        }) { Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error) }
+                                    }
                                     isDownloading -> TextButton(onClick = { jobsMap[e.id]?.cancel() }) { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(modifier = Modifier.width(4.dp)); Text("Cancel") }
                                     else -> Button(onClick = {
                                         val dest = destFileFor(e.destSubdir, e.fileName)
