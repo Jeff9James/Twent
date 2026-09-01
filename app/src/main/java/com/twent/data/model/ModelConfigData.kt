@@ -55,7 +55,7 @@ data class ModelConfigData(
         val apiKey: String = "",
         val apiEndpoint: String = "",
         val modelName: String = "",
-        val apiProviderType: ApiProviderType = ApiProviderType.OPENCODE_ZEN,
+        val apiProviderType: ApiProviderType = ApiProviderType.NOUS,
 
         val useMultipleApiKeys: Boolean = false, // yesnoenablemanyAPI Keymode
         val apiKeyPool: List<ApiKeyInfo> = emptyList(), // API Key
@@ -126,7 +126,7 @@ data class ModelConfigSummary(
         val name: String,
         val modelName: String = "",
         val apiEndpoint: String = "",
-        val apiProviderType: ApiProviderType = ApiProviderType.OPENCODE_ZEN,
+        val apiProviderType: ApiProviderType = ApiProviderType.NOUS,
         val modelIndex: Int = 0 // whenmodelNameincludingmanymodel（）when，selectmodel（from0start）
 )
 

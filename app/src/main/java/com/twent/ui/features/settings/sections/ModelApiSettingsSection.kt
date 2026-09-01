@@ -120,7 +120,7 @@ fun ModelApiSettingsSection(
             ApiProviderType.OPENCODE_ZEN -> "mimo-v2.5-free"
             ApiProviderType.OPENCODE_GO -> "mimo-v2.5-free"
             ApiProviderType.NVIDIA_NIMS_GATEWAY -> "meta/llama-3.1-405b-instruct"
-            ApiProviderType.NOUS -> "Hermes-4-70B"
+            ApiProviderType.NOUS -> "stepfun/step-3.7-flash:free"
             ApiProviderType.OTHER -> ""
         }
     }

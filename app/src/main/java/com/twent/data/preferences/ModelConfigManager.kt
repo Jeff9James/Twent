@@ -46,7 +46,7 @@ class ModelConfigManager(private val context: Context) {
         const val DEFAULT_CONFIG_NAME = "model_config_default_name"
 
         // Default API provider type
-        private val DEFAULT_API_PROVIDER_TYPE = ApiProviderType.OPENCODE_ZEN
+        private val DEFAULT_API_PROVIDER_TYPE = ApiProviderType.NOUS
     }
 
     private val json = Json {
@@ -78,9 +78,9 @@ class ModelConfigManager(private val context: Context) {
     }
 
     private fun createFreshDefaultConfig(): ModelConfigData {
-        // OpenCode Zen defaults
-        val defaultEndpoint = "https://opencode.ai/zen/v1/chat/completions"
-        val defaultModelName = "mimo-v2.5-free"
+        // Nous Research defaults
+        val defaultEndpoint = "https://inference-api.nousresearch.com/v1/chat/completions"
+        val defaultModelName = "stepfun/step-3.7-flash:free"
 
         return ModelConfigData(
                 id = DEFAULT_CONFIG_ID,
