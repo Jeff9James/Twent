@@ -1189,20 +1189,20 @@ Java_com_ai_assistance_llama_LlamaNative_nativeGenerateStream(JNIEnv * env, jcla
         }
 
         llama_token next = newToken;
-        batch = llama_batch_get_one(&next, 1);
-        if (batch.pos != nullptr) {
-            batch.pos[0] = n_past;
+        llama_batch nextBatch = llama_batch_get_one(&next, 1);
+        if (nextBatch.pos != nullptr) {
+            nextBatch.pos[0] = n_past;
         }
-        if (batch.logits != nullptr) {
-            batch.logits[0] = 1;
+        if (nextBatch.logits != nullptr) {
+            nextBatch.logits[0] = 1;
         }
-        ret = llama_decode(session->ctx, batch);
-        if (ret != 0 && ret != 1) {
-            if (ret == 2) {
+        int32_t retNext = llama_decode(session->ctx, nextBatch);
+        if (retNext != 0 && retNext != 1) {
+            if (retNext == 2) {
                 LOGI("decode aborted");
                 break;
             }
-            LOGE("llama_decode failed ret=%d", ret);
+            LOGE("llama_decode failed ret=%d", retNext);
             return JNI_FALSE;
         }
 
