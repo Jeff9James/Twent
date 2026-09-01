@@ -228,7 +228,7 @@ class LlamaProvider(
         val outputSeen = AtomicBoolean(false)
         val outputTokenCount = AtomicInteger(0)
         val channel = Channel<String>(Channel.UNLIMITED)
-        @Volatile var nativeSuccess = true
+        var nativeSuccess = true
         var ttftMs: Long = -1
         val startNs = System.nanoTime()
 
