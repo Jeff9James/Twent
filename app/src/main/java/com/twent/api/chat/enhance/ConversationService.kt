@@ -267,7 +267,14 @@ class ConversationService(
         val preparedHistory = mutableListOf<Pair<String, String>>()
         conversationMutex.withLock {
             // Add system prompt if not already present
-            if (!chatHistory.any { it.first == "system" }) {
+            // FIX: when switching from Local (minimal "You are a helpful assistant.") to Cloud,
+            // stale minimal system would otherwise block full cloud system (with tools). Detect and replace.
+            val existingSystem = chatHistory.find { it.first == "system" }
+            val isStaleMinimalLocal = existingSystem != null &&
+                    existingSystem.second.trim() == "You are a helpful assistant." &&
+                    !isLocalProvider
+            val needsSystem = !chatHistory.any { it.first == "system" } || isStaleMinimalLocal
+            if (needsSystem) {
                 val safeProxySenderName = proxySenderName?.takeIf { it.isNotBlank() }
 
                 val preferencesText = if (safeProxySenderName == null) {
@@ -371,6 +378,10 @@ class ConversationService(
 
             // Process each message in chat history
             chatHistory.forEachIndexed { index, message ->
+                // FIX: skip stale minimal local system when rebuilding for cloud — we already generated full system above
+                if (isStaleMinimalLocal && message.first == "system" && message.second.trim() == "You are a helpful assistant.") {
+                    return@forEachIndexed
+                }
                 val role = message.first
                 val content = message.second
 
