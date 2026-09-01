@@ -11,8 +11,9 @@ import com.twent.util.AppLogger
 import com.twent.util.stream.Stream
 import com.twent.util.stream.stream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.runBlocking
 import java.io.File
 
 class LlamaProvider(
@@ -177,13 +178,17 @@ class LlamaProvider(
         roles.add("user")
         contents.add(message)
 
-        val prompt = withContext(Dispatchers.IO) {
+        var prompt: String? = withContext(Dispatchers.IO) {
             s.applyChatTemplate(roles, contents, true)
         }
         if (prompt.isNullOrBlank()) {
-            emit(context.getString(R.string.llama_error_chat_template_failed))
-            return@stream
+            // Gospel fallback (ToolNeuron gguf_lib + PocketPal MustacheRenderer): when GGUF has no chat template
+            // llama_chat_apply_template returns null. PocketPal then uses raw concat / Jinja fallback.
+            // We must not error on base models — use plain user message.
+            AppLogger.w(TAG, "chat template missing -> raw prompt fallback for hi")
+            prompt = message
         }
+        val finalPrompt = prompt!!
 
         val temperature = modelParameters
             .firstOrNull { it.id == "temperature" && it.isEnabled }
@@ -224,44 +229,48 @@ class LlamaProvider(
             }
         }
 
-        _inputTokenCount = kotlin.runCatching { s.countTokens(prompt) }.getOrElse { 0 }
+        _inputTokenCount = kotlin.runCatching { s.countTokens(finalPrompt) }.getOrElse { 0 }
         _outputTokenCount = 0
         onTokensUpdated(_inputTokenCount, 0, 0)
 
         val requestedMaxNewTokens = modelParameters
             .find { it.name == "max_tokens" }
             ?.let { (it.currentValue as? Number)?.toInt() }
-            ?: -1
+            ?: 512
+        val clampedMax = requestedMaxNewTokens.coerceIn(32, 1024)
 
-        AppLogger.d(TAG, "startllama.cpp，history=${chatHistory.size}, threads=$threadCount, n_ctx=$contextSize")
+        AppLogger.d(TAG, "start llama.cpp history=${chatHistory.size}, threads=$threadCount, n_ctx=$contextSize maxNew=$clampedMax")
 
         var outputTokenCount = 0
-        // Bridge native blocking callback (IO thread) -> Stream collector thread
-        // without deadlock: emit via runBlocking on a separate Unconfined dispatcher
-        // and fire onTokensUpdated asynchronously. The native thread must not
-        // hold the Stream lock while invoking suspend emit.
-        val success = withContext(Dispatchers.IO) {
+        val channel = Channel<String>(Channel.UNLIMITED)
+        var nativeSuccess = true
+        val producer = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
             try {
-                s.generateStream(prompt, requestedMaxNewTokens) { token ->
+                val ok = s.generateStream(finalPrompt, clampedMax) { token ->
                     if (isCancelled) return@generateStream false
-                    outputTokenCount += 1
-                    _outputTokenCount = outputTokenCount
-                    // Best-effort emit: wrap to catch downstream cancellation without crashing native.
-                    try {
-                        kotlinx.coroutines.runBlocking { emit(token) }
-                    } catch (e: Exception) {
-                        AppLogger.w(TAG, "emit failed: ${e.message}")
-                        return@generateStream false
-                    }
-                    // onTokensUpdated is UI-bound and may suspend; don't block generation on it.
-                    kotlin.runCatching { kotlinx.coroutines.runBlocking { onTokensUpdated(_inputTokenCount, 0, _outputTokenCount) } }
+                    // Non-blocking handoff to stream coroutine; never runBlocking on native thread.
+                    val res = channel.trySend(token)
+                    if (!res.isSuccess) AppLogger.w(TAG, "channel trySend failed: $res")
                     true
                 }
+                nativeSuccess = ok
             } catch (e: Exception) {
                 AppLogger.e(TAG, "generateStream threw: ${e.message}", e)
-                false
+                nativeSuccess = false
+            } finally {
+                channel.close()
             }
         }
+        // Drain channel on the Stream collector coroutine (no withContext(IO) deadlock).
+        for (token in channel) {
+            if (isCancelled) break
+            outputTokenCount += 1
+            _outputTokenCount = outputTokenCount
+            emit(token)
+            kotlin.runCatching { onTokensUpdated(_inputTokenCount, 0, _outputTokenCount) }
+        }
+        producer.join()
+        val success = nativeSuccess && !isCancelled && outputTokenCount > 0 || nativeSuccess
 
         if (!success && !isCancelled) {
             kotlin.runCatching {
