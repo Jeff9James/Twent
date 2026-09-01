@@ -8,35 +8,53 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.twent.core.bots.AgentType
 import com.twent.core.bots.Bot
 import com.twent.core.bots.BotRepository
 import com.twent.core.bots.BotScheduler
-import com.twent.core.bots.AgentType
 import com.twent.core.bots.CreatedBy
 import com.twent.core.bots.CronParser
 import com.twent.core.bots.TriggerSpec
 import com.twent.core.bots.TriggerType
 import com.twent.core.agentrun.AgentRunStatus
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -57,6 +75,91 @@ import java.util.TimeZone
  * current values and submits via updateBot (preserving id + createdAt + createdBy).
  * If null, the form is in "create" mode and generates a fresh UUID on submit.
  */
+private enum class ScheduleRepeat { DAILY, WEEKDAYS, WEEKLY, ONCE }
+
+private fun parseCronForUi(cron: String): Triple<ScheduleRepeat, Int, Int> {
+    // Returns (repeat, hour, minute) best-guess from cron. Falls back to DAILY 09:00.
+    val fields = cron.trim().split(Regex("\\s+"))
+    if (fields.size != 5) return Triple(ScheduleRepeat.DAILY, 9, 0)
+    val minute = fields[0].toIntOrNull() ?: 0
+    val hour = fields[1].toIntOrNull() ?: 9
+    val dayOfMonth = fields[2]
+    val month = fields[3]
+    val dow = fields[4]
+    // Once is encoded as M H D M *  (specific day+month, wildcard dow)
+    if (dayOfMonth != "*" && month != "*") return Triple(ScheduleRepeat.ONCE, hour, minute)
+    return when (dow) {
+        "*" -> Triple(ScheduleRepeat.DAILY, hour, minute)
+        "1-5" -> Triple(ScheduleRepeat.WEEKDAYS, hour, minute)
+        else -> Triple(ScheduleRepeat.WEEKLY, hour, minute)
+    }
+}
+
+private fun parseWeeklyDow(cron: String): Int {
+    val fields = cron.trim().split(Regex("\\s+"))
+    if (fields.size != 5) return 1
+    val dow = fields[4]
+    // Only single numeric dow is considered a weekly day; otherwise default Monday=1
+    val v = dow.toIntOrNull()
+    return if (v != null && v in 1..7) v else 1
+}
+
+private fun buildCron(
+    repeat: ScheduleRepeat,
+    hour: Int,
+    minute: Int,
+    dateMillis: Long,
+    weeklyDow: Int,
+): String {
+    return when (repeat) {
+        ScheduleRepeat.DAILY -> "$minute $hour * * *"
+        ScheduleRepeat.WEEKDAYS -> "$minute $hour * * 1-5"
+        ScheduleRepeat.WEEKLY -> "$minute $hour * * $weeklyDow"
+        ScheduleRepeat.ONCE -> {
+            val cal = Calendar.getInstance().apply { timeInMillis = dateMillis }
+            val day = cal.get(Calendar.DAY_OF_MONTH)
+            val month = cal.get(Calendar.MONTH) + 1
+            "$minute $hour $day $month *"
+        }
+    }
+}
+
+private fun formatScheduleSummary(
+    repeat: ScheduleRepeat,
+    hour: Int,
+    minute: Int,
+    dateMillis: Long,
+    weeklyDow: Int,
+): String {
+    val timeStr = String.format(Locale.getDefault(), "%02d:%02d", hour, minute)
+    // 12h display
+    val h12 = when {
+        hour == 0 -> "12:${String.format("%02d", minute)} AM"
+        hour < 12 -> "$hour:${String.format("%02d", minute)} AM"
+        hour == 12 -> "12:${String.format("%02d", minute)} PM"
+        else -> "${hour - 12}:${String.format("%02d", minute)} PM"
+    }
+    return when (repeat) {
+        ScheduleRepeat.DAILY -> "Daily at $h12 ($timeStr)"
+        ScheduleRepeat.WEEKDAYS -> "Weekdays (Mon–Fri) at $h12"
+        ScheduleRepeat.WEEKLY -> {
+            val names = listOf("", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+            "Every ${names[weeklyDow]} at $h12"
+        }
+        ScheduleRepeat.ONCE -> {
+            val fmt = SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault())
+            "Once on ${fmt.format(Date(dateMillis))} at $h12"
+        }
+    }
+}
+
+private fun cronToHuman(cron: String, dateMillis: Long, weeklyDow: Int): String {
+    val (repeat, hour, minute) = parseCronForUi(cron)
+    // For ONCE we need real date; for WEEKLY use weeklyDow
+    val effectiveDow = if (repeat == ScheduleRepeat.WEEKLY) weeklyDow else 1
+    return formatScheduleSummary(repeat, hour, minute, dateMillis, effectiveDow)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BotFormDialog(
@@ -77,12 +180,42 @@ fun BotFormDialog(
     var prompt by remember { mutableStateOf(initial?.prompt ?: "") }
     var agentType by remember { mutableStateOf(initial?.agentType ?: AgentType.AI_CHAT) }
     var triggerType by remember { mutableStateOf(initial?.triggerType ?: TriggerType.MANUAL) }
-    var cronExpression by remember { mutableStateOf(
-        (initial?.triggerSpec as? TriggerSpec.Schedule)?.cronExpression ?: "0 9 * * *"
-    ) }
-    var timezone by remember { mutableStateOf(
-        (initial?.triggerSpec as? TriggerSpec.Schedule)?.timezone ?: TimeZone.getDefault().id
-    ) }
+
+    // --- Scheduled picker state (replaces raw cron text field) ---
+    val initialCron = (initial?.triggerSpec as? TriggerSpec.Schedule)?.cronExpression ?: "0 9 * * *"
+    val parsed = remember(initialCron) { parseCronForUi(initialCron) }
+    var scheduleRepeat by remember { mutableStateOf(parsed.first) }
+    var scheduleHour by remember { mutableIntStateOf(parsed.second) }
+    var scheduleMinute by remember { mutableIntStateOf(parsed.third) }
+    var scheduleWeeklyDow by remember { mutableIntStateOf(parseWeeklyDow(initialCron)) }
+    // For ONCE we store the chosen date; for other modes it's ignored but kept for round-trip
+    var scheduleDateMillis by remember {
+        mutableLongStateOf(
+            (initial?.triggerSpec as? TriggerSpec.Schedule)?.let {
+                // Try to reconstruct date from cron if ONCE, otherwise tomorrow default
+                if (parsed.first == ScheduleRepeat.ONCE) {
+                    try {
+                        val f = it.cronExpression.trim().split(Regex("\\s+"))
+                        val d = f[2].toInt()
+                        val m = f[3].toInt()
+                        val y = Calendar.getInstance().get(Calendar.YEAR)
+                        Calendar.getInstance().apply {
+                            set(Calendar.MONTH, m - 1)
+                            set(Calendar.DAY_OF_MONTH, d)
+                            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                            // If date already passed this year, keep next year
+                            if (timeInMillis < System.currentTimeMillis()) add(Calendar.YEAR, 1)
+                        }.timeInMillis
+                    } catch (_: Exception) { System.currentTimeMillis() + 24L * 60 * 60 * 1000 }
+                } else System.currentTimeMillis() + 24L * 60 * 60 * 1000
+            } ?: (System.currentTimeMillis() + 24L * 60 * 60 * 1000)
+        )
+    }
+    var showScheduleDatePicker by remember { mutableStateOf(false) }
+    var showScheduleTimePicker by remember { mutableStateOf(false) }
+    val timezoneId = remember { TimeZone.getDefault().id }
+
     var webhookPath by remember { mutableStateOf(
         (initial?.triggerSpec as? TriggerSpec.Webhook)?.path ?: "/my-bot"
     ) }
@@ -104,17 +237,28 @@ fun BotFormDialog(
         val spec: TriggerSpec = when (triggerType) {
             TriggerType.MANUAL -> TriggerSpec.None
             TriggerType.SCHEDULED -> {
-                if (cronExpression.isBlank()) {
-                    error = "Cron expression is required for SCHEDULED"; return null
-                }
-                val tz = runCatching { TimeZone.getTimeZone(timezone) }.getOrNull()
+                val cronExpression = buildCron(scheduleRepeat, scheduleHour, scheduleMinute, scheduleDateMillis, scheduleWeeklyDow)
+                val tz = runCatching { TimeZone.getTimeZone(timezoneId) }.getOrNull()
                     ?: TimeZone.getDefault()
                 val nextFire = CronParser.nextFireMillis(cronExpression, tz, System.currentTimeMillis())
                 if (nextFire == null) {
-                    error = "Cron expression is not in a supported pattern (see field help)"
+                    error = "Schedule could not be resolved — try a different date/time"
                     return null
                 }
-                TriggerSpec.Schedule(cronExpression = cronExpression, timezone = timezone)
+                // For ONCE ensure date is not in the past (at chosen time)
+                if (scheduleRepeat == ScheduleRepeat.ONCE) {
+                    val cal = Calendar.getInstance().apply {
+                        timeInMillis = scheduleDateMillis
+                        set(Calendar.HOUR_OF_DAY, scheduleHour)
+                        set(Calendar.MINUTE, scheduleMinute)
+                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    }
+                    if (cal.timeInMillis <= System.currentTimeMillis()) {
+                        error = "Date/time must be in the future for a one-time schedule"
+                        return null
+                    }
+                }
+                TriggerSpec.Schedule(cronExpression = cronExpression, timezone = timezoneId)
             }
             TriggerType.WEBHOOK -> {
                 if (webhookPath.isBlank()) { error = "Path is required for WEBHOOK"; return null }
@@ -127,9 +271,6 @@ fun BotFormDialog(
             TriggerType.MCP_EVENT -> {
                 if (mcpServerId.isBlank()) { error = "Server id is required for MCP_EVENT"; return null }
                 if (mcpEventName.isBlank()) { error = "Event name is required for MCP_EVENT"; return null }
-                // Note: McpEventDispatcher is a scaffold. The user must register an
-                // McpEventSource for the bot to actually fire. We persist the config
-                // anyway so the bot is configured correctly when the user wires it up.
                 TriggerSpec.McpEvent(mcpServerId = mcpServerId, eventName = mcpEventName)
             }
         }
@@ -152,7 +293,7 @@ fun BotFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New bot") },
+        title = { Text(if (isEdit) "Edit bot" else "New bot") },
         text = {
             Column(
                 modifier = Modifier
@@ -237,27 +378,145 @@ fun BotFormDialog(
                     )
                 }
                 if (triggerType == TriggerType.SCHEDULED) {
-                    OutlinedTextField(
-                        value = cronExpression,
-                        onValueChange = { cronExpression = it; error = null },
-                        label = { Text("Cron expression (5 fields)") },
-                        placeholder = { Text("0 9 * * *  =  every day at 09:00") },
-                        supportingText = {
-                            Text(
-                                "Supports *, */N, M H, ranges like 1-5 (Mon-Fri). " +
-                                "Day-of-month / month / named values not yet supported.",
-                            )
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                    Text(
+                        "Schedule",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
                     )
-                    OutlinedTextField(
-                        value = timezone,
-                        onValueChange = { timezone = it; error = null },
-                        label = { Text("Timezone (IANA id)") },
-                        placeholder = { Text("America/Los_Angeles") },
-                        singleLine = true,
+                    // Repeat frequency
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = scheduleRepeat == ScheduleRepeat.DAILY,
+                            onClick = { scheduleRepeat = ScheduleRepeat.DAILY; error = null },
+                            label = { Text("Daily") },
+                        )
+                        FilterChip(
+                            selected = scheduleRepeat == ScheduleRepeat.WEEKDAYS,
+                            onClick = { scheduleRepeat = ScheduleRepeat.WEEKDAYS; error = null },
+                            label = { Text("Weekdays") },
+                        )
+                        FilterChip(
+                            selected = scheduleRepeat == ScheduleRepeat.WEEKLY,
+                            onClick = { scheduleRepeat = ScheduleRepeat.WEEKLY; error = null },
+                            label = { Text("Weekly") },
+                        )
+                        FilterChip(
+                            selected = scheduleRepeat == ScheduleRepeat.ONCE,
+                            onClick = { scheduleRepeat = ScheduleRepeat.ONCE; error = null },
+                            label = { Text("Once") },
+                        )
+                    }
+                    if (scheduleRepeat == ScheduleRepeat.WEEKLY) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            val dagen = listOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
+                            dagen.forEach { (num, label) ->
+                                FilterChip(
+                                    selected = scheduleWeeklyDow == num,
+                                    onClick = { scheduleWeeklyDow = num; error = null },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
+                    // Date + Time pickers
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // Date card — shown for ONCE, disabled hint for others
+                        val dateFormat = remember { SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault()) }
+                        val showDate = scheduleRepeat == ScheduleRepeat.ONCE
+                        OutlinedCard(
+                            modifier = Modifier.weight(1f),
+                            onClick = { showScheduleDatePicker = true },
+                            enabled = showDate,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarToday,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = if (showDate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Column {
+                                    Text(
+                                        text = "Date",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = if (showDate) dateFormat.format(Date(scheduleDateMillis)) else "—",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (showDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        val timeLabel = String.format(Locale.getDefault(), "%02d:%02d", scheduleHour, scheduleMinute)
+                        val time12 = when {
+                            scheduleHour == 0 -> "12:${String.format("%02d", scheduleMinute)} AM"
+                            scheduleHour < 12 -> "$scheduleHour:${String.format("%02d", scheduleMinute)} AM"
+                            scheduleHour == 12 -> "12:${String.format("%02d", scheduleMinute)} PM"
+                            else -> "${scheduleHour - 12}:${String.format("%02d", scheduleMinute)} PM"
+                        }
+                        OutlinedCard(
+                            modifier = Modifier.weight(1f),
+                            onClick = { showScheduleTimePicker = true },
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AccessTime,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Column {
+                                    Text(
+                                        text = "Time",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = time12,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // Human-readable summary + timezone
+                    val summary = formatScheduleSummary(scheduleRepeat, scheduleHour, scheduleMinute, scheduleDateMillis, scheduleWeeklyDow)
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        "Timezone: $timezoneId  •  ${buildCron(scheduleRepeat, scheduleHour, scheduleMinute, scheduleDateMillis, scheduleWeeklyDow)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (triggerType == TriggerType.WEBHOOK) {
@@ -365,4 +624,43 @@ fun BotFormDialog(
             TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
         },
     )
+
+    // --- Material 3 Date Picker dialog ---
+    if (showScheduleDatePicker) {
+        val dateState = rememberDatePickerState(initialSelectedDateMillis = scheduleDateMillis)
+        DatePickerDialog(
+            onDismissRequest = { showScheduleDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    dateState.selectedDateMillis?.let { scheduleDateMillis = it }
+                    showScheduleDatePicker = false
+                    error = null
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showScheduleDatePicker = false }) { Text("Cancel") }
+            },
+        ) { DatePicker(state = dateState) }
+    }
+
+    // --- Material 3 Time Picker dialog ---
+    if (showScheduleTimePicker) {
+        val timeState = rememberTimePickerState(initialHour = scheduleHour, initialMinute = scheduleMinute, is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { showScheduleTimePicker = false },
+            title = { Text("Pick time") },
+            text = { TimePicker(state = timeState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    scheduleHour = timeState.hour
+                    scheduleMinute = timeState.minute
+                    showScheduleTimePicker = false
+                    error = null
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showScheduleTimePicker = false }) { Text("Cancel") }
+            },
+        )
+    }
 }

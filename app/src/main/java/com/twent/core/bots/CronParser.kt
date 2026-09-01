@@ -42,14 +42,10 @@ object CronParser {
         if (fields.size != 5) return null
         val (minute, hour, dayOfMonth, month, dayOfWeek) = fields
 
-        // We Do Not support day-of-month or month fields being non-wildcard
-        if (dayOfMonth != "*") return null
-        if (month != "*") return null
-
         val tz = timezone
         val cal = Calendar.getInstance(tz).apply { timeInMillis = fromMillis }
 
-        // Advance at most ~366 days to find next match. Use a for loop (not repeat{})
+        // Advance at most ~366 days + 366*24*60 minutes to find next match. Use a for loop (not repeat{})
         // because continue inside a forEach {} lambda is not allowed in Kotlin — the
         // lambda isn't a loop context.
         for (iteration in 1..(366 * 24 * 60)) {
@@ -60,12 +56,16 @@ object CronParser {
 
             val curMinute = cal.get(Calendar.MINUTE)
             val curHour = cal.get(Calendar.HOUR_OF_DAY)
+            val curDay = cal.get(Calendar.DAY_OF_MONTH)
+            val curMonth = cal.get(Calendar.MONTH) + 1 // Calendar.MONTH is 0-based
             // Java Calendar DAY_OF_WEEK: SUNDAY=1, MONDAY=2, ..., SATURDAY=7
             // We use ISO: MONDAY=1, ..., SUNDAY=7
             val curDow = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
 
             if (!matches(curMinute, minute, 0, 59)) continue
             if (!matches(curHour, hour, 0, 23)) continue
+            if (!matches(curDay, dayOfMonth, 1, 31)) continue
+            if (!matches(curMonth, month, 1, 12)) continue
             if (!matchesDOW(curDow, dayOfWeek)) continue
 
             return cal.timeInMillis
