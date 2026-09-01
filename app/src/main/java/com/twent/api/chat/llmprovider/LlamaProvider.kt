@@ -12,6 +12,7 @@ import com.twent.util.stream.Stream
 import com.twent.util.stream.stream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -95,10 +96,13 @@ class LlamaProvider(
             return@withContext Result.failure(Exception(context.getString(R.string.llama_error_model_file_not_exist, modelFile.absolutePath)))
         }
 
-        val testSession = LlamaSession.create(
+        val testSession = LlamaSession.createOptimized(
             pathModel = modelFile.absolutePath,
-            nThreads = threadCount,
-            nCtx = contextSize
+            nThreads = threadCount.coerceAtLeast(1),
+            nCtx = contextSize.coerceIn(512, 8192),
+            nGpuLayers = 0,
+            useMmap = true,
+            useMlock = false
         ) ?: return@withContext Result.failure(Exception(context.getString(R.string.llama_error_create_session_failed)))
 
         testSession.release()
@@ -193,15 +197,15 @@ class LlamaProvider(
         val temperature = modelParameters
             .firstOrNull { it.id == "temperature" && it.isEnabled }
             ?.let { (it.currentValue as? Number)?.toFloat() }
-            ?: 1.0f
+            ?: 0.7f
         val topP = modelParameters
             .firstOrNull { it.id == "top_p" && it.isEnabled }
             ?.let { (it.currentValue as? Number)?.toFloat() }
-            ?: 1.0f
+            ?: 0.95f
         val topK = modelParameters
             .firstOrNull { it.id == "top_k" && it.isEnabled }
             ?.let { (it.currentValue as? Number)?.toInt() }
-            ?: 0
+            ?: 40
         val repetitionPenalty = modelParameters
             .firstOrNull { it.id == "repetition_penalty" && it.isEnabled }
             ?.let { (it.currentValue as? Number)?.toFloat() }
@@ -244,11 +248,14 @@ class LlamaProvider(
         var outputTokenCount = 0
         val channel = Channel<String>(Channel.UNLIMITED)
         var nativeSuccess = true
-        val producer = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+        var ttftMs: Long = -1
+        val startNs = System.nanoTime()
+        // Structured concurrency: producer is child of stream coroutine, auto-cancelled on stream cancel.
+        // Use Dispatchers.IO for native blocking call.
+        val producer = kotlinx.coroutines.CoroutineScope(kotlin.coroutines.coroutineContext + Dispatchers.IO).launch {
             try {
                 val ok = s.generateStream(finalPrompt, clampedMax) { token ->
                     if (isCancelled) return@generateStream false
-                    // Non-blocking handoff to stream coroutine; never runBlocking on native thread.
                     val res = channel.trySend(token)
                     if (!res.isSuccess) AppLogger.w(TAG, "channel trySend failed: $res")
                     true
@@ -261,16 +268,29 @@ class LlamaProvider(
                 channel.close()
             }
         }
-        // Drain channel on the Stream collector coroutine (no withContext(IO) deadlock).
+        // TTFT watchdog: if first token not received within 30s, close channel and surface error
+        // This prevents "forever spinner" seen in PocketPal/ToolNeuron when KV overflow or template stall.
+        val watchdog = kotlinx.coroutines.CoroutineScope(kotlin.coroutines.coroutineContext).launch {
+            kotlinx.coroutines.delay(30_000)
+            if (outputTokenCount == 0) {
+                AppLogger.w(TAG, "TTFT timeout 30s — no token yet for prompt len ${finalPrompt.length}, history=${chatHistory.size}")
+                channel.close()
+            }
+        }
         for (token in channel) {
+            if (ttftMs < 0) ttftMs = (System.nanoTime() - startNs) / 1_000_000
             if (isCancelled) break
             outputTokenCount += 1
             _outputTokenCount = outputTokenCount
             emit(token)
             kotlin.runCatching { onTokensUpdated(_inputTokenCount, 0, _outputTokenCount) }
         }
-        producer.join()
-        val success = nativeSuccess && !isCancelled && outputTokenCount > 0 || nativeSuccess
+        watchdog.cancel()
+        try { producer.join() } catch (_: Exception) {}
+        if (ttftMs >= 0) AppLogger.d(TAG, "TTFT ${ttftMs}ms, tokens=$outputTokenCount")
+        // If watchdog fired and no token, treat as failure so UI shows error not silent empty.
+        val timedOut = outputTokenCount == 0 && ttftMs < 0
+        val success = if (timedOut) false else (nativeSuccess && !isCancelled && outputTokenCount > 0 || nativeSuccess)
 
         if (!success && !isCancelled) {
             kotlin.runCatching {
@@ -301,11 +321,14 @@ class LlamaProvider(
                 AppLogger.w(TAG, "GGUF header invalid: ${modelFile.absolutePath} size=${modelFile.length()}")
                 return null
             }
-            val created = LlamaSession.create(
+            val created = LlamaSession.createOptimized(
                 pathModel = modelFile.absolutePath,
-                nThreads = threadCount,
-                nCtx = contextSize
-            )
+                nThreads = threadCount.coerceAtLeast(1),
+                nCtx = contextSize.coerceIn(512, 8192),
+                nGpuLayers = 0,
+                useMmap = true,
+                useMlock = false
+            )?.also { it.setContextShift(true) }
             if (created == null) {
                 AppLogger.w(TAG, "LlamaSession.create returned null for ${modelFile.absolutePath}")
                 return null

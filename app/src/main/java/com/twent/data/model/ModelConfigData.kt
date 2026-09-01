@@ -103,7 +103,7 @@ data class ModelConfigData(
         val llamaGpuLayers: Int = 0, // 0=CPU, 99=all (n_gpu_layers)
         val llamaUseMmap: Boolean = true,
         val llamaUseMlock: Boolean = false,
-        val llamaContextShift: Boolean = false,
+        val llamaContextShift: Boolean = true,
         val llamaDraftModel: String = "", // repoId/filename or local GGUF path for speculative decoding
         val hfToken: String = "", // optional gated-model token
 
