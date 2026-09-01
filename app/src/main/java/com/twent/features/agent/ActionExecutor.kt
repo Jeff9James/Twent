@@ -161,7 +161,31 @@ class ActionExecutor(
     private suspend fun openApp(pkg: String?): ActionOutcome {
         if (pkg.isNullOrBlank()) return ActionOutcome.Acted("open_app needs a package name.")
         val ok = driver.launchApp(pkg)
-        return ActionOutcome.Acted(if (ok) "Launched $pkg." else "Could not launch $pkg (not installed?).")
+        if (ok) return ActionOutcome.Acted("Launched $pkg.")
+        // App not installed — tell the model to use the website fallback, NOT Play Store.
+        val hint = appToWebsiteHint(pkg)
+        return ActionOutcome.Acted(
+            "Could not launch $pkg — app is NOT installed on this device. " +
+                "Do NOT open Play Store to install it. " +
+                (hint ?: "Try the website equivalent instead with open_url (e.g. youtube→https://youtube.com, x/twitter→https://x.com, instagram→https://instagram.com).") +
+                " Use open_url immediately.",
+        )
+    }
+
+    private fun appToWebsiteHint(pkg: String): String? = when (pkg) {
+        "com.google.android.youtube" -> "Fallback: open https://youtube.com (or https://youtube.com/feed/subscriptions for subscriptions) with open_url."
+        "com.twitter.android", "com.twitter.android.lite" -> "Fallback: open https://x.com (or https://x.com/notifications) with open_url."
+        "com.instagram.android" -> "Fallback: open https://instagram.com with open_url."
+        "com.facebook.katana", "com.facebook.lite" -> "Fallback: open https://facebook.com with open_url."
+        "com.reddit.frontpage" -> "Fallback: open https://reddit.com with open_url."
+        "com.spotify.music" -> "Fallback: open https://open.spotify.com with open_url."
+        "com.netflix.mediaclient" -> "Fallback: open https://netflix.com with open_url."
+        "com.amazon.mShop.android.shopping" -> "Fallback: open https://amazon.com with open_url."
+        "com.google.android.gm" -> "Fallback: open https://mail.google.com with open_url."
+        "com.google.android.apps.maps" -> "Fallback: open https://maps.google.com with open_url."
+        "com.whatsapp" -> "Fallback: open https://web.whatsapp.com with open_url."
+        "com.zhiliaoapp.musically", "com.ss.android.ugc.trill" -> "Fallback: open https://tiktok.com with open_url."
+        else -> null
     }
 
     private suspend fun openUrl(uri: String?, pkg: String?): ActionOutcome {
