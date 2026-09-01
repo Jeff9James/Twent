@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -149,7 +150,7 @@ private fun multimodalCatalog(): Map<LocalTab, List<MultimodalEntry>> = mapOf(
     )
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LocalModelDownloadScreen(
     onBack: () -> Unit,
@@ -213,9 +214,10 @@ fun LocalModelDownloadScreen(
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     dest.outputStream().use { out ->
                         val buf = ByteArray(8192)
-                        var r: Int
                         var total = 0L
-                        while (isActive && input.read(buf).also { r = it } != -1) {
+                        while (isActive) {
+                            val r = input.read(buf)
+                            if (r == -1) break
                             out.write(buf, 0, r); total += r
                             if (size > 0) {
                                 val p = (total.toFloat() / size).coerceIn(0f, 1f)
@@ -261,8 +263,10 @@ fun LocalModelDownloadScreen(
                     body.byteStream().use { input ->
                         tmp.outputStream().use { out ->
                             val buf = ByteArray(8192)
-                            var r: Int; var downloaded = 0L
-                            while (isActive && input.read(buf).also { r = it } != -1) {
+                            var downloaded = 0L
+                            while (isActive) {
+                                val r = input.read(buf)
+                                if (r == -1) break
                                 out.write(buf, 0, r); downloaded += r
                                 if (total > 0) {
                                     val p = (downloaded.toFloat() / total).coerceIn(0f, 1f)
