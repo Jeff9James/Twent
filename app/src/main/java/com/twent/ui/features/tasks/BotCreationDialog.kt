@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -353,7 +354,9 @@ fun BotFormDialog(
                     fontWeight = FontWeight.Medium,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilterChip(
@@ -383,9 +386,11 @@ fun BotFormDialog(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Medium,
                     )
-                    // Repeat frequency
+                    // Repeat frequency — horizontally scrollable so \"Once\" / last chip is never clipped
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChip(
@@ -411,7 +416,9 @@ fun BotFormDialog(
                     }
                     if (scheduleRepeat == ScheduleRepeat.WEEKLY) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             val dagen = listOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
@@ -424,49 +431,85 @@ fun BotFormDialog(
                             }
                         }
                     }
-                    // Date + Time pickers
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // Date card — shown for ONCE, disabled hint for others
-                        val dateFormat = remember { SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault()) }
-                        val showDate = scheduleRepeat == ScheduleRepeat.ONCE
-                        OutlinedCard(
-                            modifier = Modifier.weight(1f),
-                            onClick = { showScheduleDatePicker = true },
-                            enabled = showDate,
+                    // Date + Time pickers — date only matters for ONCE; for other repeats show only time to avoid congestion
+                    val dateFormat = remember { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
+                    val showDate = scheduleRepeat == ScheduleRepeat.ONCE
+                    if (showDate) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            OutlinedCard(
+                                modifier = Modifier.weight(1f),
+                                onClick = { showScheduleDatePicker = true },
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (showDate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Column {
-                                    Text(
-                                        text = "Date",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.CalendarToday,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.primary,
                                     )
-                                    Text(
-                                        text = if (showDate) dateFormat.format(Date(scheduleDateMillis)) else "—",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (showDate) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Column {
+                                        Text(
+                                            text = "Date",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = dateFormat.format(Date(scheduleDateMillis)),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                    }
+                                }
+                            }
+                            val time12 = when {
+                                scheduleHour == 0 -> "12:${String.format("%02d", scheduleMinute)} AM"
+                                scheduleHour < 12 -> "$scheduleHour:${String.format("%02d", scheduleMinute)} AM"
+                                scheduleHour == 12 -> "12:${String.format("%02d", scheduleMinute)} PM"
+                                else -> "${scheduleHour - 12}:${String.format("%02d", scheduleMinute)} PM"
+                            }
+                            OutlinedCard(
+                                modifier = Modifier.weight(1f),
+                                onClick = { showScheduleTimePicker = true },
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccessTime,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.primary,
                                     )
+                                    Column {
+                                        Text(
+                                            text = "Time",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = time12,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                    }
                                 }
                             }
                         }
-                        val timeLabel = String.format(Locale.getDefault(), "%02d:%02d", scheduleHour, scheduleMinute)
+                    } else {
                         val time12 = when {
                             scheduleHour == 0 -> "12:${String.format("%02d", scheduleMinute)} AM"
                             scheduleHour < 12 -> "$scheduleHour:${String.format("%02d", scheduleMinute)} AM"
@@ -474,20 +517,20 @@ fun BotFormDialog(
                             else -> "${scheduleHour - 12}:${String.format("%02d", scheduleMinute)} PM"
                         }
                         OutlinedCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = { showScheduleTimePicker = true },
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                                 Column {
