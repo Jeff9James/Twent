@@ -311,6 +311,18 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
             }
         }
 
+        // REAL Instinct: autonomous nudge loop — LLM reads projection+ledger+watches without a user prompt
+        // Thesis: "while you're asleep if an email arrives, the background engine digests it and notices a delta"
+        // At most 1 notif per tick, throttled 1 per 3h; empty ticks log SILENCE as auditable evidence.
+        applicationScope.launch {
+            try {
+                com.twent.api.chat.brain.TwProactiveNudgeScheduler.ensureScheduled(applicationContext)
+                AppLogger.d(TAG, "Instinct nudge scheduler initialized (60m periodic)")
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Instinct nudge schedule init failed", e)
+            }
+        }
+
         // Rehydrate SCHEDULED bots — for each bot with TriggerSpec.Schedule, enqueue a
         // BotWorker one-time WorkRequest at the next computed cron fire time. Survives
         // reboots because WorkManager persists its queue.

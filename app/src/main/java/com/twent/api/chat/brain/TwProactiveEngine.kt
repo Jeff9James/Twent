@@ -279,6 +279,40 @@ object TwProactiveEngine {
         return "$desc$whenClause$suffix"
     }
 
+    /** Called by TwProactiveNudgeEngine for autonomous Instinct nudges (0-1 per tick, gated). */
+    fun sendInstinctNotification(
+        context: Context,
+        title: String,
+        description: String,
+        reason: String,
+        needsAsk: Boolean
+    ) {
+        val notificationManager = NotificationManagerCompat.from(context.applicationContext)
+        try { ensureChannel(context) } catch (_: Exception) {}
+        val text = if (reason.isNotBlank()) "$description — $reason" else description
+        val styled = if (needsAsk) "$text [needs confirmation]" else text
+        val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            context, ("instinct:$title").hashCode(), launchIntent,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            else android.app.PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(if (needsAsk) "Twent — suggestion" else "Twent")
+            .setContentText(styled)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(styled))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        notificationManager.notify(NOTIF_ID + ("instinct:$title").hashCode(), notification)
+        AppLogger.d(TAG, "Sent Instinct nudge: $title ask=$needsAsk")
+    }
+
     private data class ProactiveItem(
         val id: String,
         val title: String,
