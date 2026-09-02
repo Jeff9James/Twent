@@ -802,7 +802,6 @@ fun ModelApiSettingsSection(
             )
 
 
-            SettingsSwitchRow(
             // Capabilities auto-detected via OpenRouter catalog — replaces manual toggles.
             // Per https://openrouter.ai/docs/guides/overview/models#architecture-object
             // architecture.input_modalities / supported_parameters
