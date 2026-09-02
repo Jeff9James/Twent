@@ -73,10 +73,18 @@ object AIServiceFactory {
             SingleApiKeyProvider(config.apiKey)
         }
 
-        val supportsVision = config.enableDirectImageProcessing
-        val supportsAudio = config.enableDirectAudioProcessing
-        val supportsVideo = config.enableDirectVideoProcessing
-        val enableToolCall = config.enableToolCall
+        // Auto-detect capabilities via OpenRouter catalog (unified aggregator) + heuristic fallback.
+        // Per https://openrouter.ai/docs/api/api-reference/models/list-all-models-and-their-properties
+        // and https://openrouter.ai/docs/guides/overview/models — architecture.input_modalities / supported_parameters
+        // Manual toggles removed from UI; stored booleans kept for migration but overridden here.
+        val resolved = OpenRouterCapabilitiesResolver.resolve(
+            modelId = com.twent.data.model.getModelByIndex(config.modelName, 0).ifBlank { config.modelName },
+            provider = config.apiProviderType
+        )
+        val supportsVision = resolved.supportsVision
+        val supportsAudio = resolved.supportsAudio
+        val supportsVideo = resolved.supportsVideo
+        val enableToolCall = if (config.apiProviderType == ApiProviderType.MNN || config.apiProviderType == ApiProviderType.LLAMA_CPP) false else resolved.supportsToolCall
         
         return when (config.apiProviderType) {
             ApiProviderType.OPENAI,

@@ -50,9 +50,11 @@ import com.twent.api.chat.llmprovider.EndpointCompleter
 import com.twent.api.chat.EnhancedAIService
 import com.twent.api.chat.llmprovider.LlamaProvider
 import com.twent.api.chat.llmprovider.ModelListFetcher
+import com.twent.api.chat.llmprovider.OpenRouterCapabilitiesResolver
 import com.twent.data.model.ApiProviderType
 import com.twent.data.model.ModelConfigData
 import com.twent.data.model.ModelOption
+import com.twent.data.model.getModelByIndex
 import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.ModelConfigManager
 import com.twent.util.LocationUtils
@@ -163,23 +165,72 @@ fun ModelApiSettingsSection(
     var llamaDraftModelInput by remember(config.id) { mutableStateOf(config.llamaDraftModel) }
     var hfTokenInput by remember(config.id) { mutableStateOf(config.hfToken) }
     
-    // imageprocessconfigurationstate
-    var enableDirectImageProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectImageProcessing) }
+    // Capabilities auto-detected via OpenRouter catalog (unified aggregator).
+    // Manual toggles removed — resolve on model/provider change.
+    var resolvedCaps by remember(config.id) {
+        mutableStateOf(
+            OpenRouterCapabilitiesResolver.resolve(
+                getModelByIndex(config.modelName, 0).ifBlank { config.modelName },
+                config.apiProviderType
+            )
+        )
+    }
+    var capsSourceLabel by remember(config.id) { mutableStateOf(resolvedCaps.source) }
 
-    var enableDirectAudioProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectAudioProcessing) }
+    // Keep resolved caps in sync with catalog when available; refresh catalog in background
+    LaunchedEffect(modelNameInput, selectedApiProvider) {
+        val modelId = getModelByIndex(modelNameInput, 0).ifBlank { modelNameInput }
+        // Fast heuristic immediately
+        resolvedCaps = OpenRouterCapabilitiesResolver.resolve(modelId, selectedApiProvider)
+        capsSourceLabel = resolvedCaps.source
+        // Background network refresh for more accurate result
+        try {
+            OpenRouterCapabilitiesResolver.ensureCatalog(context, apiKeyInput.takeIf { it.isNotBlank() && it != ApiPreferences.DEFAULT_API_KEY })
+            val refreshed = OpenRouterCapabilitiesResolver.resolve(modelId, selectedApiProvider)
+            if (refreshed.source == "openrouter") {
+                resolvedCaps = refreshed
+                capsSourceLabel = refreshed.source
+            }
+        } catch (_: Exception) {}
+    }
 
-    var enableDirectVideoProcessingInput by remember(config.id) { mutableStateOf(config.enableDirectVideoProcessing) }
-    
-    var enableGoogleSearchInput by remember(config.id) { mutableStateOf(config.enableGoogleSearch) }
-    
-    // Tool Callconfigurationstate
-    var enableToolCallInput by remember(config.id) { mutableStateOf(config.enableToolCall) }
-
-    LaunchedEffect(config.id, selectedApiProvider) {
-        if (selectedApiProvider == ApiProviderType.MNN || selectedApiProvider == ApiProviderType.LLAMA_CPP) {
-            enableToolCallInput = false
+    // Auto-sync persisted booleans when resolver changes (so stored config stays current)
+    LaunchedEffect(resolvedCaps, selectedApiProvider) {
+        // Don't auto-sync for local providers where toolCall is forced false
+        val isLocal = selectedApiProvider == ApiProviderType.MNN || selectedApiProvider == ApiProviderType.LLAMA_CPP
+        val targetTool = if (isLocal) false else resolvedCaps.supportsToolCall
+        // Only write if different from current persisted values to avoid loop
+        if (config.enableDirectImageProcessing != resolvedCaps.supportsVision ||
+            config.enableDirectAudioProcessing != resolvedCaps.supportsAudio ||
+            config.enableDirectVideoProcessing != resolvedCaps.supportsVideo ||
+            config.enableToolCall != targetTool) {
+            // Update via manager but debounce via existing persist flow — set snapshot state
+            // We set the would-be persisted values implicitly via next auto-save cycle
+            // For immediate service refresh, call manager directly
+            try {
+                // Update in DataStore so next service creation sees correct values (kept for migration)
+                // and AIServiceFactory also resolves directly, so this is best-effort sync
+                configManager.updateApiSettingsFull(
+                    configId = config.id,
+                    apiKey = apiKeyInput,
+                    apiEndpoint = apiEndpointInput,
+                    modelName = modelNameInput,
+                    apiProviderType = selectedApiProvider,
+                    mnnForwardType = mnnForwardTypeInput,
+                    mnnThreadCount = mnnThreadCountInput.toIntOrNull() ?: 4,
+                    llamaThreadCount = llamaThreadCountInput.toIntOrNull() ?: 4,
+                    llamaContextSize = llamaContextSizeInput.toIntOrNull() ?: 4096,
+                    enableDirectImageProcessing = resolvedCaps.supportsVision,
+                    enableDirectAudioProcessing = resolvedCaps.supportsAudio,
+                    enableDirectVideoProcessing = resolvedCaps.supportsVideo,
+                    enableGoogleSearch = enableGoogleSearchInput,
+                    enableToolCall = targetTool
+                )
+            } catch (_: Exception) {}
         }
     }
+
+    var enableGoogleSearchInput by remember(config.id) { mutableStateOf(config.enableGoogleSearch) }
 
     data class ApiAutoSaveState(
         val apiEndpoint: String,
@@ -190,11 +241,7 @@ fun ModelApiSettingsSection(
         val mnnThreadCount: Int,
         val llamaThreadCount: Int,
         val llamaContextSize: Int,
-        val enableDirectImageProcessing: Boolean,
-        val enableDirectAudioProcessing: Boolean,
-        val enableDirectVideoProcessing: Boolean,
         val enableGoogleSearch: Boolean,
-        val enableToolCall: Boolean,
         val llamaGpuLayers: Int = 0,
         val llamaUseMmap: Boolean = true,
         val llamaUseMlock: Boolean = false,
@@ -216,11 +263,11 @@ fun ModelApiSettingsSection(
                     mnnThreadCount = state.mnnThreadCount,
                     llamaThreadCount = state.llamaThreadCount,
                     llamaContextSize = state.llamaContextSize,
-                    enableDirectImageProcessing = state.enableDirectImageProcessing,
-                    enableDirectAudioProcessing = state.enableDirectAudioProcessing,
-                    enableDirectVideoProcessing = state.enableDirectVideoProcessing,
+                    enableDirectImageProcessing = resolvedCaps.supportsVision,
+                    enableDirectAudioProcessing = resolvedCaps.supportsAudio,
+                    enableDirectVideoProcessing = resolvedCaps.supportsVideo,
                     enableGoogleSearch = state.enableGoogleSearch,
-                    enableToolCall = state.enableToolCall,
+                    enableToolCall = if (state.provider == ApiProviderType.MNN || state.provider == ApiProviderType.LLAMA_CPP) false else resolvedCaps.supportsToolCall,
                 )
 
                 EnhancedAIService.refreshAllServices(
@@ -240,11 +287,7 @@ fun ModelApiSettingsSection(
             mnnThreadCount = mnnThreadCountInput.toIntOrNull() ?: 4,
             llamaThreadCount = llamaThreadCountInput.toIntOrNull() ?: 4,
             llamaContextSize = llamaContextSizeInput.toIntOrNull() ?: 4096,
-            enableDirectImageProcessing = enableDirectImageProcessingInput,
-            enableDirectAudioProcessing = enableDirectAudioProcessingInput,
-            enableDirectVideoProcessing = enableDirectVideoProcessingInput,
             enableGoogleSearch = enableGoogleSearchInput,
-            enableToolCall = enableToolCallInput,
         )
 
         modelApiSettingsSaveScope.launch {
@@ -291,11 +334,7 @@ fun ModelApiSettingsSection(
                 mnnThreadCount = mnnThreadCountInput.toIntOrNull() ?: 4,
                 llamaThreadCount = llamaThreadCountInput.toIntOrNull() ?: 4,
                 llamaContextSize = llamaContextSizeInput.toIntOrNull() ?: 4096,
-                enableDirectImageProcessing = enableDirectImageProcessingInput,
-                enableDirectAudioProcessing = enableDirectAudioProcessingInput,
-                enableDirectVideoProcessing = enableDirectVideoProcessingInput,
                 enableGoogleSearch = enableGoogleSearchInput,
-                enableToolCall = enableToolCallInput,
             )
         }
             .drop(1)
@@ -764,24 +803,50 @@ fun ModelApiSettingsSection(
 
 
             SettingsSwitchRow(
-                title = stringResource(R.string.enable_direct_image_processing),
-                subtitle = stringResource(R.string.enable_direct_image_processing_desc),
-                checked = enableDirectImageProcessingInput,
-                onCheckedChange = { enableDirectImageProcessingInput = it }
-            )
-
-            SettingsSwitchRow(
-                title = stringResource(R.string.enable_direct_audio_processing),
-                subtitle = stringResource(R.string.enable_direct_audio_processing_desc),
-                checked = enableDirectAudioProcessingInput,
-                onCheckedChange = { enableDirectAudioProcessingInput = it }
-            )
-            SettingsSwitchRow(
-                title = stringResource(R.string.enable_direct_video_processing),
-                subtitle = stringResource(R.string.enable_direct_video_processing_desc),
-                checked = enableDirectVideoProcessingInput,
-                onCheckedChange = { enableDirectVideoProcessingInput = it }
-            )
+            // Capabilities auto-detected via OpenRouter catalog — replaces manual toggles.
+            // Per https://openrouter.ai/docs/guides/overview/models#architecture-object
+            // architecture.input_modalities / supported_parameters
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = stringResource(R.string.model_capabilities_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (capsSourceLabel == "openrouter") "· OpenRouter" else "· heuristic",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.model_capabilities_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CapabilityChip(label = "Vision", enabled = resolvedCaps.supportsVision)
+                        CapabilityChip(label = "Audio", enabled = resolvedCaps.supportsAudio)
+                        CapabilityChip(label = "Video", enabled = resolvedCaps.supportsVideo)
+                        CapabilityChip(label = "ToolCall", enabled = if (selectedApiProvider == ApiProviderType.MNN || selectedApiProvider == ApiProviderType.LLAMA_CPP) false else resolvedCaps.supportsToolCall)
+                    }
+                    if (modelNameInput.isBlank()) {
+                        Text(
+                            text = stringResource(R.string.model_capabilities_empty_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             
             if (selectedApiProvider == ApiProviderType.GOOGLE ||
                 selectedApiProvider == ApiProviderType.GEMINI_GENERIC) {
@@ -792,15 +857,6 @@ fun ModelApiSettingsSection(
                             onCheckedChange = { enableGoogleSearchInput = it }
                     )
             }
-            
-            // Tool Call onoff
-            SettingsSwitchRow(
-                title = stringResource(R.string.enable_tool_call),
-                subtitle = stringResource(R.string.enable_tool_call_desc),
-                checked = enableToolCallInput,
-                onCheckedChange = { enableToolCallInput = it },
-                enabled = selectedApiProvider != ApiProviderType.MNN && selectedApiProvider != ApiProviderType.LLAMA_CPP
-            )
             
         }
     }
@@ -1723,3 +1779,16 @@ private fun getProviderColor(provider: ApiProviderType): androidx.compose.ui.gra
         ApiProviderType.OTHER -> MaterialTheme.colorScheme.surfaceVariant
     }
 }
+
+@Composable
+private fun CapabilityChip(label: String, enabled: Boolean) {
+    val bg = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val fg = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(shape = RoundedCornerShape(8.dp), color = bg, tonalElevation = if (enabled) 1.dp else 0.dp) {
+        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = if (enabled) "✓" else "✗", style = MaterialTheme.typography.labelSmall, color = fg, fontWeight = FontWeight.Bold)
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = fg, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+

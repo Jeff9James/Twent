@@ -5517,4 +5517,7 @@
     <string name="clarify_card_answer_placeholder">Type your answer...</string>
     <string name="clarify_card_submit">Submit</string>
     <string name="clarify_card_skip">Skip</string>
+    <string name="model_capabilities_title">Auto-detected capabilities</string>
+    <string name="model_capabilities_desc">Detected from OpenRouter catalog (architecture.input_modalities / supported_parameters). No manual switch needed.</string>
+    <string name="model_capabilities_empty_hint">Enter a model name to detect capabilities.</string>
 </resources>

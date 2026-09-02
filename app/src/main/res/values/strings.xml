@@ -4507,4 +4507,7 @@
 <string name="toolreg_grep_context_desc">Toolreg Grep Context Desc</string>
 <string name="toolreg_http_request_desc">Toolreg Http Request Desc</string>
 <string name="attachment_location">Attachment Location</string>
+    <string name="model_capabilities_title">Auto-detected capabilities</string>
+    <string name="model_capabilities_desc">Detected from OpenRouter catalog (architecture.input_modalities / supported_parameters). No manual switch needed.</string>
+    <string name="model_capabilities_empty_hint">Enter a model name to detect capabilities.</string>
 </resources>
