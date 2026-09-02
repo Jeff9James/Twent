@@ -1510,7 +1510,7 @@ private fun LlamaSettingsBlock(
         navigateToLocalModelDownload: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsInfoBanner(text = stringResource(R.string.llama_local_model_tip))
+        SettingsInfoBanner(text = "NOT RECOMMENDED FOR LOW-END PHONES. Local AI Models run on your phone. Smarter models are more intensive on your phone and need more MB/GB RAM. Ensure your phone can handle it before downloading these models. All local models have access to no tools and no memory , as they aren't that capable.")
 
         navigateToLocalModelDownload?.let { navigate ->
             Button(
@@ -1526,16 +1526,6 @@ private fun LlamaSettingsBlock(
                 Text(text = stringResource(R.string.llama_model_download))
             }
         }
-
-        SettingsInfoBanner(
-            text =
-                stringResource(R.string.llama_local_model_download_tip) +
-                    "\n" +
-                    stringResource(
-                        R.string.llama_local_model_dir,
-                        LlamaProvider.getModelsDir().absolutePath
-                    )
-        )
 
         SettingsTextField(
                 title = stringResource(R.string.llama_thread_count),
