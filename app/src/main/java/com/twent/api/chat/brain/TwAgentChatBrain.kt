@@ -734,6 +734,15 @@ class TwAgentChatBrain private constructor(
      */
     suspend fun onConversationEnd() {
         val state = _brainState.value ?: return
+        // Task 6: ingest conversation turns (ephemeral → ledger) BEFORE digestion
+        try {
+            val ingestion = com.twent.api.chat.brain.TwIngestionService.getInstance(context)
+            for ((role, content) in state.conversationHistory) {
+                if (content.isNotBlank()) ingestion.onConversationTurn(role, content.take(2000))
+            }
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "Ingestion onConversationEnd failed: ${e.message}")
+        }
         conversationLoop.onConversationEnd(state)
     }
 

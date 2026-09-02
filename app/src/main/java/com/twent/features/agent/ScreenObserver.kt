@@ -163,8 +163,26 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
             }
         }
 
+        val observationText = header + tableRows.joinToString("\n")
+        // Task 6: ledger ingest — throttled screen observation → INGEST commit (ephemeral, 1/min)
+        try {
+            val rawForLedger = observationText.take(500)
+            if (rawForLedger.isNotBlank()) {
+                // Fire-and-forget on IO; observe() is not suspend so launch via runBlocking fallback
+                // Use a lightweight thread to avoid blocking a11y path
+                Thread {
+                    try {
+                        val ctx = service.applicationContext
+                        kotlinx.coroutines.runBlocking {
+                            com.twent.api.chat.brain.TwIngestionService.getInstance(ctx).onScreenObservation(rawForLedger)
+                        }
+                    } catch (_: Exception) {}
+                }.start()
+            }
+        } catch (_: Exception) {}
+
         return Observation(
-            text = header + tableRows.joinToString("\n"),
+            text = observationText,
             elements = elements,
             packageName = pkg,
             interactiveCount = interactive,

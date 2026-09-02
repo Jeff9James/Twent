@@ -841,6 +841,15 @@ class TwConversationLoop(private val context: Context) {
         totalTokens: Long = 0
     ) {
         try {
+            // ── 0. Ledger ingest: ephemeral conversation → INGEST commits (Task 6)
+            try {
+                val ingestion = TwIngestionService.getInstance(context)
+                for ((role, content) in brainState.conversationHistory) {
+                    if (content.isNotBlank()) ingestion.onConversationTurn(role, content.take(2000))
+                }
+            } catch (e: Exception) {
+                AppLogger.w(TAG, "Ledger ingest failed: ${e.message}")
+            }
             // ── 1. Record session ──────────────────────────────────────────
             memoryManager.recordSession(
                 tokens = totalTokens,
