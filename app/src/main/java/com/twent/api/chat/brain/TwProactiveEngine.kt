@@ -7,12 +7,23 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.twent.api.chat.brain.ledger.GateDecision
+import com.twent.api.chat.brain.ledger.TwLedgerStore
 import com.twent.ui.main.MainActivity
 import com.twent.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+/**
+ * Proactive engine — now watch-native with auditable action gate.
+ *
+ * Evaluation order:
+ *  1. Watches via TwWatchManager.evaluate(ledger.readAll()) — includes silence watches.
+ *  2. For each fire, ActionGate decides ACT/ASK/DEFER/SILENCE; every decision is appended to ledger gate_history.
+ *  3. Only ACT/ASK produce notifications; DEFER/SILENCE are auditable ledger commits (the elegant silence).
+ *  4. Fallback: legacy TwFollowUpManager memoryUpcoming for non-migrated installs.
+ */
 object TwProactiveEngine {
 
     private const val TAG = "TwProactiveEngine"
@@ -29,6 +40,47 @@ object TwProactiveEngine {
             return
         }
 
+        val ledger = TwLedgerStore.getInstance(context)
+        val watchManager = TwWatchManager.getInstance(context)
+        val ledgerCommits = withContext(Dispatchers.IO) { ledger.readAll() }
+        val fires = withContext(Dispatchers.IO) { watchManager.evaluate(ledgerCommits) }
+
+        if (fires.isNotEmpty()) {
+            // Evaluate gate for each firing watch; only ACT/ASK notify, but all are logged
+            for (fire in fires.take(MAX_NOTIFY_PER_EVALUATION)) {
+                val watch = withContext(Dispatchers.IO) { watchManager.getById(fire.watchId) } ?: continue
+                val gateDecision = ActionGate.evaluateForWatch(watch, fire.triggeringCommitId ?: watch.id)
+                // Auditable gate write — SILENCE is evidence, not a silent drop
+                withContext(Dispatchers.IO) {
+                    try { ledger.appendGateDecision(gateDecision) } catch (e: Exception) {
+                        AppLogger.w(TAG, "Gate append failed: ${e.message}")
+                    }
+                }
+                when (gateDecision.decision) {
+                    GateDecision.ACT, GateDecision.ASK -> {
+                        val notificationManager = NotificationManagerCompat.from(context.applicationContext)
+                        try { ensureChannel(context) } catch (_: Exception) {}
+                        try {
+                            sendWatchNotification(context, notificationManager, watch, fire.isSilenceFire, gateDecision.decision == GateDecision.ASK)
+                            watchManager.markNotified(watch.id)
+                        } catch (e: Exception) {
+                            AppLogger.e(TAG, "Failed to send watch notif", e)
+                        }
+                        return // only one notification per evaluation
+                    }
+                    GateDecision.DEFER -> {
+                        AppLogger.d(TAG, "Watch ${watch.title} DEFERRED: ${gateDecision.reason}")
+                    }
+                    GateDecision.SILENCE -> {
+                        AppLogger.d(TAG, "Watch ${watch.title} SILENCE (auditable): ${gateDecision.reason}")
+                        // Do not notify; silence IS the evidence — recorded in gate_history
+                    }
+                }
+            }
+            if (fires.isNotEmpty()) return // all fires were DEFER/SILENCE — auditable, no fallback
+        }
+
+        // Fallback: legacy follow-up manager for non-migrated data
         val manager = TwFollowUpManager.getInstance(context)
         val due = withContext(Dispatchers.IO) { manager.getDueNow(topK = MAX_NOTIFY_PER_EVALUATION) }
         if (due.isNotEmpty()) {
@@ -57,7 +109,7 @@ object TwProactiveEngine {
             return
         }
 
-        AppLogger.d(TAG, "Proactive scan: nothing due")
+        AppLogger.d(TAG, "Proactive scan: nothing due (watches=${fires.size}, ledger=${ledgerCommits.size})")
     }
 
     private fun memoryUpcoming(context: Context): List<ProactiveItem> {
@@ -136,6 +188,40 @@ object TwProactiveEngine {
         AppLogger.d(TAG, "Sent proactive notification: ${fu.title}")
     }
 
+    private fun sendWatchNotification(
+        context: Context,
+        notificationManager: NotificationManagerCompat,
+        watch: com.twent.api.chat.brain.ledger.WatchDefinition,
+        isSilence: Boolean,
+        needsAsk: Boolean
+    ) {
+        val text = buildWatchText(watch, isSilence, needsAsk)
+        val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            context,
+            watch.id.hashCode(),
+            launchIntent,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            else android.app.PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(if (isSilence) "Twent — silence watch fired" else "Twent")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        notificationManager.notify(NOTIF_ID + watch.id.hashCode(), notification)
+        AppLogger.d(TAG, "Sent watch notification: ${watch.title} silence=$isSilence ask=$needsAsk")
+    }
+
     private fun sendMemoryNotification(
         context: Context,
         notificationManager: NotificationManagerCompat,
@@ -174,6 +260,15 @@ object TwProactiveEngine {
         val tags = fu.tags.take(3).joinToString("#", prefix = "#")
         val suffix = if (tags.isNotBlank()) " $tags" else ""
         return "$desc$whenClause$suffix"
+    }
+
+    private fun buildWatchText(watch: com.twent.api.chat.brain.ledger.WatchDefinition, isSilence: Boolean, needsAsk: Boolean): String {
+        val desc = watch.description.ifBlank { watch.title }
+        val suffix = if (isSilence) " (no update received — silence watch fired)" else ""
+        val askSuffix = if (needsAsk) " [needs confirmation]" else ""
+        val tags = watch.tags.take(3).joinToString("#", prefix = "#")
+        val tagSuffix = if (tags.isNotBlank()) " $tags" else ""
+        return "$desc$suffix$askSuffix$tagSuffix"
     }
 
     private fun buildMemoryText(item: ProactiveItem): String {

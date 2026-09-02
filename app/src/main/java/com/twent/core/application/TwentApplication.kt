@@ -278,6 +278,18 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
             }
         }
 
+        // Task 6: ledger + watches + ingestion bootstrap (Instinct/KIP)
+        applicationScope.launch {
+            try {
+                com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(applicationContext).ensureCreated()
+                com.twent.api.chat.brain.TwWatchManager.getInstance(applicationContext).migrateIfNeeded()
+                com.twent.api.chat.brain.TwIngestionService.getInstance(applicationContext).startObservation()
+                AppLogger.d(TAG, "Ledger/watch/ingestion bootstrap done")
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Ledger bootstrap failed", e)
+            }
+        }
+
         // Schedule periodic proactive follow-up evaluation + notification
         applicationScope.launch {
             try {

@@ -94,17 +94,21 @@ class TwGlobalBrain private constructor(private val context: Context) {
         currentTask: String? = null,
         loadedSkills: List<TwSkillInfo> = emptyList()
     ): String {
-        val memory = runBlocking { memoryManager.loadMemory() }
+        // KIP: belief is projection — use ranked projection, not raw importance sort
+        val projection = runBlocking { runCatching { memoryManager.buildBeliefProjection(topK = 8) }.getOrNull() }
+        val memory = if (projection == null) runBlocking { memoryManager.loadMemory() } else null
         val userProfile = runBlocking { memoryManager.loadUserProfile() }
 
         return buildString {
-            // Memory section — top 10 by importance
-            if (memory.memories.isNotEmpty()) {
-                appendLine("## CROSS-SESSION MEMORY")
-                appendLine("These memories persist across all sessions:")
+            // KIP Task 5: belief projection — not flat importance sort
+            val projectionMemories = projection?.entries
+            val legacyMemories = memory?.memories
+            val displayList = projectionMemories ?: legacyMemories
+            if (!displayList.isNullOrEmpty()) {
+                appendLine("## CROSS-SESSION MEMORY (belief projection)")
+                appendLine("Computed at read time — superseded entries excluded, ranked by importance×decayScore:")
                 appendLine()
-                memory.memories
-                    .sortedByDescending { it.importance }
+                displayList
                     .take(10)
                     .forEach { entry ->
                         val preview = if (entry.content.length > 100) {

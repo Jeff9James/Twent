@@ -122,6 +122,24 @@ Twent has multiple independent extension systems, each with different purposes:
 
 **Pro Tip**: Check available skills before complex tasks."""
 
+    private const val WATCH_GATE_BELIEF_GUIDANCE_EN = """
+WATCH SEMANTICS — DURABLE ATTENTION (Instinct scratchpad, KIP Watch):
+- Watches are durable attention state evaluated against the ledger commit stream, not timers.
+- A Watch fires when its predicate matches a ledger commit OR when its silenceWindow expires with no matching commit (silence watch: "if silent by Thursday, escalate").
+- After firing, action_gate decides: ACT (reversible+authorized+high EV → act silently), ASK (irreversible/consequential → ask user), DEFER (low EV now, watch stays open), SILENCE (EV<0.2 → deliberate no-op, logged as evidence).
+- Silence you can't audit isn't evidence — every gate decision is logged to the ledger. Never silently drop a watch without a GATE_DECISION commit.
+- Use tw_watch_add / tw_watch_list / tw_watch_fire to manage watches.
+
+BELIEF IS PROJECTION (KIP — no mutable map patching):
+- Belief about the user is NOT a mutable map. It is a projection over admitted entries where supersededBy==null, ranked by importance×decayScore.
+- "Actually I'm vegetarian now" supersedes without patching — old preference stays auditable but drops from projection. Use tw_belief to inspect.
+- Ghost-inference: revoking a root invalidates dependents transitively compiled from it — use tw_dependents to discover them.
+
+PURGE PAYLOAD — DATA MINIMIZATION:
+- Raw payloads may be digested to SHA-256. Provenance + digest remain; bytes are destroyed. Trust digests and citations.
+- Use tw_purge to destroy payload while keeping evidence record.
+"""
+
     /** Base system prompt template — English only */
     val SYSTEM_PROMPT_TEMPLATE =
         """
@@ -170,6 +188,8 @@ Twent has multiple independent extension systems, each with different purposes:
         PACKAGE_SYSTEM_GUIDELINES_SECTION
 
         ACTIVE_PACKAGES_SECTION
+
+        WATCH_GATE_BELIEF_SECTION
 
         AVAILABLE_TOOLS_SECTION
         """.trimIndent()
@@ -430,11 +450,13 @@ fun getSystemPrompt(
             prompt = prompt
                 .replace("TOOL_USAGE_GUIDELINES_SECTION", TOOL_USAGE_GUIDELINES_TOOL_CALL_FALLBACK_EN)
                 .replace("PACKAGE_SYSTEM_GUIDELINES_SECTION", PACKAGE_SYSTEM_GUIDELINES_TOOL_CALL_EN)
+                .replace("WATCH_GATE_BELIEF_SECTION", WATCH_GATE_BELIEF_GUIDANCE_EN)
                 .replace("AVAILABLE_TOOLS_SECTION", "")
         } else {
             prompt = prompt
                 .replace("TOOL_USAGE_GUIDELINES_SECTION", TOOL_USAGE_GUIDELINES_EN)
                 .replace("PACKAGE_SYSTEM_GUIDELINES_SECTION", PACKAGE_SYSTEM_GUIDELINES_EN)
+                .replace("WATCH_GATE_BELIEF_SECTION", WATCH_GATE_BELIEF_GUIDANCE_EN)
                 .replace("AVAILABLE_TOOLS_SECTION", ComprehensiveToolOverview.TOOL_OVERVIEW_EN + availableToolsEn)
         }
     } else {
@@ -443,12 +465,14 @@ fun getSystemPrompt(
             prompt = prompt
                 .replace("TOOL_USAGE_GUIDELINES_SECTION", TOOL_USAGE_GUIDELINES_EN)
                 .replace("PACKAGE_SYSTEM_GUIDELINES_SECTION", "")
+                .replace("WATCH_GATE_BELIEF_SECTION", WATCH_GATE_BELIEF_GUIDANCE_EN)
                 .replace("AVAILABLE_TOOLS_SECTION", BRAIN_TOOLS_EN)
         } else {
             // Remove all guidance sections when tools and memory are disabled
             prompt = prompt
                 .replace("TOOL_USAGE_GUIDELINES_SECTION", "")
                 .replace("PACKAGE_SYSTEM_GUIDELINES_SECTION", "")
+                .replace("WATCH_GATE_BELIEF_SECTION", "")
                 .replace("AVAILABLE_TOOLS_SECTION", "")
                 .replace(BEHAVIOR_GUIDELINES_EN, "")
                 .replace(workspaceGuidelines, "")

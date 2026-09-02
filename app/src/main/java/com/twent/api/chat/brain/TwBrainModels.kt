@@ -63,6 +63,10 @@ data class TwMemoryEntry(
     val entities: List<String> = emptyList(), // extracted names/projects for multi-hop graph
     val accessCount: Int = 0,
     var supersededBy: String? = null, // ID of newer memory when superseded (conflict resolution)
+    // ── KIP provenance & purge ────────────────────────────────────────
+    val provenance: com.twent.api.chat.brain.ledger.Provenance? = null,
+    val payloadDigest: String? = null, // set after PURGE PAYLOAD — content then holds placeholder
+    val supersededAt: Long? = null,
 )
 /**
  * Full brain memory state — serializable to MEMORY.md format.

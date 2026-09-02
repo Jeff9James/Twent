@@ -59,20 +59,47 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
-        // 1. Active follow-ups: what the assistant is tracking for the user right now.
-        val followUps = runCatching { TwFollowUpManager.getInstance(context).getOpenSnapshot() }.getOrNull().orEmpty()
-        val topFollowUps = followUps
-            .sortedWith(compareByDescending<TwFollowUp> { it.priority }.thenBy { it.dueAt ?: Long.MAX_VALUE })
-            .take(5)
-        if (topFollowUps.isNotEmpty()) {
-            sb.appendLine("=== ACTIVE FOLLOW-UPS ===")
-            sb.appendLine("These are pending tasks the agent is tracking. Treat them like a personal assistant's todo list:")
-            for (fu in topFollowUps) {
-                val due = if (fu.dueAt == null) "" else " | due=${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(fu.dueAt))}"
-                val tags = fu.tags.take(3).joinToString("#", prefix = "#")
+        // 1. Active Watches (KIP) — durable attention state + silence watches
+        val watches = runCatching { TwWatchManager.getInstance(context).getOpenSnapshot() }.getOrNull().orEmpty()
+        if (watches.isNotEmpty()) {
+            sb.appendLine("=== ACTIVE WATCHES ===")
+            sb.appendLine("Durable attention state — evaluated against the commit stream. Silence watches fire if nothing arrives by deadline.")
+            watches.sortedByDescending { it.priority }.take(5).forEach { w ->
+                val silenceNote = w.silenceWindowMs?.let { " | silence=${it/3600000}h" } ?: ""
+                val tags = w.tags.take(3).joinToString("#", prefix = "#")
                 val suffix = if (tags.isNotBlank()) " $tags" else ""
-                sb.appendLine("- ${fu.title}$due$suffix: ${fu.description.take(140)}")
+                sb.appendLine("- ${w.title} [p=${w.priority}] pred='${w.predicate}'$silenceNote$suffix: ${w.description.take(120)}")
             }
+            sb.appendLine()
+        }
+        // Legacy fallback: follow-ups if no watches yet
+        if (watches.isEmpty()) {
+            val followUps = runCatching { TwFollowUpManager.getInstance(context).getOpenSnapshot() }.getOrNull().orEmpty()
+            val topFollowUps = followUps
+                .sortedWith(compareByDescending<TwFollowUp> { it.priority }.thenBy { it.dueAt ?: Long.MAX_VALUE })
+                .take(5)
+            if (topFollowUps.isNotEmpty()) {
+                sb.appendLine("=== ACTIVE FOLLOW-UPS (legacy) ===")
+                sb.appendLine("These are pending tasks the agent is tracking:")
+                for (fu in topFollowUps) {
+                    val due = if (fu.dueAt == null) "" else " | due=${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(fu.dueAt))}"
+                    val tags = fu.tags.take(3).joinToString("#", prefix = "#")
+                    val suffix = if (tags.isNotBlank()) " $tags" else ""
+                    sb.appendLine("- ${fu.title}$due$suffix: ${fu.description.take(140)}")
+                }
+                sb.appendLine()
+            }
+        }
+        // 1b. Gate history — auditable silence evidence (last 3)
+        val gateHistory = runCatching {
+            kotlinx.coroutines.runBlocking { com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context).readGateHistory(System.currentTimeMillis() - 24*3600_000L) }
+        }.getOrNull()?.takeLast(3)
+        if (!gateHistory.isNullOrEmpty()) {
+            sb.appendLine("=== GATE HISTORY (last 24h, auditable silence) ===")
+            gateHistory.forEach { d ->
+                sb.appendLine("- [${d.decision}] ${d.watchId.take(8)}: ${d.reason.take(100)}")
+            }
+            sb.appendLine("Silence you can't audit isn't evidence — these SILENCE decisions are deliberate.")
             sb.appendLine()
         }
 
@@ -191,8 +218,13 @@ class TwPromptBuilder(private val context: Context) {
             |- **BM25 search**: `tw_recall` uses native BM25 keyword scoring, not embeddings.
             |- **Temporal decay**: Memories fade gradually. Older/unaccessed memories score lower.
             |- **Entity graph**: Memories are linked via entities for multi-hop recall.
-            |- **Conflict resolution**: When new info contradicts old, old is superseded (tracked via supersededBy field), not deleted.
-            |- **Auto-maintenance**: MemoryMaintenanceWorker runs daily via WorkManager: recomputes decay scores, consolidates stale entries (decayScore < 0.2) into INSIGHTS.json, deletes fragments.
+            |- **Conflict resolution**: When new info contradicts old, old is superseded (tracked via supersededBy field), not deleted. Use tw_supersede for reversals like "I'm vegetarian now".
+            |- **Belief is projection**: Your belief about the user is computed at read time from non-superseded memories ranked by importance×decayScore — see tw_belief. No mutable map patching.
+            |- **Watches & action_gate**: Watches are durable attention state evaluated against the ledger. Use tw_watch_add/list/fire. Every gate decision (ACT/ASK/DEFER/SILENCE) is auditable via tw_gate_history — SILENCE is deliberate, not a bug.
+            |- **LIST DEPENDENTS**: tw_dependents finds ghost inferences transitively compiled from a root. Revoking a root invalidates dependents.
+            |- **PURGE PAYLOAD**: tw_purge destroys raw bytes but keeps digest + citations. Data minimization without falsifying provenance.
+            |- **Ledger**: brain/ledger.jsonl is append-only truth; memory_data.json is a materialized projection. Provenance on every belief.
+            |- **Auto-maintenance**: MemoryMaintenanceWorker runs every 6h via WorkManager: recomputes decay scores, evaluates watches, purges low-decay fragments.
             |- **Skills system**: Skills are reusable automation guides. Use /skill to view or load them.
         """.trimMargin())
 

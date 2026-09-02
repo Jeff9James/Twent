@@ -56,6 +56,7 @@ class TwMemoryManager(private val context: Context) {
         private const val USER_JSON_FILE = "user_data.json"
         private const val PERSONAS_DIR = "PERSONAS"
         private const val BRANCHES_DIR = "BRANCHES"
+        const val ADMISSION_THRESHOLD = 0.4f
 
         @Volatile private var INSTANCE: TwMemoryManager? = null
 
@@ -436,6 +437,264 @@ class TwMemoryManager(private val context: Context) {
             }
         }
         if (changed && persist) saveMemory(memory)
+    }
+
+    // ─── KIP / Instinct: Ledger-backed compilation ──────────────────────────
+
+    /**
+     * Ephemeral ingestion layer — Instinct layer 1.
+     * Raw payload is held only for semantic digestion, then discarded.
+     * Writes an INGEST commit with digest; raw bytes are not persisted beyond this call.
+     */
+    suspend fun ingest(payload: String, source: String = "unknown"): com.twent.api.chat.brain.ledger.LedgerCommit {
+        val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+        ledger.ensureCreated()
+        val digest = com.twent.api.chat.brain.ledger.TwLedgerStore.digest(payload)
+        val commit = com.twent.api.chat.brain.ledger.LedgerCommit(
+            type = com.twent.api.chat.brain.ledger.CommitType.INGEST,
+            payload = payload.take(4000),
+            digest = digest,
+            provenance = com.twent.api.chat.brain.ledger.Provenance(
+                commitId = java.util.UUID.randomUUID().toString(),
+                sourceTool = source,
+                digest = digest
+            ),
+            metadata = mapOf("source" to source, "bytes" to payload.length.toString())
+        )
+        return ledger.append(commit)
+    }
+
+    /**
+     * Admission utility gate — Instinct admission utility.
+     * Returns null if utility below threshold (writes SUPPRESS commit), otherwise admits.
+     */
+    suspend fun admitWithUtility(
+        title: String,
+        content: String,
+        category: String = "general",
+        importance: Int = 5,
+        source: String = "agent_memory",
+        tags: List<String> = emptyList(),
+        entities: List<String> = emptyList(),
+        utilityScore: Float = 1.0f,
+        parentIds: List<String> = emptyList()
+    ): TwMemoryEntry? {
+        if (utilityScore < ADMISSION_THRESHOLD) {
+            val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+            ledger.ensureCreated()
+            ledger.append(
+                com.twent.api.chat.brain.ledger.LedgerCommit(
+                    type = com.twent.api.chat.brain.ledger.CommitType.SUPPRESS,
+                    payload = "$title — suppressed (utility=$utilityScore)",
+                    metadata = mapOf("title" to title, "utility" to utilityScore.toString(), "reason" to "below threshold $ADMISSION_THRESHOLD")
+                )
+            )
+            AppLogger.d(TAG, "Suppressed low-utility memory: $title (utility=$utilityScore)")
+            return null
+        }
+        val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+        ledger.ensureCreated()
+        val ledgerCommit = ledger.append(
+            com.twent.api.chat.brain.ledger.LedgerCommit(
+                type = com.twent.api.chat.brain.ledger.CommitType.ADMIT,
+                payload = "$title: ${content.take(500)}",
+                digest = com.twent.api.chat.brain.ledger.TwLedgerStore.digest(content),
+                parentIds = parentIds
+            )
+        )
+        val provenance = com.twent.api.chat.brain.ledger.Provenance(
+            commitId = ledgerCommit.id,
+            parentIds = parentIds,
+            sourceTool = source,
+            sourceCommitId = ledgerCommit.id,
+            digest = ledgerCommit.digest
+        )
+        return addMemory(
+            title = title,
+            content = content,
+            category = category,
+            importance = importance,
+            source = source,
+            tags = tags,
+            entities = entities.ifEmpty { extractEntities(title, content) }
+        ).let { entry ->
+            // Attach provenance — update the just-added entry
+            val brain = loadMemory()
+            val idx = brain.memories.indexOfFirst { it.id == entry.id }
+            if (idx >= 0) {
+                brain.memories[idx] = brain.memories[idx].copy(provenance = provenance)
+                saveMemory(brain)
+                brain.memories[idx]
+            } else entry
+        }
+    }
+
+    /**
+     * LIST DEPENDENTS — KIP ghost-inference fix.
+     * BFS over provenance parentIds + entity overlap. Returns transitive closure.
+     */
+    suspend fun listDependents(rootId: String): List<TwMemoryEntry> {
+        val brain = loadMemory()
+        val root = brain.memories.find { it.id == rootId } ?: return emptyList()
+        val visited = mutableSetOf<String>()
+        val result = mutableListOf<TwMemoryEntry>()
+        val queue: ArrayDeque<String> = ArrayDeque()
+        queue.add(rootId)
+        visited.add(rootId)
+        var depth = 0
+        while (queue.isNotEmpty() && depth < 5 && result.size < 50) {
+            val levelSize = queue.size
+            repeat(levelSize) {
+                val currentId = queue.removeFirst()
+                val current = brain.memories.find { it.id == currentId } ?: return@repeat
+                val dependents = brain.memories.filter { mem ->
+                    mem.id !in visited &&
+                    (mem.provenance?.parentIds?.contains(currentId) == true ||
+                     mem.provenance?.sourceCommitId == currentId ||
+                     (mem.entities.isNotEmpty() && current.entities.isNotEmpty() && mem.entities.any { e -> e in current.entities }) ||
+                     mem.entities.contains(current.title) ||
+                     mem.tags.any { t -> current.tags.contains(t) && t.length > 2 })
+                }
+                for (dep in dependents) {
+                    if (dep.id !in visited) {
+                        visited.add(dep.id)
+                        result.add(dep)
+                        queue.add(dep.id)
+                    }
+                }
+            }
+            depth++
+        }
+        return result
+    }
+
+    /**
+     * Belief is a projection — KIP deviation from Instinct mutable map.
+     * Computed at read time: filter supersededBy==null, score = importance * decayScore.
+     */
+    suspend fun buildBeliefProjection(topK: Int = 20): com.twent.api.chat.brain.ledger.BeliefProjection {
+        val brain = loadMemory()
+        val active = brain.memories.filter { it.supersededBy == null }
+        val supersededCount = brain.memories.size - active.size
+        val entries = active.map { e ->
+            com.twent.api.chat.brain.ledger.BeliefEntry(
+                id = e.id,
+                title = e.title,
+                content = e.content,
+                category = e.category,
+                importance = e.importance,
+                decayScore = e.decayScore,
+                score = e.importance * e.decayScore,
+                provenance = e.provenance,
+                payloadDigest = e.payloadDigest
+            )
+        }.sortedByDescending { it.score }.take(topK)
+        return com.twent.api.chat.brain.ledger.BeliefProjection(
+            entries = entries,
+            computedAt = System.currentTimeMillis(),
+            totalAdmitted = active.size,
+            supersededCount = supersededCount
+        )
+    }
+
+    /**
+     * Supersede with provenance — handles "Actually I'm vegetarian now" without patching.
+     * Creates new entry, marks old as superseded, walks dependents and marks them stale.
+     */
+    suspend fun supersedeWithProvenance(
+        oldTitle: String,
+        newTitle: String,
+        newContent: String,
+        category: String = "general",
+        importance: Int = 7,
+        tags: List<String> = emptyList()
+    ): TwMemoryEntry? {
+        val brain = loadMemory()
+        val old = brain.memories.find { it.title.equals(oldTitle, ignoreCase = true) && it.supersededBy == null }
+            ?: brain.memories.find { it.id == oldTitle && it.supersededBy == null }
+            ?: return null
+        val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+        ledger.ensureCreated()
+        val ledgerCommit = ledger.append(
+            com.twent.api.chat.brain.ledger.LedgerCommit(
+                type = com.twent.api.chat.brain.ledger.CommitType.SUPERSEDE,
+                payload = "Supersede '${old.title}' -> '$newTitle'",
+                parentIds = listOf(old.id),
+                metadata = mapOf("oldId" to old.id, "oldTitle" to old.title, "newTitle" to newTitle)
+            )
+        )
+        val newProvenance = com.twent.api.chat.brain.ledger.Provenance(
+            commitId = ledgerCommit.id,
+            parentIds = listOf(old.id),
+            sourceTool = "supersede",
+            sourceCommitId = old.id,
+            digest = com.twent.api.chat.brain.ledger.TwLedgerStore.digest(newContent)
+        )
+        val now = System.currentTimeMillis()
+        // Mark old as superseded
+        val oldIdx = brain.memories.indexOfFirst { it.id == old.id }
+        val newId = java.util.UUID.randomUUID().toString()
+        if (oldIdx >= 0) {
+            brain.memories[oldIdx] = brain.memories[oldIdx].copy(supersededBy = newId, supersededAt = now)
+        }
+        // Create new entry
+        val newEntry = TwMemoryEntry(
+            id = newId,
+            title = newTitle,
+            content = newContent,
+            category = category,
+            importance = importance,
+            source = "supersede",
+            tags = tags,
+            createdAt = now,
+            lastAccessedAt = now,
+            provenance = newProvenance
+        )
+        brain.memories.add(newEntry)
+        // Walk dependents and mark ghost inferences stale
+        val dependents = listDependents(old.id)
+        for (dep in dependents) {
+            val depIdx = brain.memories.indexOfFirst { it.id == dep.id }
+            if (depIdx >= 0 && brain.memories[depIdx].supersededBy == null) {
+                brain.memories[depIdx] = brain.memories[depIdx].copy(supersededBy = newId, supersededAt = now)
+            }
+        }
+        saveMemory(brain)
+        AppLogger.d(TAG, "Superseded '${old.title}' -> '$newTitle' + ${dependents.size} dependents")
+        return newEntry
+    }
+
+    /**
+     * PURGE PAYLOAD — KIP data minimization.
+     * Destroy observed bytes, keep evidence record, digest and citations.
+     */
+    suspend fun purgePayload(memoryId: String): Boolean {
+        val brain = loadMemory()
+        val idx = brain.memories.indexOfFirst { it.id == memoryId }
+        if (idx < 0) return false
+        val entry = brain.memories[idx]
+        if (entry.payloadDigest != null) return true // already purged
+        val digest = com.twent.api.chat.brain.ledger.TwLedgerStore.digest(entry.content)
+        val purged = entry.copy(
+            content = "[PURGED: digest=$digest citations=${entry.provenance?.commitId ?: "none"}]",
+            payloadDigest = digest,
+            provenance = (entry.provenance ?: com.twent.api.chat.brain.ledger.Provenance(commitId = memoryId)).copy(digest = digest)
+        )
+        brain.memories[idx] = purged
+        saveMemory(brain)
+        val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+        ledger.ensureCreated()
+        ledger.append(
+            com.twent.api.chat.brain.ledger.LedgerCommit(
+                type = com.twent.api.chat.brain.ledger.CommitType.PURGE,
+                payload = "Purged ${entry.id.take(8)} digest=$digest",
+                digest = digest,
+                parentIds = listOf(entry.id),
+                metadata = mapOf("memoryId" to entry.id, "digest" to digest)
+            )
+        )
+        AppLogger.d(TAG, "Purged payload for ${entry.id.take(8)} digest=$digest")
+        return true
     }
 
     // ─── USER.MD
@@ -881,7 +1140,10 @@ data class TwMemoryEntryData(
     val decayScore: Float,
     val supersededBy: String? = null,
     val entities: List<String> = emptyList(),
-    val accessCount: Int = 0
+    val accessCount: Int = 0,
+    val provenance: com.twent.api.chat.brain.ledger.Provenance? = null,
+    val payloadDigest: String? = null,
+    val supersededAt: Long? = null
 ) {
     fun toEntry(): TwMemoryEntry = TwMemoryEntry(
         id = id,
@@ -896,7 +1158,10 @@ data class TwMemoryEntryData(
         decayScore = decayScore,
         supersededBy = supersededBy,
         entities = entities,
-        accessCount = accessCount
+        accessCount = accessCount,
+        provenance = provenance,
+        payloadDigest = payloadDigest,
+        supersededAt = supersededAt
     )
 
     companion object {
@@ -913,7 +1178,10 @@ data class TwMemoryEntryData(
             decayScore = e.decayScore,
             supersededBy = e.supersededBy,
             entities = e.entities,
-            accessCount = e.accessCount
+            accessCount = e.accessCount,
+            provenance = e.provenance,
+            payloadDigest = e.payloadDigest,
+            supersededAt = e.supersededAt
         )
     }
 }

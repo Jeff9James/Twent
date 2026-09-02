@@ -68,7 +68,15 @@ class TwConversationLoop(private val context: Context) {
             "tw_insights",
             "tw_forget_user",
             "tw_learn_user",
-            "tw_maintain"
+            "tw_maintain",
+            "tw_dependents",
+            "tw_belief",
+            "tw_purge",
+            "tw_watch_add",
+            "tw_watch_list",
+            "tw_watch_fire",
+            "tw_gate_history",
+            "tw_supersede"
         )
 
         // Default iteration budget
@@ -89,7 +97,15 @@ class TwConversationLoop(private val context: Context) {
                 "tw_insights" to "Show conversation insights: memory count, topic frequency, key facts learned.",
                 "tw_forget_user" to "Remove all knowledge about the user.",
                 "tw_learn_user" to "Store information about the user.",
-                "tw_maintain" to "Force-run memory maintenance: recompute decay and consolidate stale entries."
+                "tw_maintain" to "Force-run memory maintenance: recompute decay and consolidate stale entries.",
+                "tw_dependents" to "LIST DEPENDENTS: given a memory id or title, return all memories compiled from it (ghost-inference discovery).",
+                "tw_belief" to "Show belief projection: computed view of all non-superseded memories ranked by importance*decayScore.",
+                "tw_purge" to "PURGE PAYLOAD: destroy observed bytes for a memory, keep digest and citations (data minimization).",
+                "tw_watch_add" to "Add a Watch: durable attention state. Params: title, description, predicate, silence_after_ms, priority, tags.",
+                "tw_watch_list" to "List all watches and their fire status evaluated against the ledger.",
+                "tw_watch_fire" to "Evaluate watches now against the ledger stream and show fires.",
+                "tw_gate_history" to "Show recent action-gate decisions (ACT/ASK/DEFER/SILENCE) — auditable silence evidence.",
+                "tw_supersede" to "Supersede a belief: old_title, new_title, new_content — handles 'actually I'm vegetarian now' with dependent invalidation."
             )
 
             for (toolName in toolNames) {
@@ -179,8 +195,31 @@ class TwConversationLoop(private val context: Context) {
                     "tw_maintain" -> handleMaintain(parameters, state)
                     "tw_followups" -> handleFollowUps(parameters, state)
                     "tw_followup_add" -> handleFollowUpAdd(parameters, state)
+                    "tw_dependents" -> handleDependents(parameters, state)
+                    "tw_belief" -> handleBelief(parameters, state)
+                    "tw_purge" -> handlePurge(parameters, state)
+                    "tw_watch_add" -> handleWatchAdd(parameters, state)
+                    "tw_watch_list" -> handleWatchList(parameters, state)
+                    "tw_watch_fire" -> handleWatchFire(parameters, state)
+                    "tw_gate_history" -> handleGateHistory(parameters, state)
+                    "tw_supersede" -> handleSupersede(parameters, state)
                     else -> "Error: Unknown brain tool: $toolName"
                 }
+                // Task 6: continuous observation — ledger ingest for every tool receipt (ephemeral → digest)
+                try {
+                    com.twent.api.chat.brain.TwIngestionService.getInstance(context).onToolReceipt(toolName, resultText.take(500))
+                    // Auto-evaluate watches after each tool (gate logging)
+                    try {
+                        val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+                        val wm = com.twent.api.chat.brain.TwWatchManager.getInstance(context)
+                        val fires = wm.evaluate(ledger.readAll())
+                        for (f in fires) {
+                            val w = wm.getById(f.watchId) ?: continue
+                            val gate = com.twent.api.chat.brain.ActionGate.evaluateForWatch(w, f.triggeringCommitId ?: "")
+                            ledger.appendGateDecision(gate)
+                        }
+                    } catch (_: Exception) {}
+                } catch (_: Exception) {}
                 ToolResult(
                     toolName = toolName,
                     success = !resultText.startsWith("Error:"),
@@ -1073,6 +1112,132 @@ class TwConversationLoop(private val context: Context) {
             )
             "✅ Follow-up added.\n\n- ${fu.title}\n- Priority: ${fu.priority}/10\n${if (fu.dueAt != null) "- Due: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(fu.dueAt))}\n" else ""}${if (tags.isNotEmpty()) "- Tags: ${tags.joinToString("#", prefix = "#")}\n" else ""}- Description: ${fu.description.take(200)}"
         }
+    }
+
+    // ─── KIP: Watch / Gate / Belief / Purge / Dependents ─────────────────
+
+    private suspend fun handleDependents(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val idOrTitle = params["id"] ?: params["title"] ?: params["query"] ?: return@withContext "Error: id or title parameter required"
+        val brain = memoryManager.loadMemory()
+        val target = brain.memories.find { it.id == idOrTitle } ?: brain.memories.find { it.title.equals(idOrTitle, ignoreCase = true) }
+            ?: return@withContext "⚠️ Memory not found: \"$idOrTitle\""
+        val deps = memoryManager.listDependents(target.id)
+        if (deps.isEmpty()) {
+            "🔍 No dependents for \"${target.title}\" (${target.id.take(8)})\n\nNo other memories were compiled from this root. Ghost-inference check: clean."
+        } else {
+            buildString {
+                appendLine("🔍 Dependents of \"${target.title}\" (${target.id.take(8)}) — ${deps.size} found:")
+                appendLine("Revoke this root and these become stale (KIP LIST DEPENDENTS):")
+                appendLine()
+                deps.forEach { d ->
+                    val stale = if (d.supersededBy != null) " [STALE → ${d.supersededBy?.take(8)}]" else ""
+                    appendLine("- [${d.category}] ${d.title} (${d.id.take(8)})$stale")
+                    appendLine("  ${d.content.take(120)}")
+                }
+            }
+        }
+    }
+
+    private suspend fun handleBelief(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val topK = params["topK"]?.toIntOrNull()?.coerceIn(1, 50) ?: 15
+        val projection = memoryManager.buildBeliefProjection(topK)
+        if (projection.entries.isEmpty()) {
+            "🧠 Belief projection is empty — no admitted memories yet.\n\nTotal: ${projection.totalAdmitted} admitted, ${projection.supersededCount} superseded."
+        } else {
+            buildString {
+                appendLine("🧠 Belief Projection (computed ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(projection.computedAt))} — top $topK by importance×decay):")
+                appendLine("Total: ${projection.totalAdmitted} admitted, ${projection.supersededCount} superseded")
+                appendLine()
+                projection.entries.forEachIndexed { i, e ->
+                    val digestMark = if (e.payloadDigest != null) " [PURGED digest=${e.payloadDigest.take(8)}]" else ""
+                    appendLine("${i+1}. [${e.category}] ${e.title} — score=${"%.2f".format(e.score)} (imp=${e.importance} decay=${"%.0f".format(e.decayScore*100)}%)$digestMark")
+                    appendLine("   ${e.content.take(140)}")
+                }
+            }
+        }
+    }
+
+    private suspend fun handlePurge(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val idOrTitle = params["id"] ?: params["title"] ?: params["memoryId"] ?: return@withContext "Error: id or title parameter required"
+        val brain = memoryManager.loadMemory()
+        val target = brain.memories.find { it.id == idOrTitle } ?: brain.memories.find { it.title.equals(idOrTitle, ignoreCase = true) }
+            ?: return@withContext "⚠️ Memory not found: \"$idOrTitle\""
+        val ok = memoryManager.purgePayload(target.id)
+        if (ok) "🗑️ Purged payload for \"${target.title}\" (${target.id.take(8)})\nDigest kept, citations preserved. Ledger PURGE commit appended. Data minimization without falsifying provenance."
+        else "⚠️ Purge failed for \"$idOrTitle\""
+    }
+
+    private suspend fun handleWatchAdd(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val title = params["title"]?.trim() ?: return@withContext "Error: title parameter required"
+        val description = params["description"] ?: params["content"] ?: title
+        val predicate = params["predicate"] ?: params["query"] ?: title
+        val silenceMs = params["silence_after_ms"]?.toLongOrNull() ?: params["silenceWindowMs"]?.toLongOrNull()
+        val priority = params["priority"]?.toIntOrNull()?.coerceIn(1,10) ?: 5
+        val tags = params["tags"]?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+        val watch = com.twent.api.chat.brain.ledger.WatchDefinition(
+            title = title, description = description, predicate = predicate,
+            silenceWindowMs = silenceMs, priority = priority, tags = tags,
+            extra = mapOf("origin" to "brain_tool")
+        )
+        val created = TwWatchManager.getInstance(context).addWatch(watch)
+        val silenceNote = if (silenceMs != null) "\n- Silence watch: fires if no '$predicate' within ${silenceMs/1000}s" else ""
+        "✅ Watch added: \"${created.title}\" (${created.id.take(8)})\n- Predicate: '${created.predicate}'\n- Priority: ${created.priority}/10$silenceNote\n- Status: ${created.status}"
+    }
+
+    private suspend fun handleWatchList(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val watches = TwWatchManager.getInstance(context).getAll()
+        if (watches.isEmpty()) "No watches — no durable attention state yet. Add one with tw_watch_add."
+        else buildString {
+            appendLine("👁️ Watches (${watches.size}):")
+            watches.sortedByDescending { it.priority }.forEach { w ->
+                val silence = w.silenceWindowMs?.let { " silence=${it/1000}s" } ?: ""
+                appendLine("- [${w.status}] ${w.title} (${w.id.take(8)}) p=${w.priority} pred='${w.predicate}'$silence tags=${w.tags.joinToString(",")}")
+                if (w.description.isNotBlank() && w.description != w.title) appendLine("  ${w.description.take(120)}")
+            }
+        }
+    }
+
+    private suspend fun handleWatchFire(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
+        val commits = ledger.readAll()
+        val fires = TwWatchManager.getInstance(context).evaluate(commits)
+        if (fires.isEmpty()) "No watch fires — all watches quiet. Silence is evidence; check tw_gate_history for auditable SILENCE decisions."
+        else buildString {
+            appendLine("🔥 Watch fires (${fires.size}):")
+            fires.forEach { f ->
+                val w = TwWatchManager.getInstance(context).getById(f.watchId)
+                val title = w?.title ?: f.watchId.take(8)
+                val kind = if (f.isSilenceFire) "SILENCE" else "MATCH"
+                appendLine("- [$kind] $title (${f.watchId.take(8)}): ${f.reason}")
+            }
+        }
+    }
+
+    private suspend fun handleGateHistory(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val hours = params["hours"]?.toIntOrNull()?.coerceIn(1, 720) ?: 24
+        val since = System.currentTimeMillis() - hours * 3600_000L
+        val history = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context).readGateHistory(since)
+        if (history.isEmpty()) "No gate decisions in last ${hours}h. Proactive silence will appear here as auditable SILENCE evidence."
+        else buildString {
+            appendLine("🚦 Gate history (last ${hours}h, ${history.size} decisions):")
+            history.takeLast(20).reversed().forEach { d ->
+                appendLine("- [${d.decision}] watch=${d.watchId.take(8)} risk=${d.risk} rev=${d.reversibility} — ${d.reason}")
+            }
+            appendLine()
+            appendLine("Silence you can't audit isn't evidence. ${history.count { it.decision == com.twent.api.chat.brain.ledger.GateDecision.SILENCE }} SILENCE decisions logged.")
+        }
+    }
+
+    private suspend fun handleSupersede(params: Map<String, String>, state: TwBrainState): String = withContext(Dispatchers.IO) {
+        val oldTitle = params["old_title"] ?: params["oldTitle"] ?: params["title"] ?: return@withContext "Error: old_title parameter required"
+        val newTitle = params["new_title"] ?: params["newTitle"] ?: return@withContext "Error: new_title parameter required"
+        val newContent = params["new_content"] ?: params["newContent"] ?: params["content"] ?: return@withContext "Error: new_content parameter required"
+        val category = params["category"] ?: "general"
+        val importance = params["importance"]?.toIntOrNull()?.coerceIn(1,10) ?: 7
+        val tags = params["tags"]?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+        val result = memoryManager.supersedeWithProvenance(oldTitle, newTitle, newContent, category, importance, tags)
+        if (result != null) "✅ Superseded \"$oldTitle\" → \"${result.title}\" (${result.id.take(8)})\nDependents invalidated via LIST DEPENDENTS. Belief projection recomputed — ghost inferences pruned."
+        else "⚠️ Supersede failed: source \"$oldTitle\" not found"
     }
 
     // ─── HELPERS ─────────────────────────────────────────────────────────
