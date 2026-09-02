@@ -1,10 +1,10 @@
-# KIP + Instinct Memory Protocol in Twent (docs/brain/KIP.md)
+# KIP + Proactive Memory Protocol in Twent (docs/brain/KIP.md)
 
-Instinct thesis: "Memory is a compiler, not a database." KIP adds 4 protocol primitives. Twent ports both on-device (no cloud browser).
+Proactive thesis: "Memory is a compiler, not a database." KIP adds 4 protocol primitives. Twent ports both on-device (no cloud browser).
 
-## Instinct 4-layer compiler → Twent mapping
+## Proactive 4-layer compiler → Twent mapping
 
-| Instinct layer | Twent implementation | File |
+| Proactive layer | Twent implementation | File |
 |---|---|---|
 | 1. Ephemeral ingestion | `TwIngestionService.onConversationTurn/onToolReceipt/onScreenObservation` → `TwLedgerStore.appendIngest` (raw held only for digestion, then discarded) | `brain/TwIngestionService.kt`, `ledger/TwLedgerStore.kt` |
 | 2. Selective semantic ledger | Append-only `brain/ledger.jsonl` + `brain/gate_history.jsonl` | `ledger/TwLedgerStore.kt`, `ledger/TwLedgerModels.kt` |
@@ -42,7 +42,7 @@ System prompt `SystemPromptConfig.WATCH_GATE_BELIEF_GUIDANCE_EN` — watch seman
 
 ## Admission utility (ephemeral → ledger)
 
-`TwAutoRememberProcessor` system prompt replaced with Instinct 3 questions + admission scoring (`admission_utility 0-1`). `admission_utility < 0.4` → `SUPPRESS` ledger commit, not admitted. New `watches[]` output creates `WatchDefinition`s. `TwMemoryManager.ingest()` + `admitWithUtility(entry, score)` are the new entrypoints; `addMemory()` routes through `admitWithUtility(..., 1.0)`.
+`TwAutoRememberProcessor` system prompt replaced with Proactive 3 questions + admission scoring (`admission_utility 0-1`). `admission_utility < 0.4` → `SUPPRESS` ledger commit, not admitted. New `watches[]` output creates `WatchDefinition`s. `TwMemoryManager.ingest()` + `admitWithUtility(entry, score)` are the new entrypoints; `addMemory()` routes through `admitWithUtility(..., 1.0)`.
 
 ## Export capsule (moat)
 

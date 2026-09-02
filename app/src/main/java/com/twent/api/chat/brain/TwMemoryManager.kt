@@ -439,10 +439,10 @@ class TwMemoryManager(private val context: Context) {
         if (changed && persist) saveMemory(memory)
     }
 
-    // ─── KIP / Instinct: Ledger-backed compilation ──────────────────────────
+    // ─── KIP / Proactive: Ledger-backed compilation ──────────────────────────
 
     /**
-     * Ephemeral ingestion layer — Instinct layer 1.
+     * Ephemeral ingestion layer — Proactive layer 1.
      * Raw payload is held only for semantic digestion, then discarded.
      * Writes an INGEST commit with digest; raw bytes are not persisted beyond this call.
      */
@@ -465,7 +465,7 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Admission utility gate — Instinct admission utility.
+     * Admission utility gate — Proactive admission utility.
      * Returns null if utility below threshold (writes SUPPRESS commit), otherwise admits.
      */
     suspend fun admitWithUtility(
@@ -569,7 +569,7 @@ class TwMemoryManager(private val context: Context) {
     }
 
     /**
-     * Belief is a projection — KIP deviation from Instinct mutable map.
+     * Belief is a projection — KIP deviation from Proactive mutable map.
      * Computed at read time: filter supersededBy==null, score = importance * decayScore.
      */
     suspend fun buildBeliefProjection(topK: Int = 20): com.twent.api.chat.brain.ledger.BeliefProjection {

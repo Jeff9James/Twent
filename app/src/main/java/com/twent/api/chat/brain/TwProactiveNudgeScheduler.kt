@@ -11,7 +11,7 @@ import com.twent.util.AppLogger
 import java.util.concurrent.TimeUnit
 
 /**
- * Schedules TwProactiveNudgeWorker — the REAL Instinct loop.
+ * Schedules TwProactiveNudgeWorker — the autonomous nudge loop.
  *
  * Periodic: 60 min. WorkManager minimum is 15 min; 60 min balances
  * proactivity vs token cost. Every tick is LLM-driven and gate-audited
@@ -23,8 +23,8 @@ import java.util.concurrent.TimeUnit
  */
 object TwProactiveNudgeScheduler {
 
-    private const val UNIQUE_PERIODIC = "instinct_nudge_periodic"
-    private const val UNIQUE_IMMEDIATE = "instinct_nudge_immediate"
+    private const val UNIQUE_PERIODIC = "proactive_nudge_periodic"
+    private const val UNIQUE_IMMEDIATE = "proactive_nudge_immediate"
     private const val TAG = "TwProactiveNudgeScheduler"
 
     fun ensureScheduled(context: Context) {
@@ -34,24 +34,24 @@ object TwProactiveNudgeScheduler {
             .build()
         val request = PeriodicWorkRequestBuilder<TwProactiveNudgeWorker>(60, TimeUnit.MINUTES)
             .setConstraints(constraints)
-            .addTag("instinct-nudge")
+            .addTag("proactive-nudge")
             .build()
         WorkManager.getInstance(context.applicationContext)
             .enqueueUniquePeriodicWork(UNIQUE_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
-        AppLogger.d(TAG, "Instinct nudge scheduled (60m periodic)")
+        AppLogger.d(TAG, "Proactive nudge scheduled (60m periodic)")
     }
 
     fun enqueueImmediate(context: Context) {
         val request = OneTimeWorkRequestBuilder<TwProactiveNudgeWorker>()
-            .addTag("instinct-nudge-immediate")
+            .addTag("proactive-nudge-immediate")
             .build()
         WorkManager.getInstance(context.applicationContext)
             .enqueueUniqueWork(UNIQUE_IMMEDIATE, ExistingWorkPolicy.REPLACE, request)
-        AppLogger.d(TAG, "Instinct nudge enqueued immediately")
+        AppLogger.d(TAG, "Proactive nudge enqueued immediately")
     }
 
     fun cancel(context: Context) {
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(UNIQUE_PERIODIC)
-        AppLogger.d(TAG, "Instinct nudge cancelled")
+        AppLogger.d(TAG, "Proactive nudge cancelled")
     }
 }

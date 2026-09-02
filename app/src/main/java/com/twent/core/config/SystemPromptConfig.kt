@@ -123,7 +123,7 @@ Twent has multiple independent extension systems, each with different purposes:
 **Pro Tip**: Check available skills before complex tasks."""
 
     private const val WATCH_GATE_BELIEF_GUIDANCE_EN = """
-WATCH SEMANTICS — DURABLE ATTENTION (Instinct scratchpad, KIP Watch):
+WATCH SEMANTICS — DURABLE ATTENTION (Proactive scratchpad, KIP Watch):
 - Watches are durable attention state evaluated against the ledger commit stream, not timers.
 - A Watch fires when its predicate matches a ledger commit OR when its silenceWindow expires with no matching commit (silence watch: "if silent by Thursday, escalate").
 - After firing, action_gate decides: ACT (reversible+authorized+high EV → act silently), ASK (irreversible/consequential → ask user), DEFER (low EV now, watch stays open), SILENCE (EV<0.2 → deliberate no-op, logged as evidence).

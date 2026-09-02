@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 
 /**
- * TwIngestionService — Instinct layer 1: Ephemeral ingestion (Task 6).
+ * TwIngestionService — Proactive layer 1: Ephemeral ingestion (Task 6).
  * Wires conversation turns, tool receipts, and throttled screen observations
  * into the ledger as INGEST commits. Raw bytes are held only for digestion
  * then discarded — durable facts become ledger admits.

@@ -12,7 +12,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * Append-only ledger store — Instinct Selective Semantic Ledger.
+ * Append-only ledger store — Proactive Selective Semantic Ledger.
  *
  * File: brain/ledger.jsonl — one JSON object per line.
  * Gate history: brain/gate_history.jsonl

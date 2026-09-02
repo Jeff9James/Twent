@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
  * - Periodic 15-min ticker — survives kills/reboots (WorkManager persists it)
  *
  * Either ticker alone is idempotent (gate_history + 1h silence cooldown).
- * Together they guarantee Instinct's "the waiting is the hard part" — a
+ * Together they guarantee Proactive's "the waiting is the hard part" — a
  * `If silent by Thursday, escalate` fires within ~10-15 min of deadline,
  * never up to 6h via [MemoryMaintenanceWorker].
  *

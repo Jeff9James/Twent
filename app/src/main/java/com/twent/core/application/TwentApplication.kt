@@ -278,7 +278,7 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
             }
         }
 
-        // Task 6: ledger + watches + ingestion bootstrap (Instinct/KIP)
+        // Task 6: ledger + watches + ingestion bootstrap (Proactive/KIP)
         applicationScope.launch {
             try {
                 com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(applicationContext).ensureCreated()
@@ -300,7 +300,7 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
             }
         }
 
-        // 100% Instinct: dedicated 15-min Watch ticker (periodic) + 10-min chained ticker
+        // 100% Proactive: dedicated 15-min Watch ticker (periodic) + 10-min chained ticker
         // Guarantees silence watches fire within 10-15 min, never up to 6h via maintenance
         applicationScope.launch {
             try {
@@ -311,15 +311,15 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
             }
         }
 
-        // REAL Instinct: autonomous nudge loop — LLM reads projection+ledger+watches without a user prompt
+        // REAL Proactive: autonomous nudge loop — LLM reads projection+ledger+watches without a user prompt
         // Thesis: "while you're asleep if an email arrives, the background engine digests it and notices a delta"
         // At most 1 notif per tick, throttled 1 per 3h; empty ticks log SILENCE as auditable evidence.
         applicationScope.launch {
             try {
                 com.twent.api.chat.brain.TwProactiveNudgeScheduler.ensureScheduled(applicationContext)
-                AppLogger.d(TAG, "Instinct nudge scheduler initialized (60m periodic)")
+                AppLogger.d(TAG, "Proactive nudge scheduler initialized (60m periodic)")
             } catch (e: Exception) {
-                AppLogger.e(TAG, "Instinct nudge schedule init failed", e)
+                AppLogger.e(TAG, "Proactive nudge schedule init failed", e)
             }
         }
 

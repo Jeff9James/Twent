@@ -279,8 +279,8 @@ object TwProactiveEngine {
         return "$desc$whenClause$suffix"
     }
 
-    /** Called by TwProactiveNudgeEngine for autonomous Instinct nudges (0-1 per tick, gated). */
-    fun sendInstinctNotification(
+    /** Called by TwProactiveNudgeEngine for autonomous Proactive nudges (0-1 per tick, gated). */
+    fun sendProactiveNotification(
         context: Context,
         title: String,
         description: String,
@@ -293,7 +293,7 @@ object TwProactiveEngine {
         val styled = if (needsAsk) "$text [needs confirmation]" else text
         val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pendingIntent = android.app.PendingIntent.getActivity(
-            context, ("instinct:$title").hashCode(), launchIntent,
+            context, ("proactive:$title").hashCode(), launchIntent,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
                 android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
             else android.app.PendingIntent.FLAG_UPDATE_CURRENT
@@ -309,8 +309,8 @@ object TwProactiveEngine {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
-        notificationManager.notify(NOTIF_ID + ("instinct:$title").hashCode(), notification)
-        AppLogger.d(TAG, "Sent Instinct nudge: $title ask=$needsAsk")
+        notificationManager.notify(NOTIF_ID + ("proactive:$title").hashCode(), notification)
+        AppLogger.d(TAG, "Sent Proactive nudge: $title ask=$needsAsk")
     }
 
     private data class ProactiveItem(

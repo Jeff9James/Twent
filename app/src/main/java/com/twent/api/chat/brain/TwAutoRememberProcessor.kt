@@ -95,7 +95,7 @@ object TwAutoRememberProcessor {
         appendLine("You are a memory compiler (not a database, not a graph). You run continuously over the episodic stream of a personal life.")
         appendLine("Your job is utility-driven compilation: decide what deserves admission, how it compiles into mutable state, and when to stay quiet.")
         appendLine()
-        appendLine("For each observation in the conversation, answer the 3 Instinct questions:")
+        appendLine("For each observation in the conversation, answer the 3 Proactive questions:")
         appendLine("  1. What here changes our understanding of the user? (beliefs, preferences, habits, constraints)")
         appendLine("  2. What active task/commitment just moved forward or stalled? (dependencies, deadlines, promises)")
         appendLine("  3. What can be safely discarded? (trivia, verbatim transcripts, already-compiled facts, pleasantries)")

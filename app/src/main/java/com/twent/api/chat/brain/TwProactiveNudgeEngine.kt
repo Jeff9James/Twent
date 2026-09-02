@@ -20,7 +20,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * REAL Instinct proactiveness — the autonomous utility-driven loop.
+ * Autonomous utility-driven loop — the proactive background engine.
  *
  * Thesis: "Genuine proactivity emerges from the full stack: stateful memory +
  * continuous event observation + explicit commitment tracking + a risk-aware
@@ -47,7 +47,7 @@ object TwProactiveNudgeEngine {
     private const val MAX_GATE_HISTORY = 10
 
     private val NUDGE_SYSTEM_PROMPT = buildString {
-        appendLine("You are Instinct — a utility-driven memory compiler, not a database, not a graph.")
+        appendLine("You are a utility-driven memory compiler, not a database, not a graph.")
         appendLine("You run continuously over the episodic stream of a personal life while the user is not prompting you.")
         appendLine()
         appendLine("You have 4 tiers of state:")
@@ -56,7 +56,7 @@ object TwProactiveNudgeEngine {
         appendLine("  3. Belief & Preference Map — projection importance×decayScore where supersededBy==null, computed at read time")
         appendLine("  4. Commitment Scratchpad — durable Watches evaluated against the commit change stream (including silence watches)")
         appendLine()
-        appendLine("On each background tick you ask the 3 Instinct questions:")
+        appendLine("On each background tick you ask the 3 questions:")
         appendLine("  1. What here changes our understanding of the user? (beliefs, preferences, habits)")
         appendLine("  2. What active task/commitment just moved forward or stalled? (delta vs scratchpad)")
         appendLine("  3. What can be safely discarded? (trivia, already-compiled facts)")
@@ -128,7 +128,7 @@ object TwProactiveNudgeEngine {
         // Cooldown: at most 1 proactive LLM nudge per 3h via gate history (avoid token burn + spam)
         val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
         val recentGates = runCatching { ledger.readGateHistory(System.currentTimeMillis() - 3 * 60 * 60 * 1000L) }.getOrDefault(emptyList())
-        val autonomousGates = recentGates.count { it.watchId.startsWith("nudge:") || it.watchId.startsWith("instinct:") }
+        val autonomousGates = recentGates.count { it.watchId.startsWith("nudge:") || it.watchId.startsWith("proactive:") }
         if (autonomousGates >= 1) {
             AppLogger.d(TAG, "Nudge tick throttled: $autonomousGates autonomous gates in last 3h")
             return 0
@@ -190,7 +190,7 @@ object TwProactiveNudgeEngine {
                     // LLM unavailable or empty — record auditable silence
                     val silenceGate = ActionGate.evaluate(
                         risk = 1, reversibility = "reversible", authority = "authorized",
-                        expectedValue = 0.05f, watchId = "instinct:tick:${System.currentTimeMillis()}", ledgerCommitId = allCommits.lastOrNull()?.id ?: ""
+                        expectedValue = 0.05f, watchId = "proactive:tick:${System.currentTimeMillis()}", ledgerCommitId = allCommits.lastOrNull()?.id ?: ""
                     ).copy(decision = GateDecision.SILENCE, reason = "LLM unavailable or no delta — auditable silence (EV 0.05)")
                     runCatching { ledger.appendGateDecision(silenceGate) }
                     AppLogger.d(TAG, "Nudge tick: no LLM result — SILENCE logged")
@@ -211,17 +211,17 @@ object TwProactiveNudgeEngine {
                                 silenceWindowMs = nw.silenceAfterMs,
                                 priority = nw.priority.coerceIn(1, 10),
                                 tags = nw.tags,
-                                extra = mapOf("origin" to "instinct_nudge")
+                                extra = mapOf("origin" to "proactive_nudge")
                             )
                         )
                     }
-                    AppLogger.d(TAG, "Instinct created watch: ${nw.title}")
+                    AppLogger.d(TAG, "Proactive created watch: ${nw.title}")
                 }
 
                 if (nudges.isEmpty()) {
                     val silenceGate = ActionGate.evaluate(
                         risk = 1, reversibility = "reversible", authority = "authorized",
-                        expectedValue = 0.08f, watchId = "instinct:tick:${System.currentTimeMillis()}", ledgerCommitId = allCommits.lastOrNull()?.id ?: ""
+                        expectedValue = 0.08f, watchId = "proactive:tick:${System.currentTimeMillis()}", ledgerCommitId = allCommits.lastOrNull()?.id ?: ""
                     ).copy(decision = GateDecision.SILENCE, reason = "Compiler evaluated delta — no nudge crossed threshold (auditable silence)")
                     runCatching { ledger.appendGateDecision(silenceGate) }
                     AppLogger.d(TAG, "Nudge tick: 0 nudges — SILENCE logged (degrades gracefully, not needy)")
@@ -236,7 +236,7 @@ object TwProactiveNudgeEngine {
                         reversibility = n.reversibility.ifBlank { "reversible" },
                         authority = n.authority.ifBlank { "authorized" },
                         expectedValue = n.expectedValue.coerceIn(0f, 1f),
-                        watchId = "instinct:${n.title.hashCode()}",
+                        watchId = "proactive:${n.title.hashCode()}",
                         ledgerCommitId = n.citations.firstOrNull() ?: allCommits.lastOrNull()?.id ?: ""
                     )
                     // Always log — SILENCE is evidence
@@ -245,7 +245,7 @@ object TwProactiveNudgeEngine {
                     when (gate.decision) {
                         GateDecision.ACT, GateDecision.ASK -> {
                             if (notified == 0) {
-                                TwProactiveEngine.sendInstinctNotification(
+                                TwProactiveEngine.sendProactiveNotification(
                                     context = context,
                                     title = n.title,
                                     description = n.description,
@@ -253,9 +253,9 @@ object TwProactiveNudgeEngine {
                                     needsAsk = gate.decision == GateDecision.ASK
                                 )
                                 notified++
-                                AppLogger.i(TAG, "Instinct nudge notified: ${n.title} -> ${gate.decision} EV=${n.expectedValue}")
+                                AppLogger.i(TAG, "Proactive nudge notified: ${n.title} -> ${gate.decision} EV=${n.expectedValue}")
                             } else {
-                                AppLogger.d(TAG, "Instinct nudge gated ${gate.decision} but throttled (1 per tick): ${n.title}")
+                                AppLogger.d(TAG, "Proactive nudge gated ${gate.decision} but throttled (1 per tick): ${n.title}")
                             }
                         }
                         GateDecision.DEFER -> {
@@ -268,14 +268,14 @@ object TwProactiveNudgeEngine {
                                         predicate = n.tags.firstOrNull() ?: n.title,
                                         priority = (n.expectedValue * 10).toInt().coerceIn(1, 10),
                                         tags = n.tags + "deferred",
-                                        extra = mapOf("origin" to "instinct_defer", "reason" to n.reason)
+                                        extra = mapOf("origin" to "proactive_defer", "reason" to n.reason)
                                     )
                                 )
                             }
-                            AppLogger.d(TAG, "Instinct DEFER -> watch: ${n.title}")
+                            AppLogger.d(TAG, "Proactive DEFER -> watch: ${n.title}")
                         }
                         GateDecision.SILENCE -> {
-                            AppLogger.d(TAG, "Instinct SILENCE (auditable): ${n.title} EV=${n.expectedValue} -> ${gate.reason}")
+                            AppLogger.d(TAG, "Proactive SILENCE (auditable): ${n.title} EV=${n.expectedValue} -> ${gate.reason}")
                         }
                     }
                     if (notified >= 1) break // at most 1 notification per tick

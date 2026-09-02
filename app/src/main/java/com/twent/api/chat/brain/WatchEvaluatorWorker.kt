@@ -6,7 +6,7 @@ import androidx.work.WorkerParameters
 import com.twent.util.AppLogger
 
 /**
- * Dedicated Watch evaluator — 100% Instinct: continuous attention, not piggyback.
+ * Dedicated Watch evaluator — 100% Proactive: continuous attention, not piggyback.
  *
  * PeriodicWorkRequest (15 min, minimum WorkManager interval) guarantees that
  * silence watches fire even if the 10-min chain [ProactiveFollowUpWorker] is

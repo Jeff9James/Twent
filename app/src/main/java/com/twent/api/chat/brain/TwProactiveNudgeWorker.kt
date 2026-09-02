@@ -6,7 +6,7 @@ import androidx.work.WorkerParameters
 import com.twent.util.AppLogger
 
 /**
- * Autonomous Instinct nudge — runs WITHOUT a user prompt.
+ * Autonomous nudge — runs WITHOUT a user prompt.
  *
  * Thesis: "Memory provides the substrate, but genuine proactivity emerges from
  * the full stack: stateful memory + continuous event observation + explicit
@@ -29,12 +29,12 @@ class TwProactiveNudgeWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            AppLogger.d(TAG, "Instinct tick — autonomous delta evaluation")
+            AppLogger.d(TAG, "Proactive tick — autonomous delta evaluation")
             val count = TwProactiveNudgeEngine.evaluate(applicationContext)
-            AppLogger.d(TAG, "Instinct tick done: nudges_notified=$count")
+            AppLogger.d(TAG, "Proactive tick done: nudges_notified=$count")
             Result.success()
         } catch (e: Throwable) {
-            AppLogger.e(TAG, "Instinct tick failed", e)
+            AppLogger.e(TAG, "Proactive tick failed", e)
             Result.retry()
         }
     }

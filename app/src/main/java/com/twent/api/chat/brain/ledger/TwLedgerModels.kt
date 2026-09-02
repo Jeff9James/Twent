@@ -38,7 +38,7 @@ data class Provenance(
 // ─── Ledger Commit ───────────────────────────────────────────────────────────
 
 /**
- * Single append-only ledger commit — Instinct thesis Selective Semantic Ledger.
+ * Single append-only ledger commit — Proactive thesis Selective Semantic Ledger.
  * Raw payloads are ephemeral: after semantic digestion the bytes are discarded
  * and only [digest] + [provenance] persist.
  */
@@ -111,7 +111,7 @@ data class WatchFire(
 
 /**
  * Belief is a projection over attributed assertions, computed at read time.
- * KIP deviation from Instinct: no mutable belief map to patch.
+ * KIP deviation from Proactive: no mutable belief map to patch.
  * "Actually I'm vegetarian now" needs no patching — superseded preference stays auditable.
  */
 @Serializable
