@@ -3,10 +3,12 @@ package com.twent.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,6 +16,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,6 +42,8 @@ fun TwentCard(
     elevation: Dp = TwentElevation.medium, // 4dp from reference
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
     val cardModifier = modifier
         .shadow(
             elevation = elevation,
@@ -60,7 +66,15 @@ fun TwentCard(
         )
         .then(
             if (onClick != null) {
-                Modifier.clickable(onClick = onClick)
+                Modifier.clickable(
+                    interactionSource = interaction,
+                    indication = ripple(bounded = true),
+                    role = Role.Button,
+                    onClick = {
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        onClick()
+                    }
+                )
             } else {
                 Modifier
             }
@@ -85,6 +99,8 @@ fun TwentFeatureCard(
     contentColor: Color = Color.White,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
     val cardModifier = modifier
         .shadow(
             elevation = TwentElevation.medium, // 4dp from reference
@@ -99,7 +115,15 @@ fun TwentFeatureCard(
         )
         .then(
             if (onClick != null) {
-                Modifier.clickable(onClick = onClick)
+                Modifier.clickable(
+                    interactionSource = interaction,
+                    indication = ripple(bounded = true),
+                    role = Role.Button,
+                    onClick = {
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        onClick()
+                    }
+                )
             } else {
                 Modifier
             }
@@ -193,6 +217,8 @@ fun TwentGridCard(
     backgroundColor: Color? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
     val cardModifier = modifier
         .aspectRatio(1f)
         .shadow(
@@ -204,7 +230,15 @@ fun TwentGridCard(
         .background(backgroundColor ?: MaterialTheme.colorScheme.surface)
         .then(
             if (onClick != null) {
-                Modifier.clickable(onClick = onClick)
+                Modifier.clickable(
+                    interactionSource = interaction,
+                    indication = ripple(bounded = true),
+                    role = Role.Button,
+                    onClick = {
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        onClick()
+                    }
+                )
             } else {
                 Modifier
             }

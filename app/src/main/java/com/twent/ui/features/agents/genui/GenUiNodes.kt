@@ -7,6 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1350,6 +1352,7 @@ internal fun InputNode(
         },
         placeholder = { Text(placeholder) },
         singleLine = type != "text" || true,
+        textStyle = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -1372,6 +1375,7 @@ internal fun TextAreaNode(
             binding?.let { ctx.setVar(it, v) }
         },
         placeholder = { Text(placeholder) },
+        textStyle = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
         minLines = rows,
         modifier = Modifier.fillMaxWidth().heightIn(min = (rows * 22).dp)
     )
@@ -1643,6 +1647,7 @@ internal fun CarouselNode(
     onAction: (ActionEvent) -> Unit
 ) {
     LazyRow(
+        modifier = Modifier.fillMaxWidth(), // native: touch-action pan-x — horizontal only, no vertical hijack
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 4.dp)
     ) {
@@ -1723,13 +1728,18 @@ internal fun AccordionContainer(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                openSet = if (allowMultiple) {
-                                    if (isOpen) openSet - title else openSet + title
-                                } else {
-                                    if (isOpen) emptySet() else setOf(title)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = androidx.compose.material.ripple.rememberRipple(bounded = true),
+                                role = Role.Button,
+                                onClick = {
+                                    openSet = if (allowMultiple) {
+                                        if (isOpen) openSet - title else openSet + title
+                                    } else {
+                                        if (isOpen) emptySet() else setOf(title)
+                                    }
                                 }
-                            }
+                            )
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1869,13 +1879,18 @@ internal fun LinkNode(label: String, url: String, onAction: (ActionEvent) -> Uni
         style = MaterialTheme.typography.bodyMedium.copy(
             textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
         ),
-        modifier = Modifier.clickable {
-            onAction(ActionEvent(
-                type = BuiltinActionType.OPEN_URL,
-                params = mapOf("url" to url),
-                humanFriendlyMessage = url
-            ))
-        }
+        modifier = Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = androidx.compose.material.ripple.rememberRipple(bounded = false),
+            role = Role.Button,
+            onClick = {
+                onAction(ActionEvent(
+                    type = BuiltinActionType.OPEN_URL,
+                    params = mapOf("url" to url),
+                    humanFriendlyMessage = url
+                ))
+            }
+        )
     )
 }
 

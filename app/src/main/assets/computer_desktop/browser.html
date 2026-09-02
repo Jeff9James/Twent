@@ -3,9 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2b324d" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1c2130" media="(prefers-color-scheme: dark)">
     <title>Browser</title>
     <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { overscroll-behavior: none; touch-action: manipulation; }
+        html {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
         body {
             margin: 0;
             padding: 0;
@@ -16,6 +24,9 @@
             justify-content: center;
             align-items: center;
             height: 100vh;
+            height: 100dvh;
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
             flex-direction: column;
         }
 
@@ -50,11 +61,15 @@
             font-size: 14px;
             margin-left: 10px;
             transition: background-color 0.2s;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
-        #search-button:hover {
-            background: #357abd;
+        @media (hover: hover) and (pointer: fine) {
+            #search-button:hover { background: #357abd; }
         }
+        #search-button:active { opacity: 0.85; transform: scale(0.97); }
 
         h1 {
             font-weight: 300;
@@ -74,7 +89,6 @@
     <script>
         const searchInput = document.getElementById('search-input');
         const searchButton = document.getElementById('search-button');
-
         function performSearch() {
             const query = searchInput.value.trim();
             if (query) {
@@ -82,13 +96,11 @@
                 window.location.href = searchUrl;
             }
         }
-
         searchButton.addEventListener('click', performSearch);
-
+        searchButton.addEventListener('pointerdown', () => { searchButton.style.opacity = '0.85'; });
+        searchButton.addEventListener('pointerup', () => { searchButton.style.opacity = ''; });
         searchInput.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') {
-                performSearch();
-            }
+            if (event.key === 'Enter') performSearch();
         });
     </script>
 </body>

@@ -14,6 +14,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.twent.R
@@ -198,7 +200,7 @@ fun AttachmentSelectorPanel(
                 val pages = panelItems.chunked(4).ifEmpty { listOf(emptyList()) }
                 val pagerState = rememberPagerState(pageCount = { pages.size })
 
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { pageIndex ->
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth(), beyondViewportPageCount = 0) { pageIndex -> // touch-action pan-y: horizontal pager must not hijack vertical scroll
                     val pageItems = pages[pageIndex]
                     val paddedItems = pageItems + List(4 - pageItems.size) { null }
 
@@ -298,7 +300,12 @@ private fun AttachmentOption(icon: ImageVector, label: String, onClick: () -> Un
     Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier =
-                    Modifier.clickable(onClick = onClick)
+                    Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = androidx.compose.material.ripple.rememberRipple(bounded = true),
+                            role = Role.Button,
+                            onClick = onClick
+                        )
                             .width(70.dp)
                             .padding(horizontal = 8.dp, vertical = 8.dp)
     ) {

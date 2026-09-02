@@ -604,13 +604,23 @@ class CustomXmlRenderer(
             <html>
             <head>
                 <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+                <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+                <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
                 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
                 <style>
                     * {
                         margin: 0;
                         padding: 0;
                         box-sizing: border-box;
+                        -webkit-tap-highlight-color: transparent;
+                    }
+                    html, body { overscroll-behavior: none; touch-action: manipulation; }
+                    html {
+                        --safe-top: env(safe-area-inset-top, 0px);
+                        --safe-bottom: env(safe-area-inset-bottom, 0px);
+                        --safe-left: env(safe-area-inset-left, 0px);
+                        --safe-right: env(safe-area-inset-right, 0px);
                     }
                     body {
                         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -618,7 +628,12 @@ class CustomXmlRenderer(
                         line-height: 1.4;
                         color: $textColorHex;
                         padding: 0;
+                        padding-top: var(--safe-top);
+                        padding-bottom: var(--safe-bottom);
+                        padding-left: var(--safe-left);
+                        padding-right: var(--safe-right);
                         background: transparent;
+                        overscroll-behavior: none;
                     }
                     .material-symbols-rounded {
                         font-family: 'Material Symbols Rounded';
@@ -653,10 +668,24 @@ class CustomXmlRenderer(
                     a {
                         color: #007AFF;
                         text-decoration: none;
+                        touch-action: manipulation;
+                        -webkit-user-select: none;
+                        user-select: none;
                     }
-                    a:hover {
-                        text-decoration: underline;
+                    @media (hover: hover) and (pointer: fine) {
+                        a:hover { text-decoration: underline; }
                     }
+                    @media (hover: none) {
+                        a:hover { text-decoration: none; }
+                    }
+                    a:active { opacity: 0.7; }
+                    /* prevent long-press text selection on cards */
+                    div, span, p { -webkit-user-select: text; }
+                    button, .chip, .badge { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+                    /* carousel / scroll containers */
+                    .horizontal-scroll, .carousel, [data-carousel] { touch-action: pan-y; overscroll-behavior: contain; }
+                    /* inputs never zoom */
+                    input, textarea, select { font-size: 16px; max-width: 100%; }
                     strong, b {
                         font-weight: 600;
                     }

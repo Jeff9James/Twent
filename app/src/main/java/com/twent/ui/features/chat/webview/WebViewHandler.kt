@@ -186,8 +186,33 @@ class WebViewHandler(private val context: Context) {
 
                 onCanGoBackChanged?.invoke(view?.canGoBack() == true)
 
+                // --- Mobile UX hardening injection for any loaded page ---
+                view?.evaluateJavascript(
+                    """
+                    (function() {
+                        try {
+                            // viewport-fit=cover
+                            var vp = document.querySelector('meta[name="viewport"]');
+                            if (!vp) { vp = document.createElement('meta'); vp.name='viewport'; document.head.appendChild(vp); }
+                            if (vp.content.indexOf('viewport-fit') === -1) vp.content += ', viewport-fit=cover';
+                            if (vp.content.indexOf('width=device-width') === -1) vp.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+                            // theme-color if missing
+                            if (!document.querySelector('meta[name="theme-color"]')) {
+                                var tc=document.createElement('meta'); tc.name='theme-color'; tc.content='#282c34'; document.head.appendChild(tc);
+                            }
+                            var s=document.createElement('style');
+                            s.textContent="*{ -webkit-tap-highlight-color:transparent } html,body{ overscroll-behavior:none; touch-action:manipulation } html{ --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px) } body{ padding-top:var(--safe-top); padding-bottom:var(--safe-bottom) } input,textarea,select{ font-size:16px !important } button,a{ touch-action:manipulation; -webkit-user-select:none; user-select:none } @media(hover:hover) and (pointer:fine){} ";
+                            document.head.appendChild(s);
+                        } catch(e){}
+                    })();
+                    """.trimIndent(),
+                    null
+                )
+
                 if (mode == WebViewMode.COMPUTER) {
                     if (url != null && !url.startsWith("http://localhost:${LocalWebServer.COMPUTER_PORT}")) {
+                        // Previously forced width=1024 (desktop squeeze) — now keep responsive for mobile UX.
+                        // Only inject viewport-fit if missing; do NOT force 1024.
                         view?.evaluateJavascript(
                             """
                         (function() {
@@ -197,7 +222,9 @@ class WebViewHandler(private val context: Context) {
                                 meta.setAttribute('name', 'viewport');
                                 document.getElementsByTagName('head')[0].appendChild(meta);
                             }
-                            meta.setAttribute('content', 'width=1024');
+                            if (meta.getAttribute('content').indexOf('viewport-fit') === -1) {
+                                meta.setAttribute('content', meta.getAttribute('content') + ', viewport-fit=cover');
+                            }
                         })();
                         """.trimIndent(),
                             null

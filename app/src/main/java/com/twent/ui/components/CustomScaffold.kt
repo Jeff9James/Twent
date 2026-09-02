@@ -2,12 +2,15 @@ package com.twent.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /**
+ * Generic scaffold — edge-to-edge safe.
+ * Fix: don't zero insets (breaks notch/IME/100dvh). Use safeDrawing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +34,7 @@ fun CustomScaffold(
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0), // autodisablecontentgraph
+        contentWindowInsets = WindowInsets.safeDrawing,
         content = content
     )
 } 

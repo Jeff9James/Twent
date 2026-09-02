@@ -58,7 +58,9 @@ object HtmlExporter {
         sb.appendLine("<html lang=\"zh-CN\">")
         sb.appendLine("<head>")
         sb.appendLine("  <meta charset=\"UTF-8\">")
-        sb.appendLine("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">")
+        sb.appendLine("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">")
+        sb.appendLine("  <meta name=\"theme-color\" content=\"#f5f5f5\" media=\"(prefers-color-scheme: light)\">")
+        sb.appendLine("  <meta name=\"theme-color\" content=\"#1e1f24\" media=\"(prefers-color-scheme: dark)\">")
         sb.appendLine("  <title>$title</title>")
         sb.appendLine("  <style>")
         sb.appendLine(getCss())
@@ -133,19 +135,36 @@ object HtmlExporter {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            overscroll-behavior: none;
+            touch-action: manipulation;
+        }
+        html {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
             background: #f5f5f5;
             color: #333;
             line-height: 1.6;
+            padding-top: var(--safe-top);
+            padding-left: var(--safe-left);
+            padding-right: var(--safe-right);
+            padding-bottom: var(--safe-bottom);
         }
         .container {
             max-width: 900px;
             margin: 0 auto;
             padding: 20px;
+            padding-bottom: calc(20px + var(--safe-bottom));
             background: white;
             min-height: 100vh;
+            min-height: 100dvh;
         }
         .export-info {
             background: #f8f9fa;
@@ -247,7 +266,18 @@ object HtmlExporter {
             padding: 10px;
             border-radius: 5px;
             overflow-x: auto;
+            touch-action: pan-x pan-y;
+            overscroll-behavior: contain;
             margin: 10px 0;
+        }
+        /* --- mobile UX hardening --- */
+        input, textarea, select { font-size: 16px; }
+        button, a { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+        @media (hover: hover) and (pointer: fine) {
+            a:hover { text-decoration: underline; }
+        }
+        @media (hover: none) {
+            a:hover { text-decoration: none; }
         }
         """.trimIndent()
     }

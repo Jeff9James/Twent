@@ -237,11 +237,13 @@ fun TwentTheme(content: @Composable () -> Unit) {
                     statusBarTransparent -> Color.Transparent.toArgb()
                     useBackgroundImage && backgroundImageUri != null -> Color.Transparent.toArgb()  // whenlight
                     useCustomStatusBarColor && customStatusBarColorValue != null -> customStatusBarColorValue!!.toInt()
-                    else -> colorScheme.primary.toArgb()
+                    else -> colorScheme.surface.toArgb() // theme-color per scheme: match surface, not fixed primary
                 }
                 window.statusBarColor = statusBarColor
 
-                insetsController?.isAppearanceLightStatusBars = !isColorLight(Color(statusBarColor))
+                insetsController?.isAppearanceLightStatusBars = isColorLight(
+                    if (statusBarColor == Color.Transparent.toArgb()) colorScheme.surface else Color(statusBarColor)
+                )
             }
 
             if (useBackgroundImage && backgroundImageUri != null) {

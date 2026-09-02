@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -115,7 +118,7 @@ fun ChatInputSection(
             }
         )
     }
-    val modernTextStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
+    val modernTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp)
     val scope = rememberCoroutineScope()
 
     // Rotating "try these" placeholder prompts — cycles through the example
@@ -498,8 +501,12 @@ fun ChatInputSection(
                                     .surfaceVariant
                         )
                         .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = androidx.compose.material.ripple.rememberRipple(bounded = true),
+                            role = Role.Button,
                             enabled = !isProcessing,
                             onClick = {
+                                LocalView.current.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                                 setShowAttachmentPanel(
                                     !showAttachmentPanel
                                 )
@@ -552,8 +559,12 @@ fun ChatInputSection(
                                 }
                             )
                             .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = androidx.compose.material.ripple.rememberRipple(bounded = true),
+                                role = Role.Button,
                                 enabled = sendButtonEnabled,
                                 onClick = {
+                                    LocalView.current.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                                     when {
                                         isProcessing ->
                                             onCancelMessage()

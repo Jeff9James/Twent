@@ -2,6 +2,7 @@ package com.twent.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -9,11 +10,13 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.twent.ui.theme.*
@@ -21,10 +24,14 @@ import com.twent.ui.theme.*
 /**
  * Twent AI Layout Components
  * Clean, modern layouts inspired by reference designs
+ * Native UX hardening applied (100dvh -> fillMaxSize + safeDrawing, notch, IME)
  */
 
 /**
  * Main scaffold with custom top bar
+ * Fix: don't disable insets (was WindowInsets(0)). Use safeDrawing so content respects notch + ime.
+ * Equivalent of 100dvh: Scaffold fills MaxSize and content padding respects system bars.
+ * overscroll-behavior: none -> Scaffold handles nested scroll correctly, no pull-to-refresh hijack.
  */
 @Composable
 fun TwentScaffold(
@@ -39,13 +46,14 @@ fun TwentScaffold(
         topBar = topBar,
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // was WindowInsets(0,0,0,0) — broke notch + 100dvh. Use safeDrawing (status+nav+cutout) + ime.
+        contentWindowInsets = WindowInsets.safeDrawing,
         content = content
     )
 }
 
 /**
- * Custom top app bar
+ * Custom top app bar — notch-aware (viewport-fit=cover + safe-area-inset)
  */
 @Composable
 fun TwentTopAppBar(
@@ -55,7 +63,10 @@ fun TwentTopAppBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.displayCutout),
         color = MaterialTheme.colorScheme.background,
         tonalElevation = 0.dp
     ) {
@@ -63,7 +74,7 @@ fun TwentTopAppBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    top = TwentSpacing.lg + 8.dp, // Status bar padding
+                    top = TwentSpacing.lg,
                     bottom = TwentSpacing.md,
                     start = TwentSpacing.lg,
                     end = TwentSpacing.lg
@@ -71,10 +82,7 @@ fun TwentTopAppBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Navigation icon
             navigationIcon()
-            
-            // Title
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -82,8 +90,6 @@ fun TwentTopAppBar(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).padding(horizontal = TwentSpacing.md)
             )
-            
-            // Actions
             Row(
                 horizontalArrangement = Arrangement.spacedBy(TwentSpacing.sm),
                 content = actions
@@ -93,7 +99,7 @@ fun TwentTopAppBar(
 }
 
 /**
- * Bottom navigation bar
+ * Bottom navigation bar — respects nav bar + cutout + ime
  */
 @Composable
 fun TwentBottomBar(
@@ -103,7 +109,10 @@ fun TwentBottomBar(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .windowInsetsPadding(WindowInsets.displayCutout),
         color = MaterialTheme.colorScheme.background,
         tonalElevation = 0.dp
     ) {
@@ -112,7 +121,7 @@ fun TwentBottomBar(
                 .fillMaxWidth()
                 .padding(
                     top = TwentSpacing.md,
-                    bottom = TwentSpacing.lg + 8.dp, // System bar padding
+                    bottom = TwentSpacing.lg,
                     start = TwentSpacing.xl,
                     end = TwentSpacing.xl
                 ),
@@ -121,7 +130,6 @@ fun TwentBottomBar(
         ) {
             items.forEach { item ->
                 val isSelected = item.route == selectedItemRoute
-                
                 TwentBottomBarItem(
                     item = item,
                     isSelected = isSelected,
@@ -138,18 +146,23 @@ private fun TwentBottomBarItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(bounded = true),
+                role = Role.Tab,
+                onClick = onClick
+            )
             .padding(
                 horizontal = 12.dp,
                 vertical = 8.dp
             )
     ) {
-        // Icon
         Icon(
             imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
             contentDescription = item.title,
@@ -157,8 +170,6 @@ private fun TwentBottomBarItem(
                   else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             modifier = Modifier.size(24.dp)
         )
-        
-        // Label
         Text(
             text = item.title,
             style = MaterialTheme.typography.labelSmall,
@@ -169,9 +180,6 @@ private fun TwentBottomBarItem(
     }
 }
 
-/**
- * Data class for bottom bar items
- */
 data class BottomBarItem(
     val route: String,
     val title: String,
@@ -179,9 +187,6 @@ data class BottomBarItem(
     val unselectedIcon: ImageVector
 )
 
-/**
- * Page header with title and optional subtitle
- */
 @Composable
 fun TwentPageHeader(
     title: String,
@@ -206,7 +211,6 @@ fun TwentPageHeader(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
@@ -216,7 +220,6 @@ fun TwentPageHeader(
                     )
                 }
             }
-            
             if (action != null) {
                 action()
             }
@@ -225,7 +228,7 @@ fun TwentPageHeader(
 }
 
 /**
- * Search bar component
+ * Search bar — input font 16sp min to prevent zoom on WebViews, singleLine, manipulation
  */
 @Composable
 fun TwentSearchBar(
@@ -259,17 +262,17 @@ fun TwentSearchBar(
             if (leadingIcon != null) {
                 leadingIcon()
             }
-            
             TextField(
                 value = query,
                 onValueChange = onQueryChange,
                 placeholder = {
                     Text(
                         text = placeholder,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit.Unspecified),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                     )
                 },
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit(value = 16f, type = androidx.compose.ui.unit.TextUnitType.Sp)),
                 modifier = Modifier.weight(1f),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
@@ -279,7 +282,6 @@ fun TwentSearchBar(
                 ),
                 singleLine = true
             )
-            
             if (trailingIcon != null) {
                 trailingIcon()
             }

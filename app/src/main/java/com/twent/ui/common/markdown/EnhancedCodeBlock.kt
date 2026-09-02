@@ -442,22 +442,31 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
         <html>
         <head>
             <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+            <meta name="theme-color" content="#1E1E1E">
             <title>Mermaid Diagram</title>
             <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
             <style>
+                * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+                html, body { overscroll-behavior: none; }
+                html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
                 body { 
                     background-color: #1E1E1E; 
                     margin: 0; 
                     padding: 16px;
+                    padding-top: calc(16px + var(--safe-top));
+                    padding-bottom: calc(16px + var(--safe-bottom));
                     touch-action: pan-x pan-y;
                     overflow: auto;
                     -webkit-overflow-scrolling: touch;
                     height: 100vh;
+                    height: 100dvh;
                 }
                 #diagram-wrapper {
                     display: block;
                     margin: 0 auto;
+                    touch-action: pan-x pan-y;
+                    overscroll-behavior: contain;
                 }
                 #diagram { 
                     display: inline-block;
@@ -470,7 +479,7 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                 
                 .zoom-controls {
                     position: fixed;
-                    bottom: 10px;
+                    bottom: calc(10px + var(--safe-bottom));
                     right: 10px;
                     display: flex;
                     flex-direction: column;
@@ -491,11 +500,17 @@ fun MermaidRenderer(code: String, modifier: Modifier = Modifier) {
                     display: flex;
                     align-items: center;
                     justify-content: center;
+                    touch-action: manipulation;
+                    -webkit-user-select: none;
+                    user-select: none;
                 }
-                .zoom-btn:hover {
-                    background: #505050;
-                    color: #FFF;
+                @media (hover: hover) and (pointer: fine) {
+                    .zoom-btn:hover {
+                        background: #505050;
+                        color: #FFF;
+                    }
                 }
+                .zoom-btn:active { background: #505050; color: #FFF; opacity: 0.9; }
             </style>
         </head>
         <body>
