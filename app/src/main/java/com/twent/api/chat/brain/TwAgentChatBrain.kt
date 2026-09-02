@@ -914,7 +914,10 @@ class TwAgentChatBrain private constructor(
         val brainToolNames = listOf(
             "tw_remember", "tw_recall", "tw_forget", "tw_insights",
             "tw_forget_user", "tw_learn_user",
-            "tw_maintain"
+            "tw_maintain",
+            "tw_supersede", "tw_dependents", "tw_belief", "tw_purge",
+            "tw_watch_add", "tw_watch_list", "tw_watch_fire", "tw_gate_history",
+            "tw_snapshot", "tw_rollback", "tw_branch", "tw_persona", "tw_btw", "tw_steer", "tw_queue", "tw_yolo", "tw_fast", "tw_reasoning"
         )
         brainToolNames.forEach { name ->
             handler.registerTool(
@@ -951,6 +954,24 @@ class TwAgentChatBrain private constructor(
             "tw_forget_user" -> "Remove user knowledge. Parameters: key (str) - the fact to remove."
             "tw_learn_user" -> "Learn a fact about the user. Parameters: fact (str) - what to remember."
             "tw_maintain" -> "Force-run memory maintenance: recompute decay scores, consolidate stale entries into insights, compact storage. No parameters needed."
+            "tw_supersede" -> "Supersede old belief with new (belief is projection). Params: old_title (required), new_title (required), new_content (required), category?, importance?, tags?. Marks dependents stale."
+            "tw_dependents" -> "LIST DEPENDENTS: find memories transitively compiled from root. Params: id or title or query (required). Ghost-inference check."
+            "tw_belief" -> "Belief projection: ranked by importance×decayScore where supersededBy==null. Params: topK? (default 15)."
+            "tw_purge" -> "PURGE PAYLOAD: destroy raw bytes keep digest+provenance. Params: id or title or memoryId (required)."
+            "tw_watch_add" -> "Add durable Watch. Params: title (required), description?, predicate? (default title), silence_after_ms? (silence watch), priority? (1-10), tags? (csv)."
+            "tw_watch_list" -> "List all watches with predicate/silenceWindow/priority/status. No params."
+            "tw_watch_fire" -> "Evaluate watches against ledger — shows MATCH vs SILENCE fires. No params."
+            "tw_gate_history" -> "Auditable gate history (ACT/ASK/DEFER/SILENCE). Params: hours? (default 24)."
+            "tw_snapshot" -> "Save conversation snapshot. Params: name? (optional)."
+            "tw_rollback" -> "Restore a snapshot. Params: snapshot_id (required)."
+            "tw_branch" -> "Fork conversation branch. Params: name? (optional)."
+            "tw_persona" -> "List/switch persona. Params: action? (list or persona id)."
+            "tw_btw" -> "Add ephemeral side note for this session. Params: note (required)."
+            "tw_steer" -> "Mid-flight steering directive. Params: directive (required)."
+            "tw_queue" -> "Queue next turn content. Params: content (required)."
+            "tw_yolo" -> "Toggle dangerous command approval skip. Params: enable? (on/off)."
+            "tw_fast" -> "Toggle fast mode. Params: enable? (on/off)."
+            "tw_reasoning" -> "Toggle reasoning effort. Params: enable? (on/off/high/medium/low)."
             else -> "Unknown brain tool: $name"
         }
     }

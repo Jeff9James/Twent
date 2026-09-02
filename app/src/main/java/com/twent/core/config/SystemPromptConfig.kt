@@ -161,6 +161,8 @@ PURGE PAYLOAD — DATA MINIMIZATION:
 
         ACTIVE_PACKAGES_SECTION
 
+        WATCH_GATE_BELIEF_SECTION
+
         AVAILABLE_TOOLS_SECTION""".trimIndent()
 
     /**
@@ -667,5 +669,14 @@ The list above shows, per category, the user's configured generators (websites o
 |- tw_forget_user(key): Remove a previously learned user fact.
 |- tw_learn_user(fact): Learn a persistent fact about the user (preferences, traits, context).
 |- tw_maintain(): Force-run memory maintenance — recompute decay scores, consolidate stale entries into INSIGHTS.json, compact storage.
-""".trimMargin()
+|- tw_supersede(old_title, new_title, new_content, category?, importance?, tags?): KIP belief is projection — supersede old belief with new (e.g. "loves steakhouses" → "vegetarian"). Marks dependents stale via LIST DEPENDENTS.
+|- tw_dependents(id or title): KIP LIST DEPENDENTS — transitively find memories compiled from root (ghost-inference check, depth ≤5, ≤50).
+|- tw_belief(topK?): KIP belief projection — ranked by importance×decayScore where supersededBy==null (no patching).
+|- tw_purge(id or title): KIP PURGE PAYLOAD — destroy raw bytes, keep SHA-256 digest + provenance + citations.
+|- tw_watch_add(title, description?, predicate?, silence_after_ms?, priority?, tags?): Add durable Watch. silence_after_ms fires if no predicate match by deadline ("if silent by Thursday, escalate").
+|- tw_watch_list(): List all watches with predicate/silenceWindow/priority/status.
+|- tw_watch_fire(): Evaluate all OPEN watches against ledger — shows MATCH vs SILENCE fires.
+|- tw_gate_history(hours?): Show auditable action_gate history (ACT/ASK/DEFER/SILENCE). Silence you can't audit isn't evidence.
+|- tw_branch/snapshot/rollback/btw/steer/queue/yolo/fast/reasoning/persona: Session controls (branch, snapshot, steering). See /help.
+|""".trimMargin()
 }

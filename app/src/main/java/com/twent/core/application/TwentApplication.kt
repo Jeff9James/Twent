@@ -300,6 +300,17 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
             }
         }
 
+        // 100% Instinct: dedicated 15-min Watch ticker (periodic) + 10-min chained ticker
+        // Guarantees silence watches fire within 10-15 min, never up to 6h via maintenance
+        applicationScope.launch {
+            try {
+                com.twent.api.chat.brain.WatchEvaluatorScheduler.ensureScheduled(applicationContext)
+                AppLogger.d(TAG, "Watch evaluator scheduler initialized (15 min periodic)")
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Watch evaluator schedule init failed", e)
+            }
+        }
+
         // Rehydrate SCHEDULED bots — for each bot with TriggerSpec.Schedule, enqueue a
         // BotWorker one-time WorkRequest at the next computed cron fire time. Survives
         // reboots because WorkManager persists its queue.
