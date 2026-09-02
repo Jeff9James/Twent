@@ -103,12 +103,24 @@ class TwGlobalBrain private constructor(private val context: Context) {
             // KIP Task 5: belief projection — not flat importance sort
             val projectionMemories = projection?.entries
             val legacyMemories = memory?.memories
-            val displayList = projectionMemories ?: legacyMemories
-            if (!displayList.isNullOrEmpty()) {
+            if (!projectionMemories.isNullOrEmpty()) {
                 appendLine("## CROSS-SESSION MEMORY (belief projection)")
                 appendLine("Computed at read time — superseded entries excluded, ranked by importance×decayScore:")
                 appendLine()
-                displayList
+                projectionMemories
+                    .take(10)
+                    .forEach { entry ->
+                        val preview = if (entry.content.length > 100) {
+                            entry.content.take(100) + "…"
+                        } else entry.content
+                        appendLine("- [${entry.category}] ${entry.title}: $preview")
+                    }
+                appendLine()
+            } else if (!legacyMemories.isNullOrEmpty()) {
+                appendLine("## CROSS-SESSION MEMORY (belief projection)")
+                appendLine("Computed at read time — superseded entries excluded, ranked by importance×decayScore:")
+                appendLine()
+                legacyMemories
                     .take(10)
                     .forEach { entry ->
                         val preview = if (entry.content.length > 100) {

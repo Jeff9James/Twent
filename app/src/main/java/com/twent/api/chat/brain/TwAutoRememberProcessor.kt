@@ -423,7 +423,16 @@ object TwAutoRememberProcessor {
             }
         }
 
-        return TwAutoRememberResult(created, updated, deleted, watchesCreated, errors)
+        return watchesCreated to TwAutoRememberResult(created, updated, deleted, watchesCreated, errors)
+    }
+
+    private fun jsonStringList(arr: JSONArray?): List<String> {
+        if (arr == null) return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                arr.optString(i, "")?.takeIf { it.isNotBlank() }?.let { add(it.trim()) }
+            }
+        }
     }
 
     private fun parseWatches(llmOutput: String): List<TwAutoRememberWatch> {
