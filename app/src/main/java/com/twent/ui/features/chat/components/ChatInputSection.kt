@@ -486,6 +486,9 @@ fun ChatInputSection(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
+                val inputView = LocalView.current
+                val attachmentInter = remember { MutableInteractionSource() }
+                val sendInter = remember { MutableInteractionSource() }
 
                 Box(
                     modifier =
@@ -501,12 +504,12 @@ fun ChatInputSection(
                                     .surfaceVariant
                         )
                         .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = attachmentInter,
                             indication = androidx.compose.material.ripple.rememberRipple(bounded = true),
                             role = Role.Button,
                             enabled = !isProcessing,
                             onClick = {
-                                LocalView.current.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                                inputView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                                 setShowAttachmentPanel(
                                     !showAttachmentPanel
                                 )
@@ -559,12 +562,12 @@ fun ChatInputSection(
                                 }
                             )
                             .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = sendInter,
                                 indication = androidx.compose.material.ripple.rememberRipple(bounded = true),
                                 role = Role.Button,
                                 enabled = sendButtonEnabled,
                                 onClick = {
-                                    LocalView.current.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                                    inputView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                                     when {
                                         isProcessing ->
                                             onCancelMessage()

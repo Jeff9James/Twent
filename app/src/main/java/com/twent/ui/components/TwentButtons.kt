@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -62,7 +63,7 @@ fun TwentButton(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
@@ -106,7 +107,7 @@ fun TwentSecondaryButton(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
@@ -147,7 +148,7 @@ fun TwentIconButton(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
@@ -186,7 +187,7 @@ fun TwentFloatingActionButton(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 role = Role.Button,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -226,7 +227,7 @@ fun TwentChip(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 role = Role.Button,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -267,7 +268,7 @@ fun TwentTabButton(
             .background(backgroundColor)
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 role = Role.Tab,
                 onClick = {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -315,7 +316,7 @@ fun TwentTextButton(
             .clip(RoundedCornerShape(8.dp))
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {

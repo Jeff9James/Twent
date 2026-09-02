@@ -3,6 +3,7 @@ package com.twent.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -154,7 +155,7 @@ private fun TwentBottomBarItem(
             .clip(RoundedCornerShape(12.dp))
             .clickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = true),
+                indication = rememberRipple(bounded = true),
                 role = Role.Tab,
                 onClick = onClick
             )

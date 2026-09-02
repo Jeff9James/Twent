@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -68,7 +69,7 @@ fun TwentCard(
             if (onClick != null) {
                 Modifier.clickable(
                     interactionSource = interaction,
-                    indication = ripple(bounded = true),
+                    indication = rememberRipple(bounded = true),
                     role = Role.Button,
                     onClick = {
                         view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -117,7 +118,7 @@ fun TwentFeatureCard(
             if (onClick != null) {
                 Modifier.clickable(
                     interactionSource = interaction,
-                    indication = ripple(bounded = true),
+                    indication = rememberRipple(bounded = true),
                     role = Role.Button,
                     onClick = {
                         view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -232,7 +233,7 @@ fun TwentGridCard(
             if (onClick != null) {
                 Modifier.clickable(
                     interactionSource = interaction,
-                    indication = ripple(bounded = true),
+                    indication = rememberRipple(bounded = true),
                     role = Role.Button,
                     onClick = {
                         view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
