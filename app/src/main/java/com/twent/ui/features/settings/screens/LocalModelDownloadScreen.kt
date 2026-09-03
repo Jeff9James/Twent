@@ -339,7 +339,7 @@ fun LocalModelDownloadScreen(
         if (android.os.Build.VERSION.SDK_INT < 29) {
             Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Local models require Android 9+ (API 29)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("This device is API ${android.os.Build.VERSION.SDK_INT}. Cloud providers work normally, but on-device models (LLM / Vision / SD / Sherpa) cannot be downloaded or run on this OS version.", style = MaterialTheme.typography.bodyMedium)
+                Text("This device does not support Local AI. On-device models (LLM / Vision / SD / Sherpa) cannot be downloaded or run on this Android version.", style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = onBack) { Text("Go back") }
             }
             return@Scaffold
