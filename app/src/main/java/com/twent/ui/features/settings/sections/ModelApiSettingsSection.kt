@@ -76,6 +76,7 @@ private val modelApiSettingsSaveScope = CoroutineScope(SupervisorJob() + Dispatc
 
 private val modelApiSettingsSaveMutex = Mutex()
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 @SuppressLint("MissingPermission")
 fun ModelApiSettingsSection(
@@ -176,6 +177,7 @@ fun ModelApiSettingsSection(
         )
     }
     var capsSourceLabel by remember(config.id) { mutableStateOf(resolvedCaps.source) }
+    var enableGoogleSearchInput by remember(config.id) { mutableStateOf(config.enableGoogleSearch) }
 
     // Keep resolved caps in sync with catalog when available; refresh catalog in background
     LaunchedEffect(modelNameInput, selectedApiProvider) {
@@ -229,8 +231,6 @@ fun ModelApiSettingsSection(
             } catch (_: Exception) {}
         }
     }
-
-    var enableGoogleSearchInput by remember(config.id) { mutableStateOf(config.enableGoogleSearch) }
 
     data class ApiAutoSaveState(
         val apiEndpoint: String,
