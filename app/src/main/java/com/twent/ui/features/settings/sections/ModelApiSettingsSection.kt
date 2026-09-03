@@ -1568,7 +1568,7 @@ private fun LlamaSettingsBlock(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Runtime gate: <29 still installs via overrideLibrary but native gguf/sherpa/sd require 29
         if (Build.VERSION.SDK_INT < 29) {
-            SettingsInfoBanner(text = "Local Intelligence requires Android 9+. Your device is API ${Build.VERSION.SDK_INT} — cloud providers work, but local models are disabled on this device.")
+            SettingsInfoBanner(text = "Local Intelligence requires Android 9+. this device is Android ${Build.VERSION.SDK_INT} — cloud providers work, but local models are disabled on this device.")
         } else {
             SettingsInfoBanner(text = "NOT RECOMMENDED FOR LOW-END PHONES. Local AI Models run on your phone. Smarter models are more intensive on your phone and need more MB/GB RAM. Ensure your phone can handle it before downloading these models. All local models have access to no tools and no memory , as they aren't that capable.")
 
