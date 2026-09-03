@@ -24,7 +24,6 @@ axml = "2.0.0"
 zipalign = "1.2.1"
 commons-compress = "1.25.0"
 commons-io = "2.13.0"
-glide = "4.16.0"
 androidsvg = "1.4"
 android-gif = "1.2.29"
 image-cropper = "4.5.0"
@@ -64,7 +63,6 @@ mockito-kotlin = "5.1.0"
 reorderable = "2.5.1"
 swipe = "1.2.0"
 objectbox = "4.3.1"
-mediapipe = "0.10.32"
 work = "2.9.0"
 uiTextAndroid = "1.6.2"
 animationAndroid = "1.6.2"
@@ -122,8 +120,7 @@ zipalign-java = { group = "com.github.iyxan23", name = "zipalign-java", version.
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commons-compress" }
 commons-io = { group = "commons-io", name = "commons-io", version.ref = "commons-io" }
 
-# Image handling
-glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
+# Image handling (Coil only - Glide removed, unused)
 androidsvg = { group = "com.caverock", name = "androidsvg-aar", version.ref = "androidsvg" }
 android-gif = { group = "pl.droidsonroids.gif", name = "android-gif-drawable", version.ref = "android-gif" }
 image-cropper = { group = "com.vanniktech", name = "android-image-cropper", version.ref = "image-cropper" }
@@ -161,8 +158,7 @@ jieba = { group = "com.huaban", name = "jieba-analysis", version.ref = "jieba" }
 hnswlib-core = { group = "com.github.jelmerk", name = "hnswlib-core", version.ref = "hnswlib" }
 hnswlib-utils = { group = "com.github.jelmerk", name = "hnswlib-utils", version.ref = "hnswlib" }
 
-# Machine learning
-mediapipe-tasks-text = { group = "com.google.mediapipe", name = "tasks-text", version.ref = "mediapipe" }
+# Machine learning (ONNX Runtime declared directly in app/build.gradle.kts)
 
 # Database
 room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }

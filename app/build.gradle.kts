@@ -240,8 +240,7 @@ dependencies {
     implementation(libs.commons.compress)
     implementation(libs.commons.io) // addApache Commons IO
 
-    // imageprocess
-    implementation(libs.glide) // used forprocessgraph
+    // imageprocess (Coil - Glide unused, removed)
 
     // XMLprocess
     implementation(libs.androidx.core.ktx)
@@ -304,8 +303,7 @@ dependencies {
     implementation(libs.hnswlib.core)
     implementation(libs.hnswlib.utils)
 
-    // used forTF Lite (ifneedwantcustom)
-    implementation(libs.mediapipe.tasks.text)
+    // Local text embeddings via ONNX (MediaPipe tasks-text unused, removed)
 
     // ONNX Runtime for Android - supportmorelargemanyEmbeddingmodel
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
