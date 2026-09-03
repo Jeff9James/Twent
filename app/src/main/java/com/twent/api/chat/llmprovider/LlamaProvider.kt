@@ -87,6 +87,9 @@ class LlamaProvider(
     }
 
     override suspend fun testConnection(context: Context): Result<String> = withContext(Dispatchers.IO) {
+        if (android.os.Build.VERSION.SDK_INT < 29) {
+            return@withContext Result.failure(Exception("Local Intelligence requires Android 9+ (API 29). Device is API ${android.os.Build.VERSION.SDK_INT}"))
+        }
         if (!LlamaSession.isAvailable()) {
             return@withContext Result.failure(Exception(LlamaSession.getUnavailableReason()))
         }
@@ -138,6 +141,10 @@ class LlamaProvider(
     ): Stream<String> = stream {
         isCancelled = false
 
+        if (android.os.Build.VERSION.SDK_INT < 29) {
+            emit("${context.getString(R.string.llama_error_prefix)}: Local Intelligence requires Android 9+ (API 29) — this device is API ${android.os.Build.VERSION.SDK_INT}")
+            return@stream
+        }
         if (!LlamaSession.isAvailable()) {
             emit("${context.getString(R.string.llama_error_prefix)}: ${LlamaSession.getUnavailableReason()}")
             return@stream

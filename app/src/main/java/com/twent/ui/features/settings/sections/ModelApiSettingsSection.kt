@@ -1,6 +1,7 @@
 package com.twent.ui.features.settings.sections
 
 import android.annotation.SuppressLint
+import android.os.Build
 import com.twent.util.AppLogger
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
@@ -1565,20 +1566,25 @@ private fun LlamaSettingsBlock(
         navigateToLocalModelDownload: (() -> Unit)? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsInfoBanner(text = "NOT RECOMMENDED FOR LOW-END PHONES. Local AI Models run on your phone. Smarter models are more intensive on your phone and need more MB/GB RAM. Ensure your phone can handle it before downloading these models. All local models have access to no tools and no memory , as they aren't that capable.")
+        // Runtime gate: <29 still installs via overrideLibrary but native gguf/sherpa/sd require 29
+        if (Build.VERSION.SDK_INT < 29) {
+            SettingsInfoBanner(text = "Local Intelligence requires Android 9+ (API 29). Your device is API ${Build.VERSION.SDK_INT} — cloud providers work, but local models are disabled on this device.")
+        } else {
+            SettingsInfoBanner(text = "NOT RECOMMENDED FOR LOW-END PHONES. Local AI Models run on your phone. Smarter models are more intensive on your phone and need more MB/GB RAM. Ensure your phone can handle it before downloading these models. All local models have access to no tools and no memory , as they aren't that capable.")
 
-        navigateToLocalModelDownload?.let { navigate ->
-            Button(
-                onClick = navigate,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.llama_model_download))
+            navigateToLocalModelDownload?.let { navigate ->
+                Button(
+                    onClick = navigate,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                ) {
+                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.llama_model_download))
+                }
             }
         }
 

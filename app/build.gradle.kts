@@ -55,9 +55,9 @@ android {
 
     defaultConfig {
         applicationId = "com.twent"
-        minSdk = 29
+        minSdk = 26
         targetSdk = 36
-        versionCode = 61
+        versionCode = 62
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
