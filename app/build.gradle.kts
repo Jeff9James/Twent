@@ -222,13 +222,8 @@ dependencies {
     // Desugaring support for modern Java APIs on older Android
     coreLibraryDesugaring(libs.desugar.jdk)
 
-    // ML Kit - textidentify
+    // ML Kit - latin text recognition (OCR for screenshots/attachments/docs)
     implementation(libs.mlkit.text.recognition)
-    // ML Kit - manyidentifysupport
-    implementation(libs.mlkit.text.chinese)
-    implementation(libs.mlkit.text.japanese)
-    implementation(libs.mlkit.text.korean)
-    implementation(libs.mlkit.text.devanagari)
 
     implementation(libs.zxing.core)
 

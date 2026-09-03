@@ -11,9 +11,6 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
-import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
-import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 import java.io.FileOutputStream
@@ -28,15 +25,9 @@ object OCRUtils {
     private const val TAG = "OCRUtils"
 
     private var latinRecognizer: TextRecognizer? = null
-    private var chineseRecognizer: TextRecognizer? = null
-    private var japaneseRecognizer: TextRecognizer? = null
-    private var koreanRecognizer: TextRecognizer? = null
 
     enum class Language {
-        LATIN, // （、、etc.）
-        CHINESE, // Chinese
-        JAPANESE, // day
-        KOREAN // 
+        LATIN, // latin script (bundled); CJK packs removed for APK size
     }
 
     enum class Quality {
@@ -52,31 +43,6 @@ object OCRUtils {
                             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 }
                 latinRecognizer!!
-            }
-            Language.CHINESE -> {
-                if (chineseRecognizer == null) {
-                    chineseRecognizer =
-                            TextRecognition.getClient(
-                                    ChineseTextRecognizerOptions.Builder().build()
-                            )
-                }
-                chineseRecognizer!!
-            }
-            Language.JAPANESE -> {
-                if (japaneseRecognizer == null) {
-                    japaneseRecognizer =
-                            TextRecognition.getClient(
-                                    JapaneseTextRecognizerOptions.Builder().build()
-                            )
-                }
-                japaneseRecognizer!!
-            }
-            Language.KOREAN -> {
-                if (koreanRecognizer == null) {
-                    koreanRecognizer =
-                            TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
-                }
-                koreanRecognizer!!
             }
         }
     }
@@ -213,17 +179,8 @@ object OCRUtils {
             quality: Quality = Quality.LOW
     ): String {
         val latinResult = recognizeTextFromBitmap(bitmap, Language.LATIN, quality)
-        val chineseResult = recognizeTextFromBitmap(bitmap, Language.CHINESE, quality)
 
-        val latinText = if (latinResult is OCRResult.Success) latinResult.getFullText() else ""
-        val chineseText = if (chineseResult is OCRResult.Success) chineseResult.getFullText() else ""
-
-        return when {
-            latinText.isEmpty() -> chineseText
-            chineseText.isEmpty() -> latinText
-            latinText == chineseText -> latinText
-            else -> "$latinText\n$chineseText" // differentresultmergeback
-        }
+        return if (latinResult is OCRResult.Success) latinResult.getFullText() else ""
     }
 
     /**
@@ -254,17 +211,8 @@ object OCRUtils {
     @WorkerThread
     suspend fun recognizeText(context: Context, uri: Uri, quality: Quality = Quality.LOW): String {
         val latinResult = recognizeTextFromUri(context, uri, Language.LATIN, quality)
-        val chineseResult = recognizeTextFromUri(context, uri, Language.CHINESE, quality)
 
-        val latinText = if (latinResult is OCRResult.Success) latinResult.getFullText() else ""
-        val chineseText = if (chineseResult is OCRResult.Success) chineseResult.getFullText() else ""
-
-        return when {
-            latinText.isEmpty() -> chineseText
-            chineseText.isEmpty() -> latinText
-            latinText == chineseText -> latinText
-            else -> "$latinText\n$chineseText" // differentresultmergeback
-        }
+        return if (latinResult is OCRResult.Success) latinResult.getFullText() else ""
     }
 
     /**
@@ -273,7 +221,7 @@ object OCRUtils {
     @WorkerThread
     suspend fun extractTextBlocks(
             bitmap: Bitmap,
-            languages: List<Language> = listOf(Language.LATIN, Language.CHINESE),
+            languages: List<Language> = listOf(Language.LATIN),
             quality: Quality = Quality.LOW
     ): List<String> {
         val textBlocks = mutableListOf<String>()
@@ -316,15 +264,6 @@ object OCRUtils {
     fun closeRecognizers() {
         latinRecognizer?.close()
         latinRecognizer = null
-
-        chineseRecognizer?.close()
-        chineseRecognizer = null
-
-        japaneseRecognizer?.close()
-        japaneseRecognizer = null
-
-        koreanRecognizer?.close()
-        koreanRecognizer = null
     }
 
     sealed class OCRResult {
