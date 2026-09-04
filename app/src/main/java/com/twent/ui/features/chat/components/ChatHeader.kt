@@ -8,13 +8,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -117,7 +117,9 @@ fun ChatHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                        // Placeholder for Avatar
+                        // Bundled Twent agent avatar with Coil-loaded
+                        // custom avatar on top; falls back to bundled art when unset
+                        // or when the custom URI fails to load.
                         Box(
                                 modifier =
                                         Modifier
@@ -126,19 +128,23 @@ fun ChatHeader(
                                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                                 contentAlignment = Alignment.Center
                         ) {
-                                // Use Coil or another image loader for activeCharacterAvatarUri
-                                if (activeCharacterAvatarUri != null) {
+                                if (!activeCharacterAvatarUri.isNullOrBlank()) {
                                     Image(
-                                        painter = rememberAsyncImagePainter(model = Uri.parse(activeCharacterAvatarUri)),
+                                        painter = rememberAsyncImagePainter(
+                                            model = Uri.parse(activeCharacterAvatarUri),
+                                            error = painterResource(id = R.drawable.twent_agent_avatar),
+                                            fallback = painterResource(id = R.drawable.twent_agent_avatar)
+                                        ),
                                         contentDescription = "Character Avatar",
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
                                 } else {
-                                    Icon(
-                                        Icons.Rounded.Person,
+                                    Image(
+                                        painter = painterResource(id = R.drawable.twent_agent_avatar),
                                         contentDescription = "Character Avatar",
-                                        modifier = Modifier.padding(4.dp)
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
                                     )
                                 }
                         }

@@ -189,7 +189,7 @@ fun SkillMarketScreen(
 }
 
 @Composable
-private fun SkillBrowseTab(
+internal fun SkillBrowseTab(
     issues: List<GitHubIssue>,
     isLoading: Boolean,
     searchQuery: String,

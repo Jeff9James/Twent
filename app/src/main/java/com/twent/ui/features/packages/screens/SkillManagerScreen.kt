@@ -1,7 +1,10 @@
 package com.twent.ui.features.packages.screens
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -40,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
@@ -64,6 +68,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.twent.R
 import com.twent.data.skill.SkillRepository
+import com.twent.ui.features.packages.screens.skill.viewmodel.SkillMarketViewModel
 import com.twent.core.tools.skill.SkillPackage
 import com.twent.data.preferences.SkillVisibilityPreferences
 import java.io.File
@@ -95,6 +100,20 @@ fun SkillManagerScreen(
     var zipUri by remember { mutableStateOf<Uri?>(null) }
     var zipFileName by remember { mutableStateOf("") }
     var isImporting by remember { mutableStateOf(false) }
+
+    // Main tab state, mirroring MCP: 0 = My Skills, 1 = Browse
+    var skillTabIndex by remember { mutableStateOf(0) }
+
+    val marketViewModel: SkillMarketViewModel = viewModel(
+        factory = SkillMarketViewModel.Factory(context.applicationContext, skillRepository)
+    )
+    val browseIssues by marketViewModel.skillIssues.collectAsState()
+    val isBrowseLoading by marketViewModel.isLoading.collectAsState()
+    val browseErrorMessage by marketViewModel.errorMessage.collectAsState()
+    val browseSearchQuery by marketViewModel.searchQuery.collectAsState()
+    val installingSkills by marketViewModel.installingSkills.collectAsState()
+    val installedSkillNames by marketViewModel.installedSkillNames.collectAsState()
+    val installedSkillRepoUrls by marketViewModel.installedSkillRepoUrls.collectAsState()
 
     val refreshSkills: suspend () -> Unit = {
         isLoading = true
@@ -131,10 +150,42 @@ fun SkillManagerScreen(
 
     LaunchedEffect(Unit) {
         refreshSkills()
+        marketViewModel.loadSkillMarketData()
+        marketViewModel.refreshInstalledSkills()
+    }
+
+    browseErrorMessage?.let { error ->
+        LaunchedEffect(error) {
+            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            marketViewModel.clearError()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            // Main tabs: My Skills | Browse (same UX as MCP's My Servers | Browse)
+            TabRow(
+                selectedTabIndex = skillTabIndex,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Tab(
+                    selected = skillTabIndex == 0,
+                    onClick = { skillTabIndex = 0 },
+                    text = { Text("My Skills") },
+                    icon = { Icon(Icons.Filled.Build, contentDescription = null) }
+                )
+                Tab(
+                    selected = skillTabIndex == 1,
+                    onClick = { skillTabIndex = 1 },
+                    text = { Text("Browse") },
+                    icon = { Icon(Icons.Filled.Store, contentDescription = null) }
+                )
+            }
+
+            when (skillTabIndex) {
+                0 -> Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 8.dp, vertical = 8.dp)
@@ -201,7 +252,7 @@ fun SkillManagerScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 120.dp)
+                    contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     val sortedSkills = skills.values.sortedBy { it.name }
                     items(sortedSkills, key = { it.name }) { skill ->
@@ -223,6 +274,34 @@ fun SkillManagerScreen(
                         )
                     }
                 }
+            } // My Skills tab content
+                1 -> SkillBrowseTab(
+                    issues = browseIssues,
+                    isLoading = isBrowseLoading,
+                    searchQuery = browseSearchQuery,
+                    onSearchQueryChanged = marketViewModel::onSearchQueryChanged,
+                    viewModel = marketViewModel,
+                    installingSkills = installingSkills,
+                    installedSkillRepoUrls = installedSkillRepoUrls,
+                    installedSkillNames = installedSkillNames,
+                    onInstall = { repoUrl ->
+                        marketViewModel.installSkillFromRepoUrl(repoUrl)
+                    },
+                    onRefresh = {
+                        scope.launch {
+                            marketViewModel.loadSkillMarketData()
+                            marketViewModel.refreshInstalledSkills()
+                            refreshSkills()
+                        }
+                    },
+                    onViewDetails = { issue ->
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(issue.html_url))
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                        }
+                    }
+                )
             }
         }
 
@@ -233,18 +312,6 @@ fun SkillManagerScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.End
         ) {
-            FloatingActionButton(
-                onClick = onNavigateToSkillMarket,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.size(56.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Store,
-                    contentDescription = stringResource(R.string.screen_title_skill_market)
-                )
-            }
-
             FloatingActionButton(
                 onClick = { showImportDialog = true }
             ) {

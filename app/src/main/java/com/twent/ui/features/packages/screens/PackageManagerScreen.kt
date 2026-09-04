@@ -214,7 +214,7 @@ fun PackageManagerScreen(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.package_manager_title),
+                        text = "Plugins",
                         style = MaterialTheme.typography.titleLarge
                     )
                 },

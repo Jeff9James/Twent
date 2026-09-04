@@ -25,7 +25,6 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.twent.ui.components.CustomScaffold
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.zIndex
@@ -1149,55 +1148,7 @@ fun MCPConfigScreen(
 
     val isEmptyLoading = installedPlugins.isEmpty() && (isAnyLoading || !initialAutoStartPerformed.value)
     
-    CustomScaffold(
-            floatingActionButton = {
-                if (!isEmptyLoading) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FloatingActionButton(
-                            onClick = {
-                                if (!isAnyLoading) {
-                                    val lifecycleScope = activity?.lifecycleScope
-                                    if (lifecycleScope != null) {
-                                        pluginLoadingState.reset() // correcteachnextallstate
-                                        pluginLoadingState.show()
-                                        pluginLoadingState.initializeMCPServer(context, lifecycleScope)
-                                    } else {
-                                        Toast.makeText(context, "Failed to start plugin loading", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            if (isAnyLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            } else {
-                                Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.start_plugin))
-                            }
-                        }
-                        
-                        // Import button (Plus icon)
-                        FloatingActionButton(
-                            onClick = {
-                                showImportDialog = true
-                            },
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.import_action))
-                        }
-                    }
-                }
-            }
-    ) { padding ->
+    Box(modifier = Modifier.fillMaxSize()) {
         if (isEmptyLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -1206,7 +1157,7 @@ fun MCPConfigScreen(
                 CircularProgressIndicator()
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 // Main tabs: My Servers | Browse
                 TabRow(
                     selectedTabIndex = mainTabIndex,
@@ -1256,6 +1207,55 @@ fun MCPConfigScreen(
                         onSearchQueryChange = { marketViewModel.setSearchQuery(it) },
                         onServerClick = { selectedBrowseServer = it }
                     )
+                }
+            }
+        }
+        if (!isEmptyLoading) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                FloatingActionButton(
+                    onClick = {
+                        if (!isAnyLoading) {
+                            val lifecycleScope = activity?.lifecycleScope
+                            if (lifecycleScope != null) {
+                                pluginLoadingState.reset() // correcteachnextallstate
+                                pluginLoadingState.show()
+                                pluginLoadingState.initializeMCPServer(context, lifecycleScope)
+                            } else {
+                                Toast.makeText(context, "Failed to start plugin loading", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    if (isAnyLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    } else {
+                        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.start_plugin))
+                    }
+                }
+
+                // Import button (Plus icon)
+                FloatingActionButton(
+                    onClick = {
+                        showImportDialog = true
+                    },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.import_action))
                 }
             }
         }
@@ -2054,7 +2054,7 @@ private fun MyServersTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 200.dp)
+        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 88.dp)
     ) {
         // Status indicator with refresh button
         item {
@@ -2244,7 +2244,7 @@ private fun BrowseServersTab(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 200.dp)
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp)
             ) {
                 items(servers) { server ->
                     Card(
