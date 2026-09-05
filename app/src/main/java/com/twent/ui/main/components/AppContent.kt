@@ -42,6 +42,7 @@ import com.twent.data.preferences.UserPreferencesManager
 import com.twent.data.repository.ChatHistoryManager
 import com.twent.ui.common.NavItem
 import com.twent.ui.common.displays.FpsCounter
+import com.twent.ui.theme.CyanPrimary
 import com.twent.ui.main.screens.Screen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -131,15 +132,17 @@ fun AppContent(
                     )
                     .value
 
+    // Orange header: icons + text default to brand blue (was onPrimary, purple in dark mode).
+    // Explicit user override (light/dark) is still respected.
     val appBarContentColor =
             if (forceAppBarContentColor) {
                 when (appBarContentColorMode) {
                     UserPreferencesManager.APP_BAR_CONTENT_COLOR_MODE_LIGHT -> Color.White
                     UserPreferencesManager.APP_BAR_CONTENT_COLOR_MODE_DARK -> Color.Black
-                    else -> MaterialTheme.colorScheme.onPrimary
+                    else -> CyanPrimary
                 }
             } else {
-                MaterialTheme.colorScheme.onPrimary
+                CyanPrimary
             }
 
     // getchathistorymanager
