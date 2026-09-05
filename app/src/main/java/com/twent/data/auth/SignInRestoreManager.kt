@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CreateRestoreCredentialRequest
+import androidx.credentials.CreateRestoreCredentialResponse
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetRestoreCredentialOption
@@ -11,6 +12,8 @@ import androidx.credentials.RestoreCredential
 import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialException
+import com.twent.data.api.GitHubApiService
+import com.twent.data.preferences.GitHubAuthPreferences
 import com.twent.data.preferences.SupabaseAuthPreferences
 import com.twent.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
@@ -23,26 +26,32 @@ import kotlinx.coroutines.launch
  *
  * Restore keys are passkey-shaped credentials minted from
  * PublicKeyCredentialCreationOptionsJSON produced by a relying-party server.
- * Twent currently has no WebAuthn relying-party backend (auth is Supabase
- * GoTrue + GitHub OAuth), so the default [NoOpRestoreOptionsProvider] returns
- * null and creation/retrieval are skipped with a log line instead of crashing.
- *
- * To complete server-backed compliance, implement this interface against a
- * WebAuthn endpoint (e.g. a Supabase Edge Function plus an associated domain
- * with assetlinks.json) and assign [SignInRestoreManager.restoreOptionsProvider].
+ * [SupabaseRestoreOptionsProvider] implements this against the
+ * `supabase/functions/restore-credentials` Edge Function; assign it to
+ * [SignInRestoreManager.restoreOptionsProvider] to activate the server path.
+ * Until then the default [NoOpRestoreOptionsProvider] skips server calls and
+ * sign-in restore rides on backup + silent refresh.
  */
 interface RestoreOptionsProvider {
     /** Creation options JSON for [accountId], or null when unavailable. */
-    suspend fun creationOptions(accountId: String): String?
+    suspend fun creationOptions(context: Context, accountId: String): String?
+
+    /** Send the creation response to the server; true when the key is stored. */
+    suspend fun submitRegistration(context: Context, accountId: String, registrationJson: String): Boolean
 
     /** Retrieval options JSON, or null when unavailable. */
     suspend fun retrievalOptions(): String?
+
+    /** Send the assertion to the server; the verified session, or null. */
+    suspend fun submitAssertion(assertionJson: String): RestoreSession?
 }
 
 /** Default provider: no relying-party server is configured, so a no-op. */
 object NoOpRestoreOptionsProvider : RestoreOptionsProvider {
-    override suspend fun creationOptions(accountId: String): String? = null
+    override suspend fun creationOptions(context: Context, accountId: String): String? = null
+    override suspend fun submitRegistration(context: Context, accountId: String, registrationJson: String): Boolean = false
     override suspend fun retrievalOptions(): String? = null
+    override suspend fun submitAssertion(assertionJson: String): RestoreSession? = null
 }
 
 /**
@@ -90,21 +99,33 @@ object SignInRestoreManager {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return@launch
                 val appContext = context.applicationContext
                 if (flags(appContext).getBoolean(KEY_SYNCED, false)) return@launch
-                val options = restoreOptionsProvider.creationOptions(accountId)
+                val options = restoreOptionsProvider.creationOptions(appContext, accountId)
                 if (options.isNullOrBlank()) {
                     AppLogger.d(TAG, "no restore creation options (no RP server); skipped")
                     return@launch
                 }
                 val manager = CredentialManager.create(appContext)
-                manager.createCredential(
+                val created = manager.createCredential(
                     appContext,
                     CreateRestoreCredentialRequest(
                         requestJson = options,
                         isCloudBackupEnabled = true
                     )
                 )
+                val registrationJson = (created as? CreateRestoreCredentialResponse)?.responseJson
+                if (registrationJson.isNullOrBlank()) {
+                    AppLogger.w(TAG, "unexpected create response type; key not registered server-side")
+                    return@launch
+                }
+                // Only mark synced once the server holds the public key — otherwise
+                // a later restore would fail verification and we want a retry.
+                val stored = restoreOptionsProvider.submitRegistration(appContext, accountId, registrationJson)
+                if (!stored) {
+                    AppLogger.w(TAG, "server rejected restore-key registration; will retry next login")
+                    return@launch
+                }
                 flags(appContext).edit().putBoolean(KEY_SYNCED, true).apply()
-                AppLogger.d(TAG, "restore key created for account $accountId")
+                AppLogger.d(TAG, "restore key created and registered for account $accountId")
             } catch (e: CreateCredentialException) {
                 AppLogger.w(TAG, "create restore key failed: ${e.message}", e)
             } catch (e: Exception) {
@@ -128,6 +149,10 @@ object SignInRestoreManager {
             val restored = tryRestoreCredential(context)
             if (restored != null) {
                 AppLogger.d(TAG, "restore credential returned for a previous install")
+                when (val outcome = restoreOptionsProvider.submitAssertion(restored.authenticationResponseJson)) {
+                    null -> AppLogger.d(TAG, "server could not verify restore assertion")
+                    else -> handleRestoreOutcome(appContext, outcome)
+                }
             }
 
             val prefs = SupabaseAuthPreferences.getInstance(appContext)
@@ -145,6 +170,42 @@ object SignInRestoreManager {
             }
         } catch (e: Exception) {
             AppLogger.w(TAG, "first-launch restore flow failed: ${e.message}", e)
+        }
+    }
+
+    /**
+     * Persist a server-verified restore outcome. GitHub sessions rebuild
+     * fully (stored token → fetch user → save). Supabase-native restores are
+     * identity-only until server-side session minting lands (phase 2) — the
+     * backup-restored refresh token below still covers the common case.
+     * Never throws.
+     */
+    private suspend fun handleRestoreOutcome(appContext: Context, outcome: RestoreSession) {
+        try {
+            val token = outcome.githubToken
+            if (!token.isNullOrBlank()) {
+                val githubPrefs = GitHubAuthPreferences.getInstance(appContext)
+                githubPrefs.updateAccessToken(token, outcome.githubTokenType ?: "bearer")
+                val user = GitHubApiService(appContext).getCurrentUser().getOrNull()
+                if (user != null) {
+                    githubPrefs.saveAuthInfo(
+                        accessToken = token,
+                        tokenType = outcome.githubTokenType ?: "bearer",
+                        userInfo = user
+                    )
+                    AppLogger.d(TAG, "GitHub session restored for ${user.login} via restore key")
+                } else {
+                    AppLogger.w(TAG, "restore token rejected by GitHub API; session not rebuilt")
+                }
+            } else if (outcome.supabaseUserId != null) {
+                AppLogger.d(
+                    TAG,
+                    "Supabase identity restored (${outcome.supabaseEmail}); live session " +
+                        "still needs backup tokens or fresh login"
+                )
+            }
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "persisting restore outcome failed: ${e.message}", e)
         }
     }
 
