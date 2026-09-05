@@ -1,7 +1,8 @@
  [versions]
-agp = "8.13.1"
-kotlin = "1.9.22"
-kotlin-serialization = "1.9.22"
+ agp = "8.13.1"
+ kotlin = "2.3.20"
+ kotlin-serialization = "2.3.20"
+ ksp = "2.3.6"
 coreKtx = "1.12.0"
 junit = "4.13.2"
 junitVersion = "1.1.5"
@@ -36,13 +37,13 @@ zip4j = "2.11.5"
 coil = "2.5.0"
 jlatexmath = "0.2.0"
 renderx = "1.0.0"
-kotlinx-serialization = "1.6.0"
+kotlinx-serialization = "1.8.1"
 uuid = "0.8.2"
 gson = "2.10.1"
 hjson = "3.0.0"
 jieba = "1.0.2"
 hnswlib = "0.0.46"
-room = "2.6.1"
+room = "2.7.2"
 commons-compress-v2 = "1.24.0"
 junrar = "7.5.5"
 navigation-compose = "2.7.7"
@@ -242,6 +243,8 @@ glance-material3 = { group = "androidx.glance", name = "glance-material3", versi
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin-serialization" }
 objectbox = { id = "io.objectbox", version.ref = "objectbox" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
