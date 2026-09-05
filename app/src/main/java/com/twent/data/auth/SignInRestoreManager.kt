@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  * Restore keys are passkey-shaped credentials minted from
  * PublicKeyCredentialCreationOptionsJSON produced by a relying-party server.
  * [SupabaseRestoreOptionsProvider] implements this against the
- * `supabase/functions/restore-credentials` Edge Function; assign it to
+ * `supabase/functions/restorecredentials` Edge Function; assign it to
  * [SignInRestoreManager.restoreOptionsProvider] to activate the server path.
  * Until then the default [NoOpRestoreOptionsProvider] skips server calls and
  * sign-in restore rides on backup + silent refresh.

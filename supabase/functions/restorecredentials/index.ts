@@ -311,7 +311,7 @@ Deno.serve(async (req: Request) => {
   try {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "");
-    if (req.method === "GET" && (path === "" || path.endsWith("/restore-credentials"))) {
+    if (req.method === "GET" && (path === "" || path.endsWith("/restorecredentials"))) {
       return json({ ok: true, rpId: RP_ID });
     }
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);

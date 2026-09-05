@@ -34,7 +34,7 @@ data class RestoreSession(
 
 /**
  * Server-backed [RestoreOptionsProvider] against the
- * `supabase/functions/restore-credentials` Edge Function.
+ * `supabase/functions/restorecredentials` Edge Function.
  *
  * Function URL is derived from BuildConfig.SUPABASE_URL — no extra config.
  * Every method degrades to null/false on any failure; the manager treats
@@ -51,7 +51,7 @@ object SupabaseRestoreOptionsProvider : RestoreOptionsProvider {
         .build()
 
     private fun functionsUrl(): String =
-        BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/restore-credentials"
+        BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/restorecredentials"
 
     private fun post(path: String, userAccessToken: String?, payload: Map<String, Any?>): JSONObject? {
         return try {

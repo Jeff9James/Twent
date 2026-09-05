@@ -1,4 +1,4 @@
-# restore-credentials — deploy
+# restorecredentials — deploy
 
 Zero-Tap Sign-In backend (Supabase Edge Function, Deno).
 Client: `SupabaseRestoreOptionsProvider` + `SignInRestoreManager` in-app.
@@ -16,7 +16,7 @@ all existing keys. `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are automatic.
 
 ```bash
 supabase db push        # applies ../migrations/20260905000000_restore_credentials.sql
-supabase functions deploy restore-credentials
+supabase functions deploy restorecredentials
 ```
 
 Verify-JWT stays ON (default): Supabase still checks the anon/publishable
@@ -27,7 +27,7 @@ session — the private key is the authentication).
 ## 3. Smoke test (no phone needed)
 
 ```bash
-curl https://<ref>.supabase.co/functions/v1/restore-credentials/health \
+curl https://<ref>.supabase.co/functions/v1/restorecredentials/health \
   -H "apikey: <anon-key>"
 # -> {"ok":true,"rpId":"twent.xyz"}
 ```
