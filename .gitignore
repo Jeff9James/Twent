@@ -66,3 +66,4 @@ nul
 !/package.json
 !/skills-lock.json
 !/tsconfig.json
+supabase/.temp/
