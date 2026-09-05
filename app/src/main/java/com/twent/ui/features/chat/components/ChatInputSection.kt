@@ -2,10 +2,13 @@ package com.twent.ui.features.chat.components
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -35,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -48,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -118,7 +124,7 @@ fun ChatInputSection(
             }
         )
     }
-    val modernTextStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp)
+    val modernTextStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
     val scope = rememberCoroutineScope()
 
     // Rotating "try these" placeholder prompts — cycles through the example
@@ -445,11 +451,20 @@ fun ChatInputSection(
                             animationSpec = tween(durationMillis = 500),
                             label = "chatInputPlaceholder"
                         ) { prompt ->
-                            Text(
-                                text = prompt,
-                                style = modernTextStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
+                            key(prompt) {
+                                MarqueeHintPlaceholder(
+                                    prompt = prompt,
+                                    textStyle = modernTextStyle,
+                                    onDoubleTap = {
+                                        onUserMessageChange(
+                                            TextFieldValue(
+                                                text = prompt,
+                                                selection = TextRange(prompt.length)
+                                            )
+                                        )
+                                    }
+                                )
+                            }
                         }
                     },
                     modifier = Modifier
@@ -664,6 +679,43 @@ fun ChatInputSection(
 
         }
     }
+}
+
+/**
+ * Single-line marquee hint for the chat input placeholder.
+ *
+ * Long prompts scroll horizontally (auto-marquee) instead of wrapping and
+ * occupying several lines. Short prompts that fit stay static.
+ * Double-tapping the visible hint fills the input with that exact prompt.
+ * Only onDoubleTap is intercepted so single taps still focus the TextField.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MarqueeHintPlaceholder(
+    prompt: String,
+    textStyle: TextStyle,
+    onDoubleTap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = prompt,
+        style = textStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Visible,
+        modifier = modifier
+            .fillMaxWidth()
+            .basicMarquee(
+                iterations = Int.MAX_VALUE,
+                initialDelayMillis = 1200,
+                repeatDelayMillis = 1200,
+                velocity = 40.dp
+            )
+            .pointerInput(prompt) {
+                detectTapGestures(onDoubleTap = { onDoubleTap() })
+            }
+    )
 }
 
 @Composable
