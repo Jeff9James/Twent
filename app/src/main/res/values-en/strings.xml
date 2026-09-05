@@ -1548,7 +1548,7 @@
     <string name="choose_mcp_plugin_zip">Choose MCP Plugin ZIP Package</string>
     <string name="open_file_picker">Open File Picker</string>
     <string name="start_plugin">Start Plugin</string>
-    <string name="mcp_management">MCP Management</string>
+    <string name="mcp_management">MCP Servers</string>
     <string name="running">Running</string>
     <string name="not_running">Not Running</string>
     <string name="no_plugins">No Plugins</string>

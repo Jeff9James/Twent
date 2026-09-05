@@ -2005,7 +2005,7 @@
 <string name="mcp_local_merge_config_failed">Mcp Local Merge Config Failed</string>
 <string name="mcp_local_no_mcp_servers_field">Mcp Local No Mcp Servers Field</string>
 <string name="mcp_manage_env_variables">Mcp Manage Env Variables</string>
-<string name="mcp_management">Mcp Management</string>
+<string name="mcp_management">Mcp Servers</string>
 <string name="mcp_market">Mcp Market</string>
 <string name="mcp_market_api_rate_limited_login_required">Mcp Market Api Rate Limited Login Required</string>
 <string name="mcp_market_clear_search">Mcp Market Clear Search</string>

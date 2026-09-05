@@ -308,7 +308,7 @@ private fun McpConfigSection(
                 
                 // Usage instructions
                 Text(
-                    text = "Copy this config and paste it into the Config Import tab (📋 icon) in the MCP Management screen.",
+                    text = "Copy this config and paste it into the Config Import tab (📋 icon) in the MCP Servers screen.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
