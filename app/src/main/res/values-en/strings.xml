@@ -5520,4 +5520,7 @@
     <string name="model_capabilities_title">Auto-detected capabilities</string>
     <string name="model_capabilities_desc">Detected from OpenRouter catalog (architecture.input_modalities / supported_parameters). No manual switch needed.</string>
     <string name="model_capabilities_empty_hint">Enter a model name to detect capabilities.</string>
+    <string name="chat_turn_show_all">Show all</string>
+    <string name="chat_turn_focus">Focus</string>
+    <string name="chat_turn_message_count">%1$d messages</string>
 </resources>

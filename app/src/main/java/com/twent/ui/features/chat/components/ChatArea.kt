@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -31,24 +32,33 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.twent.R
@@ -174,9 +184,74 @@ fun ChatArea(
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            chatHistory.subList(minVisibleIndex, messagesCount).forEachIndexed { relativeIndex,
-                                                                                 message ->
-                val actualIndex = minVisibleIndex + relativeIndex
+            // ── Q&A turn focus mode ──
+            // Visible messages are grouped into user-question-led turns. In focus
+            // mode only the current turn renders full messages; earlier turns
+            // collapse to a uniform one-line Q/A preview (tap to expand, the
+            // others collapse automatically) so long AI answers stay findable.
+            val visibleIndices = remember(chatHistory, minVisibleIndex, messagesCount) {
+                if (messagesCount <= minVisibleIndex) emptyList()
+                else (minVisibleIndex until messagesCount).toList()
+            }
+            val turns = remember(chatHistory, minVisibleIndex, messagesCount) {
+                buildChatTurns(chatHistory, visibleIndices)
+            }
+            var focusMode by rememberSaveable { mutableStateOf(true) }
+            var expandedTurn by remember { mutableStateOf<Int?>(null) }
+            val firstTimestamp = chatHistory.firstOrNull()?.timestamp
+            LaunchedEffect(turns.size, focusMode, firstTimestamp) {
+                if (focusMode) expandedTurn = turns.lastIndex.takeIf { turns.isNotEmpty() }
+            }
+            val safeExpandedTurn =
+                if (expandedTurn != null && expandedTurn !in turns.indices) {
+                    turns.lastIndex.takeIf { turns.isNotEmpty() }
+                } else {
+                    expandedTurn
+                }
+            val useFocusMode = focusMode && !isMultiSelectMode && turns.size > 1
+            val showFocusToggle = !isMultiSelectMode && turns.size > 1
+
+            if (showFocusToggle) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = { focusMode = !focusMode }) {
+                        Text(
+                            text = stringResource(
+                                id = if (focusMode) R.string.chat_turn_show_all else R.string.chat_turn_focus
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            val turnItems: List<TurnListItem> = remember(
+                chatHistory, minVisibleIndex, messagesCount, useFocusMode, safeExpandedTurn
+            ) {
+                if (!useFocusMode) {
+                    visibleIndices.map { TurnListItem.Message(it) }
+                } else {
+                    buildList {
+                        turns.forEachIndexed { turnIndex, turn ->
+                            if (turnIndex == safeExpandedTurn) {
+                                add(TurnListItem.ExpandedTurnHeader(turnIndex, turn))
+                                turn.forEach { add(TurnListItem.Message(it)) }
+                            } else {
+                                add(TurnListItem.CollapsedTurn(turnIndex, turn))
+                            }
+                        }
+                    }
+                }
+            }
+
+            turnItems.forEach { item ->
+                when (item) {
+                    is TurnListItem.Message -> {
+                val actualIndex = item.index
+                val message = chatHistory[actualIndex]
                 val isLastAiMessage = actualIndex == messagesCount - 1 && message.sender == "ai"
                 val shouldHide = shouldHideLastAiMessage && isLastAiMessage
 
@@ -212,6 +287,28 @@ fun ChatArea(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    is TurnListItem.CollapsedTurn -> {
+                        val turnMessages = item.indices.map { chatHistory[it] }
+                        CollapsedTurnCard(
+                            question = turnQuestion(turnMessages),
+                            answerPreview = turnAnswerPreview(turnMessages),
+                            messageCount = item.indices.size,
+                            textColor = aiTextColor,
+                            onExpand = { expandedTurn = item.turnIndex }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    is TurnListItem.ExpandedTurnHeader -> {
+                        val turnMessages = item.indices.map { chatHistory[it] }
+                        ExpandedTurnHeader(
+                            question = turnQuestion(turnMessages),
+                            messageCount = item.indices.size,
+                            textColor = aiTextColor,
+                            onCollapse = { expandedTurn = null }
+                        )
+                    }
+                }
             }
 
             // Interactive clarify card — shown when the AI agent calls the
@@ -608,6 +705,156 @@ private fun MessageItem(
     }
 }
 
+
+
+/**
+ * One Q&A turn: a user question plus every message that follows it until the
+ * next user message. Indices are positions in the full [chatHistory] list.
+ */
+private sealed interface TurnListItem {
+    data class Message(val index: Int) : TurnListItem
+    data class CollapsedTurn(val turnIndex: Int, val indices: List<Int>) : TurnListItem
+    data class ExpandedTurnHeader(val turnIndex: Int, val indices: List<Int>) : TurnListItem
+}
+
+private fun buildChatTurns(
+    chatHistory: List<ChatMessage>,
+    visibleIndices: List<Int>
+): List<List<Int>> {
+    val turns = mutableListOf<MutableList<Int>>()
+    var current = mutableListOf<Int>()
+    for (index in visibleIndices) {
+        if (chatHistory[index].sender == "user" && current.isNotEmpty()) {
+            turns.add(current)
+            current = mutableListOf()
+        }
+        current.add(index)
+    }
+    if (current.isNotEmpty()) turns.add(current)
+    return turns
+}
+
+private fun turnPreviewText(content: String, maxLength: Int = 120): String {
+    val clean = cleanXmlTags(content).replace(Regex("\\s+"), " ").trim()
+    if (clean.length <= maxLength) return clean
+    return clean.take(maxLength).trimEnd() + "…"
+}
+
+private fun turnQuestion(turnMessages: List<ChatMessage>): String {
+    val question = turnMessages.firstOrNull { it.sender == "user" }?.content
+        ?: turnMessages.firstOrNull()?.content.orEmpty()
+    return turnPreviewText(question)
+}
+
+private fun turnAnswerPreview(turnMessages: List<ChatMessage>): String {
+    val answer = turnMessages.firstOrNull { it.sender == "ai" }?.content.orEmpty()
+    return turnPreviewText(answer)
+}
+
+@Composable
+private fun CollapsedTurnCard(
+    question: String,
+    answerPreview: String,
+    messageCount: Int,
+    textColor: Color,
+    onExpand: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onExpand),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = question.ifBlank { "…" },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = textColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (answerPreview.isNotBlank()) {
+                    Text(
+                        text = answerPreview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = textColor.copy(alpha = 0.65f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        id = R.string.chat_turn_message_count,
+                        messageCount
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor.copy(alpha = 0.45f)
+                )
+            }
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = stringResource(id = R.string.expand),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpandedTurnHeader(
+    question: String,
+    messageCount: Int,
+    textColor: Color,
+    onCollapse: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onCollapse)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = question.ifBlank { "…" },
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor.copy(alpha = 0.75f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(
+                    id = R.string.chat_turn_message_count,
+                    messageCount
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor.copy(alpha = 0.45f)
+            )
+        }
+        Icon(
+            imageVector = Icons.Filled.ExpandLess,
+            contentDescription = stringResource(id = R.string.collapse),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
 
 
 @Composable
