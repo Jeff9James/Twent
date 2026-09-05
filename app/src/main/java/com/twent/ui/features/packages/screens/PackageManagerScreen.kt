@@ -29,13 +29,15 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.*
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.twent.ui.components.CustomScaffold
+import com.twent.ui.main.LocalTopBarActions
+import com.twent.ui.main.components.LocalAppBarContentColor
+import com.twent.ui.main.components.LocalIsCurrentScreen
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -115,6 +117,32 @@ fun PackageManagerScreen(
     // Import/Export dialog state
     var showImportExportDialog by remember { mutableStateOf(false) }
     var showExportAllDataDialog by remember { mutableStateOf(false) }
+
+    // Publish the import/export actions to the app-global top bar (same
+    // mechanism as AI Chat) so this screen needs no inner header.
+    val setTopBarActions = LocalTopBarActions.current
+    val isCurrentScreen = LocalIsCurrentScreen.current
+    val appBarContentColor = LocalAppBarContentColor.current
+    LaunchedEffect(isCurrentScreen) {
+        if (isCurrentScreen) {
+            setTopBarActions {
+                IconButton(onClick = { showExportAllDataDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Backup,
+                        contentDescription = stringResource(R.string.import_export_export_all_title),
+                        tint = appBarContentColor
+                    )
+                }
+                IconButton(onClick = { showImportExportDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.ImportExport,
+                        contentDescription = stringResource(R.string.import_export_title),
+                        tint = appBarContentColor
+                    )
+                }
+            }
+        }
+    }
 
     val requiredEnvByPackage by remember {
         derivedStateOf {
@@ -210,35 +238,6 @@ fun PackageManagerScreen(
     }
 
     CustomScaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Plugins",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                actions = {
-                    // Import/Export All Data button
-                    IconButton(onClick = { showExportAllDataDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Backup,
-                            contentDescription = stringResource(R.string.import_export_export_all_title)
-                        )
-                    }
-                    // Import/Export button
-                    IconButton(onClick = { showImportExportDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.ImportExport,
-                            contentDescription = stringResource(R.string.import_export_title)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        },
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 Snackbar(

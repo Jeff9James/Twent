@@ -2566,6 +2566,7 @@
 <string name="package_import_failed">Package Import Failed</string>
 <string name="package_js_only">Package Js Only</string>
 <string name="package_manager_title">Package Manager Title</string>
+<string name="plugins_title">Plugins</string>
 <string name="package_name_label">Package Name Label</string>
 <string name="package_remove_failed">Package Remove Failed</string>
 <string name="packages">Packages</string>

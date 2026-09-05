@@ -256,7 +256,7 @@ sealed class Screen(
         }
     }
 
-    data object Packages : Screen(navItem = NavItem.Packages) {
+    data object Packages : Screen(navItem = NavItem.Packages, titleRes = R.string.plugins_title) {
         @Composable
         override fun Content(
                 navController: NavController,
