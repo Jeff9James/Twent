@@ -23,6 +23,9 @@ fun CustomScaffold(
     floatingActionButtonPosition: FabPosition = FabPosition.End,
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
+    // Screens hosted inside AppContent already sit below the orange top bar,
+    // so callers there should exclude statusBars to avoid a dead strip on top.
+    contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -34,7 +37,7 @@ fun CustomScaffold(
         floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
-        contentWindowInsets = WindowInsets.safeDrawing,
+        contentWindowInsets = contentWindowInsets,
         content = content
     )
 } 

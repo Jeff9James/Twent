@@ -504,6 +504,9 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     }
     Box(modifier = Modifier.fillMaxSize()) {
         CustomScaffold(
+                // AppContent's orange top bar already clears the status bar —
+                // don't re-apply its inset here (was a black strip above the Twent row).
+                contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.statusBars),
                 containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
