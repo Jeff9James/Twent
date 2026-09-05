@@ -101,7 +101,7 @@ class CharacterCardManager private constructor(private val context: Context) {
 
         return CharacterCard(
             id = id,
-            name = preferences[nameKey] ?: context.getString(R.string.default_character_card),
+            name = preferences[nameKey] ?: DEFAULT_CHARACTER_NAME,
             description = preferences[descriptionKey] ?: "",
             characterSetting = preferences[characterSettingKey] ?: "",
             openingStatement = preferences[openingStatementKey] ?: "", // new
