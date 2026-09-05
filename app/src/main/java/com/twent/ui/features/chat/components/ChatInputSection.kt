@@ -39,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -126,6 +128,7 @@ fun ChatInputSection(
     }
     val modernTextStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp)
     val scope = rememberCoroutineScope()
+    val inputFocusRequester = remember { FocusRequester() }
 
     // Rotating "try these" placeholder prompts — cycles through the example
     // prompts one after the other. The hint still auto-hides as soon as any
@@ -455,6 +458,7 @@ fun ChatInputSection(
                                 MarqueeHintPlaceholder(
                                     prompt = prompt,
                                     textStyle = modernTextStyle,
+                                    onSingleTap = { inputFocusRequester.requestFocus() },
                                     onDoubleTap = {
                                         onUserMessageChange(
                                             TextFieldValue(
@@ -462,6 +466,7 @@ fun ChatInputSection(
                                                 selection = TextRange(prompt.length)
                                             )
                                         )
+                                        inputFocusRequester.requestFocus()
                                     }
                                 )
                             }
@@ -469,7 +474,8 @@ fun ChatInputSection(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 38.dp),
+                        .heightIn(min = 38.dp)
+                        .focusRequester(inputFocusRequester),
                     textStyle = modernTextStyle,
                     maxLines = 5,
                     minLines = 1,
@@ -687,13 +693,15 @@ fun ChatInputSection(
  * Long prompts scroll horizontally (auto-marquee) instead of wrapping and
  * occupying several lines. Short prompts that fit stay static.
  * Double-tapping the visible hint fills the input with that exact prompt.
- * Only onDoubleTap is intercepted so single taps still focus the TextField.
+ * Single taps explicitly re-focus the TextField (the tap detector consumes
+ * the press, so focus must be requested manually).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MarqueeHintPlaceholder(
     prompt: String,
     textStyle: TextStyle,
+    onSingleTap: () -> Unit,
     onDoubleTap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -713,7 +721,10 @@ private fun MarqueeHintPlaceholder(
                 velocity = 40.dp
             )
             .pointerInput(prompt) {
-                detectTapGestures(onDoubleTap = { onDoubleTap() })
+                detectTapGestures(
+                    onTap = { onSingleTap() },
+                    onDoubleTap = { onDoubleTap() }
+                )
             }
     )
 }
