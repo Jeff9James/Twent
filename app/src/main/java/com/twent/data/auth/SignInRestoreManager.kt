@@ -8,7 +8,6 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetRestoreCredentialOption
 import androidx.credentials.RestoreCredential
-import androidx.credentials.TYPE_CLEAR_RESTORE_CREDENTIAL
 import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialException
@@ -186,7 +185,10 @@ object SignInRestoreManager {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val manager = CredentialManager.create(context.applicationContext)
                 manager.clearCredentialState(
-                    ClearCredentialStateRequest(TYPE_CLEAR_RESTORE_CREDENTIAL)
+                    // Literal replaces ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL:
+                    // the constant's location differs across credentials 1.5/1.6/1.7,
+                    // but the wire value is stable public API.
+                    ClearCredentialStateRequest("androidx.credentials.TYPE_CLEAR_RESTORE_CREDENTIAL")
                 )
                 AppLogger.d(TAG, "restore key cleared on sign-out")
             }

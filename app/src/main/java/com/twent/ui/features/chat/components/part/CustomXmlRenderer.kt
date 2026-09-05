@@ -440,7 +440,7 @@ class CustomXmlRenderer(
 
         val statusMatch = ChatMarkupRegex.statusAttr.find(content)
         val status = statusMatch?.groupValues?.get(1) ?: "success"
-        val isSuccess = status.toLowerCase() == "success"
+        val isSuccess = status.lowercase() == "success"
 
         val contentMatch = ChatMarkupRegex.contentTag.find(content)
         val resultContent = contentMatch?.groupValues?.get(1)?.trim() ?: ""
