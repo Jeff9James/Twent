@@ -275,7 +275,7 @@ fun SkillManagerScreen(
                     }
                 }
             }
-            // close My Skills tab Column
+            } // close My Skills tab Column
                 1 -> SkillBrowseTab(
                     issues = browseIssues,
                     isLoading = isBrowseLoading,
