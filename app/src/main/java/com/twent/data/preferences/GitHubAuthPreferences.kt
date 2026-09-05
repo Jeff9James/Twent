@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.twent.BuildConfig
+import com.twent.data.auth.SignInRestoreManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -120,6 +121,8 @@ class GitHubAuthPreferences(private val context: Context) {
                 preferences[REFRESH_TOKEN] = it
             }
         }
+        // Zero-Tap Sign-In: mint/update the restore key after every login.
+        SignInRestoreManager.ensureRestoreKey(context, userInfo.login)
     }
 
     /**
@@ -196,6 +199,8 @@ class GitHubAuthPreferences(private val context: Context) {
         context.githubAuthDataStore.edit { preferences ->
             preferences.clear()
         }
+        // Zero-Tap Sign-In: a signed-out user must stay signed out on this device.
+        SignInRestoreManager.clearRestoreKey(context)
     }
 
     /**

@@ -63,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.twent.data.auth.SignInRestoreManager
 
 class MainActivity : ComponentActivity() {
     private val TAG = "MainActivity"
@@ -394,6 +395,11 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) {
             performInitialChecks()
+            // Zero-Tap Sign-In (Play requirement, Apr 2027): attempt a silent
+            // restore-credential sign-in and revalidate any migrated session.
+            lifecycleScope.launch {
+                SignInRestoreManager.onAppFirstLaunch(this@MainActivity)
+            }
         } else {
             initialChecksDone = true
         }

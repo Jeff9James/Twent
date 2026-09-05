@@ -2,15 +2,16 @@ package com.twent.data.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.twent.data.auth.SignInRestoreManager
 
 /**
  * Manages Supabase auth session persistence.
  * Stores access/refresh tokens and user info in SharedPreferences.
  */
-class SupabaseAuthPreferences(context: Context) {
+class SupabaseAuthPreferences(private val appContext: Context) {
 
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("supabase_auth", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("supabase_auth", Context.MODE_PRIVATE)
 
     companion object {
         private const val KEY_ACCESS_TOKEN = "access_token"
@@ -60,6 +61,8 @@ class SupabaseAuthPreferences(context: Context) {
             .putString(KEY_USER_EMAIL, email)
             .putBoolean(KEY_IS_LOGGED_IN, true)
             .apply()
+        // Zero-Tap Sign-In: mint/update the restore key after every login.
+        SignInRestoreManager.ensureRestoreKey(appContext, userId.ifBlank { email })
     }
 
     suspend fun clearSession() {
@@ -70,6 +73,8 @@ class SupabaseAuthPreferences(context: Context) {
             .remove(KEY_USER_EMAIL)
             .putBoolean(KEY_IS_LOGGED_IN, false)
             .apply()
+        // Zero-Tap Sign-In: a signed-out user must stay signed out on this device.
+        SignInRestoreManager.clearRestoreKey(appContext)
     }
 
     // ── PKCE code verifier ─────────────────────────────────────

@@ -1,19 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Data extraction rules (API 31+). The auth stores below carry the user's
+     sign-in state across cloud backup and device-to-device transfer so
+     Zero-Tap Sign-In (Play requirement, Apr 2027) can restore it silently.
+     Everything else follows the system default (backed up unless excluded). -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Supabase session: access/refresh tokens, user id, email -->
+        <include domain="sharedpref" path="supabase_auth.xml"/>
+        <!-- GitHub OAuth session (DataStore) -->
+        <include domain="file" path="datastore/github_auth_preferences.preferences_pb"/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- Supabase session: access/refresh tokens, user id, email -->
+        <include domain="sharedpref" path="supabase_auth.xml"/>
+        <!-- GitHub OAuth session (DataStore) -->
+        <include domain="file" path="datastore/github_auth_preferences.preferences_pb"/>
     </device-transfer>
-    -->
 </data-extraction-rules>

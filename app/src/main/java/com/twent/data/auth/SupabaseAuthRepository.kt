@@ -283,6 +283,59 @@ class SupabaseAuthRepository(
         }
     }
 
+    /**
+     * Silently mint a fresh access token from the stored refresh token.
+     * Used on first launch (e.g. after device migration) so a migrated
+     * session keeps working with zero taps. Never clears local state —
+     * the caller decides what a failure means.
+     */
+    suspend fun refreshSession(): AuthResult = withContext(Dispatchers.IO) {
+        val refreshToken = prefs.refreshToken
+        if (refreshToken.isNullOrBlank()) {
+            return@withContext AuthResult.Error("No refresh token stored")
+        }
+        try {
+            val jsonBody = gson.toJson(mapOf(
+                "grant_type" to "refresh_token",
+                "refresh_token" to refreshToken
+            )).toRequestBody("application/json".toMediaType())
+
+            val request = Request.Builder()
+                .url("$baseUrl/auth/v1/token?grant_type=refresh_token")
+                .addHeader("apikey", anonKey)
+                .addHeader("Content-Type", "application/json")
+                .post(jsonBody)
+                .build()
+
+            val response = client.newCall(request).execute()
+            val raw = response.body?.string() ?: ""
+
+            if (response.isSuccessful) {
+                val session = gson.fromJson(raw, SessionResponse::class.java)
+                if (session != null && session.accessToken != null) {
+                    prefs.saveSession(
+                        accessToken = session.accessToken,
+                        refreshToken = session.refreshToken ?: refreshToken,
+                        userId = session.user?.id ?: prefs.userId ?: "",
+                        email = session.user?.email ?: prefs.userEmail ?: ""
+                    )
+                    AuthResult.Success(
+                        userId = session.user?.id ?: "",
+                        email = session.user?.email ?: "",
+                        accessToken = session.accessToken
+                    )
+                } else {
+                    AuthResult.Error("Invalid response from token refresh")
+                }
+            } else {
+                val err = gson.fromJson(raw, ErrorResponse::class.java)
+                AuthResult.Error(err.errorDescription ?: err.msg ?: "Session refresh failed")
+            }
+        } catch (e: Exception) {
+            AuthResult.Error(e.localizedMessage ?: "Network error")
+        }
+    }
+
     /** Decode JWT payload (base64url) to extract claims like sub (user_id) and email. */
     private fun decodeJwtPayload(token: String): Map<String, String> {
         return try {

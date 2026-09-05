@@ -1,13 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup rules (devices below API 31; API 31+ uses data_extraction_rules.xml).
+     The auth stores below carry the user's sign-in state to a new device so
+     Zero-Tap Sign-In (Play requirement, Apr 2027) can restore it silently.
+     Everything else follows the system default (full backup). -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- Supabase session: access/refresh tokens, user id, email -->
+    <include domain="sharedpref" path="supabase_auth.xml"/>
+    <!-- GitHub OAuth session (DataStore) -->
+    <include domain="file" path="datastore/github_auth_preferences.preferences_pb"/>
 </full-backup-content>

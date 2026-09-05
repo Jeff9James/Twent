@@ -437,6 +437,10 @@ dependencies {
         exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
     }
 
+    // Credential Manager — Restore Credentials (Play Zero-Tap Sign-In requirement, Apr 2027)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services.auth)
+
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
