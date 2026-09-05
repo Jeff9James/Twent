@@ -5,7 +5,6 @@ import android.app.Application
 import android.os.Bundle
 import com.twent.util.AppLogger
 import android.view.WindowManager
-import com.twent.api.chat.AIForegroundService
 import com.twent.data.preferences.ApiPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,9 +25,6 @@ object ActivityLifecycleManager : Application.ActivityLifecycleCallbacks {
     private lateinit var apiPreferences: ApiPreferences
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var activityCount = 0
-
-    @Volatile
-    private var lastMicEnsureAtMs: Long = 0L
 
     /**
      * Initializes the manager and registers it with the application.
@@ -98,15 +94,6 @@ object ActivityLifecycleManager : Application.ActivityLifecycleCallbacks {
     override fun onActivityResumed(activity: Activity) {
         // When an activity is resumed, it becomes the current foreground activity.
         currentActivity = WeakReference(activity)
-
-        try {
-            val now = System.currentTimeMillis()
-            if (now - lastMicEnsureAtMs >= 2500L) {
-                lastMicEnsureAtMs = now
-                AIForegroundService.ensureMicrophoneForeground(activity.applicationContext)
-            }
-        } catch (_: Exception) {
-        }
     }
 
     override fun onActivityPaused(activity: Activity) {

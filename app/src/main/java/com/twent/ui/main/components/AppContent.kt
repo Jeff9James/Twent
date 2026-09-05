@@ -70,7 +70,6 @@ import androidx.compose.runtime.setValue
 import com.twent.ui.components.CustomScaffold
 import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.platform.LocalDensity
-import com.twent.api.chat.AIForegroundService
 
 val LocalIsCurrentScreen = compositionLocalOf { true }
 

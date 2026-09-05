@@ -1,7 +1,6 @@
 package com.twent.api.chat
 
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import com.twent.util.AppLogger
 import com.twent.api.chat.enhance.ConversationMarkupManager
@@ -364,8 +363,6 @@ class EnhancedAIService private constructor(private val context: Context) {
     // Package manager for handling tool packages
     private val packageManager = PackageManager.getInstance(context, toolHandler)
 
-    private var lastReplyContent: String? = null
-
     init {
         com.twent.api.chat.library.ProblemLibrary.initialize(context)
         initScope.launch {
@@ -475,7 +472,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             try {
                 withContext(Dispatchers.IO) {
                     if (!isSubTask) {
-                        startAiService(characterName, avatarUri)
+                        startAiService()
                     }
 
                     // Process the input message for any conversation markup (e.g., for AI planning)
@@ -898,7 +895,7 @@ class EnhancedAIService private constructor(private val context: Context) {
 
         // roundManager.clearContent()
 
-        lastReplyContent = context.roundManager.getDisplayContent()
+
 
         // Ensure input processing state is updated to completed
         if (!isSubTask) {
@@ -925,7 +922,7 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
 
         if (!isSubTask) {
-        stopAiService(characterName, avatarUri)
+        stopAiService()
         }
     }
 
@@ -936,7 +933,7 @@ class EnhancedAIService private constructor(private val context: Context) {
 
         // roundManager.clearContent()
 
-        lastReplyContent = context.roundManager.getDisplayContent()
+
 
         // Ensure input processing state is updated to completed
         if (!isSubTask) {
@@ -962,7 +959,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             }
         }
         if (!isSubTask) {
-        stopAiService(characterName, avatarUri)
+        stopAiService()
         }
     }
 
@@ -1113,7 +1110,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                 onTokenLimitExceeded?.invoke()
                 context.isConversationActive.set(false)
                 if (!isSubTask) {
-                    stopAiService(characterName, avatarUri)
+                    stopAiService()
                 }
                 return
             }
@@ -1562,31 +1559,16 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
     }
 
-    // --- Service Lifecycle Management ---
+    // --- AI-task tracking (no foreground service; keep-screen-on only) ---
 
-    private fun startAiService(characterName: String? = null, avatarUri: String? = null) {
+    private fun startAiService() {
         val refCount = FOREGROUND_REF_COUNT.incrementAndGet()
-        try {
-            val updateIntent = Intent(context, AIForegroundService::class.java).apply {
-                putExtra(AIForegroundService.EXTRA_STATE, AIForegroundService.STATE_RUNNING)
-                if (characterName != null) {
-                    putExtra(AIForegroundService.EXTRA_CHARACTER_NAME, characterName)
-                }
-                if (avatarUri != null) {
-                    putExtra(AIForegroundService.EXTRA_AVATAR_URI, avatarUri)
-                }
-            }
-            context.startService(updateIntent)
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "updateAIfrontserviceformediumstatefailed: ${e.message}", e)
-        }
-
         if (refCount == 1) {
             ActivityLifecycleManager.checkAndApplyKeepScreenOn(true)
         }
     }
 
-    private fun stopAiService(characterName: String? = null, avatarUri: String? = null) {
+    private fun stopAiService() {
         val remaining = run {
             var remainingValue = -1
             while (true) {
@@ -1605,26 +1587,6 @@ class EnhancedAIService private constructor(private val context: Context) {
         }
         if (remaining < 0) return
         if (remaining > 0) return
-         if (AIForegroundService.isRunning.get()) {
-             AppLogger.d(TAG, "updateAIfrontserviceforstate...")
-
-            try {
-                val stopIntent = Intent(context, AIForegroundService::class.java).apply {
-                    putExtra(AIForegroundService.EXTRA_CHARACTER_NAME, characterName)
-                    putExtra(AIForegroundService.EXTRA_REPLY_CONTENT, lastReplyContent)
-                    putExtra(AIForegroundService.EXTRA_AVATAR_URI, avatarUri)
-                    putExtra(AIForegroundService.EXTRA_STATE, AIForegroundService.STATE_IDLE)
-                }
-
-                AppLogger.d(TAG, "notifydata(idle) - role: $characterName, contentlong: ${lastReplyContent?.length}, avatar: $avatarUri")
-
-                context.startService(stopIntent)
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "updateAIfrontserviceforstatefailed: ${e.message}", e)
-            }
-        } else {
-            AppLogger.d(TAG, "AIfrontservicenotin，noneneedupdatestate。")
-        }
 
         ActivityLifecycleManager.checkAndApplyKeepScreenOn(false)
     }

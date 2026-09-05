@@ -2,7 +2,6 @@ package com.twent.core.application
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
@@ -25,7 +24,6 @@ import com.twent.R
 import com.twent.api.chat.brain.MemoryMaintenanceScheduler
 import com.twent.api.chat.brain.ProactiveFollowUpScheduler
 import com.twent.core.chat.AIMessageManager
-import com.twent.api.chat.AIForegroundService
 import com.twent.core.config.SystemPromptConfig
 import com.twent.core.tools.AIToolHandler
 import com.twent.core.tools.system.AndroidShellExecutor
@@ -33,12 +31,10 @@ import com.twent.core.tools.system.Terminal
 import com.twent.data.backup.RoomDatabaseBackupPreferences
 import com.twent.data.backup.RoomDatabaseBackupScheduler
 import com.twent.data.db.AppDatabase
-import com.twent.data.preferences.CharacterCardManager
 import com.twent.data.preferences.UserPreferencesManager
 import com.twent.data.preferences.initAndroidPermissionPreferences
 import com.twent.data.preferences.initUserPreferencesManager
 import com.twent.data.preferences.preferencesManager
-import com.twent.data.repository.CustomEmojiRepository
 import com.twent.services.OnnxEmbeddingService
 import com.twent.ui.features.chat.webview.LocalWebServer
 import com.twent.ui.features.chat.webview.workspace.editor.language.LanguageFactory
@@ -48,7 +44,6 @@ import com.twent.util.LocaleUtils
 import com.twent.util.MediaPoolManager
 import com.twent.util.SkillRepoZipPoolManager
 import com.twent.util.SerializationSetup
-import com.twent.util.TextSegmenter
 import com.twent.util.WaifuMessageProcessor
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.twent.core.tools.system.shower.TwentShowerShellRunner
@@ -125,8 +120,7 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
         AIMessageManager.initialize(this)
         AppLogger.d(TAG, "【startwhen】AIMessageManagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        startGlobalAIForegroundService()
-        AppLogger.d(TAG, "【startwhen】AIForegroundService startdone - ${System.currentTimeMillis() - startTime}ms")
+
 
         // Initialize Embedding Service asynchronously in background
         // Using ONNX-based multilingual model for better Chinese support
@@ -162,18 +156,6 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
         initAndroidPermissionPreferences(applicationContext)
         AppLogger.d(TAG, "【startwhen】Androidpermissionmanagerinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        applicationScope.launch {
-            val characterStartTime = System.currentTimeMillis()
-            CharacterCardManager.getInstance(applicationContext).initializeIfNeeded()
-            AppLogger.d(TAG, "【startwhen】featuremanagerinitializedone（asynchronous） - ${System.currentTimeMillis() - characterStartTime}ms")
-        }
-
-        applicationScope.launch {
-            val emojiStartTime = System.currentTimeMillis()
-            CustomEmojiRepository.getInstance(applicationContext).initializeBuiltinEmojis()
-            AppLogger.d(TAG, "【startwhen】custominitializedone（asynchronous） - ${System.currentTimeMillis() - emojiStartTime}ms")
-        }
-
         // initializeAndroidShellExecutorcontext
         AndroidShellExecutor.setContext(applicationContext)
         AppLogger.d(TAG, "【startwhen】AndroidShellExecutorinitializedone - ${System.currentTimeMillis() - startTime}ms")
@@ -187,13 +169,6 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
         LanguageFactory.init()
         AppLogger.d(TAG, "【startwhen】factoryinitializedone - ${System.currentTimeMillis() - startTime}ms")
 
-        // initializeTextSegmenter
-        applicationScope.launch {
-            val segmenterStartTime = System.currentTimeMillis()
-            TextSegmenter.initialize(applicationContext)
-            AppLogger.d(TAG, "【startwhen】TextSegmenterinitializedone（asynchronous） - ${System.currentTimeMillis() - segmenterStartTime}ms")
-        }
-        
         // Initialize WaifuMessageProcessor
         WaifuMessageProcessor.initialize(applicationContext)
         AppLogger.d(TAG, "【startwhen】WaifuMessageProcessorinitializedone - ${System.currentTimeMillis() - startTime}ms")
@@ -382,23 +357,6 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
         }
     }
 
-    private fun startGlobalAIForegroundService() {
-        try {
-            if (!AIForegroundService.isRunning.get()) {
-                val intent = Intent(this, AIForegroundService::class.java).apply {
-                    putExtra(AIForegroundService.EXTRA_STATE, AIForegroundService.STATE_IDLE)
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    startForegroundService(intent)
-                } else {
-                    startService(intent)
-                }
-            }
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "start AIForegroundService failed: ${e.message}", e)
-        }
-    }
-
     private fun initializeAppLanguage() {
         try {
             val languageCode = runBlocking {
@@ -471,15 +429,7 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
     override fun onTerminate() {
         super.onTerminate()
         
-        try {
-            if (AIForegroundService.isRunning.get()) {
-                val intent = Intent(applicationContext, AIForegroundService::class.java)
-                stopService(intent)
-                AppLogger.d(TAG, "app，alreadystop AIForegroundService")
-            }
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "whenstop AIForegroundService failed: ${e.message}", e)
-        }
+
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
