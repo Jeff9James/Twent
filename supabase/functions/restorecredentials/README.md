@@ -28,7 +28,8 @@ session — the private key is the authentication).
 
 ```bash
 curl https://<ref>.supabase.co/functions/v1/restorecredentials/health \
-  -H "apikey: <anon-key>"
+  -H "apikey: <anon-key>" \
+  -H "Authorization: Bearer <anon-key>"
 # -> {"ok":true,"rpId":"twent.xyz"}
 ```
 

@@ -61,10 +61,15 @@ object SupabaseRestoreOptionsProvider : RestoreOptionsProvider {
                 .url(url)
                 .addHeader("apikey", BuildConfig.SUPABASE_ANON_KEY)
                 .addHeader("Content-Type", "application/json")
+                // Gateway verify-jwt is ON: fresh devices have no user session,
+                // so fall back to the anon key (a valid JWT) to pass the gateway.
+                // Register-* endpoints additionally validate the user token
+                // server-side; auth-* relies on private-key possession instead.
+                .addHeader(
+                    "Authorization",
+                    "Bearer ${if (!userAccessToken.isNullOrBlank()) userAccessToken else BuildConfig.SUPABASE_ANON_KEY}"
+                )
                 .post(body)
-            if (!userAccessToken.isNullOrBlank()) {
-                builder.addHeader("Authorization", "Bearer $userAccessToken")
-            }
             client.newCall(builder.build()).execute().use { response ->
                 val raw = response.body?.string() ?: return null
                 if (!response.isSuccessful) {
