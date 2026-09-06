@@ -22,10 +22,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import android.content.ComponentName
+import android.content.Intent
+import android.provider.Settings
 import com.twent.R
 import com.twent.core.tools.AIToolHandler
 import com.twent.ui.permissions.PermissionLevel
@@ -44,6 +50,19 @@ fun ToolPermissionSettingsScreen(navigateBack: () -> Unit) {
     val toolPermissions = remember { mutableStateMapOf<String, PermissionLevel>() }
     val masterSwitch = toolPermissionSystem.masterSwitchFlow.collectAsState(initial = PermissionLevel.ALLOW).value
     var masterSwitchInput by remember { mutableStateOf(masterSwitch) }
+
+    // System Notification Access — feeds the brain's notification→ledger ingest (watches, OTP).
+    var notifAccessGranted by remember { mutableStateOf(hasNotificationListenerAccess(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notifAccessGranted = hasNotificationListenerAccess(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(allTools) {
         allTools.forEach { toolName ->
@@ -95,6 +114,60 @@ fun ToolPermissionSettingsScreen(navigateBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notification_access_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            color = if (notifAccessGranted)
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                            else MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (notifAccessGranted) R.string.notification_access_granted
+                                    else R.string.notification_access_not_granted
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = if (notifAccessGranted) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.notification_access_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = { openNotificationAccessSettings(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.notification_access_open_settings))
+                    }
+                }
+            }
         }
 
         item {
@@ -398,5 +471,42 @@ fun CompactPermissionLevelSelector(
                 )
             }
         }
+    }
+}
+
+/**
+ * System Notification Listener access — same check the agent's notification tool uses.
+ * Reads the enabled-listener setting and matches our package.
+ */
+private fun hasNotificationListenerAccess(context: android.content.Context): Boolean {
+    return try {
+        val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: ""
+        enabled.split(":")
+            .mapNotNull { ComponentName.unflattenFromString(it) }
+            .any { it.packageName == context.packageName }
+    } catch (_: Exception) {
+        false
+    }
+}
+
+/**
+ * Opens the phone's Notification Access settings page, highlighting Twent
+ * via EXTRA_APP_PACKAGE so the user lands straight on our toggle.
+ */
+private fun openNotificationAccessSettings(context: android.content.Context) {
+    try {
+        val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        } catch (_: Exception) { }
     }
 }
