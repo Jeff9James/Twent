@@ -30,6 +30,8 @@ object TwProactiveEngine {
     private const val CHANNEL_ID = "twent_proactive"
     private const val NOTIF_ID = 9101
     private const val MAX_NOTIFY_PER_EVALUATION = 1
+    private const val STAGED_SUMMARY_COOLDOWN_MS = 6 * 60 * 60 * 1000L
+    @Volatile private var lastStagedSummaryMs: Long = 0L
 
     suspend fun evaluateContextual(context: Context) {
         val prefs = com.twent.data.preferences.DisplayPreferencesManager.getInstance(context)
@@ -61,7 +63,17 @@ object TwProactiveEngine {
                         val notificationManager = NotificationManagerCompat.from(context.applicationContext)
                         try { ensureChannel(context) } catch (_: Exception) {}
                         try {
-                            sendWatchNotification(context, notificationManager, watch, fire.isSilenceFire, gateDecision.decision == GateDecision.ASK)
+                            // Background decides, foreground does: stage the operator run so a tap
+                            // opens the agent with the task pre-loaded (idempotent per watch).
+                            val stagedId = try {
+                                TwStagedRunStore.getInstance(context).stage(
+                                    title = watch.title,
+                                    description = watch.description,
+                                    watchId = watch.id,
+                                    extra = mapOf("silence" to fire.isSilenceFire.toString(), "ask" to (gateDecision.decision == GateDecision.ASK).toString())
+                                ).id
+                            } catch (_: Exception) { null }
+                            sendWatchNotification(context, notificationManager, watch, fire.isSilenceFire, gateDecision.decision == GateDecision.ASK, stagedId)
                             watchManager.markNotified(watch.id)
                         } catch (e: Exception) {
                             AppLogger.e(TAG, "Failed to send watch notif", e)
@@ -109,7 +121,58 @@ object TwProactiveEngine {
             return
         }
 
+        // Staged-run drain before declaring silence: surface pending operator runs (6h cooldown).
+        drainStagedSummary(context)
+
         AppLogger.d(TAG, "Proactive scan: nothing due (watches=${fires.size}, ledger=${ledgerCommits.size})")
+    }
+
+    /**
+     * Staged-run drain: if operator runs are staged but nothing else fired, surface a
+     * single summary at most every 6h. Background decides, foreground does — the tap
+     * deep-links into the agent with the staged task ready.
+     */
+    private suspend fun drainStagedSummary(context: Context) {
+        if (System.currentTimeMillis() - lastStagedSummaryMs < STAGED_SUMMARY_COOLDOWN_MS) return
+        val staged = try {
+            withContext(Dispatchers.IO) { TwStagedRunStore.getInstance(context).getOpen() }
+        } catch (_: Exception) { return }
+        if (staged.isEmpty()) return
+        lastStagedSummaryMs = System.currentTimeMillis()
+        val notificationManager = NotificationManagerCompat.from(context.applicationContext)
+        try { ensureChannel(context) } catch (_: Exception) {}
+        try {
+            val first = staged.first()
+            val text = if (staged.size == 1) first.title
+            else "${staged.size} tasks waiting: " + staged.take(3).joinToString("; ") { it.title }
+            val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            launchIntent.putExtra("show_staged", true)
+            launchIntent.putExtra("staged_run_id", first.id)
+            launchIntent.putExtra("prefill", first.description.ifBlank { first.title })
+            val pendingIntent = android.app.PendingIntent.getActivity(
+                context,
+                NOTIF_ID + 7700,
+                launchIntent,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                    android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                else android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Twent — tasks ready to run")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setOngoing(false)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+            notificationManager.notify(NOTIF_ID + 7700, notification)
+            AppLogger.d(TAG, "Sent staged summary: ${staged.size} open runs")
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "Failed to send staged summary", e)
+        }
     }
 
     private fun memoryUpcoming(context: Context): List<ProactiveItem> {
@@ -193,10 +256,16 @@ object TwProactiveEngine {
         notificationManager: NotificationManagerCompat,
         watch: com.twent.api.chat.brain.ledger.WatchDefinition,
         isSilence: Boolean,
-        needsAsk: Boolean
+        needsAsk: Boolean,
+        stagedRunId: String? = null
     ) {
         val text = buildWatchText(watch, isSilence, needsAsk)
         val launchIntent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Deep link: MainActivity can pre-load the staged run so the agent opens with the task ready.
+        if (stagedRunId != null) {
+            launchIntent.putExtra("staged_run_id", stagedRunId)
+            launchIntent.putExtra("prefill", watch.description.ifBlank { watch.title })
+        }
         val pendingIntent = android.app.PendingIntent.getActivity(
             context,
             watch.id.hashCode(),

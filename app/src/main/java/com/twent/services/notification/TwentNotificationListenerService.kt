@@ -5,6 +5,14 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.twent.core.tools.NotificationData
+import com.twent.api.chat.brain.NotificationIngestPolicy
+import com.twent.api.chat.brain.TwProactiveEngine
+import com.twent.api.chat.brain.ledger.TwLedgerStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 object TwentNotificationStore {
     private data class Entry(
@@ -45,6 +53,9 @@ object TwentNotificationStore {
             }
         }
     }
+
+    /** Merged title+text for a posted notification without storing — feeds the brain ingest path. */
+    fun peekText(sbn: StatusBarNotification): String = extractText(sbn.notification)
 
     fun remove(sbn: StatusBarNotification) {
         val key = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -106,6 +117,14 @@ object TwentNotificationStore {
 }
 
 class TwentNotificationListenerService : NotificationListenerService() {
+
+    // Brain ingest path: notifications are third-party content (untrusted) and high-churn.
+    // Never block the system binder thread — gate synchronously (cheap), ingest async (IO).
+    private val brainScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ingestLock = Any()
+    private val lastSeenByKey = LinkedHashMap<String, Long>()
+    @Volatile private var lastEvalMs: Long = 0L
+
     override fun onListenerConnected() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
@@ -117,9 +136,52 @@ class TwentNotificationListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         TwentNotificationStore.upsert(sbn)
+        onNotificationForBrain(sbn)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         TwentNotificationStore.remove(sbn)
+    }
+
+    override fun onDestroy() {
+        try { brainScope.cancel() } catch (_: Exception) {}
+        super.onDestroy()
+    }
+
+    /**
+     * Notification → ledger wire: every qualifying post becomes an INGEST commit
+     * (untrusted provenance — phishing guard), then a throttled proactive evaluation
+     * lets watches/nudges react to the delta. Own + ongoing + duplicate posts are
+     * dropped by [NotificationIngestPolicy] before any IO happens.
+     */
+    private fun onNotificationForBrain(sbn: StatusBarNotification) {
+        val pkg = try { sbn.packageName } catch (_: Exception) { null } ?: return
+        val isOngoing = try { sbn.isOngoing } catch (_: Exception) { false }
+        val text = try { TwentNotificationStore.peekText(sbn) } catch (_: Exception) { "" } ?: ""
+        val now = System.currentTimeMillis()
+        val key: String
+        val fireEval: Boolean
+        synchronized(ingestLock) {
+            if (!NotificationIngestPolicy.shouldIngest(pkg, text, isOngoing, packageName, now, lastSeenByKey)) return
+            key = NotificationIngestPolicy.ingestKey(pkg, text)
+            lastSeenByKey[key] = now
+            if (lastSeenByKey.size > 300) {
+                val oldest = lastSeenByKey.entries.minByOrNull { it.value }?.key
+                if (oldest != null) lastSeenByKey.remove(oldest)
+            }
+            fireEval = NotificationIngestPolicy.shouldEvaluate(now, lastEvalMs)
+            if (fireEval) lastEvalMs = now
+        }
+        val appCtx = applicationContext
+        brainScope.launch {
+            try {
+                val ledger = TwLedgerStore.getInstance(appCtx)
+                ledger.ensureCreated()
+                ledger.appendIngest(text.take(NotificationIngestPolicy.MAX_TEXT_CHARS), "notification:$pkg", untrusted = true)
+            } catch (_: Exception) {}
+            if (fireEval) {
+                try { TwProactiveEngine.evaluateContextual(appCtx) } catch (_: Exception) {}
+            }
+        }
     }
 }
