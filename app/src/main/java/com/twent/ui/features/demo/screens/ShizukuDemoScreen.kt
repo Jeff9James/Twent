@@ -75,6 +75,7 @@ fun ShizukuDemoScreen(
     val hasBatteryOptimizationExemption by remember { derivedStateOf { uiState.hasBatteryOptimizationExemption.value } }
     val hasAccessibilityServiceEnabled by remember { derivedStateOf { uiState.hasAccessibilityServiceEnabled.value } }
     val hasDigitalAssistantPermission by remember { derivedStateOf { uiState.hasDigitalAssistantPermission.value } }
+    val hasNotificationAccess by remember { derivedStateOf { uiState.hasNotificationAccess.value } }
 
     var hasMicrophonePermission by remember { mutableStateOf(false) }
     val microphonePermissionLauncher =
@@ -280,6 +281,27 @@ fun ShizukuDemoScreen(
                                 context.startActivity(intent)
                             } catch (e: Exception) {
                                 Toast.makeText(context, "Cannot open assistant settings", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
+
+                    PermissionCard(
+                        name = "Notification Access",
+                        description = "Read notifications for watches and reminders",
+                        icon = Icons.Outlined.Notifications,
+                        isGranted = hasNotificationAccess,
+                        onClick = {
+                            try {
+                                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                try {
+                                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, "Cannot open notification settings", Toast.LENGTH_SHORT).show()
+                                }
                             }
                         }
                     )

@@ -188,6 +188,9 @@ class DemoStateManager(private val context: Context, private val coroutineScope:
                 },
                 updateDigitalAssistantPermission = {
                     _uiState.value.hasDigitalAssistantPermission.value = it
+                },
+                updateNotificationAccess = {
+                    _uiState.value.hasNotificationAccess.value = it
                 }
         )
     }
@@ -270,7 +273,8 @@ suspend fun refreshPermissionsAndStatus(
     updateOverlayPermission: (Boolean) -> Unit,
     updateBatteryOptimizationExemption: (Boolean) -> Unit,
     updateAccessibilityServiceEnabled: (Boolean) -> Unit,
-    updateDigitalAssistantPermission: (Boolean) -> Unit
+    updateDigitalAssistantPermission: (Boolean) -> Unit,
+    updateNotificationAccess: (Boolean) -> Unit
 ) {
     AppLogger.d(TAG, "Refreshing app permission status...")
 
@@ -332,6 +336,20 @@ suspend fun refreshPermissionsAndStatus(
         false
     }
     updateDigitalAssistantPermission(hasDigitalAssistantPermission)
+
+    // Check notification listener access (feeds the brain's notification→ledger ingest)
+    val hasNotificationAccess = try {
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            "enabled_notification_listeners"
+        ).orEmpty()
+        enabled.split(':')
+            .mapNotNull { android.content.ComponentName.unflattenFromString(it) }
+            .any { it.packageName == context.packageName }
+    } catch (e: Exception) {
+        false
+    }
+    updateNotificationAccess(hasNotificationAccess)
 }
 
 /** Data class to hold all UI state */
@@ -343,6 +361,7 @@ data class DemoScreenState(
         val hasBatteryOptimizationExemption: MutableState<Boolean> = mutableStateOf(false),
         val hasAccessibilityServiceEnabled: MutableState<Boolean> = mutableStateOf(false),
         val hasDigitalAssistantPermission: MutableState<Boolean> = mutableStateOf(false),
+        val hasNotificationAccess: MutableState<Boolean> = mutableStateOf(false),
 
         // UI states
         val isRefreshing: MutableState<Boolean> = mutableStateOf(false),

@@ -5523,9 +5523,4 @@
     <string name="chat_turn_show_all">Show all</string>
     <string name="chat_turn_focus">Focus</string>
     <string name="chat_turn_message_count">%1$d messages</string>
-    <string name="notification_access_title">Notification Access</string>
-    <string name="notification_access_description">Lets Twent read notifications on this device (OTP codes, delivery and bill alerts) so watches and reminders can fire proactively. Everything stays on-device.</string>
-    <string name="notification_access_granted">Granted</string>
-    <string name="notification_access_not_granted">Not granted</string>
-    <string name="notification_access_open_settings">Open system settings</string>
 </resources>
