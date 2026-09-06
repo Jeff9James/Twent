@@ -103,6 +103,24 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
+        // 1c. Time awareness + fragment resolution (Simon's "move it back 90 minutes" test).
+        // The agent must resolve "it / that thing / move it back / later today" against the
+        // watches and commitments above plus the current time — before asking the user what they mean.
+        val nowFmt = try {
+            java.text.SimpleDateFormat("EEEE yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date())
+        } catch (_: Exception) { "" }
+        if (nowFmt.isNotEmpty()) {
+            sb.appendLine("=== TIME ===")
+            sb.appendLine("Local time now: $nowFmt. Resolve relative times ('later today', 'this evening', 'tomorrow', 'move it back 90 minutes') against this.")
+            sb.appendLine()
+        }
+        if (watches.isNotEmpty()) {
+            sb.appendLine("=== FRAGMENT RESOLUTION ===")
+            sb.appendLine("When the user speaks in fragments ('move it back', 'that thing we did', 'cancel it'), resolve the referent against ACTIVE WATCHES above and recent gate history — do not ask for clarification unless two live commitments genuinely collide.")
+            sb.appendLine()
+        }
+
         // 2. The active persona's voice/instructions FIRST
         if (persona != null) {
             sb.appendLine("=== PERSONA (${persona.name}) ===")

@@ -25,6 +25,8 @@ data class TwAutoRememberOperation(
     val entities: List<String> = emptyList(), // entity graph linking — same as tw_remember
     val old_title: String = "", // for update/delete — identifies existing memory by title
     val admissionUtility: Float = 1.0f,
+    val scope: String = "preference", // task|preference|user — Instinct 3-level memory
+    val scopeId: String = "", // task/run id for task-scope entries
 )
 
 /**
@@ -100,6 +102,11 @@ object TwAutoRememberProcessor {
         appendLine("  2. What active task/commitment just moved forward or stalled? (dependencies, deadlines, promises)")
         appendLine("  3. What can be safely discarded? (trivia, verbatim transcripts, already-compiled facts, pleasantries)")
         appendLine()
+        appendLine("Scope (Instinct 3-level memory) — classify every operation:")
+        appendLine("  task — episodic run state: deadlines, promises, in-flight bookings, 'retention offer within 48h'. Decays in days.")
+        appendLine("  preference — durable likes, constraints, habits: 'hates morning calls', 'vegetarian'. Decays slowly.")
+        appendLine("  user — identity facts: name, insurance, home airport, devices. Almost never decays.")
+        appendLine()
         appendLine("Admission Utility: only emit an operation if its expected future value justifies the maintenance cost of storing/indexing it.")
         appendLine("  - High utility: durable preferences, project state, commitments with deadlines, constraints that affect future behavior.")
         appendLine("  - Low utility: greetings, one-shot small talk, verbatim tool exhaust already summarized, transient chatter.")
@@ -119,8 +126,8 @@ object TwAutoRememberProcessor {
         appendLine("OUTPUT FORMAT — Return ONLY a valid JSON object, no other text before or after:")
         appendLine()
         appendLine("""{"operations":[""")
-        appendLine("""  {"action":"create","title":"Short title","content":"Detailed memory content","category":"user_preference","importance":5,"tags":["tag1"],"entities":["entity_name"],"admission_utility":0.8},""")
-        appendLine("""  {"action":"update","title":"Updated title","content":"Updated content","old_title":"Existing memory title","category":"user_preference","importance":5,"entities":["new_entity"],"admission_utility":0.7},""")
+        appendLine("""  {"action":"create","title":"Short title","content":"Detailed memory content","category":"user_preference","importance":5,"tags":["tag1"],"entities":["entity_name"],"admission_utility":0.8,"scope":"preference","scope_id":""},""")
+        appendLine("""  {"action":"update","title":"Updated title","content":"Updated content","old_title":"Existing memory title","category":"user_preference","importance":5,"entities":["new_entity"],"admission_utility":0.7,"scope":"preference"},""")
         appendLine("""  {"action":"delete","title":"Existing memory title to remove"}""")
         appendLine("""]""")
         appendLine(""","watches":[""")
@@ -135,6 +142,8 @@ object TwAutoRememberProcessor {
         appendLine("- 'tags' are comma-separated keywords for searchability")
         appendLine("- 'entities' are proper nouns / key names / identifiers for entity-graph linking")
         appendLine("- 'admission_utility' 0.0-1.0 — your bet on future usefulness; <0.4 suppressed, omit for delete")
+        appendLine("- 'scope' task|preference|user — task=episodic run state (decays in days), preference=durable like/constraint, user=identity fact; default preference")
+        appendLine("- 'scope_id' ties task-scope memories to a run (e.g. booking id); omit otherwise")
         appendLine("- 'old_title' for update/delete must match an existing memory title exactly")
         appendLine("- For 'create', omit 'old_title'")
         appendLine("- Keep titles concise (under 60 chars) and content under 500 chars")
@@ -354,7 +363,9 @@ object TwAutoRememberProcessor {
                                 source = "agent_memory",
                                 tags = op.tags.map { it.trim() }.filter { it.isNotBlank() },
                                 entities = op.entities.map { it.trim() }.filter { it.isNotBlank() },
-                                utilityScore = op.admissionUtility.coerceIn(0f, 1f)
+                                utilityScore = op.admissionUtility.coerceIn(0f, 1f),
+                                scope = op.scope,
+                                scopeId = op.scopeId
                             )
                             if (admitted != null) created++ else errors.add("create '${op.title}': suppressed (utility=${op.admissionUtility})")
                         } else {
@@ -377,6 +388,8 @@ object TwAutoRememberProcessor {
                                     tags = if (op.tags.isNotEmpty()) op.tags.map { it.trim() }.filter { it.isNotBlank() } else found.tags,
                                     entities = if (op.entities.isNotEmpty()) op.entities.map { it.trim() }.filter { it.isNotBlank() } else found.entities,
                                     importance = if (op.importance in 1..10) op.importance else found.importance,
+                                    scope = com.twent.api.chat.brain.MemoryScopes.normalize(op.scope.ifBlank { found.scope }),
+                                    scopeId = op.scopeId.ifBlank { found.scopeId },
                                     lastAccessedAt = System.currentTimeMillis()
                                 )
                                 brain.memories.removeAll { it.id == found.id }
@@ -392,7 +405,9 @@ object TwAutoRememberProcessor {
                                     importance = op.importance.coerceIn(1, 10),
                                     source = "agent_memory",
                                     tags = op.tags.map { it.trim() }.filter { it.isNotBlank() },
-                                    entities = op.entities.map { it.trim() }.filter { it.isNotBlank() }
+                                    entities = op.entities.map { it.trim() }.filter { it.isNotBlank() },
+                                    scope = op.scope,
+                                    scopeId = op.scopeId
                                 )
                                 created++
                             }
@@ -510,7 +525,9 @@ object TwAutoRememberProcessor {
                     tags = tags,
                     entities = entities,
                     old_title = obj.optString("old_title", "").trim(),
-                    admissionUtility = obj.optDouble("admission_utility", 1.0).toFloat().coerceIn(0f, 1f)
+                    admissionUtility = obj.optDouble("admission_utility", 1.0).toFloat().coerceIn(0f, 1f),
+                    scope = obj.optString("scope", "preference").trim(),
+                    scopeId = obj.optString("scope_id", "").trim()
                 ))
             }
             ops

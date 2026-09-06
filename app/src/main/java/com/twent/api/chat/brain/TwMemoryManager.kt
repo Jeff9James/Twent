@@ -209,7 +209,9 @@ class TwMemoryManager(private val context: Context) {
         importance: Int = 5,
         source: String = "chat",
         tags: List<String> = emptyList(),
-        entities: List<String> = emptyList()
+        entities: List<String> = emptyList(),
+        scope: String = MemoryScopes.PREFERENCE,
+        scopeId: String = ""
     ): TwMemoryEntry {
         val memory = loadMemory()
 
@@ -224,6 +226,8 @@ class TwMemoryManager(private val context: Context) {
             importance = importance,
             source = source,
             tags = tags,
+            scope = MemoryScopes.normalize(scope),
+            scopeId = scopeId,
             createdAt = System.currentTimeMillis(),
             lastAccessedAt = System.currentTimeMillis(),
             decayScore = 1.0f,
@@ -430,7 +434,9 @@ class TwMemoryManager(private val context: Context) {
         for ((i, entry) in memory.memories.withIndex()) {
             val ageMs = now - entry.lastAccessedAt
             val ageDays = ageMs / (86_400_000f)
-            val newScore = Math.pow(0.5, (ageDays / halfLifeDays).toDouble()).toFloat()
+            // Scope-differentiated decay: task state rots in days, identity barely rots.
+            val scopeHalfLife = MemoryScopes.halfLifeDays(entry.scope)
+            val newScore = Math.pow(0.5, (ageDays / scopeHalfLife).toDouble()).toFloat()
             if (entry.decayScore != newScore) {
                 memory.memories[i] = entry.copy(decayScore = newScore, lastAccessedAt = now)
                 changed = true
@@ -477,7 +483,9 @@ class TwMemoryManager(private val context: Context) {
         tags: List<String> = emptyList(),
         entities: List<String> = emptyList(),
         utilityScore: Float = 1.0f,
-        parentIds: List<String> = emptyList()
+        parentIds: List<String> = emptyList(),
+        scope: String = MemoryScopes.PREFERENCE,
+        scopeId: String = ""
     ): TwMemoryEntry? {
         if (utilityScore < ADMISSION_THRESHOLD) {
             val ledger = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context)
@@ -516,7 +524,9 @@ class TwMemoryManager(private val context: Context) {
             importance = importance,
             source = source,
             tags = tags,
-            entities = entities.ifEmpty { extractEntities(title, content) }
+            entities = entities.ifEmpty { extractEntities(title, content) },
+            scope = scope,
+            scopeId = scopeId
         ).let { entry ->
             // Attach provenance — update the just-added entry
             val brain = loadMemory()
@@ -586,7 +596,8 @@ class TwMemoryManager(private val context: Context) {
                 decayScore = e.decayScore,
                 score = e.importance * e.decayScore,
                 provenance = e.provenance,
-                payloadDigest = e.payloadDigest
+                payloadDigest = e.payloadDigest,
+                scope = MemoryScopes.normalize(e.scope)
             )
         }.sortedByDescending { it.score }.take(topK)
         return com.twent.api.chat.brain.ledger.BeliefProjection(
@@ -644,6 +655,8 @@ class TwMemoryManager(private val context: Context) {
             content = newContent,
             category = category,
             importance = importance,
+            scope = old.scope,
+            scopeId = old.scopeId,
             source = "supersede",
             tags = tags,
             createdAt = now,
@@ -786,7 +799,8 @@ class TwMemoryManager(private val context: Context) {
             category = "user_knowledge",
             importance = 7,
             source = "conversation",
-            tags = listOf("user", category)
+            tags = listOf("user", category),
+            scope = MemoryScopes.USER
         )
     }
 
@@ -1143,7 +1157,9 @@ data class TwMemoryEntryData(
     val accessCount: Int = 0,
     val provenance: com.twent.api.chat.brain.ledger.Provenance? = null,
     val payloadDigest: String? = null,
-    val supersededAt: Long? = null
+    val supersededAt: Long? = null,
+    val scope: String = MemoryScopes.PREFERENCE,
+    val scopeId: String = ""
 ) {
     fun toEntry(): TwMemoryEntry = TwMemoryEntry(
         id = id,
@@ -1161,7 +1177,9 @@ data class TwMemoryEntryData(
         accessCount = accessCount,
         provenance = provenance,
         payloadDigest = payloadDigest,
-        supersededAt = supersededAt
+        supersededAt = supersededAt,
+        scope = MemoryScopes.normalize(scope),
+        scopeId = scopeId
     )
 
     companion object {
@@ -1181,7 +1199,9 @@ data class TwMemoryEntryData(
             accessCount = e.accessCount,
             provenance = e.provenance,
             payloadDigest = e.payloadDigest,
-            supersededAt = e.supersededAt
+            supersededAt = e.supersededAt,
+            scope = e.scope,
+            scopeId = e.scopeId
         )
     }
 }

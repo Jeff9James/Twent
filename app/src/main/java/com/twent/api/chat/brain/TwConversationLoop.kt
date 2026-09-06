@@ -91,7 +91,7 @@ class TwConversationLoop(private val context: Context) {
             val instance = getInstance(ctx)
             val toolNames = BRAIN_TOOL_NAMES
             val descriptionMap = mapOf(
-                "tw_remember" to "Save a memory: title, content, optional category/importance/tags. Memories persist across sessions.",
+                "tw_remember" to "Save a memory: title, content, optional category/importance/tags/scope(task|preference|user)/scope_id. Task=episodic run state, preference=durable like/constraint, user=identity fact. Memories persist across sessions.",
                 "tw_recall" to "Search memories: query parameter. Returns relevant memories with access count and age.",
                 "tw_forget" to "Delete a memory by title or id.",
                 "tw_insights" to "Show conversation insights: memory count, topic frequency, key facts learned.",
@@ -252,6 +252,8 @@ class TwConversationLoop(private val context: Context) {
         } ?: 5
         val tags = params["tags"]?.split(",")?.map { it.trim() } ?: emptyList()
         val entities = params["entities"]?.split(",")?.map { it.trim() } ?: emptyList()
+        val scope = MemoryScopes.normalize(params["scope"])
+        val scopeId = params["scope_id"]?.trim().orEmpty()
 
         val entry = memoryManager.addMemory(
             title = title,
@@ -260,14 +262,16 @@ class TwConversationLoop(private val context: Context) {
             importance = importance.coerceIn(1, 10),
             source = "agent_memory",
             tags = tags,
-            entities = entities
+            entities = entities,
+            scope = scope,
+            scopeId = scopeId
         )
 
         state.memory.memories.add(entry)
 
         return "✅ Memory saved!\n\n" +
             "**${entry.title}**\n" +
-            "Category: ${entry.category} | Importance: ${entry.importance}/10 | Decay: ${"%.0f".format(entry.decayScore * 100)}%\n" +
+            "Scope: ${entry.scope}${if (entry.scopeId.isNotEmpty()) "(${entry.scopeId})" else ""} | Category: ${entry.category} | Importance: ${entry.importance}/10 | Decay: ${"%.0f".format(entry.decayScore * 100)}%\n" +
             "Content: ${entry.content.take(100)}${if (entry.content.length > 100) "..." else ""}\n" +
             "Entities: ${entry.entities.joinToString(", ").ifEmpty { "none" }}\n\n" +
             "Memory ID: ${entry.id}\n" +

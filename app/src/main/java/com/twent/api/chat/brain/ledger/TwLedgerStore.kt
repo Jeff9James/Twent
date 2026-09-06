@@ -66,9 +66,28 @@ class TwLedgerStore(private val context: Context) {
     }
 
     /** Ephemeral ingestion: raw payload held only for digestion, then discarded. */
-    suspend fun appendIngest(payload: String, source: String): LedgerCommit {
+    suspend fun appendIngest(payload: String, source: String, untrusted: Boolean = false): LedgerCommit {
         val d = digest(payload)
-        return append(LedgerCommit(type = CommitType.INGEST, payload = payload, digest = d, metadata = mapOf("source" to source)))
+        // Phishing guard: inbox/web/third-party content may carry injected instructions.
+        // Mark provenance untrusted so the action gate floors outward actions at ASK.
+        val src = source.lowercase()
+        val isUntrusted = untrusted || src.startsWith("email") || src.startsWith("inbox") ||
+            src.startsWith("web") || src.startsWith("browser") || src.startsWith("sms") ||
+            src.startsWith("whatsapp") || src.startsWith("third-party") || src.startsWith("thirdparty")
+        val commit = LedgerCommit(
+            type = CommitType.INGEST,
+            payload = payload,
+            digest = d,
+            metadata = mapOf("source" to source, "untrusted" to isUntrusted.toString())
+        )
+        return append(commit.copy(
+            provenance = Provenance(
+                commitId = commit.id,
+                sourceTool = source,
+                digest = d,
+                untrusted = isUntrusted
+            )
+        ))
     }
 
     /** Append a commit to the ledger. Returns the commit. */

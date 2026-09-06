@@ -25,6 +25,8 @@ enum class GateDecision { ACT, ASK, DEFER, SILENCE }
  * Provenance for a compiled memory or watch.
  * Every belief derived from the ledger carries its derivation chain.
  * Enables clean invalidation: revoke root → [TwMemoryManager.listDependents] discovers dependents.
+ * [untrusted] marks content that arrived from inbox/web/third-party sources —
+ * it may contain injected instructions (phishing guard: never auto-act outward on it).
  */
 @Serializable
 data class Provenance(
@@ -32,7 +34,8 @@ data class Provenance(
     val parentIds: List<String> = emptyList(),
     val sourceTool: String = "unknown",
     val sourceCommitId: String? = null,
-    val digest: String? = null
+    val digest: String? = null,
+    val untrusted: Boolean = false
 )
 
 // ─── Ledger Commit ───────────────────────────────────────────────────────────
@@ -132,5 +135,6 @@ data class BeliefEntry(
     val decayScore: Float,
     val score: Float, // importance * decayScore
     val provenance: Provenance? = null,
-    val payloadDigest: String? = null
+    val payloadDigest: String? = null,
+    val scope: String = "preference" // task|preference|user — Instinct 3-level memory
 )

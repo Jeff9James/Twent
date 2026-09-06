@@ -45,6 +45,38 @@ data class TwSlashResult(
 // ─── MEMORY ───────────────────────────────────────────────────────────────────
 
 /**
+ * Memory scopes — Instinct's 3-level memory: task level, preference level, user level.
+ * - task: episodic task state ("retention offer promised within 48h"), decays fast, tied to a run via scopeId
+ * - preference: durable likes/constraints/habits ("hates morning calls"), normal decay
+ * - user: identity facts (name, insurance, home airport), slowest decay, never auto-purged
+ */
+object MemoryScopes {
+    const val TASK = "task"
+    const val PREFERENCE = "preference"
+    const val USER = "user"
+
+    fun normalize(raw: String?): String = when (raw?.trim()?.lowercase()) {
+        TASK -> TASK
+        USER -> USER
+        else -> PREFERENCE
+    }
+
+    /** Injection rank: user identity first, then preferences, then live task state. */
+    fun rank(scope: String): Int = when (normalize(scope)) {
+        USER -> 0
+        PREFERENCE -> 1
+        else -> 2
+    }
+
+    /** Decay half-life in days per scope — task state rots fast, identity barely rots. */
+    fun halfLifeDays(scope: String): Float = when (normalize(scope)) {
+        TASK -> 3f
+        USER -> 180f
+        else -> 14f
+    }
+}
+
+/**
  * A single memory entry — analogous to hermes-agent's MEMORY.md entries.
  * Stored as text in MEMORY.md but also kept in a lightweight indexed map.
  */
@@ -63,6 +95,9 @@ data class TwMemoryEntry(
     val entities: List<String> = emptyList(), // extracted names/projects for multi-hop graph
     val accessCount: Int = 0,
     var supersededBy: String? = null, // ID of newer memory when superseded (conflict resolution)
+    // ── Memory scope (Instinct 3-level: task|preference|user) ─────────
+    val scope: String = MemoryScopes.PREFERENCE,
+    val scopeId: String = "", // task/run id for task-scope entries
     // ── KIP provenance & purge ────────────────────────────────────────
     val provenance: com.twent.api.chat.brain.ledger.Provenance? = null,
     val payloadDigest: String? = null, // set after PURGE PAYLOAD — content then holds placeholder
@@ -320,13 +355,17 @@ data class TwBrainState(
         val MEMORY_CAP = 2000
 
         // MEMORY.md section (~2,200 char limit in hermes-agent)
+        // Scope-ordered: user identity first, then durable preferences, then live task state.
+        // Superseded entries excluded — ghost inferences must not bleed through (Ashwin prediction b).
         if (memory.memories.isNotEmpty()) {
-            sb.appendLine("\n[MEMORY]")
+            sb.appendLine("\n[MEMORY scope=user>preference>task]")
             for (entry in memory.memories
-                .sortedByDescending { it.importance }
+                .filter { it.supersededBy == null }
+                .sortedWith(compareBy<TwMemoryEntry> { MemoryScopes.rank(it.scope) }
+                    .thenByDescending { it.importance })
                 .take(15)
             ) {
-                val line = "  ${entry.title}: ${entry.content}"
+                val line = "  [${MemoryScopes.normalize(entry.scope)}] ${entry.title}: ${entry.content}"
                 if (sb.length + line.length > MEMORY_CAP) break
                 sb.appendLine(line)
             }

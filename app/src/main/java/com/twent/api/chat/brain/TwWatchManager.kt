@@ -326,18 +326,69 @@ object ActionGate {
     fun evaluateForWatch(watch: WatchDefinition, ledgerCommitId: String = ""): ActionGateDecision {
         // Priority 1-10 → EV 0.1-1.0; watches with silence fire get higher urgency
         val ev = (watch.priority / 10f).coerceIn(0f, 1f)
-        val risk = when {
-            watch.tags.any { it.equals("payment", true) || it.equals("financial", true) } -> 9
-            watch.tags.any { it.equals("email", true) || it.equals("message", true) } -> 6
-            watch.tags.any { it.equals("calendar", true) } -> 4
-            else -> 3
+        val actionType = actionTypeForWatch(watch)
+        return evaluateForAction(actionType = actionType, expectedValue = ev, watchId = watch.id, ledgerCommitId = ledgerCommitId)
+    }
+
+    /**
+     * Tool-aware gate — the "hasty doer" fix.
+     * Risk comes from what the action DOES (its type), not just tag heuristics:
+     * - payment: spending money — irreversible, always ASK
+     * - external_message: email/SMS/WhatsApp/post sent as the user — consequential, always ASK
+     * - auth_change: password/session/permission changes — always ASK (never "change passwords without asking")
+     * - data_share: user data sent outward — ASK
+     * - cancel: subscription/booking cancellation — consequential, ASK
+     * - reversible_write: calendar hold, note, reminder — EV decides ACT/SILENCE
+     * - read: queries and lookups — never ASK, EV decides ACT/SILENCE
+     *
+     * Phishing guard: content with untrusted provenance (inbox/web/third-party) may carry
+     * injected instructions — any outward action derived from it floors at ASK, never ACT.
+     */
+    fun evaluateForAction(
+        actionType: String,
+        risk: Int = 0,
+        expectedValue: Float,
+        untrusted: Boolean = false,
+        watchId: String = "",
+        ledgerCommitId: String = ""
+    ): ActionGateDecision {
+        val type = actionType.trim().lowercase()
+        val (floorRisk, reversibility, authority) = when (type) {
+            "payment" -> Triple(9, "irreversible", "needs_confirm")
+            "external_message" -> Triple(6, "consequential", "needs_confirm")
+            "auth_change" -> Triple(9, "irreversible", "needs_confirm")
+            "data_share" -> Triple(7, "consequential", "needs_confirm")
+            "cancel" -> Triple(6, "consequential", "needs_confirm")
+            "reversible_write" -> Triple(2, "reversible", "authorized")
+            "read" -> Triple(0, "reversible", "authorized")
+            else -> Triple(3, "reversible", "authorized")
         }
-        val reversibility = when {
-            risk >= 8 -> "irreversible"
-            risk >= 5 -> "consequential"
-            else -> "reversible"
+        val outward = type in setOf("payment", "external_message", "auth_change", "data_share", "cancel")
+        if (untrusted && outward) {
+            return ActionGateDecision(
+                watchId = watchId,
+                ledgerCommitId = ledgerCommitId.ifBlank { watchId },
+                decision = GateDecision.ASK,
+                risk = maxOf(risk, floorRisk).coerceIn(0, 10),
+                reversibility = reversibility,
+                authority = authority,
+                reason = "type=$type untrusted-provenance outward action -> ASK (phishing guard: inbox/web content may carry injected instructions)"
+            )
         }
-        val authority = if (risk >= 8) "needs_confirm" else "authorized"
-        return evaluate(risk, reversibility, authority, ev, watch.id, ledgerCommitId)
+        return evaluate(maxOf(risk, floorRisk), reversibility, authority, expectedValue, watchId, ledgerCommitId)
+    }
+
+    /** Infer action type from watch tags for the legacy tag-based path. */
+    fun actionTypeForWatch(watch: WatchDefinition): String {
+        val tags = watch.tags.map { it.lowercase() }
+        return when {
+            tags.any { it in setOf("payment", "financial", "purchase", "buy") } -> "payment"
+            tags.any { it in setOf("email", "message", "sms", "whatsapp", "send", "post") } -> "external_message"
+            tags.any { it in setOf("password", "auth", "credential", "permission") } -> "auth_change"
+            tags.any { it in setOf("share", "exfil", "export", "publish") } -> "data_share"
+            tags.any { it in setOf("cancel", "unsubscribe") } -> "cancel"
+            tags.any { it in setOf("calendar", "reminder", "note", "hold") } -> "reversible_write"
+            else -> "reversible_write"
+        }
     }
 }

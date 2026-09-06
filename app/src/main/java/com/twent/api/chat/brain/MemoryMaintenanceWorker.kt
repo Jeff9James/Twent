@@ -51,7 +51,7 @@ class MemoryMaintenanceWorker(
             }
 
             var purged = 0
-            for (m in allMemories.filter { it.supersededBy == null && it.decayScore < 0.12f && it.payloadDigest == null }.take(10)) {
+            for (m in allMemories.filter { it.supersededBy == null && it.decayScore < 0.12f && it.payloadDigest == null && it.scope != MemoryScopes.USER }.take(10)) {
                 if (memoryManager.purgePayload(m.id)) purged++
             }
             if (purged > 0) AppLogger.i(TAG, "Purged $purged low-decay payloads (digests retained)")
