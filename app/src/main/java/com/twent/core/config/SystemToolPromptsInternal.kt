@@ -1000,15 +1000,15 @@ object SystemToolPromptsInternal {
                         ),
                         ToolPrompt(
                             name = "list_installed_apps",
-                            description = "List installed apps.",
+                            description = "List installed apps (all launchable apps, including stock/system apps like Gmail and Play Store).",
                             parametersStructured =
                                 listOf(
                                     ToolParameterSchema(
                                         name = "include_system_apps",
                                         type = "boolean",
-                                        description = "optional",
+                                        description = "Include stock/system launchable apps (Gmail, Play Store, etc.). Default true; set false for third-party only.",
                                         required = false,
-                                        default = "false"
+                                        default = "true"
                                     )
                                 )
                         ),
@@ -2004,9 +2004,9 @@ object SystemToolPromptsInternal {
                                     ToolParameterSchema(
                                         name = "include_system_apps",
                                         type = "boolean",
-                                        description = "optional",
+                                        description = "Include stock/system launchable apps (Gmail, Play Store, etc.). Default true; set false for third-party only.",
                                         required = false,
-                                        default = "false"
+                                        default = "true"
                                     )
                                 )
                         ),

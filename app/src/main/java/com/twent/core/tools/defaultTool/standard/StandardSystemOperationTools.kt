@@ -282,16 +282,25 @@ open class StandardSystemOperationTools(private val context: Context) {
     }
 
     suspend fun listInstalledApps(tool: AITool): ToolResult {
+        // Default true: return ALL launchable apps (third-party + stock/system
+        // like Gmail, Play Store, Contacts), matching the @-mention dropdown and
+        // the agent catalogs (InstalledAppsRepository). `false` = third-party
+        // launchable only. Non-launchable packages (services, providers) are
+        // never listed — they can't be opened and only pollute the result.
         val includeSystemApps =
                 tool.parameters.find { it.name == "include_system_apps" }?.value?.toBoolean()
-                        ?: false
+                        ?: true
         return try {
             val pm = context.packageManager
             val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
             val appDetails = mutableListOf<String>()
 
             apps.forEach { appInfo ->
-                val isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                if (pm.getLaunchIntentForPackage(appInfo.packageName) == null) return@forEach
+                val isSystemApp =
+                        (appInfo.flags and
+                                (ApplicationInfo.FLAG_SYSTEM or
+                                        ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
                 if (includeSystemApps || !isSystemApp) {
                     val packageName = appInfo.packageName
                     val appName =
