@@ -382,6 +382,21 @@ class EnhancedAIService private constructor(private val context: Context) {
     }
 
     /**
+     * Task 5 — summarizer seam for the phased context compressor.
+     * Routes middle-turn summarization through the SUMMARY-function model
+     * (the de-facto auxiliary/compression route — hermes `auxiliary.compression`).
+     * Returns null on any failure; the compressor then passes history through.
+     */
+    suspend fun summarizeMiddleTurns(messages: List<Pair<String, String>>): String? {
+        return try {
+            conversationService.generateSummary(messages, multiServiceManager)
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "compaction summary failed", e)
+            null
+        }
+    }
+
+    /**
      * @param functionType featuretype
      * @return AIService instance
      */

@@ -6,6 +6,7 @@ import com.twent.R
 import com.twent.util.AppLogger
 import com.twent.api.chat.EnhancedAIService
 import com.twent.api.chat.plan.PlanModeManager
+import com.twent.api.chat.brain.TwContextCompressor
 import com.twent.api.chat.llmprovider.MediaLinkParser
 import com.twent.api.chat.llmprovider.MediaLinkBuilder
 import com.twent.core.tools.AIToolHandler
@@ -47,6 +48,8 @@ object AIMessageManager {
 
     private val activeEnhancedAiServiceByChatId = ConcurrentHashMap<String, EnhancedAIService>()
     private val activePlanModeManagerByChatId = ConcurrentHashMap<String, PlanModeManager>()
+    // Task 5 — per-chat iterative compaction state (request-only, stored history untouched)
+    private val compactionStateByChatId = ConcurrentHashMap<String, TwContextCompressor.TwCompactionState>()
 
     @Volatile private var lastActiveChatKey: String = DEFAULT_CHAT_KEY
 
@@ -229,6 +232,24 @@ object AIMessageManager {
 
             val memoryAfterImageLimit = limitImageLinksInChatHistory(memory, maxImageHistoryUserTurns)
             val memoryForRequest = limitMediaLinksInChatHistory(memoryAfterImageLimit, maxMediaHistoryUserTurns)
+            // Task 5 — phased context compaction (hermes select_context semantics:
+            // request-only, stored history untouched). maxTokens==0 means the user
+            // disabled summaries → prune-only, never summarize.
+            val memoryCompacted = runCatching {
+                val thresholdTokens = if (maxTokens > 0) {
+                    (maxTokens * tokenUsageThreshold).toInt()
+                } else {
+                    Int.MAX_VALUE
+                }
+                TwContextCompressor.maybeCompact(
+                    state = compactionStateByChatId.getOrPut(chatKey) {
+                        TwContextCompressor.TwCompactionState()
+                    },
+                    messages = memoryForRequest,
+                    thresholdTokens = thresholdTokens,
+                    summarize = { middle -> enhancedAiService.summarizeMiddleTurns(middle) }
+                ).messages
+            }.getOrElse { memoryForRequest }
             val beforeImageLinkCount = memory.count { (_, content) -> MediaLinkParser.hasImageLinks(content) }
             val afterImageLinkCount = memoryForRequest.count { (_, content) -> MediaLinkParser.hasImageLinks(content) }
             if (beforeImageLinkCount != afterImageLinkCount) {
@@ -262,7 +283,7 @@ object AIMessageManager {
 
                     return@withContext planModeManager.executeDeepSearchMode(
                         userMessage = messageContent,
-                        chatHistory = memoryForRequest,
+                        chatHistory = memoryCompacted,
                         workspacePath = workspacePath,
                         maxTokens = maxTokens,
                         tokenUsageThreshold = tokenUsageThreshold,
@@ -289,7 +310,7 @@ object AIMessageManager {
             enhancedAiService.sendMessage(
                 message = messageContent,
                 chatId = chatId,
-                chatHistory = memoryForRequest, // Correct parameter name is chatHistory
+                chatHistory = memoryCompacted, // Compacted (request-only) history
                 workspacePath = workspacePath,
                 functionType = functionType, // functionTypeparameterswithsupportUI Agentmode
                 promptFunctionType = promptFunctionType,

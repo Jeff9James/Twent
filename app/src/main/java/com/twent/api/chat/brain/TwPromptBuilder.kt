@@ -53,53 +53,106 @@ class TwPromptBuilder(private val context: Context) {
     ): String {
         val sb = StringBuilder()
 
-        // 0. Auto-recall context injection FIRST (subconscious memory)
-        if (autoRecallContext != null) {
-            sb.appendLine(autoRecallContext)
-            sb.appendLine()
-        }
+        // 0-1c. Volatile attention block — auto-recall + watches + follow-ups +
+        // gate history, assembled under ONE joint cap (6000 chars, hermes-style
+        // volatile budget). Cut order: gate history → follow-ups → auto-recall
+        // oldest-first. Watches always survive (durable attention state).
+        // Skill bodies are exempt (injected whole). Time anchor always kept.
+        val attentionCap = 6000
+        val attentionCut = StringBuilder()
+
+        val recallFull = if (autoRecallContext != null) autoRecallContext.trimEnd() + "\n" else ""
 
         // 1. Active Watches (KIP) — durable attention state + silence watches
         val watches = runCatching { TwWatchManager.getInstance(context).getOpenSnapshot() }.getOrNull().orEmpty()
-        if (watches.isNotEmpty()) {
-            sb.appendLine("=== ACTIVE WATCHES ===")
-            sb.appendLine("Durable attention state — evaluated against the commit stream. Silence watches fire if nothing arrives by deadline.")
-            watches.sortedByDescending { it.priority }.take(5).forEach { w ->
-                val silenceNote = w.silenceWindowMs?.let { " | silence=${it/3600000}h" } ?: ""
-                val tags = w.tags.take(3).joinToString("#", prefix = "#")
-                val suffix = if (tags.isNotBlank()) " $tags" else ""
-                sb.appendLine("- ${w.title} [p=${w.priority}] pred='${w.predicate}'$silenceNote$suffix: ${w.description.take(120)}")
+        val watchesStr = if (watches.isNotEmpty()) {
+            buildString {
+                appendLine("=== ACTIVE WATCHES ===")
+                appendLine("Durable attention state — evaluated against the commit stream. Silence watches fire if nothing arrives by deadline.")
+                watches.sortedByDescending { it.priority }.take(5).forEach { w ->
+                    val silenceNote = w.silenceWindowMs?.let { " | silence=${it / 3600000}h" } ?: ""
+                    val tags = w.tags.take(3).joinToString("#", prefix = "#")
+                    val suffix = if (tags.isNotBlank()) " $tags" else ""
+                    appendLine("- ${w.title} [p=${w.priority}] pred='${w.predicate}'$silenceNote$suffix: ${w.description.take(120)}")
+                }
             }
-            sb.appendLine()
-        }
+        } else ""
+
         // Legacy fallback: follow-ups if no watches yet
-        if (watches.isEmpty()) {
+        val followUpsStr = if (watches.isEmpty()) {
             val followUps = runCatching { TwFollowUpManager.getInstance(context).getOpenSnapshot() }.getOrNull().orEmpty()
             val topFollowUps = followUps
                 .sortedWith(compareByDescending<TwFollowUp> { it.priority }.thenBy { it.dueAt ?: Long.MAX_VALUE })
                 .take(5)
             if (topFollowUps.isNotEmpty()) {
-                sb.appendLine("=== ACTIVE FOLLOW-UPS (legacy) ===")
-                sb.appendLine("These are pending tasks the agent is tracking:")
-                for (fu in topFollowUps) {
-                    val due = if (fu.dueAt == null) "" else " | due=${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(fu.dueAt))}"
-                    val tags = fu.tags.take(3).joinToString("#", prefix = "#")
-                    val suffix = if (tags.isNotBlank()) " $tags" else ""
-                    sb.appendLine("- ${fu.title}$due$suffix: ${fu.description.take(140)}")
+                buildString {
+                    appendLine("=== ACTIVE FOLLOW-UPS (legacy) ===")
+                    appendLine("These are pending tasks the agent is tracking:")
+                    for (fu in topFollowUps) {
+                        val due = if (fu.dueAt == null) "" else " | due=${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(fu.dueAt))}"
+                        val tags = fu.tags.take(3).joinToString("#", prefix = "#")
+                        val suffix = if (tags.isNotBlank()) " $tags" else ""
+                        appendLine("- ${fu.title}$due$suffix: ${fu.description.take(140)}")
+                    }
                 }
-                sb.appendLine()
-            }
-        }
+            } else ""
+        } else ""
+
         // 1b. Gate history — auditable silence evidence (last 3)
-        val gateHistory = runCatching {
-            kotlinx.coroutines.runBlocking { com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context).readGateHistory(System.currentTimeMillis() - 24*3600_000L) }
-        }.getOrNull()?.takeLast(3)
-        if (!gateHistory.isNullOrEmpty()) {
-            sb.appendLine("=== GATE HISTORY (last 24h, auditable silence) ===")
-            gateHistory.forEach { d ->
-                sb.appendLine("- [${d.decision}] ${d.watchId.take(8)}: ${d.reason.take(100)}")
-            }
-            sb.appendLine("Silence you can't audit isn't evidence — these SILENCE decisions are deliberate.")
+        val gateStr = run {
+            val gateHistory = runCatching {
+                kotlinx.coroutines.runBlocking { com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context).readGateHistory(System.currentTimeMillis() - 24 * 3600_000L) }
+            }.getOrNull()?.takeLast(3)
+            if (!gateHistory.isNullOrEmpty()) {
+                buildString {
+                    appendLine("=== GATE HISTORY (last 24h, auditable silence) ===")
+                    gateHistory.forEach { d ->
+                        appendLine("- [${d.decision}] ${d.watchId.take(8)}: ${d.reason.take(100)}")
+                    }
+                    appendLine("Silence you can't audit isn't evidence — these SILENCE decisions are deliberate.")
+                }
+            } else ""
+        }
+
+        // Joint cap: drop gate → follow-ups → recall oldest-first until it fits.
+        // Auto-recall entries are relevance-ranked (best first) — drop from the end.
+        var recallPart = recallFull
+        var followPart = followUpsStr
+        var gatePart = gateStr
+        fun attentionFits() = watchesStr.length + recallPart.length + followPart.length + gatePart.length <= attentionCap
+        if (!attentionFits() && gatePart.isNotEmpty()) {
+            gatePart = ""
+            attentionCut.append("gate-history ")
+        }
+        if (!attentionFits() && followPart.isNotEmpty()) {
+            followPart = ""
+            attentionCut.append("follow-ups ")
+        }
+        var recallKeep = recallPart.lines().count { it.startsWith("  [") }
+        while (!attentionFits() && recallKeep > 1) {
+            recallKeep--
+            recallPart = trimRecallToEntries(recallFull, recallKeep)
+            attentionCut.append("recall-keep$recallKeep ")
+        }
+        if (attentionCut.isNotEmpty()) {
+            AppLogger.d(TAG, "TwPromptBudget-CUT: attention over $attentionCap chars, dropped: ${attentionCut.toString().trim()}")
+        }
+
+        if (recallPart.isNotEmpty()) {
+            sb.appendLine(recallPart)
+            sb.appendLine()
+        }
+        val nAutoRecall = sb.length
+        if (watchesStr.isNotEmpty()) {
+            sb.append(watchesStr)
+            sb.appendLine()
+        }
+        if (followPart.isNotEmpty()) {
+            sb.append(followPart)
+            sb.appendLine()
+        }
+        if (gatePart.isNotEmpty()) {
+            sb.append(gatePart)
             sb.appendLine()
         }
 
@@ -111,8 +164,10 @@ class TwPromptBuilder(private val context: Context) {
                 .format(java.util.Date())
         } catch (_: Exception) { "" }
         if (nowFmt.isNotEmpty()) {
+            val zoneId = try { java.util.TimeZone.getDefault().id } catch (_: Exception) { "" }
             sb.appendLine("=== TIME ===")
-            sb.appendLine("Local time now: $nowFmt. Resolve relative times ('later today', 'this evening', 'tomorrow', 'move it back 90 minutes') against this.")
+            sb.appendLine("Local time now: $nowFmt ($zoneId). Resolve relative times ('later today', 'this evening', 'tomorrow', 'move it back 90 minutes') against this.")
+            sb.appendLine("If you need fresher wall-clock later in this turn, fetch it yourself: `execute_shell(command=\"date\")`.")
             sb.appendLine()
         }
         if (watches.isNotEmpty()) {
@@ -121,6 +176,7 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
+        val nAttention = sb.length
         // 2. The active persona's voice/instructions FIRST
         if (persona != null) {
             sb.appendLine("=== PERSONA (${persona.name}) ===")
@@ -128,6 +184,7 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
+        val nPersona = sb.length
         // 2. Brain memory injection
         // hermes-agent's MEMORY.md injection
         val memoryInjection = brainState.buildMemoryInjection(userQuery)
@@ -136,6 +193,7 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
+        val nMemory = sb.length
         // 3. Mid-session notes injection
         // hermes-agent's /btw and /steer
         if (brainState.midSessionNotes.isNotEmpty()) {
@@ -153,6 +211,7 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
+        val nMid = sb.length
         // 4. Mode flags
         // hermes-agent's /yolo, /fast, /reasoning
         if (brainState.mode.yoloMode || brainState.mode.fastMode || brainState.mode.highEffortReasoning) {
@@ -169,6 +228,7 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine()
         }
 
+        val nModes = sb.length
         // 4b. EXPLICITLY-TRIGGERED SKILLS: full content injection.
         // When a skill ends up in `state.loadedSkills` — either via the
         // `/skill-name` slash command OR via keyword auto-activation in
@@ -184,6 +244,7 @@ class TwPromptBuilder(private val context: Context) {
             sb.append(TwSkillsManager.getSkillsInjection(loadedSkills))
         }
 
+        val nSkills = sb.length
         // 5. Iteration budget notice
         sb.appendLine("=== ITERATION BUDGET ===")
         sb.appendLine("You have ${brainState.iterationBudget - brainState.currentIteration} tool-call iterations remaining in this turn.")
@@ -197,6 +258,7 @@ class TwPromptBuilder(private val context: Context) {
         // Including basePrompt here would duplicate it.
         // Layering: [tool guidance] + [base prompt] + [brain context] — hermes-agent style.
 
+        val nBudget = sb.length
         // 7. Brain-specific additional instructions
         sb.appendLine("=== BRAIN ENHANCEMENT RULES ===")
         sb.appendLine("""
@@ -246,6 +308,7 @@ class TwPromptBuilder(private val context: Context) {
             |- **Skills system**: Skills are reusable automation guides. Use /skill to view or load them.
         """.trimMargin())
 
+        val nRules = sb.length
         // 8. GenUI: structured UI language the agent can emit inline.
         // Default ON. Flip GenUiPrompt.enabled to false to disable.
         if (GenUiPrompt.enabled) {
@@ -253,19 +316,26 @@ class TwPromptBuilder(private val context: Context) {
             sb.appendLine(GenUiPrompt.section())
         }
 
-        // 9. Current date and time — injected so the agent always knows "now".
-        // The LLM's training cutoff doesn't include the real current time; this
-        // gives every message an accurate wall-clock anchor down to the second.
-        val now = java.util.Date()
-        val clockFmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.US)
-        sb.appendLine()
-        sb.appendLine("=== CURRENT DATE AND TIME ===")
-        sb.appendLine("Current date and time: ${clockFmt.format(now)}")
-        sb.appendLine()
-        sb.appendLine("If you ever need the current date/time again later in this turn, you can also fetch it yourself via the `execute_shell` tool: `execute_shell(command=\"date\")` (Android/Linux `date` output). Use that if the wall-clock reference above is no longer fresh enough for your task.")
+        val nGenUi = sb.length
+        // 9. Retired: merged into === TIME === above (minute precision + zone +
+        // self-fetch hint). The old down-to-second CLOCK section duplicated it
+        // and broke prompt-cache stability by changing bytes every second.
 
         val finalPrompt = sb.toString()
         AppLogger.d(TAG, "Built enhanced prompt: ${finalPrompt.length} chars")
+        // Task 0 — prompt budget breakdown (additive logging only, no behavior change)
+        AppLogger.d(TAG, "TwPromptBudget-BRAIN: total=${finalPrompt.length} chars (~${finalPrompt.length / 4} tok)" +
+            " | autorecall=$nAutoRecall" +
+            " | attention=${nAttention - nAutoRecall}" +
+            " | persona=${nPersona - nAttention}" +
+            " | memory=${nMemory - nPersona}" +
+            " | mid=${nMid - nMemory}" +
+            " | modes=${nModes - nMid}" +
+            " | skills=${nSkills - nModes} (n=${loadedSkills.size})" +
+            " | budget=${nBudget - nSkills}" +
+            " | rules=${nRules - nBudget}" +
+            " | genui=${nGenUi - nRules}" +
+            " | clock=${sb.length - nGenUi}")
         return finalPrompt
     }
 
@@ -352,6 +422,23 @@ class TwPromptBuilder(private val context: Context) {
     }
 
     // ─── SKILL HELPERS ────────────────────────────────────────────────────────
+
+    /**
+     * Trim auto-recall context to the first [keepFirst] relevance-ranked entries.
+     * Entries start with "  [N]" lines; the ═══ END footer is preserved.
+     * Used by the joint attention cap — oldest (lowest-relevance) entries cut first.
+     */
+    private fun trimRecallToEntries(recall: String, keepFirst: Int): String {
+        if (keepFirst <= 0) return ""
+        val lines = recall.lines()
+        val starts = lines.indices.filter { lines[it].startsWith("  [") }
+        if (starts.isEmpty()) return recall
+        if (keepFirst >= starts.size) return recall
+        val cutAt = starts[keepFirst]
+        val endMarker = lines.indexOfFirst { it.startsWith("═══ END") }
+        val footer = if (endMarker >= 0) lines.subList(endMarker, lines.size) else emptyList()
+        return (lines.subList(0, cutAt) + footer).joinToString("\n") + "\n"
+    }
 
     /**
      * Strip YAML frontmatter from skill content.

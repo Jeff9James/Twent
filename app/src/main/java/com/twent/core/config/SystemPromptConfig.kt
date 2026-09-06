@@ -2,6 +2,7 @@ package com.twent.core.config
 
 import com.twent.core.tools.packTool.PackageManager
 import com.twent.data.skill.SkillRepository
+import com.twent.util.AppLogger
 
 object SystemPromptConfig {
 
@@ -357,8 +358,12 @@ fun getSystemPrompt(
         }
       }
 
-      // List available MCP servers with their tools
+      // List available MCP servers with their tools.
+      // Schemas-only rule (tool-call API mode): the full JSON schemas ride as
+      // native function definitions, so prose stays names-only. Full param
+      // listing only in XML mode. Discovery + registration always runs.
       val mcpToolRegistry = mutableListOf<Pair<String, com.twent.core.tools.mcp.MCPTool>>()
+      val mcpVerbose = !useToolCallApi
 
       for ((serverName, serverConfig) in mcpServers) {
         packagesSection.appendLine("- $serverName : ${serverConfig.description}")
@@ -369,25 +374,33 @@ fun getSystemPrompt(
           val mcpPackage = com.twent.core.tools.mcp.MCPPackage.fromServer(context, serverConfig)
 
           if (mcpPackage != null && mcpPackage.mcpTools.isNotEmpty()) {
-            packagesSection.appendLine("  Available tools:")
+            if (mcpVerbose) {
+              packagesSection.appendLine("  Available tools:")
+            } else {
+              packagesSection.appendLine("  [${mcpPackage.mcpTools.size} tools available as native functions — call serverName:toolName directly, see function list for schemas]")
+            }
             mcpPackage.mcpTools.forEach { tool ->
-              val toolFullName = "$serverName:${tool.name}"
-              packagesSection.appendLine("  - $toolFullName: ${tool.description}")
-              if (tool.parameters.isNotEmpty()) {
-                packagesSection.appendLine("    Parameters:")
-                tool.parameters.forEach { param ->
-                  val requiredText = if (param.required) "(required)" else "(optional)"
-                  packagesSection.appendLine("    - ${param.name} $requiredText: ${param.description}")
+              if (mcpVerbose) {
+                val toolFullName = "$serverName:${tool.name}"
+                packagesSection.appendLine("  - $toolFullName: ${tool.description}")
+                if (tool.parameters.isNotEmpty()) {
+                  packagesSection.appendLine("    Parameters:")
+                  tool.parameters.forEach { param ->
+                    val requiredText = if (param.required) "(required)" else "(optional)"
+                    packagesSection.appendLine("    - ${param.name} $requiredText: ${param.description}")
+                  }
                 }
               }
               // Store for registration
               mcpToolRegistry.add(Pair(serverName, tool))
             }
-          } else {
+          } else if (mcpVerbose) {
             packagesSection.appendLine("  [No tools available or server not responding]")
           }
         } catch (e: Exception) {
-          packagesSection.appendLine("  [Tools available after server activation]")
+          if (mcpVerbose) {
+            packagesSection.appendLine("  [Tools available after server activation]")
+          }
         }
       }
 
@@ -542,6 +555,13 @@ fun getSystemPrompt(
     if (brainPromptInjection.isNotEmpty()) {
         prompt = prompt.trimEnd() + "\n\n" + brainPromptInjection
     }
+
+    // Task 0 — base prompt budget breakdown (additive logging only, no behavior change)
+    AppLogger.d("TwPromptBudget", "TwPromptBudget-BASE: total=${prompt.length} chars (~${prompt.length / 4} tok)" +
+        " | packages=${packagesSection.length}" +
+        " | apps=${appsSection.length}" +
+        " | brain_inject=${brainPromptInjection.length}" +
+        " | media_summary=${mediaGenToolsSummary.length}")
 
     return prompt
   }
