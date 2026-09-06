@@ -37,9 +37,15 @@ object TwProactiveEngine {
         val prefs = com.twent.data.preferences.DisplayPreferencesManager.getInstance(context)
         val notificationsEnabled = runCatching { prefs.enableReplyNotification.first() }.getOrDefault(false)
         val appInForeground = com.twent.core.application.ActivityLifecycleManager.getCurrentActivity() != null
-        if (!notificationsEnabled || appInForeground) {
-            AppLogger.d(TAG, "Proactive notify skipped: enabled=$notificationsEnabled foreground=$appInForeground")
-            return
+        // Notify only when the user can actually see it: toggle on, app backgrounded,
+        // OS-level notifications allowed. Evaluation + staging ALWAYS run so watches
+        // observably fire (gate history, staged runs, Bots & Tasks) even mid-chat.
+        val osNotifyEnabled = try {
+            NotificationManagerCompat.from(context.applicationContext).areNotificationsEnabled()
+        } catch (_: Exception) { false }
+        val notifyAllowed = notificationsEnabled && !appInForeground && osNotifyEnabled
+        if (!notifyAllowed) {
+            AppLogger.d(TAG, "Proactive notify suppressed: enabled=$notificationsEnabled foreground=$appInForeground os=$osNotifyEnabled (evaluate+stage continue)")
         }
 
         val ledger = TwLedgerStore.getInstance(context)
@@ -73,12 +79,17 @@ object TwProactiveEngine {
                                     extra = mapOf("silence" to fire.isSilenceFire.toString(), "ask" to (gateDecision.decision == GateDecision.ASK).toString())
                                 ).id
                             } catch (_: Exception) { null }
-                            sendWatchNotification(context, notificationManager, watch, fire.isSilenceFire, gateDecision.decision == GateDecision.ASK, stagedId)
-                            watchManager.markNotified(watch.id)
+                            if (notifyAllowed) {
+                                sendWatchNotification(context, notificationManager, watch, fire.isSilenceFire, gateDecision.decision == GateDecision.ASK, stagedId)
+                                watchManager.markNotified(watch.id)
+                            } else {
+                                // Staged but NOT marked notified — a later background tick delivers the ping.
+                                AppLogger.d(TAG, "Watch '${watch.title}' fired+staged (${stagedId?.take(8)}), notify deferred (toggle/foreground/OS)")
+                            }
                         } catch (e: Exception) {
                             AppLogger.e(TAG, "Failed to send watch notif", e)
                         }
-                        return // only one notification per evaluation
+                        if (notifyAllowed) return // only one notification per evaluation
                     }
                     GateDecision.DEFER -> {
                         AppLogger.d(TAG, "Watch ${watch.title} DEFERRED: ${gateDecision.reason}")
@@ -92,10 +103,10 @@ object TwProactiveEngine {
             if (fires.isNotEmpty()) return // all fires were DEFER/SILENCE — auditable, no fallback
         }
 
-        // Fallback: legacy follow-up manager for non-migrated data
+        // Fallback: legacy follow-up manager for non-migrated data (notify only if allowed)
         val manager = TwFollowUpManager.getInstance(context)
         val due = withContext(Dispatchers.IO) { manager.getDueNow(topK = MAX_NOTIFY_PER_EVALUATION) }
-        if (due.isNotEmpty()) {
+        if (due.isNotEmpty() && notifyAllowed) {
             val fu = due.first()
             val notificationManager = NotificationManagerCompat.from(context.applicationContext)
             try { ensureChannel(context) } catch (_: Exception) {}
@@ -109,7 +120,7 @@ object TwProactiveEngine {
         }
 
         val upcoming = withContext(Dispatchers.IO) { memoryUpcoming(context) }
-        if (upcoming.isNotEmpty()) {
+        if (upcoming.isNotEmpty() && notifyAllowed) {
             val item = upcoming.first()
             val notificationManager = NotificationManagerCompat.from(context.applicationContext)
             try { ensureChannel(context) } catch (_: Exception) {}
@@ -121,8 +132,8 @@ object TwProactiveEngine {
             return
         }
 
-        // Staged-run drain before declaring silence: surface pending operator runs (6h cooldown).
-        drainStagedSummary(context)
+        // Staged-run drain before declaring silence: surface pending operator runs (6h cooldown, notify only if allowed).
+        if (notifyAllowed) drainStagedSummary(context)
 
         AppLogger.d(TAG, "Proactive scan: nothing due (watches=${fires.size}, ledger=${ledgerCommits.size})")
     }
@@ -162,7 +173,7 @@ object TwProactiveEngine {
                 .setContentTitle("Twent — tasks ready to run")
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setOngoing(false)
                 .setAutoCancel(true)
@@ -206,11 +217,16 @@ object TwProactiveEngine {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java)
             val existing = manager.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
+            // Watch fires must actually alert (heads-up), not whisper: DEFAULT importance.
+            // Channels created by older builds stay LOW unless deleted + recreated.
+            if (existing == null || existing.importance < NotificationManager.IMPORTANCE_DEFAULT) {
+                if (existing != null) {
+                    try { manager.deleteNotificationChannel(CHANNEL_ID) } catch (_: Exception) {}
+                }
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     "Twent Proactive",
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
                     description = "Follow-up reminders and proactive nudges"
                 }
@@ -280,7 +296,7 @@ object TwProactiveEngine {
             .setContentTitle(if (isSilence) "Twent — silence watch fired" else "Twent")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOngoing(false)
             .setAutoCancel(true)

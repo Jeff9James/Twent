@@ -101,7 +101,7 @@ class TwConversationLoop(private val context: Context) {
                 "tw_dependents" to "LIST DEPENDENTS: given a memory id or title, return all memories compiled from it (ghost-inference discovery).",
                 "tw_belief" to "Show belief projection: computed view of all non-superseded memories ranked by importance*decayScore.",
                 "tw_purge" to "PURGE PAYLOAD: destroy observed bytes for a memory, keep digest and citations (data minimization).",
-                "tw_watch_add" to "Add a Watch: durable attention state. Params: title, description, predicate, silence_after_ms, priority, tags.",
+                "tw_watch_add" to "Add a Watch: durable attention state that posts a real phone notification. Params: title, description, predicate, silence_after_ms, priority, tags. Contract: evaluated on background ticks (~10 min, app backgrounded, reply-notifications ON, OS notifications allowed); ACT/ASK fires post a Twent notification + stage the run for tap-to-execute; live state visible in Bots & Tasks > Watches (orange).", 
                 "tw_watch_list" to "List all watches and their fire status evaluated against the ledger.",
                 "tw_watch_fire" to "Evaluate watches now against the ledger stream and show fires.",
                 "tw_gate_history" to "Show recent action-gate decisions (ACT/ASK/DEFER/SILENCE) — auditable silence evidence.",

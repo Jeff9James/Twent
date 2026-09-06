@@ -113,6 +113,9 @@ fun TasksPage(
     var bots by remember { mutableStateOf<List<Bot>>(emptyList()) }
     var runs by remember { mutableStateOf<List<AgentRun>>(emptyList()) }
     var pendingApprovals by remember { mutableStateOf<List<ApprovalRequest>>(emptyList()) }
+    var watches by remember { mutableStateOf<List<com.twent.api.chat.brain.ledger.WatchDefinition>>(emptyList()) }
+    var firedWatchIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var watchToCancel by remember { mutableStateOf<com.twent.api.chat.brain.ledger.WatchDefinition?>(null) }
     var showCreateForm by remember { mutableStateOf(false) }
     var botToEdit by remember { mutableStateOf<Bot?>(null) }
     var botToDelete by remember { mutableStateOf<Bot?>(null) }
@@ -147,6 +150,15 @@ fun TasksPage(
         pendingApprovals = approvalRepository.listPending().getOrNull().orEmpty()
         val runRepo = com.twent.core.agentrun.AgentRunRepository.getInstance(context)
         runs = runRepo.listRuns(limit = 1000).getOrNull().orEmpty()
+        // Watches: durable attention state + live fire evaluation (orange section below)
+        try {
+            val wm = com.twent.api.chat.brain.TwWatchManager.getInstance(context)
+            watches = wm.getAll().filter { it.status != "CANCELLED" }
+            firedWatchIds = try {
+                val commits = com.twent.api.chat.brain.ledger.TwLedgerStore.getInstance(context).readAll()
+                wm.evaluate(commits).map { it.watchId }.toSet()
+            } catch (_: Exception) { emptySet() }
+        } catch (_: Exception) { }
     }
 
     Scaffold(
@@ -167,6 +179,12 @@ fun TasksPage(
                 approvals = pendingApprovals,
                 bots = bots.associateBy { it.id },
                 onRespond = { approvalToRespond = it },
+            )
+
+            WatchesSection(
+                watches = watches,
+                firedWatchIds = firedWatchIds,
+                onCancel = { watchToCancel = it },
             )
 
             ViewModeBar(
@@ -356,6 +374,32 @@ fun TasksPage(
     approvalToRespond?.let { approval ->
         ApprovalResponseDialog(approval = approval, onDismiss = { approvalToRespond = null })
     }
+    watchToCancel?.let {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { watchToCancel = null },
+            title = { Text("Cancel watch?") },
+            text = {
+                Text("'${it.title}' will stop monitoring. Past gate decisions remain in history for reference.")
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                com.twent.api.chat.brain.TwWatchManager.getInstance(context)
+                                    .updateStatus(it.id, "CANCELLED")
+                            } catch (_: Exception) {}
+                            reloadSignal.value++
+                        }
+                        watchToCancel = null
+                    },
+                ) { Text("Cancel watch", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { watchToCancel = null }) { Text("Keep") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -416,6 +460,110 @@ private fun ViewModeBar(
             }
         }
     }
+}
+
+/** Distinct indicator color for watches — bots use primary, subagent runs use status colors. */
+private val WatchOrange = Color(0xFFF57C00)
+
+/**
+ * Watches section — durable attention state with live fire evaluation.
+ * Orange throughout so watches never read as bots (primary) or runs (status colors).
+ * FIRED = predicate matched or silence window expired; the background tick (~10 min,
+ * app backgrounded, notifications on) then posts the ping + stages the run.
+ */
+@Composable
+private fun WatchesSection(
+    watches: List<com.twent.api.chat.brain.ledger.WatchDefinition>,
+    firedWatchIds: Set<String>,
+    onCancel: (com.twent.api.chat.brain.ledger.WatchDefinition) -> Unit,
+) {
+    if (watches.isEmpty()) return
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Schedule, contentDescription = null, tint = WatchOrange)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "Watches (${watches.size})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = WatchOrange,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        watches.sortedWith(
+            compareByDescending<com.twent.api.chat.brain.ledger.WatchDefinition> { it.id in firedWatchIds }
+                .thenByDescending { it.priority }
+        ).forEach { watch ->
+            val fired = watch.id in firedWatchIds
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (fired) WatchOrange.copy(alpha = 0.14f)
+                    else MaterialTheme.colorScheme.surface,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier.size(10.dp).clip(CircleShape)
+                            .background(if (fired) WatchOrange else WatchOrange.copy(alpha = 0.45f)),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(watch.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            watchStatusLine(watch, fired),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        color = if (fired) WatchOrange.copy(alpha = 0.2f)
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.small,
+                    ) {
+                        Text(
+                            if (fired) "FIRED" else watch.status,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (fired || watch.status == "OPEN") WatchOrange
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    if (watch.status == "OPEN" || watch.status == "SNOOZED") {
+                        IconButton(onClick = { onCancel(watch) }) {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = "Cancel ${watch.title}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun watchStatusLine(
+    watch: com.twent.api.chat.brain.ledger.WatchDefinition,
+    fired: Boolean,
+): String {
+    if (fired) return "Firing now — ping + staged run on next background tick (app backgrounded)"
+    if (watch.status != "OPEN") return "Status ${watch.status.lowercase()}"
+    val silence = watch.silenceWindowMs
+    if (silence != null && silence > 0) {
+        val remainingMs = (watch.createdAt + silence) - System.currentTimeMillis()
+        if (remainingMs <= 0) return "Silence window expired — fires next background tick"
+        val mins = (remainingMs / 60_000L).coerceAtLeast(1L)
+        return if (mins >= 60) "Silence watch — fires if quiet for ${mins / 60}h ${mins % 60}m more"
+        else "Silence watch — fires if quiet for ${mins}m more"
+    }
+    return "Predicate '${watch.predicate}' — fires on match"
 }
 
 @Composable
