@@ -359,13 +359,21 @@ data class TwBrainState(
         // Superseded entries excluded — ghost inferences must not bleed through (Ashwin prediction b).
         if (memory.memories.isNotEmpty()) {
             sb.appendLine("\n[MEMORY scope=user>preference>task]")
+            sb.appendLine("  CONFLICT RULE: if two entries disagree, the NEWEST (see age tag) is current — answer from it and offer tw_supersede on the older.")
+            val nowMs = System.currentTimeMillis()
             for (entry in memory.memories
                 .filter { it.supersededBy == null }
                 .sortedWith(compareBy<TwMemoryEntry> { MemoryScopes.rank(it.scope) }
                     .thenByDescending { it.importance })
                 .take(15)
             ) {
-                val line = "  [${MemoryScopes.normalize(entry.scope)}] ${entry.title}: ${entry.content}"
+                val ageDays = ((nowMs - entry.createdAt) / 86_400_000L).coerceAtLeast(0L)
+                val age = when {
+                    ageDays < 1 -> "today"
+                    ageDays == 1L -> "1d ago"
+                    else -> "${ageDays}d ago"
+                }
+                val line = "  [${MemoryScopes.normalize(entry.scope)}|$age] ${entry.title}: ${entry.content}"
                 if (sb.length + line.length > MEMORY_CAP) break
                 sb.appendLine(line)
             }

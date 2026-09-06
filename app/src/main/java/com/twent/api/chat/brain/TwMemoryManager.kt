@@ -216,10 +216,13 @@ class TwMemoryManager(private val context: Context) {
         val memory = loadMemory()
 
         // ── Conflict Resolution ────────────────────────────────────────
-        // If this memory strongly overlaps with an existing one, supersede it
-        val resolvedSupersede = resolveConflict(title, content, memory.memories)
+        // If this memory strongly overlaps with an existing one, supersede it.
+        // The new entry's id is minted first so supersededBy links to a real entry.
+        val entryId = UUID.randomUUID().toString()
+        val resolvedSupersede = resolveConflict(title, content, category, memory.memories, entryId)
 
         val entry = TwMemoryEntry(
+            id = entryId,
             title = title,
             content = content,
             category = category,
@@ -245,13 +248,12 @@ class TwMemoryManager(private val context: Context) {
      * If a new memory has >60% word overlap with an existing one, mark the old as superseded.
      * Returns the new memory's ID so the old one points to it, or null if no conflict.
      */
-    private fun resolveConflict(title: String, content: String, existing: MutableList<TwMemoryEntry>): String? {
+    private fun resolveConflict(title: String, content: String, category: String, existing: MutableList<TwMemoryEntry>, newId: String): String? {
         val newWords = (title.lowercase().split("\\W+".toRegex()) + content.lowercase().split("\\W+".toRegex()))
             .filter { it.length > 3 }
             .toSet()
         if (newWords.isEmpty()) return null
 
-        val newId = UUID.randomUUID().toString()
         for (entry in existing) {
             if (entry.supersededBy != null) continue // already superseded
             val existingWords = (entry.title.lowercase().split("\\W+".toRegex()) +
@@ -263,6 +265,18 @@ class TwMemoryManager(private val context: Context) {
             val maxSize = maxOf(newWords.size, existingWords.size)
             if (maxSize > 0 && overlap / maxSize > 0.6f) {
                 entry.supersededBy = newId
+            }
+        }
+        // Revision backstop: explicit revision markers ("actually", "now I", "change to",
+        // "correction", "instead") + same category + a single active candidate in that
+        // category → the user is revising it, even with zero word overlap
+        // ("I'm vegetarian" → "Actually I eat fish now").
+        val combined = "$title $content".lowercase()
+        val revised = listOf("actually", "correction", "change to", "instead", "now i ", "now i'm ").any { combined.contains(it) }
+        if (revised) {
+            val candidates = existing.filter { it.supersededBy == null && it.category == category }
+            if (candidates.size == 1) {
+                candidates.first().supersededBy = newId
             }
         }
         return null // the new entry itself is never superseded
@@ -597,9 +611,11 @@ class TwMemoryManager(private val context: Context) {
                 score = e.importance * e.decayScore,
                 provenance = e.provenance,
                 payloadDigest = e.payloadDigest,
-                scope = MemoryScopes.normalize(e.scope)
+                scope = MemoryScopes.normalize(e.scope),
+                createdAt = e.createdAt
             )
-        }.sortedByDescending { it.score }.take(topK)
+        }.sortedWith(compareByDescending<com.twent.api.chat.brain.ledger.BeliefEntry> { it.score }
+            .thenByDescending { it.createdAt }).take(topK)
         return com.twent.api.chat.brain.ledger.BeliefProjection(
             entries = entries,
             computedAt = System.currentTimeMillis(),

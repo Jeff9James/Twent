@@ -117,6 +117,7 @@ object TwAutoRememberProcessor {
         appendLine("For each admitted item, decide the action:")
         appendLine("  create — new durable fact (admission_utility >= 0.4)")
         appendLine("  update — new details supersede or extend existing memory (set old_title, carries provenance parentIds)")
+        appendLine("  REVISION RULE: 'actually', 'now', 'correction', 'change to', 'instead' mean the user is REVISING an existing memory — emit update with old_title copied EXACTLY from EXISTING MEMORIES. Never create a second entry on the same topic.")
         appendLine("  delete — existing memory no longer relevant (set old_title)")
         appendLine()
         appendLine("Also emit watches for procedural commitments (the scratchpad):")
@@ -376,9 +377,14 @@ object TwAutoRememberProcessor {
                         val targetTitle = op.old_title.ifBlank { op.title }
                         if (targetTitle.isNotBlank() && op.content.isNotBlank()) {
                             val brain = memoryManager.loadMemory()
-                            val found = brain.memories.find {
-                                it.title == targetTitle || it.id == targetTitle
-                            }
+                            // Fuzzy target resolution: exact id -> exact title (ignore-case) ->
+                            // contains-either-way -> BM25 same-topic fallback. Update must win over create.
+                            val found = brain.memories.find { it.id == targetTitle }
+                                ?: brain.memories.find { it.supersededBy == null && it.title.equals(targetTitle, ignoreCase = true) }
+                                ?: brain.memories.filter { it.supersededBy == null }.find { e ->
+                                    e.title.contains(targetTitle, ignoreCase = true) || targetTitle.contains(e.title, ignoreCase = true)
+                                }
+                                ?: memoryManager.searchMemories(targetTitle, topK = 1).firstOrNull()
                             if (found != null) {
                                 // Replace the entry with updated content — same params as tw_remember
                                 val updatedEntry = found.copy(

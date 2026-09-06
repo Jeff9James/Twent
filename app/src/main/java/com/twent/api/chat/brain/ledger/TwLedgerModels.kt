@@ -136,5 +136,6 @@ data class BeliefEntry(
     val score: Float, // importance * decayScore
     val provenance: Provenance? = null,
     val payloadDigest: String? = null,
-    val scope: String = "preference" // task|preference|user — Instinct 3-level memory
+    val scope: String = "preference", // task|preference|user — Instinct 3-level memory
+    val createdAt: Long = 0L // recency tiebreak: equal scores → newest first
 )

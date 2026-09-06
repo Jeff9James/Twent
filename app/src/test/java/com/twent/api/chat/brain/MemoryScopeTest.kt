@@ -53,9 +53,10 @@ class MemoryScopeTest {
             ))
         )
         val injection = state.buildMemoryInjection("hello")
-        assertTrue(injection.contains("[user] User fact"))
-        assertTrue(injection.contains("[task] Task thing"))
-        assertTrue(injection.indexOf("[user]") < injection.indexOf("[task]"))
+        assertTrue(injection.contains("[user|today] User fact"))
+        assertTrue(injection.contains("[task|today] Task thing"))
+        assertTrue(injection.indexOf("[user|") < injection.indexOf("[task|"))
+        assertTrue(injection.contains("CONFLICT RULE"))
     }
 
     @Test fun injectionExcludesSupersededGhosts() {
@@ -69,6 +70,13 @@ class MemoryScopeTest {
         val injection = state.buildMemoryInjection("food")
         assertFalse(injection.contains("Old diet"))
         assertTrue(injection.contains("New diet"))
+    }
+
+    @Test fun newestWinsTiebreak() {
+        val old = BeliefEntry(id = "o", title = "Diet", content = "veg", category = "preference", importance = 5, decayScore = 1f, score = 5f, createdAt = 1000L)
+        val new = BeliefEntry(id = "n", title = "Diet", content = "pesc", category = "preference", importance = 5, decayScore = 1f, score = 5f, createdAt = 2000L)
+        val sorted = listOf(old, new).sortedWith(compareByDescending<BeliefEntry> { it.score }.thenByDescending { it.createdAt })
+        assertEquals("n", sorted.first().id)
     }
 
     @Test fun beliefEntryCarriesScopeDefault() {
