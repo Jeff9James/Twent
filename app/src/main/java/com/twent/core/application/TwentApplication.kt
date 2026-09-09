@@ -27,6 +27,7 @@ import com.twent.core.chat.AIMessageManager
 import com.twent.core.config.SystemPromptConfig
 import com.twent.core.tools.AIToolHandler
 import com.twent.core.tools.system.AndroidShellExecutor
+import com.twent.core.tools.system.ShizukuAuthorizer
 import com.twent.core.tools.system.Terminal
 import com.twent.data.backup.RoomDatabaseBackupPreferences
 import com.twent.data.backup.RoomDatabaseBackupScheduler
@@ -159,6 +160,9 @@ class TwentApplication : Application(), ImageLoaderFactory, WorkConfiguration.Pr
         // initializeAndroidShellExecutorcontext
         AndroidShellExecutor.setContext(applicationContext)
         AppLogger.d(TAG, "【startwhen】AndroidShellExecutorinitializedone - ${System.currentTimeMillis() - startTime}ms")
+
+        // Shizuku binder listeners + initial state check (elevated automation channel)
+        runCatching { ShizukuAuthorizer.initialize() }
 
         ShowerEnvironment.shellRunner = TwentShowerShellRunner
         AppLogger.d(TAG, "【startwhen】ShowerEnvironment.shellRunner alreadyconfiguration - ${System.currentTimeMillis() - startTime}ms")

@@ -7,6 +7,8 @@ import android.os.SystemClock
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import com.twent.features.guide.GuideOverlayController
+import com.twent.core.tools.system.AndroidPermissionLevel
+import com.twent.data.preferences.androidPermissionPreferences
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
@@ -71,10 +73,29 @@ class AgentAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         AgentLog.init(this)
-        driver = UiDriver(this)
+        driver = selectDriver()
         overlay = OverlayController(this)
         guideOverlay = GuideOverlayController(this)
         instance = this
+    }
+
+    /**
+     * Picks the automation driver from the stored permission level.
+     * SHIZUKU installs [ShellUiDriver] (a11y observation + shell-backed
+     * taps/swipes with per-call fallback); anything else keeps the plain
+     * [UiDriver] so cold installs are untouched.
+     */
+    private fun selectDriver(): UiDriver {
+        return try {
+            if (androidPermissionPreferences.getPreferredPermissionLevelSync() ==
+                    AndroidPermissionLevel.SHIZUKU) {
+                ShellUiDriver(this)
+            } else {
+                UiDriver(this)
+            }
+        } catch (_: Exception) {
+            UiDriver(this)
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

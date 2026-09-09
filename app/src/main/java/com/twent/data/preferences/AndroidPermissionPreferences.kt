@@ -103,6 +103,15 @@ class AndroidPermissionPreferences(private val context: Context) {
     }
 
     /**
+     * Synchronous preferred-level read (SharedPreferences backup only, no
+     * DataStore blocking). Safe to call from the main thread / service startup.
+     */
+    fun getPreferredPermissionLevelSync(): AndroidPermissionLevel? {
+        val savedLevel = prefs.getString(KEY_PERMISSION_LEVEL, null) ?: return null
+        return AndroidPermissionLevel.fromString(savedLevel)
+    }
+
+    /**
      */
     fun savePreferredPermissionLevelSync(permissionLevel: AndroidPermissionLevel) {
         AppLogger.d(TAG, "Saving preferred permission level (sync): $permissionLevel")

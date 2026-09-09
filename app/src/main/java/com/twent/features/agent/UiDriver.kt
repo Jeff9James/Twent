@@ -38,7 +38,7 @@ enum class TextInputResult {
     FAILED,
 }
 
-class UiDriver(private val service: AccessibilityService) {
+open class UiDriver(protected val service: AccessibilityService) {
 
     private val root: AccessibilityNodeInfo?
         get() = service.rootInActiveWindow
@@ -82,8 +82,8 @@ class UiDriver(private val service: AccessibilityService) {
 
     // ---- Global actions ------------------------------------------------------
 
-    fun pressBack(): Boolean = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-    fun pressHome(): Boolean = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+    open suspend fun pressBack(): Boolean = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+    open suspend fun pressHome(): Boolean = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
 
     // ---- Waiting -------------------------------------------------------------
 
@@ -181,7 +181,7 @@ class UiDriver(private val service: AccessibilityService) {
 
     // ---- Acting --------------------------------------------------------------
 
-    fun click(node: AccessibilityNodeInfo?): Boolean {
+    open suspend fun click(node: AccessibilityNodeInfo?): Boolean {
         var n = node
         while (n != null) {
             if (n.isClickable && n.isEnabled) {
@@ -207,7 +207,7 @@ class UiDriver(private val service: AccessibilityService) {
     }
 
     /** Submits the current text field (keyboard "enter"/"search"). API 30+. */
-    fun pressImeAction(node: AccessibilityNodeInfo?): Boolean {
+    open suspend fun pressImeAction(node: AccessibilityNodeInfo?): Boolean {
         val target = node ?: findNode { it.isEditable && it.isFocused } ?: findNode { it.isEditable }
         ?: return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -234,7 +234,7 @@ class UiDriver(private val service: AccessibilityService) {
      * for the text (web trees update asynchronously after input);
      * ACTION_SET_TEXT's return value alone is never trusted.
      */
-    suspend fun typeText(node: AccessibilityNodeInfo?, value: String): TextInputResult {
+    open suspend fun typeText(node: AccessibilityNodeInfo?, value: String): TextInputResult {
         if (node == null || value.isEmpty()) return TextInputResult.FAILED
         node.refresh()
 
@@ -296,7 +296,7 @@ class UiDriver(private val service: AccessibilityService) {
     }
 
     /** True when [value] appears in the tree — scoped to the focused field first, global fallback. */
-    private fun textLanded(value: String): Boolean {
+    protected fun textLanded(value: String): Boolean {
         if (value.isEmpty()) return true
         // The typed text usually lands on the focused editable or its children.
         findNode { it.isEditable && it.isFocused }?.let { focused ->
@@ -328,12 +328,12 @@ class UiDriver(private val service: AccessibilityService) {
     }
 
     /** Polls [textLanded] until the web a11y tree reflects the typed text. */
-    private suspend fun textLandedEventually(value: String, timeoutMs: Long = 2_500): Boolean =
+    protected suspend fun textLandedEventually(value: String, timeoutMs: Long = 2_500): Boolean =
         awaitResult(timeoutMs, 150) { if (textLanded(value)) true else null } ?: false
 
     // ---- Gestures (coordinate-based, for custom-rendered screens) -------------
 
-    suspend fun tapAt(x: Int, y: Int): Boolean {
+    open suspend fun tapAt(x: Int, y: Int): Boolean {
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
         // Strokes shorter than the system tap timeout are silently dropped on
         // some devices (see CTS GestureUtils) — never go below it.
@@ -377,7 +377,7 @@ class UiDriver(private val service: AccessibilityService) {
         return best
     }
 
-    suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long = 300): Boolean {
+    open suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long = 300): Boolean {
         val path = Path().apply {
             moveTo(x1.toFloat(), y1.toFloat())
             lineTo(x2.toFloat(), y2.toFloat())

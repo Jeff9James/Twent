@@ -334,6 +334,10 @@ dependencies {
     // Navigation Compose
     implementation(libs.navigation.compose)
 
+    // Shizuku: ADB-level shell channel for faster agent UI automation
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+
     // WorkManager for scheduled workflows
     implementation(libs.work.runtime.ktx)
 

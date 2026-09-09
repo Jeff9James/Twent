@@ -39,6 +39,10 @@ import com.twent.ui.main.screens.Screen
 import com.twent.ui.main.screens.ScreenNavigationHandler
 import com.twent.ui.features.demo.components.PermissionLevelCard
 import com.twent.ui.features.demo.viewmodel.ShizukuDemoViewModel
+import com.twent.core.tools.system.AndroidPermissionLevel
+import com.twent.core.tools.system.ShizukuAuthorizer
+import com.twent.core.tools.system.shell.ShellExecutorFactory
+import com.twent.data.preferences.androidPermissionPreferences
 import com.twent.ui.twent.components.*
 import com.twent.ui.twent.components.TwentSpacing
 import com.twent.ui.theme.*
@@ -125,8 +129,21 @@ fun ShizukuDemoScreen(
         viewModel.initializeAsync(context)
     }
 
+    // Shizuku elevated-automation state (local: status chip only, no setup guide).
+    var shizukuActive by remember { mutableStateOf(false) }
+    var shizukuElevated by remember { mutableStateOf(false) }
+    fun refreshShizuku() {
+        shizukuActive = ShizukuAuthorizer.isShizukuServiceRunning() &&
+                ShizukuAuthorizer.hasShizukuPermission()
+        shizukuElevated = runCatching {
+            androidPermissionPreferences.getPreferredPermissionLevelSync() ==
+                    AndroidPermissionLevel.SHIZUKU
+        }.getOrDefault(false)
+    }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         scope.launch(Dispatchers.IO) { viewModel.refreshStatus(context) }
+        scope.launch(Dispatchers.IO) { refreshShizuku() }
     }
 
     TwentScreenPadding {
@@ -216,6 +233,35 @@ fun ShizukuDemoScreen(
                                 context.startActivity(intent)
                             } catch (e: Exception) {
                                 Toast.makeText(context, context.getString(R.string.cannot_open_accessibility_settings), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    )
+
+                    PermissionCard(
+                        name = "Shizuku",
+                        description = if (shizukuActive && shizukuElevated) "Faster automation · On"
+                            else "Faster automation · Off",
+                        icon = Icons.Outlined.Bolt,
+                        isGranted = shizukuActive && shizukuElevated,
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                if (!ShizukuAuthorizer.isShizukuServiceRunning() ||
+                                        !ShizukuAuthorizer.hasShizukuPermission()) {
+                                    // System permission dialog only; no in-app setup guide.
+                                    ShizukuAuthorizer.requestShizukuPermission {
+                                        scope.launch(Dispatchers.IO) { refreshShizuku() }
+                                    }
+                                } else {
+                                    val prefs = androidPermissionPreferences
+                                    val current = prefs.getPreferredPermissionLevelSync()
+                                    if (current == AndroidPermissionLevel.SHIZUKU) {
+                                        prefs.savePreferredPermissionLevel(AndroidPermissionLevel.ACCESSIBILITY)
+                                    } else {
+                                        prefs.savePreferredPermissionLevel(AndroidPermissionLevel.SHIZUKU)
+                                    }
+                                    ShellExecutorFactory.clearCache()
+                                }
+                                refreshShizuku()
                             }
                         }
                     )

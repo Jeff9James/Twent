@@ -2,13 +2,14 @@ package com.twent.core.tools.system
 
 /**
  * Defines the permission level for the app.
- * - ACCESSIBILITY: Accessibility service permissions (default and only level)
- *
- * All root, adb, shizuku, standard, debugger, and admin permission levels have been removed.
- * Accessibility is now the default and only permission level.
+ * - ACCESSIBILITY: Accessibility service permissions (default)
+ * - SHIZUKU: ADB-level shell via the Shizuku service. Powers the elevated
+ *   overlay-agent automation path ([com.twent.features.agent.ShellUiDriver]):
+ *   observation stays on accessibility, physical actions go through Shizuku.
  */
 enum class AndroidPermissionLevel {
-    ACCESSIBILITY; // Accessibility service permissions (default)
+    ACCESSIBILITY, // Accessibility service permissions (default)
+    SHIZUKU; // ADB-level shell via Shizuku (opt-in elevated automation)
 
     companion object {
         /**
@@ -17,7 +18,10 @@ enum class AndroidPermissionLevel {
          * @return Corresponding permission level, defaults to ACCESSIBILITY if unrecognized
          */
         fun fromString(value: String?): AndroidPermissionLevel {
-            return ACCESSIBILITY
+            return when (value?.uppercase()) {
+                "SHIZUKU" -> SHIZUKU
+                else -> ACCESSIBILITY
+            }
         }
     }
 }

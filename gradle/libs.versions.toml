@@ -47,6 +47,7 @@ room = "2.7.2"
 commons-compress-v2 = "1.24.0"
 junrar = "7.5.5"
 navigation-compose = "2.7.7"
+shizuku = "13.1.5"
 okhttp = "4.12.0"
 jsoup = "1.16.2"
 datastore = "1.0.0"
@@ -173,6 +174,10 @@ junrar = { group = "com.github.junrar", name = "junrar", version.ref = "junrar" 
 
 # Navigation
 navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation-compose" }
+
+# Shizuku (system-privilege shell channel; SUI deliberately not used)
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 
 # Network
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }

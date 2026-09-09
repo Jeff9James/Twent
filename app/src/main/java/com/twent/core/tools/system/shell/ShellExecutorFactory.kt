@@ -9,52 +9,91 @@ class ShellExecutorFactory {
     companion object {
         private const val TAG = "ShellExecutorFactory"
 
-        private var executor: ShellExecutor? = null
+        // Executors keyed by level so a mode change never serves a stale backend.
+        private val executors = mutableMapOf<AndroidPermissionLevel, ShellExecutor>()
 
         /**
          * @param context Androidcontext
          */
         fun getExecutor(context: Context, permissionLevel: AndroidPermissionLevel): ShellExecutor {
-            executor?.let {
+            executors[permissionLevel]?.let {
                 return it
             }
 
-            val newExecutor = AccessibilityShellExecutor(context)
+            val newExecutor =
+                    when (permissionLevel) {
+                        AndroidPermissionLevel.SHIZUKU -> ShizukuShellExecutor(context.applicationContext)
+                        AndroidPermissionLevel.ACCESSIBILITY -> AccessibilityShellExecutor(context.applicationContext)
+                    }
             newExecutor.initialize()
-            executor = newExecutor
+            executors[permissionLevel] = newExecutor
 
             return newExecutor
         }
 
         /**
+         * Highest-privilege executor whose permission is actually granted.
+         * SHIZUKU is preferred when live; otherwise falls back to ACCESSIBILITY.
          * @param context Androidcontext
          */
         fun getHighestAvailableExecutor(
                 context: Context
         ): Pair<ShellExecutor, ShellExecutor.PermissionStatus> {
-            val exec = getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
-            val permStatus = exec.hasPermission()
-            return Pair(exec, permStatus)
+            val levels =
+                    listOf(
+                            AndroidPermissionLevel.SHIZUKU,
+                            AndroidPermissionLevel.ACCESSIBILITY
+                    )
+
+            for (level in levels) {
+                val executor = getExecutor(context, level)
+                val permStatus = executor.hasPermission()
+
+                if (executor.isAvailable() && permStatus.granted) {
+                    AppLogger.d(TAG, "Found highest available executor: ${executor.getPermissionLevel()}")
+                    return Pair(executor, permStatus)
+                }
+            }
+
+            AppLogger.d(TAG, "No available executor found, falling back to ACCESSIBILITY")
+            val fallback = getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
+            return Pair(fallback, fallback.hasPermission())
         }
 
         /**
          * @param context Androidcontext
          */
         fun getUserPreferredExecutor(context: Context): ShellExecutor {
-            return getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
+            try {
+                val preferredLevel = androidPermissionPreferences.getPreferredPermissionLevel()
+                val actualLevel = preferredLevel ?: AndroidPermissionLevel.ACCESSIBILITY
+                return getExecutor(context, actualLevel)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Error getting preferred permission level, falling back to ACCESSIBILITY", e)
+                return getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
+            }
         }
 
         /**
          * @param context Androidcontext
          */
         fun getHighestAvailableExecutorLegacy(context: Context): ShellExecutor {
-            return getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
+            val (executor, _) = getHighestAvailableExecutor(context)
+            return executor
         }
 
         /**
+         * Clears cached executors so a mode change takes effect.
+         * @param permissionLevel level to evict, or null for all.
          */
         fun clearCache(permissionLevel: AndroidPermissionLevel? = null) {
-            AppLogger.d(TAG, "Cleared executor cache")
+            if (permissionLevel != null) {
+                executors.remove(permissionLevel)
+                AppLogger.d(TAG, "Cleared executor cache for level: $permissionLevel")
+            } else {
+                executors.clear()
+                AppLogger.d(TAG, "Cleared all cached executors")
+            }
         }
 
         /**
@@ -64,9 +103,10 @@ class ShellExecutorFactory {
                 context: Context
         ): Map<AndroidPermissionLevel, Pair<ShellExecutor, ShellExecutor.PermissionStatus>> {
             val result = mutableMapOf<AndroidPermissionLevel, Pair<ShellExecutor, ShellExecutor.PermissionStatus>>()
-            val exec = getExecutor(context, AndroidPermissionLevel.ACCESSIBILITY)
-            val status = exec.hasPermission()
-            result[AndroidPermissionLevel.ACCESSIBILITY] = Pair(exec, status)
+            for (level in AndroidPermissionLevel.entries) {
+                val exec = getExecutor(context, level)
+                result[level] = Pair(exec, exec.hasPermission())
+            }
             return result
         }
     }
