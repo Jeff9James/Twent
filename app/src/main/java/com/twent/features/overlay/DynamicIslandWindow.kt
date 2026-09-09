@@ -47,9 +47,7 @@ import kotlinx.coroutines.launch
  * "ViewTreeLifecycleOwner not found" crash class (which killed the old
  * Compose island) cannot occur. The window is focusable so tapping the field
  * pops the on-screen keyboard; taps outside the pill dismiss the assistant
- * ([MotionEvent.ACTION_OUTSIDE], with window-focus loss and taps on the
- * window's own transparent padding as backups — ACTION_OUTSIDE alone is
- * dropped in rare cases, e.g. while the IME is visible).
+ * ([MotionEvent.ACTION_OUTSIDE]).
  */
 class DynamicIslandWindow(
     private val context: Context,
@@ -77,15 +75,6 @@ class DynamicIslandWindow(
     private var mentionJustPicked = false
 
     private var applyingState = false
-
-    /**
-     * True once the island is in a dismissible post-run state (reply shown or
-     * "Ask Follow Up" input). Window-focus loss only dismisses in this state:
-     * dismissing on every focus flicker would kill the island while the user
-     * is still dictating or while a delegated run brings the chat forward.
-     */
-    private var dismissOnFocusLoss = false
-    private var pillView: FrameLayout? = null
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
 
@@ -201,51 +190,17 @@ class DynamicIslandWindow(
         }
         this.appList = appList
 
-        val newContainer = object : LinearLayout(context.applicationContext) {
-            private val tmpRect = android.graphics.Rect()
-
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                    controller.stop()
-                    return true
-                }
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    // Taps on the window's own transparent padding are INSIDE
-                    // the window bounds, so ACTION_OUTSIDE never fires for
-                    // them — yet there is no pill child to consume them. Treat
-                    // any press outside the pill as an outside tap. The
-                    // @-mention dropdown lives inside this window by design,
-                    // so presses on it must NOT dismiss.
-                    val pill = pillView
-                    if (pill != null && pill.visibility == View.VISIBLE) {
-                        pill.getGlobalVisibleRect(tmpRect)
-                        if (!tmpRect.contains(event.rawX.toInt(), event.rawY.toInt())) {
-                            val list = appList
-                            if (list != null && list.visibility == View.VISIBLE) {
-                                list.getGlobalVisibleRect(tmpRect)
-                                if (tmpRect.contains(event.rawX.toInt(), event.rawY.toInt())) {
-                                    return super.dispatchTouchEvent(event)
-                                }
-                            }
-                            controller.stop()
-                            return true
-                        }
-                    }
-                }
-                return super.dispatchTouchEvent(event)
-            }
-
-            override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
-                super.onWindowFocusChanged(hasWindowFocus)
-                // Backup for OEMs/cases where ACTION_OUTSIDE is never
-                // delivered (IME visible eating the first outside tap,
-                // taps on system UI / another overlay window): losing window
-                // focus means the user tapped away from the island.
-                if (!hasWindowFocus && dismissOnFocusLoss) controller.stop()
-            }
-        }.apply {
+        val newContainer = LinearLayout(context.applicationContext).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0x00000000)
+            setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                    controller.stop()
+                    true
+                } else {
+                    false
+                }
+            }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             isFocusable = true
             isFocusableInTouchMode = true
@@ -263,7 +218,6 @@ class DynamicIslandWindow(
                 },
             )
         }
-        pillView = pill
 
         runCatching { wm.addView(newContainer, islandLayoutParams()) }.onSuccess {
             container = newContainer
@@ -277,8 +231,6 @@ class DynamicIslandWindow(
     fun hide() {
         container?.let { c -> runCatching { wm.removeView(c) } }
         container = null
-        pillView = null
-        dismissOnFocusLoss = false
         editText = null
         barsView = null
         sendButton = null
@@ -297,11 +249,6 @@ class DynamicIslandWindow(
 
         when (state) {
             is VoiceState.Input -> {
-                // Follow-up mode (mic off) is dismissible via focus loss; the
-                // initial wake input keeps the old ACTION_OUTSIDE-only
-                // behaviour so IME/focus flicker can't kill dictation early.
-                dismissOnFocusLoss = !state.listening
-                if (!state.listening) hideKeyboard()
                 result.visibility = View.GONE
                 row.visibility = View.VISIBLE
                 bars.visibility = if (state.listening) View.VISIBLE else View.GONE
@@ -322,7 +269,6 @@ class DynamicIslandWindow(
                 )
             }
             is VoiceState.Result -> {
-                dismissOnFocusLoss = true
                 hideKeyboard()
                 row.visibility = View.GONE
                 bars.visibility = View.GONE
@@ -442,8 +388,8 @@ class DynamicIslandWindow(
     }
 
     /**
-     * Drops the IME and moves focus off the field when the island stops
-     * accepting typing (reply shown / "Ask Follow Up"). A visible keyboard
+     * Drops the IME and moves focus off the field when the reply is shown
+     * (the input row is gone in [VoiceState.Result]). A visible keyboard
      * eats the first outside tap on many OEMs, so ACTION_OUTSIDE never
      * reaches the island and it looks stuck until the second tap.
      */
