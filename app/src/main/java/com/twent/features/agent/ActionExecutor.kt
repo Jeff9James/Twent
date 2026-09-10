@@ -29,8 +29,16 @@ sealed interface ActionOutcome {
 class ActionExecutor(
     private val driver: UiDriver,
     private val observation: ScreenObserver.Observation,
+    private val plan: TaskPlan = TaskPlan(),
+    private val ocrTargets: Map<Int, OcrGrounding.OcrTarget> = emptyMap(),
 ) {
     private val scaler = CoordinateScaler.of(observation)
+
+    /** SafetyNet precondition: is [index] still on this snapshot? */
+    fun hasElement(index: Int): Boolean = observation.elements.containsKey(index)
+
+    /** SafetyNet precondition: is this OCR target still live? */
+    fun hasOcrTarget(index: Int): Boolean = ocrTargets.containsKey(index)
 
     suspend fun execute(name: String, input: JsonObject): ActionOutcome {
         Log.d(TAG, "tool=$name input=$input")
@@ -38,6 +46,9 @@ class ActionExecutor(
             when (name) {
                 "tap" -> tap(intValue(input, "index"))
                 "tap_coordinates" -> tapCoordinates(intValue(input, "x"), intValue(input, "y"))
+                "tap_ocr" -> tapOcr(intValue(input, "index"))
+                "set_plan" -> setPlan(input)
+                "mark_milestone" -> markMilestone(intValue(input, "index"), strValue(input, "status"))
                 "type" -> type(intValue(input, "index"), strValue(input, "text"), boolValue(input, "press_enter"))
                 "scroll" -> scroll(strValue(input, "direction"), intValue(input, "index"))
                 "swipe" -> swipe(intValue(input, "x1"), intValue(input, "y1"), intValue(input, "x2"), intValue(input, "y2"))
@@ -100,6 +111,47 @@ class ActionExecutor(
         AgentLog.log("DISPATCH", "tap model=($x,$y) device=($sx,$sy) via gesture (no clickable node)")
         val ok = driver.tapAt(sx, sy)
         return ActionOutcome.Acted(if (ok) "Tapped ($x, $y)." else "Tap at ($x, $y) failed.")
+    }
+
+    private suspend fun tapOcr(index: Int?): ActionOutcome {
+        if (index == null) return ActionOutcome.Acted("tap_ocr needs an OCR target index.")
+        val target = ocrTargets[index]
+            ?: return ActionOutcome.Acted(
+                "No OCR target [$index]. OCR targets only exist right after a sparse-screen " +
+                    "observation that listed them — re-observe (take_screenshot on a sparse " +
+                    "screen refreshes them) and use a live index.",
+            )
+        val sx = scaleX(target.imageX)
+        val sy = scaleY(target.imageY)
+        val node = driver.clickableNodeAt(sx, sy)
+        if (node != null && driver.click(node)) {
+            AgentLog.log("DISPATCH", "tap_ocr [$index] \"${target.text}\" via node click")
+            return ActionOutcome.Acted("Tapped OCR target [$index] (\"${target.text}\").")
+        }
+        AgentLog.log("DISPATCH", "tap_ocr [$index] model=(${target.imageX},${target.imageY}) device=($sx,$sy) via gesture")
+        val ok = driver.tapAt(sx, sy)
+        return ActionOutcome.Acted(
+            if (ok) "Tapped OCR target [$index] (\"${target.text}\")."
+            else "Tap on OCR target [$index] failed.",
+        )
+    }
+
+    private fun setPlan(input: JsonObject): ActionOutcome {
+        val items = (input["milestones"] as? kotlinx.serialization.json.JsonArray)
+            ?.mapNotNull { (it as? JsonPrimitive)?.content }
+            ?: return ActionOutcome.Acted("set_plan needs a milestones string array.")
+        return ActionOutcome.Acted(plan.replace(items))
+    }
+
+    private fun markMilestone(index: Int?, status: String?): ActionOutcome {
+        if (index == null) return ActionOutcome.Acted("mark_milestone needs an index.")
+        val parsed = when (status?.lowercase()) {
+            "done" -> TaskPlan.Status.DONE
+            "failed" -> TaskPlan.Status.FAILED
+            "active", null -> TaskPlan.Status.ACTIVE
+            else -> return ActionOutcome.Acted("mark_milestone status must be done, failed, or active.")
+        }
+        return ActionOutcome.Acted(plan.mark(index, parsed))
     }
 
     private suspend fun type(index: Int?, text: String?, pressEnter: Boolean?): ActionOutcome {

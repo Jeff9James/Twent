@@ -237,6 +237,17 @@ class AgentOrchestrator(
             observer = ScreenObserver(service),
             service = service,
             onProgress = ::reportProgress,
+            initialProfile = AgentRouter.route(task),
+            onProfileChange = { escalated ->
+                AgentLog.log("PROFILE", "orchestrator notified: now $escalated")
+                reportProgress(
+                    if (escalated == AgentProfile.PRO) {
+                        "This is getting complex — switching to Pro mode…"
+                    } else {
+                        "Switching profile: $escalated."
+                    },
+                )
+            },
         )
         pendingLoop = loop
 

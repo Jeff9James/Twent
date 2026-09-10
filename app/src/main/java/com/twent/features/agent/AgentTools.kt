@@ -158,6 +158,47 @@ object AgentTools {
         )
         add(
             tool(
+                "tap_ocr",
+                "Tap an OCR-derived target by its [9xx] index (listed as 'OCR targets' when the screen is custom-rendered). Same as tap, but for text found by on-device OCR instead of the element list.",
+                buildJsonObject {
+                    putJsonObject("index") {
+                        put("type", "integer")
+                        put("description", "OCR target index, e.g. 901 for [901].")
+                    }
+                },
+                required = listOf("index"),
+            ),
+        )
+        add(
+            tool(
+                "set_plan",
+                "Record the remaining work as 2-8 numbered milestones (Pro runs). The checker verifies them before completion, so keep each milestone observable (e.g. 'Find the fare total on screen').",
+                buildJsonObject {
+                    putJsonObject("milestones") {
+                        put("type", "array")
+                        put("description", "Ordered milestone texts.")
+                        put("items", buildJsonObject { put("type", "string") })
+                    }
+                },
+                required = listOf("milestones"),
+            ),
+        )
+        add(
+            tool(
+                "mark_milestone",
+                "Update one milestone's status once its outcome is visible on screen: done, failed, or active.",
+                buildJsonObject {
+                    putJsonObject("index") { put("type", "integer") }
+                    putJsonObject("status") {
+                        put("type", "string")
+                        putJsonArray("enum", listOf("done", "failed", "active"))
+                    }
+                },
+                required = listOf("index", "status"),
+            ),
+        )
+        add(
+            tool(
                 "ask_user",
                 "Pause and ask the user a question in chat. Required before any payment, booking, purchase, or sending a message on their behalf. The loop resumes with their reply.",
                 buildJsonObject { putJsonObject("question") { put("type", "string") } },

@@ -24,6 +24,8 @@ class AgentLoop(
     private val observer: ScreenObserver,
     private val service: AgentAccessibilityService,
     private val onProgress: suspend (String) -> Unit,
+    initialProfile: AgentProfile = AgentProfile.FLASH,
+    private val onProfileChange: suspend (AgentProfile) -> Unit = {},
 ) {
     private val messages = mutableListOf<ApiMessage>()
     private val systemBlocks = listOf(ContentBlock.text(SYSTEM_PROMPT, cache = true))
@@ -39,6 +41,37 @@ class AgentLoop(
     private var steps = 0
     private val loopDetector = LoopDetector()
 
+    // ---- Flash/Pro hybrid (Artemis Execution Pipeline port) ----
+    private var profile: AgentProfile = initialProfile
+    private val checkpoints = CheckpointStore()
+    private var sparseStreak = 0
+    private var revertsUsed = 0
+    private var proPlanInjected = false
+    private var lastCheckpointPkg: String? = null
+    // ---- Full-parity state ----
+    private var plan = TaskPlan()
+    private var ocrTargets: Map<Int, OcrGrounding.OcrTarget> = emptyMap()
+    private var traceRunId: Long = -1L
+    private var provisionalComplete: ActionOutcome.Complete? = null
+    private var lastStablePkg: String? = null
+
+    /** Reset per-run hybrid state. Called from start() and continueTask(). */
+    private fun resetHybridState(routed: AgentProfile) {
+        profile = routed
+        checkpoints.clear()
+        sparseStreak = 0
+        revertsUsed = 0
+        proPlanInjected = false
+        lastCheckpointPkg = null
+        plan = TaskPlan()
+        ocrTargets = emptyMap()
+        provisionalComplete = null
+        lastStablePkg = null
+    }
+
+    private fun freshExecutor(observation: ScreenObserver.Observation): ActionExecutor =
+        ActionExecutor(service.driver, observation, plan, ocrTargets)
+
     val isAwaitingUser: Boolean get() = pendingAsk != null
 
     /** Cancels the in-flight model request (tap-to-stop). */
@@ -53,7 +86,10 @@ class AgentLoop(
         messages.clear()
         steps = 0
         loopDetector.reset()
+        resetHybridState(initialProfile)
         AgentLog.startRun(task)
+        AgentLog.log("PROFILE", "routed=$profile")
+        traceRunId = TraceDb.startRun(service.applicationContext, task, profile.name)
 
         // Apps with splash screens (Flutter/React Native) expose an empty a11y
         // tree for a while after launch. Re-observe until content appears or the
@@ -73,7 +109,7 @@ class AgentLoop(
         }
         val introShot = if (observation.isSparse) observer.screenshotBase64() else null
 
-        executor = ActionExecutor(service.driver, observation)
+        executor = freshExecutor(observation)
         lastObservationText = observation.text
         AgentLog.log("OBSERVATION step=0", observation.text)
         if (introShot != null) AgentLog.log("SCREENSHOT step=0", "attached (${introShot.length / 1024} KB base64)")
@@ -115,7 +151,7 @@ class AgentLoop(
         pendingAsk = null
         AgentLog.log("RESUME", "user reply: $userReply")
         val observation = observer.observe()
-        executor = ActionExecutor(service.driver, observation)
+        executor = freshExecutor(observation)
         lastObservationText = observation.text
         AgentLog.log("OBSERVATION resume", observation.text)
 
@@ -156,6 +192,9 @@ class AgentLoop(
         steps = 0
         noChangeStreak = 0
         loopDetector.reset()
+        // Follow-ups keep the escalated profile but get a fresh revert budget.
+        sparseStreak = 0
+        revertsUsed = 0
         AgentLog.startRun(task)
 
         // Same readiness wait + screenshot fallback as start(): the screen may
@@ -174,7 +213,7 @@ class AgentLoop(
         }
         val introShot = if (observation.isSparse) observer.screenshotBase64() else null
 
-        executor = ActionExecutor(service.driver, observation)
+        executor = freshExecutor(observation)
         lastObservationText = observation.text
         AgentLog.log("OBSERVATION continue", observation.text)
         if (introShot != null) AgentLog.log("SCREENSHOT continue", "attached (${introShot.length / 1024} KB base64)")
@@ -218,7 +257,9 @@ class AgentLoop(
         // the screen not changing after STUCK_LIMIT consecutive actions (see the
         // Acted branch) — so a stuck run cannot loop forever while blocking the
         // user, without imposing any artificial gesture/time ceiling.
-        while (true) {
+        // Flash/Pro hybrid: SafetyNet + checkpoint-revert run in BOTH profiles;
+        // Pro adds milestone planning and checker reminders on top.
+        loop@ while (true) {
             steps++
 
             AgentLog.log("REQUEST step=$steps", "messages=${messages.size}")
@@ -233,6 +274,7 @@ class AgentLoop(
             val response = when (result) {
                 is AgentCallResult.Error -> {
                     AgentLog.log("RUN_END", "API error: ${result.message}")
+                    TraceDb.finishRun(service.applicationContext, traceRunId, "api error: ${result.message}".take(300))
                     return LoopResult.Failure(result.message)
                 }
                 is AgentCallResult.Success -> result.response
@@ -259,6 +301,7 @@ class AgentLoop(
             if (toolUses.isEmpty()) {
                 val text = response.content.firstOrNull { it.type == "text" }?.text
                 AgentLog.log("RUN_END", "success (no tool call): ${text?.trim() ?: "Done."}")
+                TraceDb.finishRun(service.applicationContext, traceRunId, "success (no tool call)")
                 return LoopResult.Success(text?.trim() ?: "Done.", "")
             }
 
@@ -278,10 +321,74 @@ class AgentLoop(
             }
             for (use in planned) {
             val actionEventBaseline = service.lastEventUptime
-            val outcome = executor!!.execute(use.name ?: "", use.input ?: emptyInput())
+            // SafetyNet pre-action precondition (both profiles): the model acts
+            // on the last observation, but the screen may have shifted since.
+            // A stale index skips dispatch instead of tapping the wrong target.
+            // Scoped per action: tap/type/scroll check a11y elements, tap_ocr
+            // checks OCR targets; plan tools (set_plan/mark_milestone) carry
+            // milestone indices, never screen targets, and are always executed.
+            val actionName = use.name ?: ""
+            val targetIdx = SafetyNet.indexArg(use)
+            val skippedStaleTarget = when (actionName) {
+                "tap", "type", "scroll" ->
+                    targetIdx != null && executor?.hasElement(targetIdx) == false
+                "tap_ocr" ->
+                    targetIdx != null && executor?.hasOcrTarget(targetIdx) == false
+                else -> false
+            }
+            val outcome = if (skippedStaleTarget) {
+                AgentLog.log(
+                    "SAFETYNET",
+                    "precondition failed: target [$targetIdx] for $actionName not on screen; " +
+                        "skipping dispatch",
+                )
+                ActionOutcome.Acted(
+                    "Target [$targetIdx] is no longer on screen (the UI changed " +
+                        "after your last observation), so the $actionName was NOT sent. " +
+                        "Re-check the new elements list and pick a live target.",
+                )
+            } else {
+                executor!!.execute(use.name ?: "", use.input ?: emptyInput())
+            }
 
             when (outcome) {
                 is ActionOutcome.Complete -> {
+                    // Checker gate (Pro with an open plan): the first
+                    // task_complete is provisional. The loop re-observes and
+                    // demands visible evidence per DONE milestone; a second
+                    // consecutive task_complete confirms and is accepted.
+                    // Flash and plan-less runs accept immediately, as before.
+                    if (profile == AgentProfile.PRO && outcome.success &&
+                        plan.hasOpenMilestones() && provisionalComplete == null
+                    ) {
+                        provisionalComplete = outcome
+                        plan.snapshot()
+                        val verify = observer.observe()
+                        executor = freshExecutor(verify)
+                        lastObservationText = verify.text
+                        AgentLog.log("CHECKER step=$steps", "provisional complete held; " + plan.summary())
+                        messages.add(
+                            ApiMessage(
+                                "user",
+                                toolResultsFor(
+                                    toolUses, use,
+                                    listOf(
+                                        ContentBlock.text(
+                                            "CHECKER: completion is NOT accepted yet. Verify against " +
+                                                "the live screen below. Current plan:\n" +
+                                                plan.summary() + "\n\nFor each milestone you claim DONE, " +
+                                                "cite the visible evidence. Fix wrong statuses with " +
+                                                "mark_milestone (or reshape with set_plan) and keep " +
+                                                "working, or call task_complete again to confirm.\n\n" +
+                                                "Current screen:\n" + verify.text,
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        )
+                        continue@loop
+                    }
+                    provisionalComplete = null
                     messages.add(
                         ApiMessage(
                             "user",
@@ -291,6 +398,10 @@ class AgentLoop(
                     AgentLog.log(
                         "RUN_END",
                         "task_complete success=${outcome.success}: ${outcome.summary}",
+                    )
+                    TraceDb.finishRun(
+                        service.applicationContext, traceRunId,
+                        "complete success=${outcome.success}: ${outcome.summary}".take(300),
                     )
                     return if (outcome.success) {
                         LoopResult.Success(outcome.summary, outcome.report)
@@ -333,7 +444,11 @@ class AgentLoop(
 
                 is ActionOutcome.Acted -> {
                     val settleKind = settleKindFor(use.name ?: "")
-                    val observation = when (settleKind) {
+                    // A skipped stale-target dispatch sent nothing: re-observe
+                    // at once instead of paying a settle budget for no action.
+                    val observation = if (skippedStaleTarget) {
+                        observer.observe()
+                    } else when (settleKind) {
                         SettleKind.Fast -> {
                             // Global actions (back/home) settle nearly instantly.
                             waitForIdle(
@@ -402,15 +517,112 @@ class AgentLoop(
                     // so it never blocks the user forever. A healthy long task
                     // (screen changes between gestures) is never affected.
                     if (noChangeStreak >= STUCK_LIMIT) {
+                        // Checkpoint-revert (both profiles) before giving up:
+                        // truncate the conversation to the last good snapshot
+                        // and retry from there. Flash gets 1 revert, Pro walks
+                        // back up to 3 checkpoints. The STUCK_LIMIT hard stop
+                        // below remains the last resort.
+                        val maxReverts = if (profile == AgentProfile.PRO) 3 else 1
+                        val cp = if (revertsUsed < maxReverts) {
+                            checkpoints.popLatest()
+                        } else null
+                        if (cp != null) {
+                            revertsUsed++
+                            while (messages.size > cp.messageCount) {
+                                messages.removeAt(messages.lastIndex)
+                            }
+                            val fresh = observer.observe()
+                            executor = freshExecutor(fresh)
+                            lastObservationText = fresh.text
+                            noChangeStreak = 0
+                            loopDetector.reset()
+                            AgentLog.log(
+                                "REVERT",
+                                "reverted to step=${cp.step} (${cp.note}); " +
+                                    "revertsUsed=$revertsUsed/$maxReverts profile=$profile",
+                            )
+                            messages.add(
+                                ApiMessage(
+                                    "user",
+                                    listOf(
+                                        ContentBlock.text(
+                                            "CHECKPOINT REVERT: the last $STUCK_LIMIT actions " +
+                                                "changed nothing, so the run rewound to the step " +
+                                                "${cp.step} snapshot (${cp.note}). Do NOT repeat " +
+                                                "the failed approach — try a different element, " +
+                                                "scroll, or a deep link. Current screen:\n" +
+                                                fresh.text,
+                                        ),
+                                    ),
+                                ),
+                            )
+                            continue@loop
+                        }
                         AgentLog.log(
                             "RUN_END",
                             "failure: screen unchanged for $noChangeStreak consecutive steps (stuck)",
+                        )
+                        TraceDb.finishRun(
+                            service.applicationContext, traceRunId,
+                            "stuck: unchanged for $noChangeStreak steps",
                         )
                         return LoopResult.Failure(
                             "Stopped — the screen didn't change after $noChangeStreak actions. " +
                                 "The task may be impossible from here, or the UI needs a different " +
                                 "element. Try a clearer instruction or open the right screen first."
                         )
+                    }
+                    // Per-step tracking for escalation (both profiles).
+                    sparseStreak = if (observation.isSparse) sparseStreak + 1 else 0
+                    if (profile == AgentProfile.FLASH &&
+                        AgentRouter.shouldEscalateToPro(steps, sparseStreak)
+                    ) {
+                        profile = AgentProfile.PRO
+                        AgentLog.log(
+                            "PROFILE",
+                            "escalated FLASH→PRO at step=$steps sparseStreak=$sparseStreak",
+                        )
+                        try {
+                            onProfileChange(profile)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AgentLog.log("PROFILE", "onProfileChange failed: ${e.message}")
+                        }
+                    }
+                    // Validator verdict (both profiles): the UI-change check.
+                    AgentLog.log(
+                        "VALIDATE step=$steps",
+                        "changed=$changed noChangeStreak=$noChangeStreak " +
+                            "structHash=${observation.structureHash} profile=$profile",
+                    )
+                    provisionalComplete = null
+                    TraceDb.logStep(
+                        service.applicationContext, traceRunId, steps,
+                        actionName, paramSignature(use), changed, profile.name,
+                    )
+                    // SafetyNet post-action sweep (both profiles), with keyboard
+                    // visibility (IME window present) and package-drift context.
+                    val keyboardVisible = runCatching {
+                        service.windows.orEmpty().any {
+                            runCatching { it.type }.getOrNull() ==
+                                android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+                        }
+                    }.getOrDefault(false)
+                    val pkg = observation.packageName
+                    if (!observation.isSparse && observation.interactiveCount > 0 &&
+                        pkg != null && pkg != "com.android.systemui" && pkg != "android"
+                    ) {
+                        lastStablePkg = pkg
+                    }
+                    val sweepNote = SafetyNet.sweep(
+                        service.driver, observation.text, pkg,
+                        keyboardVisible = keyboardVisible,
+                        expectedPkg = lastStablePkg,
+                        stuck = noChangeStreak >= 2,
+                    )
+                    if (sweepNote != null) {
+                        AgentLog.log("SAFETYNET step=$steps", sweepNote)
                     }
                     val escalate = observation.isSparse || noChangeStreak >= 1 ||
                         loopResult is LoopDetector.Result.Loop
@@ -429,6 +641,41 @@ class AgentLoop(
                             if (loopResult is LoopDetector.Result.Loop) {
                                 append("\n\nLOOP DETECTED — ").append(loopResult.suggestion)
                             }
+                            // FailureAnalyzer (both profiles): structured diagnosis
+                            // when the detector fires or the stall deepens.
+                            val loopTier = (loopResult as? LoopDetector.Result.Loop)?.tier
+                            if (loopResult is LoopDetector.Result.Loop ||
+                                noChangeStreak == 3 || noChangeStreak == 6 ||
+                                noChangeStreak == 9
+                            ) {
+                                append("\n\n").append(
+                                    FailureAnalyzer.diagnose(
+                                        actionName, paramSignature(use),
+                                        noChangeStreak, loopTier, observation.isSparse,
+                                    ),
+                                )
+                            }
+                            if (sweepNote != null) {
+                                append("\n\nSAFETY NET — ").append(sweepNote)
+                            }
+                            // Pro checker reminders (Pro only; Flash stays lean).
+                            if (profile == AgentProfile.PRO) {
+                                if (!proPlanInjected) {
+                                    proPlanInjected = true
+                                    append(
+                                        "\n\nPRO MODE: this task is complex. Restate the " +
+                                            "remaining work as numbered milestones (1. … 2. …) " +
+                                            "in your next progress line, then work them one at " +
+                                            "a time. After each milestone, confirm what visibly " +
+                                            "changed before moving on.",
+                                    )
+                                } else {
+                                    append(
+                                        "\n\nWhich milestone did this step advance? If none, " +
+                                            "reconsider the plan instead of repeating actions.",
+                                    )
+                                }
+                            }
                         }
                         add(ContentBlock.text(note))
                         if (escalate || (use.name == "open_url" && observation.isSparse)) {
@@ -438,9 +685,41 @@ class AgentLoop(
                                 if (shot != null) "escalation attached (${shot.length / 1024} KB base64)" else "escalation CAPTURE FAILED",
                             )
                             if (shot != null) add(ContentBlock.image(shot))
+                            // Grounding layer 2 (both profiles): when the tree is
+                            // sparse, run on-device OCR over the attached shot and
+                            // publish tappable targets (tap_ocr). Local ML Kit,
+                            // provider-agnostic, no extra capture — it reuses the
+                            // screenshot bytes from above. finishStep rebuilds the
+                            // executor right after, so targets are live next step.
+                            if (observation.isSparse && shot != null) {
+                                val (ocrText, targets) = OcrGrounding.extractTargets(
+                                    shot, observation.imageWidth, observation.imageHeight,
+                                )
+                                ocrTargets = targets.associateBy { it.id }
+                                if (ocrText != null) {
+                                    AgentLog.log(
+                                        "OCR step=$steps",
+                                        "${ocrText.length} chars, ${targets.size} targets",
+                                    )
+                                    add(
+                                        ContentBlock.text(
+                                            "On-device OCR reads this text on screen:\n$ocrText",
+                                        ),
+                                    )
+                                }
+                                if (targets.isNotEmpty()) {
+                                    add(
+                                        ContentBlock.text(
+                                            "OCR targets (tap with tap_ocr + index):\n" +
+                                                OcrGrounding.formatTargets(targets),
+                                        ),
+                                    )
+                                }
+                            }
                         }
                     }
                     finishStep(toolUses, use, blocks, observation)
+                    maybeCheckpoint(observation)
                 }
             }
             } // end for (use in planned)
@@ -455,8 +734,35 @@ class AgentLoop(
         observation: ScreenObserver.Observation,
     ) {
         messages.add(ApiMessage("user", toolResultsFor(toolUses, currentUse, currentBlocks)))
-        executor = ActionExecutor(service.driver, observation)
+        executor = freshExecutor(observation)
         lastObservationText = observation.text
+    }
+
+    /**
+     * Checkpoint cadence: every 5 steps in Flash, every 3 in Pro, plus every
+     * foreground-package change (the natural milestone boundary on-device —
+     * crossing an app boundary is exactly when a revert target is valuable).
+     */
+    private fun maybeCheckpoint(observation: ScreenObserver.Observation) {
+        val pkgChanged = lastCheckpointPkg != null &&
+            observation.packageName != lastCheckpointPkg
+        lastCheckpointPkg = observation.packageName
+        val cadence = if (profile == AgentProfile.PRO) 3 else 5
+        if (pkgChanged || steps % cadence == 0) {
+            checkpoints.take(
+                RunCheckpoint(
+                    step = steps,
+                    structureHash = observation.structureHash,
+                    packageName = observation.packageName,
+                    messageCount = messages.size,
+                    note = if (pkgChanged) "package=${observation.packageName}" else "step cadence",
+                ),
+            )
+            AgentLog.log(
+                "CHECKPOINT step=$steps",
+                "stored (pkg=${observation.packageName}, total=${checkpoints.size()})",
+            )
+        }
     }
 
     /**
@@ -656,6 +962,8 @@ class AgentLoop(
             - To zoom in or out on a map, image, or browser page, use `pinch` with direction 'out' to zoom in or 'in' to zoom out.
             - On desktop viewport websites (pages showing a desktop layout on the phone) or any screen where the UI elements are too small, use pinch-to-zoom (direction 'out') to zoom into the region BEFORE tapping or typing — then interact with the enlarged elements.
             - If a screen looks empty, unchanged, or has no useful elements, call take_screenshot to see it visually.
+            - On custom-rendered screens the observation may list OCR targets ([9xx] with coordinates) — tap them with `tap_ocr`, exactly like `tap` with element indices. OCR targets refresh on every sparse-screen observation; never reuse an old one.
+            - On complex multi-step tasks, record your milestones with `set_plan` (2-8 observable steps) and update each with `mark_milestone` the moment its outcome is visible. Completion is checker-verified against the plan, so milestones must describe visible outcomes, not intentions.
             - If an action does not change the screen after 2 tries, do NOT repeat it. Change strategy: pick a different element, different coordinates, scroll, or use a deep link.
             - Use `wait` when content is still loading. Use `open_url` to jump straight to a screen when you know a deep link.
 
