@@ -198,17 +198,25 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
 
     /**
      * Lightweight structure hash for stability polling (Artemis dynamic-settle
-     * equivalent): walks the live tree hashing actionable|label|flags only —
-     * no rects (stable across layout jitter), no element table, no strings, no
-     * ledger ingest. Cheap enough to sample every ~120ms while waiting for the
-     * screen to stabilize.
+     * equivalent): walks the live tree with the SAME emission filters and the
+     * SAME "$actionable|$label|$flags" format as [observe]'s structureHash
+     * (minus the duplicate-signature dedupe and rect allocation details), so
+     * the value is directly comparable across full and light observations.
+     * No element table, no strings, no ledger ingest. Cheap enough to sample
+     * every ~120ms while waiting for the screen to stabilize.
+     *
+     * Note: on screens heavy with duplicate siblings (deduped in [observe]
+     * but counted here) the hashes can differ spuriously — the poll loop,
+     * which compares light-vs-light, is the backstop and stays correct.
      */
     fun observeLight(): Int {
         val parts = mutableListOf<String>()
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.addAll(rootWindows())
         var visited = 0
-        while (queue.isNotEmpty() && visited < LIGHT_VISIT) {
+        var emitted = 0
+        val bounds = Rect()
+        while (queue.isNotEmpty() && emitted < MAX_ELEMENTS && visited < LIGHT_VISIT) {
             val node = queue.removeFirst()
             visited++
             try {
@@ -217,23 +225,24 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
                 }
                 if (node.packageName?.toString() == ownPackage) continue
                 if (!node.isVisibleToUser) continue
+                bounds.set(0, 0, -1, -1)
+                runCatching { node.getBoundsInScreen(bounds) }
+                if (bounds.width() <= 0 || bounds.height() <= 0) continue
                 val clickable = node.isClickable
                 val editable = node.isEditable
                 val scrollable = node.isScrollable
                 val checkable = node.isCheckable
-                if (!clickable && !editable && !scrollable && !checkable) {
-                    val t = node.text?.toString()
-                    val cd = node.contentDescription?.toString()
-                    if (t.isNullOrBlank() && cd.isNullOrBlank()) continue
-                }
                 val label = nodeLabel(node)
+                val actionable = clickable || editable || scrollable || checkable
+                if (!actionable && label.isEmpty()) continue
                 val flags = buildString {
                     if (clickable) append('C')
                     if (editable) append('E')
                     if (scrollable) append('S')
                     if (checkable) append(if (node.isChecked) "K+" else "K-")
                 }
-                parts.add("$clickable|$editable|$scrollable|$label|$flags")
+                parts.add("$actionable|$label|$flags")
+                emitted++
             } catch (_: Exception) {
             }
         }

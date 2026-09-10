@@ -35,19 +35,39 @@ class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
 
     private val appContext = service.applicationContext ?: service
 
+    /**
+     * Cached elevated executor. Resolving it (factory + binder liveness ping)
+     * every tap added a fixed tax to EVERY action; resolve once per run and
+     * re-resolve only when a dispatch fails.
+     */
+    @Volatile
+    private var cachedExecutor: ShellExecutor? = null
+
     private fun shizukuExecutor(): ShellExecutor? {
+        cachedExecutor?.let { cached ->
+            if (cached.isAvailable() && cached.hasPermission().granted) return cached
+            cachedExecutor = null
+        }
         if (!ShizukuAuthorizer.hasShizukuPermission()) return null
         val executor = ShellExecutorFactory.getExecutor(appContext, AndroidPermissionLevel.SHIZUKU)
         if (!executor.isAvailable() || !executor.hasPermission().granted) return null
+        cachedExecutor = executor
         return executor
+    }
+
+    /** Drops the cached executor so the next action re-resolves it. */
+    private fun invalidateExecutor() {
+        cachedExecutor = null
     }
 
     private suspend fun runShellInput(args: String): Boolean {
         val executor = shizukuExecutor() ?: return false
         return try {
             val result = executor.executeCommand("input $args", ShellIdentity.DEFAULT)
+            if (!result.success) invalidateExecutor()
             result.success
         } catch (e: Exception) {
+            invalidateExecutor()
             AgentLog.log("DISPATCH", "shell input failed, falling back to a11y: ${e.message}")
             false
         }
@@ -149,7 +169,9 @@ class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
         delay(300)
         val focused = findNode { it.isEditable && it.isFocused } ?: node
         val escaped = value.replace(" ", "%s")
-        if (runShellInput("text $escaped") && textLandedEventually(value)) {
+        // Short verify budget: the a11y fallback below runs its own full
+        // verification, so don't pay 2.5s here AND there on a dead field.
+        if (runShellInput("text $escaped") && textLandedEventually(value, 800)) {
             AgentLog.log("DISPATCH", "type: shell `input text` verified")
             return TextInputResult.SET_OK
         }

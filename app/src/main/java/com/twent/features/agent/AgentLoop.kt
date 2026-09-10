@@ -39,7 +39,7 @@ class AgentLoop(
     private var executor: ActionExecutor? = null
     private var pendingAsk: List<ContentBlock>? = null
     private var lastObservationText: String? = null
-    private var lastStructureHash: Int = 0
+    private var lastStructureHash: Int = Int.MIN_VALUE
     private var noChangeStreak = 0
     private var steps = 0
     private val loopDetector = LoopDetector()
@@ -468,12 +468,13 @@ class AgentLoop(
                 is ActionOutcome.Acted -> {
                     // Predictive screenshot capture (askui decision/execution
                     // overlap): a capture is likely needed when the last screen
-                    // was sparse, the run is stalling, or this opens a URL. It
-                    // runs concurrently with settle+observe inside
-                    // settleAndObserve and is discarded when the failure-only
-                    // gate below stays closed.
-                    val predictShot = lastWasSparse || noChangeStreak >= 1 ||
-                        (use.name == "open_url")
+                    // was sparse or this opens a URL. It runs concurrently
+                    // with settle+observe inside settleAndObserve and is
+                    // discarded when the failure-only gate below stays closed.
+                    // (Stall-based prediction was removed: a single unchanged
+                    // step is common and usually not screenshot-worthy, so it
+                    // only produced captures that got discarded.)
+                    val predictShot = lastWasSparse || (use.name == "open_url")
                     val (observation, preShot) = settleAndObserve(
                         skippedStaleTarget = skippedStaleTarget,
                         toolName = use.name ?: "",
@@ -1063,6 +1064,10 @@ class AgentLoop(
     private suspend fun observeWithStability(predictShot: Boolean): Pair<ScreenObserver.Observation, String?> {
         delay(NORMAL_INITIAL_DELAY_MS)
         var hash = observer.observeLight()
+        // Fast path: tree identical to the previous step's — nothing is
+        // animating or loading, so skip the poll loop entirely. (A changed
+        // hash falls through to bounded polling for the incoming screen.)
+        if (hash == lastStructureHash) return observeConcurrent(predictShot)
         var stableCount = 0
         val deadline = SystemClock.uptimeMillis() + NORMAL_IDLE_CAP_MS
         while (SystemClock.uptimeMillis() < deadline) {
