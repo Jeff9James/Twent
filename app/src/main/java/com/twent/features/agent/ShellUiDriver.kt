@@ -61,6 +61,25 @@ class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
         return super.tapAt(x, y)
     }
 
+    /**
+     * Chained multi-tap in ONE shell invocation (Artemis adb_driver.tap
+     * times/delay_ms equivalent): `input tap x y && sleep d && input tap…`.
+     * One binder process spawn instead of N — the fixed spawn cost dominates
+     * rapid consecutive taps (e.g. 7 taps to unlock developer options). The
+     * executor routes `&&` through `sh -c` automatically. Falls back to
+     * sequential accessibility taps when Shizuku is unavailable.
+     */
+    override suspend fun tapChained(x: Int, y: Int, times: Int, delayMs: Long): Boolean {
+        val n = times.coerceIn(2, 10)
+        val gap = (delayMs.coerceIn(0, 1_000) / 1000.0).let { "%.3f".format(it) }
+        val cmd = List(n) { "input tap $x $y" }.joinToString(" && sleep $gap && ")
+        if (runShellInput(cmd)) {
+            AgentLog.log("DISPATCH", "multi-tap device=($x,$y) x$n gap=${gap}s via single shizuku shell")
+            return true
+        }
+        return super.tapChained(x, y, n, delayMs)
+    }
+
     override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): Boolean {
         if (runShellInput("swipe $x1 $y1 $x2 $y2 $durationMs")) {
             AgentLog.log("DISPATCH", "swipe device=($x1,$y1,$x2,$y2) via shizuku shell")

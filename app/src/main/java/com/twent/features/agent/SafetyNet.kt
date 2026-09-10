@@ -24,6 +24,21 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object SafetyNet {
 
+    /**
+     * Pure bounds sanity for the XML-half grounding gate: non-empty, on-screen,
+     * and big enough to be a real target (filters zero-area / off-screen nodes
+     * that hierarchy parsers like Artemis `hierarchy.py` also drop).
+     */
+    fun boundsSane(bounds: android.graphics.Rect, screenW: Int, screenH: Int): Boolean {
+        if (bounds.isEmpty) return false
+        if (bounds.width() < 4 || bounds.height() < 4) return false
+        if (screenW > 0 && screenH > 0) {
+            if (bounds.left >= screenW || bounds.top >= screenH) return false
+            if (bounds.right <= 0 || bounds.bottom <= 0) return false
+        }
+        return true
+    }
+
     /** Extracts the element-index argument of an index-targeted action. */
     fun indexArg(block: ContentBlock): Int? {
         val input = block.input ?: return null

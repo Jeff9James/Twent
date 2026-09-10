@@ -171,6 +171,28 @@ object AgentTools {
         )
         add(
             tool(
+                "multi_tap",
+                "Tap one spot N times in a single dispatch (no re-observe between taps). Use for rapid consecutive taps: developer-options unlock (7 taps on build number), double-tap zoom, game taps. Give either an element index or x/y coordinates.",
+                buildJsonObject {
+                    putJsonObject("index") {
+                        put("type", "integer")
+                        put("description", "Element index to tap repeatedly. Either index or x+y.")
+                    }
+                    putJsonObject("x") { put("type", "integer") }
+                    putJsonObject("y") { put("type", "integer") }
+                    putJsonObject("times") {
+                        put("type", "integer")
+                        put("description", "Tap count, 2-10. Default 2.")
+                    }
+                    putJsonObject("delay_ms") {
+                        put("type", "integer")
+                        put("description", "Gap between taps in ms, 0-1000. Default 100.")
+                    }
+                },
+            ),
+        )
+        add(
+            tool(
                 "set_plan",
                 "Record the remaining work as 2-8 numbered milestones (Pro runs). The checker verifies them before completion, so keep each milestone observable (e.g. 'Find the fare total on screen').",
                 buildJsonObject {

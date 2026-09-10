@@ -196,8 +196,56 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         )
     }
 
+    /**
+     * Lightweight structure hash for stability polling (Artemis dynamic-settle
+     * equivalent): walks the live tree hashing actionable|label|flags only —
+     * no rects (stable across layout jitter), no element table, no strings, no
+     * ledger ingest. Cheap enough to sample every ~120ms while waiting for the
+     * screen to stabilize.
+     */
+    fun observeLight(): Int {
+        val parts = mutableListOf<String>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.addAll(rootWindows())
+        var visited = 0
+        while (queue.isNotEmpty() && visited < LIGHT_VISIT) {
+            val node = queue.removeFirst()
+            visited++
+            try {
+                for (i in 0 until node.childCount) {
+                    runCatching { node.getChild(i) }.getOrNull()?.let { queue.add(it) }
+                }
+                if (node.packageName?.toString() == ownPackage) continue
+                if (!node.isVisibleToUser) continue
+                val clickable = node.isClickable
+                val editable = node.isEditable
+                val scrollable = node.isScrollable
+                val checkable = node.isCheckable
+                if (!clickable && !editable && !scrollable && !checkable) {
+                    val t = node.text?.toString()
+                    val cd = node.contentDescription?.toString()
+                    if (t.isNullOrBlank() && cd.isNullOrBlank()) continue
+                }
+                val label = nodeLabel(node)
+                val flags = buildString {
+                    if (clickable) append('C')
+                    if (editable) append('E')
+                    if (scrollable) append('S')
+                    if (checkable) append(if (node.isChecked) "K+" else "K-")
+                }
+                parts.add("$clickable|$editable|$scrollable|$label|$flags")
+            } catch (_: Exception) {
+            }
+        }
+        return parts.joinToString("\n").hashCode()
+    }
+
     /** Captures the screen and returns a downscaled base64 JPEG, or null. */
     suspend fun screenshotBase64(): String? = withContext(Dispatchers.Default) {
+        // Fast path: raw `screencap` pixels via the Shizuku shell (Artemis
+        // `adb exec-out screencap` equivalent) — true pixels with no
+        // AccessibilityService rate limiting. Falls through on any failure.
+        captureViaShizukuScreencap()?.let { return@withContext it }
         // Opt-in high-fidelity path: MediaProjection captures true pixels
         // (better than AccessibilityService.takeScreenshot on some OEM skins,
         // which can blank out or rate-limit). Falls back to the a11y path when
@@ -217,6 +265,42 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
         if (scaled !== bitmap) scaled.recycle()
         bitmap.recycle()
         Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /**
+     * Raw-pixel capture via Shizuku `screencap -p` to a cache file, decoded
+     * and downscaled exactly like every other path. Null when Shizuku is
+     * unavailable, denied, or the capture fails — the caller falls back to
+     * MediaProjection / accessibility capture.
+     */
+    private suspend fun captureViaShizukuScreencap(): String? = withContext(Dispatchers.IO) {
+        if (!com.twent.core.tools.system.ShizukuAuthorizer.hasShizukuPermission()) return@withContext null
+        runCatching {
+            val ctx = service.applicationContext ?: service
+            val executor = com.twent.core.tools.system.shell.ShellExecutorFactory.getExecutor(
+                ctx,
+                com.twent.core.tools.system.AndroidPermissionLevel.SHIZUKU,
+            )
+            if (!executor.isAvailable() || !executor.hasPermission().granted) return@withContext null
+            val tmp = java.io.File(service.cacheDir, "agent_shizuku_shot.png")
+            val result = executor.executeCommand(
+                "screencap -p ${tmp.absolutePath}",
+                com.twent.core.tools.system.ShellIdentity.DEFAULT,
+            )
+            if (!result.success) return@withContext null
+            val bitmap = android.graphics.BitmapFactory.decodeFile(tmp.absolutePath)
+                ?: return@withContext null
+            val scaled = downscale(bitmap, MAX_IMAGE_DIM)
+            val stream = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
+            if (scaled !== bitmap) scaled.recycle()
+            bitmap.recycle()
+            runCatching { tmp.delete() }
+            AgentLog.log("SCREENSHOT", "captured via shizuku screencap (${stream.size() / 1024} KB jpeg)")
+            Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
+        }.onFailure {
+            AgentLog.log("SCREENSHOT", "shizuku screencap failed: ${it.message}")
+        }.getOrNull()
     }
 
     /**
@@ -309,6 +393,7 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
     companion object {
         private const val MAX_ELEMENTS = 120
         private const val MAX_VISIT = 4_000
+        private const val LIGHT_VISIT = 1_500
         private const val MAX_LABEL = 60
         private const val SPARSE_INTERACTIVE = 3
         private const val SPARSE_TOTAL = 5

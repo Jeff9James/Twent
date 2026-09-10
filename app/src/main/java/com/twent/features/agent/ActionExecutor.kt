@@ -9,8 +9,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * Outcome of executing one tool call, interpreted by [AgentLoop].
  */
 sealed interface ActionOutcome {
-    /** A normal action ran; [result] is fed back and the loop re-observes. */
-    data class Acted(val result: String) : ActionOutcome
+    /** A normal action ran; [result] is fed back and the loop re-observes. [ok]=false aborts a burst. */
+    data class Acted(val result: String, val ok: Boolean = true) : ActionOutcome
 
     /** Attach a screenshot on the next observation. */
     data object Screenshot : ActionOutcome
@@ -47,6 +47,11 @@ class ActionExecutor(
                 "tap" -> tap(intValue(input, "index"))
                 "tap_coordinates" -> tapCoordinates(intValue(input, "x"), intValue(input, "y"))
                 "tap_ocr" -> tapOcr(intValue(input, "index"))
+                "multi_tap" -> multiTap(
+                    intValue(input, "index"),
+                    intValue(input, "x"), intValue(input, "y"),
+                    intValue(input, "times"), intValue(input, "delay_ms"),
+                )
                 "set_plan" -> setPlan(input)
                 "mark_milestone" -> markMilestone(intValue(input, "index"), strValue(input, "status"))
                 "type" -> type(intValue(input, "index"), strValue(input, "text"), boolValue(input, "press_enter"))
@@ -88,19 +93,29 @@ class ActionExecutor(
     }
 
     private suspend fun tap(index: Int?): ActionOutcome {
-        if (index == null) return ActionOutcome.Acted("tap needs an element index.")
+        if (index == null) return ActionOutcome.Acted("tap needs an element index.", ok = false)
         val element = observation.elements[index]
-            ?: return ActionOutcome.Acted("No element with index $index. Re-check the elements list.")
+            ?: return ActionOutcome.Acted("No element with index $index. Re-check the elements list.", ok = false)
         element.node.refresh()
         if (driver.click(element.node)) {
             return ActionOutcome.Acted("Tapped element [$index].")
         }
-        val ok = driver.tapAt(element.bounds.centerX(), element.bounds.centerY())
-        return ActionOutcome.Acted(if (ok) "Tapped [$index] by coordinates." else "Tap on [$index] failed.")
+        // Coordinate correction (Artemis new_location equivalent): the node
+        // refused a direct click, so re-resolve the deepest clickable at its
+        // center before falling back to a raw gesture.
+        val cx = element.bounds.centerX()
+        val cy = element.bounds.centerY()
+        val reResolved = driver.clickableNodeAt(cx, cy)
+        if (reResolved != null && driver.click(reResolved)) {
+            AgentLog.log("DISPATCH", "tap [$index] via re-resolved node at ($cx,$cy)")
+            return ActionOutcome.Acted("Tapped [$index] via re-resolved node.")
+        }
+        val ok = driver.tapAt(cx, cy)
+        return ActionOutcome.Acted(if (ok) "Tapped [$index] by coordinates." else "Tap on [$index] failed.", ok = ok)
     }
 
     private suspend fun tapCoordinates(x: Int?, y: Int?): ActionOutcome {
-        if (x == null || y == null) return ActionOutcome.Acted("tap_coordinates needs x and y.")
+        if (x == null || y == null) return ActionOutcome.Acted("tap_coordinates needs x and y.", ok = false)
         val sx = scaleX(x)
         val sy = scaleY(y)
         val node = driver.clickableNodeAt(sx, sy)
@@ -110,7 +125,7 @@ class ActionExecutor(
         }
         AgentLog.log("DISPATCH", "tap model=($x,$y) device=($sx,$sy) via gesture (no clickable node)")
         val ok = driver.tapAt(sx, sy)
-        return ActionOutcome.Acted(if (ok) "Tapped ($x, $y)." else "Tap at ($x, $y) failed.")
+        return ActionOutcome.Acted(if (ok) "Tapped ($x, $y)." else "Tap at ($x, $y) failed.", ok = ok)
     }
 
     private suspend fun tapOcr(index: Int?): ActionOutcome {
@@ -120,6 +135,7 @@ class ActionExecutor(
                 "No OCR target [$index]. OCR targets only exist right after a sparse-screen " +
                     "observation that listed them — re-observe (take_screenshot on a sparse " +
                     "screen refreshes them) and use a live index.",
+                ok = false,
             )
         val sx = scaleX(target.imageX)
         val sy = scaleY(target.imageY)
@@ -133,6 +149,46 @@ class ActionExecutor(
         return ActionOutcome.Acted(
             if (ok) "Tapped OCR target [$index] (\"${target.text}\")."
             else "Tap on OCR target [$index] failed.",
+            ok = ok,
+        )
+    }
+
+    /**
+     * Repeated taps at one point in a SINGLE dispatch (Artemis
+     * adb_driver.tap times/delay_ms equivalent): rapid consecutive taps
+     * (developer-options unlock, double-tap zoom, game taps) without paying
+     * one process-spawn + settle + re-observe per tap. Element-index or raw
+     * coordinates; times clamped 2..10, gap 0..1000ms (default 100ms).
+     */
+    private suspend fun multiTap(
+        index: Int?,
+        x: Int?,
+        y: Int?,
+        times: Int?,
+        delayMs: Int?,
+    ): ActionOutcome {
+        val n = (times ?: 2).coerceIn(2, 10)
+        val gap = (delayMs ?: 100).coerceIn(0, 1_000).toLong()
+        val point = when {
+            index != null -> {
+                val element = observation.elements[index]
+                    ?: return ActionOutcome.Acted(
+                        "No element with index $index. Re-check the elements list.",
+                        ok = false,
+                    )
+                element.bounds.centerX() to element.bounds.centerY()
+            }
+            x != null && y != null -> scaleX(x) to scaleY(y)
+            else -> return ActionOutcome.Acted(
+                "multi_tap needs an element index or x and y.",
+                ok = false,
+            )
+        }
+        val (px, py) = point
+        val ok = driver.tapChained(px, py, n, gap)
+        return ActionOutcome.Acted(
+            if (ok) "Tapped ($px, $py) $n times." else "Multi-tap at ($px, $py) failed.",
+            ok = ok,
         )
     }
 
@@ -245,6 +301,22 @@ class ActionExecutor(
         val ok = driver.launchDeepLink(uri, pkg)
         return ActionOutcome.Acted(if (ok) "Opened $uri." else "Could not open $uri.")
     }
+
+    /**
+     * XML-half grounding gate (Artemis precondition_xml equivalent): is [index]
+     * a live, visible, sanely-bounded target right now? Refreshes the node so
+     * a tree that shifted after the last observation fails closed instead of
+     * mis-tapping. Pixel-VLM fallback intentionally omitted on-device; sparse
+     * screens escalate to screenshot+OCR in the loop.
+     */
+    fun targetSane(index: Int, screenW: Int, screenH: Int): Boolean {
+        val el = observation.elements[index] ?: return false
+        runCatching { el.node.refresh() }
+        if (!runCatching { el.node.isVisibleToUser }.getOrDefault(true)) return false
+        return SafetyNet.boundsSane(el.bounds, screenW, screenH)
+    }
+
+    fun screenDims(): Pair<Int, Int> = observation.screenWidth to observation.screenHeight
 
     private fun scaleX(x: Int): Int = scaler.x(x)
     private fun scaleY(y: Int): Int = scaler.y(y)

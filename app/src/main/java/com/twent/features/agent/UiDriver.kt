@@ -333,6 +333,20 @@ open class UiDriver(protected val service: AccessibilityService) {
 
     // ---- Gestures (coordinate-based, for custom-rendered screens) -------------
 
+    /**
+     * Repeated taps at one point. Base implementation sequences [tapAt] with
+     * [delayMs] gaps; [ShellUiDriver] chains them into a single shell call.
+     * Returns false when any tap fails.
+     */
+    open suspend fun tapChained(x: Int, y: Int, times: Int, delayMs: Long): Boolean {
+        val n = times.coerceIn(2, 10)
+        repeat(n) { i ->
+            if (!tapAt(x, y)) return false
+            if (i < n - 1 && delayMs > 0) delay(delayMs.coerceIn(0, 1_000))
+        }
+        return true
+    }
+
     open suspend fun tapAt(x: Int, y: Int): Boolean {
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
         // Strokes shorter than the system tap timeout are silently dropped on

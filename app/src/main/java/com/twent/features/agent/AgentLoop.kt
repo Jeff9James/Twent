@@ -8,7 +8,10 @@ import com.twent.features.agent.llm.ApiMessage
 import com.twent.features.agent.llm.CacheControl
 import com.twent.features.agent.llm.ContentBlock
 import com.twent.features.agent.llm.ToolDef
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 
 /**
  * The universal computer-use loop. Each step it observes the screen, asks the
@@ -54,6 +57,8 @@ class AgentLoop(
     private var traceRunId: Long = -1L
     private var provisionalComplete: ActionOutcome.Complete? = null
     private var lastStablePkg: String? = null
+    /** Sparseness of the most recent observation; seeds predictive screenshot capture. */
+    private var lastWasSparse = false
 
     /** Reset per-run hybrid state. Called from start() and continueTask(). */
     private fun resetHybridState(routed: AgentProfile) {
@@ -67,6 +72,7 @@ class AgentLoop(
         ocrTargets = emptyMap()
         provisionalComplete = null
         lastStablePkg = null
+        lastWasSparse = false
     }
 
     private fun freshExecutor(observation: ScreenObserver.Observation): ActionExecutor =
@@ -111,6 +117,7 @@ class AgentLoop(
 
         executor = freshExecutor(observation)
         lastObservationText = observation.text
+        lastWasSparse = observation.isSparse
         AgentLog.log("OBSERVATION step=0", observation.text)
         if (introShot != null) AgentLog.log("SCREENSHOT step=0", "attached (${introShot.length / 1024} KB base64)")
 
@@ -153,6 +160,7 @@ class AgentLoop(
         val observation = observer.observe()
         executor = freshExecutor(observation)
         lastObservationText = observation.text
+        lastWasSparse = observation.isSparse
         AgentLog.log("OBSERVATION resume", observation.text)
 
         val replyBlock = ContentBlock.text(
@@ -215,6 +223,7 @@ class AgentLoop(
 
         executor = freshExecutor(observation)
         lastObservationText = observation.text
+        lastWasSparse = observation.isSparse
         AgentLog.log("OBSERVATION continue", observation.text)
         if (introShot != null) AgentLog.log("SCREENSHOT continue", "attached (${introShot.length / 1024} KB base64)")
 
@@ -314,12 +323,19 @@ class AgentLoop(
             // ask_user) or a thrown error ends the plan immediately. Without the
             // per-step re-observe this would be exactly the failure mode Twent's
             // one-action-per-step rule was built to avoid, so the re-observe is
-            // mandatory and non-optional.
+            // mandatory and non-optional. Pure tap/back/home/plan sequences
+            // take the runBurst fast path instead: back-to-back dispatch,
+            // first-failure abort, one trailing observation.
             val planned = toolUses.take(MAX_PLAN_STEPS)
             if (planned.size < toolUses.size) {
                 AgentLog.log("PLAN", "model returned ${toolUses.size} tool calls; executing first $MAX_PLAN_STEPS as a plan")
             }
-            for (use in planned) {
+            // True burst fast path (Artemis fast-action burst): pure
+            // tap/back/home/plan sequences fire back-to-back with one trailing
+            // observation. Anything else keeps the per-step path below.
+            if (planned.size > 1 && planned.all { isBurstable(it.name ?: "") }) {
+                runBurst(toolUses, planned)
+            } else for (use in planned) {
             val actionEventBaseline = service.lastEventUptime
             // SafetyNet pre-action precondition (both profiles): the model acts
             // on the last observation, but the screen may have shifted since.
@@ -329,9 +345,15 @@ class AgentLoop(
             // milestone indices, never screen targets, and are always executed.
             val actionName = use.name ?: ""
             val targetIdx = SafetyNet.indexArg(use)
+            // Two-stage grounding gate, XML half (Artemis precondition_xml
+            // equivalent): the target must exist AND be visible with sane
+            // bounds after a refresh — a shifted tree fails closed instead of
+            // mis-tapping. Pixel-VLM fallback intentionally omitted on-device;
+            // sparse screens escalate to screenshot+OCR below instead.
+            val (sw, sh) = executor?.screenDims() ?: (0 to 0)
             val skippedStaleTarget = when (actionName) {
-                "tap", "type", "scroll" ->
-                    targetIdx != null && executor?.hasElement(targetIdx) == false
+                "tap", "type", "scroll", "multi_tap" ->
+                    targetIdx != null && executor?.targetSane(targetIdx, sw, sh) != true
                 "tap_ocr" ->
                     targetIdx != null && executor?.hasOcrTarget(targetIdx) == false
                 else -> false
@@ -366,6 +388,7 @@ class AgentLoop(
                         val verify = observer.observe()
                         executor = freshExecutor(verify)
                         lastObservationText = verify.text
+                        lastWasSparse = verify.isSparse
                         AgentLog.log("CHECKER step=$steps", "provisional complete held; " + plan.summary())
                         messages.add(
                             ApiMessage(
@@ -443,57 +466,20 @@ class AgentLoop(
                 }
 
                 is ActionOutcome.Acted -> {
-                    val settleKind = settleKindFor(use.name ?: "")
-                    // A skipped stale-target dispatch sent nothing: re-observe
-                    // at once instead of paying a settle budget for no action.
-                    val observation = if (skippedStaleTarget) {
-                        observer.observe()
-                    } else when (settleKind) {
-                        SettleKind.Fast -> {
-                            // Global actions (back/home) settle nearly instantly.
-                            waitForIdle(
-                                quietMs = FAST_QUIET_MS,
-                                capMs = FAST_IDLE_CAP_MS,
-                                initialDelayMs = FAST_INITIAL_DELAY_MS,
-                                pollMs = FAST_POLL_MS,
-                                eventBaselineUptime = actionEventBaseline,
-                            )
-                            observer.observe()
-                        }
-                        SettleKind.Launch -> {
-                            // App launch: async tree population.
-                            waitForIdle(
-                                quietMs = LAUNCH_QUIET_MS,
-                                capMs = LAUNCH_IDLE_CAP_MS,
-                                initialDelayMs = LAUNCH_INITIAL_DELAY_MS,
-                                pollMs = LAUNCH_POLL_MS,
-                                eventBaselineUptime = actionEventBaseline,
-                            )
-                            observer.observe()
-                        }
-                        SettleKind.Normal -> {
-                            // Normal taps/types/swipes: brief settle, not the
-                            // multi-second browser/loading budget.
-                            waitForIdle(
-                                quietMs = NORMAL_QUIET_MS,
-                                capMs = NORMAL_IDLE_CAP_MS,
-                                initialDelayMs = NORMAL_INITIAL_DELAY_MS,
-                                pollMs = NORMAL_POLL_MS,
-                                eventBaselineUptime = actionEventBaseline,
-                            )
-                            observer.observe()
-                        }
-                        SettleKind.WebPage -> {
-                            waitForWebPage(actionEventBaseline)
-                        }
-                        SettleKind.Wait -> {
-                            // ActionExecutor already waited for the requested duration.
-                            // Give the final accessibility event a brief chance to land,
-                            // but never pay the full generic idle wait a second time.
-                            delay(EXPLICIT_WAIT_YIELD_MS)
-                            observer.observe()
-                        }
-                    }
+                    // Predictive screenshot capture (askui decision/execution
+                    // overlap): a capture is likely needed when the last screen
+                    // was sparse, the run is stalling, or this opens a URL. It
+                    // runs concurrently with settle+observe inside
+                    // settleAndObserve and is discarded when the failure-only
+                    // gate below stays closed.
+                    val predictShot = lastWasSparse || noChangeStreak >= 1 ||
+                        (use.name == "open_url")
+                    val (observation, preShot) = settleAndObserve(
+                        skippedStaleTarget = skippedStaleTarget,
+                        toolName = use.name ?: "",
+                        eventBaselineUptime = actionEventBaseline,
+                        predictShot = predictShot,
+                    )
                     val changed = observation.text != lastObservationText
                     lastStructureHash = observation.structureHash
                     noChangeStreak = if (changed) 0 else noChangeStreak + 1
@@ -534,6 +520,7 @@ class AgentLoop(
                             val fresh = observer.observe()
                             executor = freshExecutor(fresh)
                             lastObservationText = fresh.text
+                            lastWasSparse = fresh.isSparse
                             noChangeStreak = 0
                             loopDetector.reset()
                             AgentLog.log(
@@ -629,8 +616,22 @@ class AgentLoop(
 
                     // Screenshot escalation + grounding layer 2 run here (not
                     // inside buildList below): capture and OCR are suspend.
-                    val needShot = escalate || (use.name == "open_url" && observation.isSparse)
-                    val shot = if (needShot) observer.screenshotBase64() else null
+                    // Failure-only screenshots (Artemis execution_loop
+                    // equivalent): sparse screens, genuine stalls (>=2 dead
+                    // steps), loop-detector fires, and open_url (the page
+                    // visual is the payload). A concurrently pre-captured shot
+                    // is reused; capture now only when the gate fires but
+                    // prediction missed.
+                    val needShot = observation.isSparse || noChangeStreak >= 2 ||
+                        loopResult is LoopDetector.Result.Loop || use.name == "open_url"
+                    val shot = if (needShot) {
+                        preShot ?: observer.screenshotBase64()
+                    } else {
+                        if (preShot != null) {
+                            AgentLog.log("SCREENSHOT step=$steps", "predictive capture discarded (gate closed)")
+                        }
+                        null
+                    }
                     if (needShot) {
                         AgentLog.log(
                             "SCREENSHOT step=$steps",
@@ -726,6 +727,189 @@ class AgentLoop(
         }
     }
 
+    /**
+     * True burst execution (Artemis fast-action burst equivalent): a plan of
+     * pure burstable actions (taps, back/home, plan bookkeeping) fires
+     * back-to-back with NO safety net, NO retries, NO mid-observations and NO
+     * mid screenshots — aborting the remaining steps on the first failure —
+     * followed by a single settle + observation shared by every step's
+     * tool_result. Mixed plans (type/scroll/launch/terminal actions) keep the
+     * per-step path. Caller guarantees every entry is burstable, so only
+     * [ActionOutcome.Acted] can occur; anything else aborts defensively.
+     * Stall accounting (noChangeStreak) is updated, but the STUCK_LIMIT
+     * revert lives in the per-step path and trips on the following step if
+     * the screen is still dead.
+     */
+    private suspend fun runBurst(
+        toolUses: List<ContentBlock>,
+        planned: List<ContentBlock>,
+    ) {
+        AgentLog.log("BURST", "${planned.size} actions firing back-to-back, no mid-observations")
+        val eventBaseline = service.lastEventUptime
+        val perUseBlocks = LinkedHashMap<String, List<ContentBlock>>()
+        var aborted = false
+        for (use in planned) {
+            val id = use.id ?: ""
+            if (aborted) {
+                perUseBlocks[id] = listOf(ContentBlock.text("Skipped: burst aborted after a failed step."))
+                continue
+            }
+            val name = use.name ?: ""
+            val targetIdx = SafetyNet.indexArg(use)
+            val (sw, sh) = executor?.screenDims() ?: (0 to 0)
+            val stale = when (name) {
+                "tap", "type", "scroll", "multi_tap" ->
+                    targetIdx != null && executor?.targetSane(targetIdx, sw, sh) != true
+                "tap_ocr" ->
+                    targetIdx != null && executor?.hasOcrTarget(targetIdx) == false
+                else -> false
+            }
+            val outcome = if (stale) {
+                AgentLog.log("BURST", "precondition failed: target [$targetIdx] for $name gone; aborting burst")
+                ActionOutcome.Acted(
+                    "Target [$targetIdx] is no longer on screen, so the $name was NOT sent and the burst aborted. Re-check the new elements list.",
+                    ok = false,
+                )
+            } else {
+                executor!!.execute(name, use.input ?: emptyInput())
+            }
+            if (outcome is ActionOutcome.Acted) {
+                perUseBlocks[id] = listOf(ContentBlock.text(outcome.result))
+                if (!outcome.ok) {
+                    aborted = true
+                    AgentLog.log("BURST", "step $name failed; aborted ${planned.size - perUseBlocks.size} remaining steps")
+                }
+            } else {
+                aborted = true
+                perUseBlocks[id] = listOf(ContentBlock.text("Unexpected burst outcome; burst aborted."))
+                AgentLog.log("BURST", "non-Acted outcome for $name; aborted")
+            }
+        }
+        waitForIdle(
+            quietMs = NORMAL_QUIET_MS,
+            capMs = NORMAL_IDLE_CAP_MS,
+            initialDelayMs = NORMAL_INITIAL_DELAY_MS,
+            pollMs = NORMAL_POLL_MS,
+            eventBaselineUptime = eventBaseline,
+        )
+        val observation = observer.observe()
+        lastWasSparse = observation.isSparse
+        val changed = observation.text != lastObservationText
+        lastStructureHash = observation.structureHash
+        noChangeStreak = if (changed) 0 else noChangeStreak + 1
+        // One loop-detector record for the burst (last action + final hash):
+        // per-step records against a single trailing hash would fake a stall.
+        loopDetector.record(
+            action = planned.lastOrNull()?.name ?: "?",
+            paramSig = paramSignature(planned.last()),
+            structureHash = observation.structureHash,
+        )
+        val loopResult = loopDetector.analyze()
+        sparseStreak = if (observation.isSparse) sparseStreak + 1 else 0
+        if (profile == AgentProfile.FLASH &&
+            AgentRouter.shouldEscalateToPro(steps, sparseStreak)
+        ) {
+            profile = AgentProfile.PRO
+            AgentLog.log("PROFILE", "escalated FLASH→PRO after burst at step=$steps sparseStreak=$sparseStreak")
+            try {
+                onProfileChange(profile)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AgentLog.log("PROFILE", "onProfileChange failed: ${e.message}")
+            }
+        }
+        AgentLog.log(
+            "VALIDATE step=$steps",
+            "burst changed=$changed noChangeStreak=$noChangeStreak structHash=${observation.structureHash} profile=$profile",
+        )
+        provisionalComplete = null
+        for (use in planned) {
+            TraceDb.logStep(
+                service.applicationContext, traceRunId, steps,
+                use.name ?: "?", paramSignature(use), changed, profile.name,
+            )
+        }
+        val keyboardVisible = runCatching {
+            service.windows.orEmpty().any {
+                runCatching { it.type }.getOrNull() ==
+                    android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+            }
+        }.getOrDefault(false)
+        val pkg = observation.packageName
+        if (!observation.isSparse && observation.interactiveCount > 0 &&
+            pkg != null && pkg != "com.android.systemui" && pkg != "android"
+        ) {
+            lastStablePkg = pkg
+        }
+        val sweepNote = SafetyNet.sweep(
+            service.driver, observation.text, pkg,
+            keyboardVisible = keyboardVisible,
+            expectedPkg = lastStablePkg,
+            stuck = noChangeStreak >= 2,
+        )
+        if (sweepNote != null) {
+            AgentLog.log("SAFETYNET step=$steps", sweepNote)
+        }
+        // Bursts take no mid screenshots; a sparse final screen still needs
+        // one visual, with OCR targets, or the model sees nothing.
+        var ocrTargetsBlock: String? = null
+        val burstShot = if (observation.isSparse) observer.screenshotBase64() else null
+        if (observation.isSparse && burstShot != null) {
+            val (ocrText, targets) = OcrGrounding.extractTargets(
+                burstShot, observation.imageWidth, observation.imageHeight,
+            )
+            ocrTargets = targets.associateBy { it.id }
+            AgentLog.log("OCR step=$steps", "burst-final: ${ocrText?.length ?: 0} chars, ${targets.size} targets")
+            if (targets.isNotEmpty()) {
+                ocrTargetsBlock = "OCR targets (tap with tap_ocr + index):\n" +
+                    OcrGrounding.formatTargets(targets)
+            }
+            if (ocrText != null) {
+                ocrTargetsBlock = (ocrTargetsBlock ?: "") +
+                    "\nOn-device OCR reads this text on screen:\n$ocrText"
+            }
+        }
+        AgentLog.log(
+            "OBSERVATION step=$steps",
+            "burst changed=$changed sparse=${observation.isSparse} " +
+                "loopTier=${(loopResult as? LoopDetector.Result.Loop)?.tier}\n" +
+                observation.text,
+        )
+        val lastId = planned.lastOrNull()?.id ?: ""
+        val combined = toolUses.map { u ->
+            val id = u.id ?: ""
+            val blocks = if (id == lastId) {
+                buildList {
+                    add(
+                        ContentBlock.text(
+                            buildString {
+                                append(perUseBlocks[id]?.firstOrNull()?.text ?: "Burst step done.")
+                                append("\n\nBurst of ${planned.size} actions complete. Current screen:\n")
+                                append(observation.text)
+                                if (loopResult is LoopDetector.Result.Loop) {
+                                    append("\n\nLOOP DETECTED — ").append(loopResult.suggestion)
+                                }
+                                if (sweepNote != null) {
+                                    append("\n\nSAFETY NET — ").append(sweepNote)
+                                }
+                            },
+                        ),
+                    )
+                    if (burstShot != null) add(ContentBlock.image(burstShot))
+                    if (ocrTargetsBlock != null) add(ContentBlock.text(ocrTargetsBlock))
+                }
+            } else {
+                perUseBlocks[id] ?: listOf(ContentBlock.text("Executed as part of the same burst."))
+            }
+            ContentBlock.toolResult(id, blocks)
+        }
+        messages.add(ApiMessage("user", combined))
+        executor = freshExecutor(observation)
+        lastObservationText = observation.text
+        maybeCheckpoint(observation)
+    }
+
     private fun finishStep(
         toolUses: List<ContentBlock>,
         currentUse: ContentBlock,
@@ -735,6 +919,7 @@ class AgentLoop(
         messages.add(ApiMessage("user", toolResultsFor(toolUses, currentUse, currentBlocks)))
         executor = freshExecutor(observation)
         lastObservationText = observation.text
+        lastWasSparse = observation.isSparse
     }
 
     /**
@@ -786,6 +971,112 @@ class AgentLoop(
                 listOf(ContentBlock.text("Executed as part of the same plan step.")),
             )
         }
+    }
+
+    /**
+     * Settle + observe for one executed action, returning the observation and
+     * an optional predictively-captured screenshot (null unless [predictShot]).
+     * The capture runs concurrently with observation (Artemis parallel-I/O and
+     * askui decision/execution-overlap equivalent); the caller keeps it only
+     * when the failure-only screenshot gate fires.
+     */
+    private suspend fun settleAndObserve(
+        skippedStaleTarget: Boolean,
+        toolName: String,
+        eventBaselineUptime: Long,
+        predictShot: Boolean,
+    ): Pair<ScreenObserver.Observation, String?> {
+        // A skipped stale-target dispatch sent nothing: re-observe at once
+        // instead of paying a settle budget for no action.
+        if (skippedStaleTarget) {
+            val observation = observer.observe()
+            lastWasSparse = observation.isSparse
+            return observation to null
+        }
+        return when (settleKindFor(toolName)) {
+            // Zero-settle fast path: plan bookkeeping changed no UI.
+            SettleKind.Instant -> {
+                val observation = observer.observe()
+                lastWasSparse = observation.isSparse
+                observation to null
+            }
+            SettleKind.Fast -> {
+                // Global actions (back/home) settle nearly instantly.
+                waitForIdle(
+                    quietMs = FAST_QUIET_MS,
+                    capMs = FAST_IDLE_CAP_MS,
+                    initialDelayMs = FAST_INITIAL_DELAY_MS,
+                    pollMs = FAST_POLL_MS,
+                    eventBaselineUptime = eventBaselineUptime,
+                )
+                observeConcurrent(predictShot)
+            }
+            SettleKind.Launch -> {
+                // App launch: async tree population.
+                waitForIdle(
+                    quietMs = LAUNCH_QUIET_MS,
+                    capMs = LAUNCH_IDLE_CAP_MS,
+                    initialDelayMs = LAUNCH_INITIAL_DELAY_MS,
+                    pollMs = LAUNCH_POLL_MS,
+                    eventBaselineUptime = eventBaselineUptime,
+                )
+                observeConcurrent(predictShot)
+            }
+            // Normal taps/types/swipes: stability-poll the light structure
+            // hash (returns the moment the tree stops changing) instead of
+            // sleeping a fixed budget, then observe concurrently with capture.
+            SettleKind.Normal -> observeWithStability(predictShot)
+            SettleKind.WebPage -> {
+                val observation = waitForWebPage(eventBaselineUptime)
+                lastWasSparse = observation.isSparse
+                observation to null
+            }
+            SettleKind.Wait -> {
+                // ActionExecutor already waited for the requested duration.
+                // Give the final accessibility event a brief chance to land,
+                // but never pay the full generic idle wait a second time.
+                delay(EXPLICIT_WAIT_YIELD_MS)
+                val observation = observer.observe()
+                lastWasSparse = observation.isSparse
+                observation to null
+            }
+        }
+    }
+
+    /** Full observation + (optional) screenshot captured concurrently. */
+    private suspend fun observeConcurrent(predictShot: Boolean): Pair<ScreenObserver.Observation, String?> =
+        coroutineScope {
+            val obsDef = async(Dispatchers.Default) { observer.observe() }
+            val shotDef = if (predictShot) async { observer.screenshotBase64() } else null
+            val observation = obsDef.await()
+            lastWasSparse = observation.isSparse
+            observation to shotDef?.await()
+        }
+
+    /**
+     * Bounded stability poll replacing the fixed normal-tier budget: samples
+     * the cheap light hash until it repeats STABILITY_SAMPLES times or the
+     * normal cap elapses, then takes one full observation (+ concurrent
+     * capture). Fast screens return in ~300ms; slow screens keep the full
+     * budget they always had.
+     */
+    private suspend fun observeWithStability(predictShot: Boolean): Pair<ScreenObserver.Observation, String?> {
+        delay(NORMAL_INITIAL_DELAY_MS)
+        var hash = observer.observeLight()
+        var stableCount = 0
+        val deadline = SystemClock.uptimeMillis() + NORMAL_IDLE_CAP_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            delay(STABILITY_POLL_MS)
+            val current = observer.observeLight()
+            if (current == hash) {
+                stableCount++
+                if (stableCount >= STABILITY_SAMPLES) break
+            } else {
+                hash = current
+                stableCount = 0
+            }
+        }
+        return observeConcurrent(predictShot)
     }
 
     /**
@@ -859,8 +1150,8 @@ class AgentLoop(
 
     /**
      * Elides old screen observations to keep tokens bounded: only the most recent
-     * tool_result keeps its screenshot, and observations older than a few turns
-     * are replaced with a short placeholder.
+     * tool_result keeps its screenshot, recent ones keep text, older ones keep
+     * only their first result line (compressed), and the rest are elided.
      */
     private fun pruneHistory() {
         var toolResultTurns = 0
@@ -872,6 +1163,8 @@ class AgentLoop(
                 toolResultTurns <= KEEP_IMAGE_TURNS -> Unit
                 toolResultTurns <= KEEP_TEXT_TURNS ->
                     messages[i] = message.copy(content = message.content.map(::dropImages))
+                toolResultTurns <= COMPRESS_TEXT_TURNS ->
+                    messages[i] = message.copy(content = message.content.map(::compact))
                 else ->
                     messages[i] = message.copy(content = message.content.map(::elide))
             }
@@ -887,6 +1180,14 @@ class AgentLoop(
     private fun elide(block: ContentBlock): ContentBlock {
         if (block.type != "tool_result") return block
         return block.copy(content = listOf(ContentBlock.text("[screen elided]")))
+    }
+
+    /** Compresses a mid-age turn to its first result line (images dropped). */
+    private fun compact(block: ContentBlock): ContentBlock {
+        if (block.type != "tool_result") return block
+        val first = block.content?.firstOrNull { it.type == "text" }?.text
+            ?.lineSequence()?.firstOrNull()?.take(300) ?: "[step]"
+        return block.copy(content = listOf(ContentBlock.text("$first\n[earlier screen compacted]")))
     }
 
     /** Marks the newest message's final block as a cache breakpoint. */
@@ -948,6 +1249,13 @@ class AgentLoop(
         private const val WEB_PAGE_STABLE_SAMPLES = 2
         private const val KEEP_IMAGE_TURNS = 1
         private const val KEEP_TEXT_TURNS = 3
+        // Transcript compression (Artemis scrub-edge equivalent): turns 4..8
+        // keep only their first result line; older turns are fully elided.
+        private const val COMPRESS_TEXT_TURNS = 8
+        // Stability-poll settle (Artemis dynamic-settle equivalent): sample the
+        // light structure hash until it repeats, bounded by the normal cap.
+        private const val STABILITY_POLL_MS = 120L
+        private const val STABILITY_SAMPLES = 2
 
         private val SYSTEM_PROMPT = """
             You are Tappy, an autonomous agent that operates the user's Android phone to complete tasks. You look at the screen and choose ONE action at a time using the provided tools.
@@ -955,7 +1263,7 @@ class AgentLoop(
             Each step you receive a text list of on-screen elements, each with an index like [5], a type, a label, flags (C=clickable, E=editable, S=scrollable, K=checkbox), and its center coordinates @(x,y). Coordinates and any screenshots share the same pixel grid (the "Screen: WxH" size in the observation). After every action you get the updated screen.
 
             How to act:
-            - You may emit up to $MAX_PLAN_STEPS tool calls in ONE response when the steps are independent and you already know the next target from the current screen (e.g. open an app then tap a known button, or type then press_enter). Each call you emit is executed in order, and the screen is re-observed after every step before the next runs — so never assume a later call's target exists; base it only on what you see now. If a step's outcome is uncertain, emit ONE call and wait for the next observation. Before the first call, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
+            - You may emit up to $MAX_PLAN_STEPS tool calls in ONE response when the steps are independent and you already know the next target from the current screen (e.g. open an app then tap a known button, or type then press_enter). Pure tap/back/home/plan sequences fire back-to-back as one burst with a single re-observation at the end (a failed step aborts the rest) — so only batch steps whose targets are ALL visible right now. For rapid taps on ONE spot (developer-options unlock, double-tap zoom) use multi_tap instead of batching taps. Otherwise each call is executed in order with the screen re-observed after every step — so never assume a later call's target exists; base it only on what you see now. If a step's outcome is uncertain, emit ONE call and wait for the next observation. Before the first call, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
             - Prefer interacting by element index (tap, type, scroll). Use tap_coordinates or swipe for targets that are visible in a screenshot but missing from the element list (custom-drawn screens, maps, canvases).
             - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form. The tool verifies the text landed (for web fields that ignore direct input it taps the field like a human to open the editor, then types again). If it still reports failure, the element is probably not a real text field — re-observe and look for a different input.
             - To zoom in or out on a map, image, or browser page, use `pinch` with direction 'out' to zoom in or 'in' to zoom out.
@@ -1027,6 +1335,9 @@ class AgentLoop(
  * needs the same settle budget.
  */
 private sealed interface SettleKind {
+    // Zero-settle fast path (Artemis _should_skip_settling equivalent): plan
+    // bookkeeping tools change no UI, so they observe immediately with no sleep.
+    object Instant : SettleKind      // set_plan, mark_milestone — no UI effect
     object Fast : SettleKind        // back, home — nearly instant
     object Launch : SettleKind      // open_app, open_url (launch phase only)
     object Normal : SettleKind      // tap, type, scroll, swipe, pinch, tap_coordinates
@@ -1035,13 +1346,21 @@ private sealed interface SettleKind {
 }
 
 private fun settleKindFor(toolName: String): SettleKind = when (toolName) {
+    "set_plan", "mark_milestone" -> SettleKind.Instant
     "back", "home" -> SettleKind.Fast
     "open_app" -> SettleKind.Launch
     "open_url" -> SettleKind.WebPage
     "wait" -> SettleKind.Wait
-    "tap", "tap_coordinates", "type", "scroll", "swipe", "pinch" -> SettleKind.Normal
+    "tap", "tap_coordinates", "type", "scroll", "swipe", "pinch", "multi_tap" -> SettleKind.Normal
     else -> SettleKind.Normal
 }
+
+/** Tool names safe for burst execution (no re-observe between steps). */
+private fun isBurstable(toolName: String): Boolean = toolName == "tap" ||
+    toolName == "tap_coordinates" || toolName == "tap_ocr" ||
+    toolName == "multi_tap" ||
+    toolName == "back" || toolName == "home" ||
+    toolName == "set_plan" || toolName == "mark_milestone"
 
 /**
  * Builds a compact, order-independent parameter signature for an action so
@@ -1054,7 +1373,7 @@ private fun settleKindFor(toolName: String): SettleKind = when (toolName) {
 private fun paramSignature(block: ContentBlock): String {
     val input = block.input ?: return ""
     val parts = mutableListOf<String>()
-    for (key in listOf("index", "x", "y", "x1", "y1", "x2", "y2", "package", "uri", "direction", "center_x", "center_y")) {
+    for (key in listOf("index", "x", "y", "x1", "y1", "x2", "y2", "package", "uri", "direction", "center_x", "center_y", "times", "delay_ms")) {
         (input[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { parts.add("$key=$it") }
     }
     return parts.joinToString(",")

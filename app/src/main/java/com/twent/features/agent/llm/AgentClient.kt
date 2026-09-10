@@ -11,6 +11,8 @@ import com.twent.util.AppLogger
 import com.twent.util.ImagePoolManager
 import com.twent.util.decodeHtmlEntities
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -110,28 +112,38 @@ class AgentClient(private val context: Context) {
             val full = StringBuilder()
             var sendError: String? = null
             try {
-                service.sendMessage(
-                    context = context.applicationContext,
-                    message = message,
-                    chatHistory = buildList {
-                        if (!systemText.isNullOrBlank()) add("system" to systemText)
-                        addAll(history)
-                    },
-                    modelParameters = emptyList(),
-                    enableThinking = false,
-                    stream = true,
-                    availableTools = toolPrompts?.takeIf { it.isNotEmpty() },
-                    // Reasoning-mode OpenAI-compatible endpoints (DeepSeek-style) stream
-                    // <think>...</think> inside the content and REQUIRE that reasoning
-                    // to be sent back as reasoning_content on every subsequent turn
-                    // ("The reasoning_content in the thinking mode must be passed back
-                    // to the API" 400 otherwise). Non-reasoning OpenAI-compatible
-                    // servers simply ignore the extra field. Scoped to OpenAI-family
-                    // providers only — Claude/Gemini handle their own thinking format.
-                    preserveThinkInHistory = service is com.twent.api.chat.llmprovider.OpenAIProvider,
-                    onTokensUpdated = { _, _, _ -> },
-                    onNonFatalError = { error -> lastNonFatalError = error },
-                ).collect { chunk -> full.append(chunk) }
+                // Hard LLM-call timeout (Artemis hard_timeout=180 equivalent):
+                // a hung provider must fail the attempt instead of stalling
+                // the run forever. TimeoutCancellationException is caught
+                // BEFORE CancellationException below so a timeout retries as
+                // a normal error while tap-to-stop cancellation still aborts.
+                withTimeout(LLM_HARD_TIMEOUT_MS) {
+                    service.sendMessage(
+                        context = context.applicationContext,
+                        message = message,
+                        chatHistory = buildList {
+                            if (!systemText.isNullOrBlank()) add("system" to systemText)
+                            addAll(history)
+                        },
+                        modelParameters = emptyList(),
+                        enableThinking = false,
+                        stream = true,
+                        availableTools = toolPrompts?.takeIf { it.isNotEmpty() },
+                        // Reasoning-mode OpenAI-compatible endpoints (DeepSeek-style) stream
+                        // <think>...</think> inside the content and REQUIRE that reasoning
+                        // to be sent back as reasoning_content on every subsequent turn
+                        // ("The reasoning_content in the thinking mode must be passed back
+                        // to the API" 400 otherwise). Non-reasoning OpenAI-compatible
+                        // servers simply ignore the extra field. Scoped to OpenAI-family
+                        // providers only — Claude/Gemini handle their own thinking format.
+                        preserveThinkInHistory = service is com.twent.api.chat.llmprovider.OpenAIProvider,
+                        onTokensUpdated = { _, _, _ -> },
+                        onNonFatalError = { error -> lastNonFatalError = error },
+                    ).collect { chunk -> full.append(chunk) }
+                }
+            } catch (t: TimeoutCancellationException) {
+                AppLogger.w(TAG, "LLM request timed out after ${LLM_HARD_TIMEOUT_MS}ms")
+                sendError = "LLM request timed out (no response in ${LLM_HARD_TIMEOUT_MS / 1000}s)."
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -423,6 +435,9 @@ class AgentClient(private val context: Context) {
         const val DEFAULT_MODEL: String = ""
 
         private const val TAG = "AgentClient"
+
+        /** Hard per-attempt LLM timeout (Artemis hard_timeout=180 equivalent). */
+        private const val LLM_HARD_TIMEOUT_MS = 180_000L
 
         private val TOOL_TAG_REGEX = Regex("<tool\\s+name=\"([^\"]+)\">([\\s\\S]*?)</tool>")
         private val PARAM_TAG_REGEX = Regex("<param\\s+name=\"([^\"]+)\">([\\s\\S]*?)</param>")
