@@ -24,7 +24,7 @@ class AgentLoop(
     private val observer: ScreenObserver,
     private val service: AgentAccessibilityService,
     private val onProgress: suspend (String) -> Unit,
-    initialProfile: AgentProfile = AgentProfile.FLASH,
+    private val initialProfile: AgentProfile = AgentProfile.FLASH,
     private val onProfileChange: suspend (AgentProfile) -> Unit = {},
 ) {
     private val messages = mutableListOf<ApiMessage>()
@@ -627,6 +627,41 @@ class AgentLoop(
                     val escalate = observation.isSparse || noChangeStreak >= 1 ||
                         loopResult is LoopDetector.Result.Loop
 
+                    // Screenshot escalation + grounding layer 2 run here (not
+                    // inside buildList below): capture and OCR are suspend.
+                    val needShot = escalate || (use.name == "open_url" && observation.isSparse)
+                    val shot = if (needShot) observer.screenshotBase64() else null
+                    if (needShot) {
+                        AgentLog.log(
+                            "SCREENSHOT step=$steps",
+                            if (shot != null) "escalation attached (${shot.length / 1024} KB base64)" else "escalation CAPTURE FAILED",
+                        )
+                    }
+                    // Grounding layer 2 (both profiles): on a sparse tree, run
+                    // on-device OCR over the attached shot and publish tappable
+                    // targets (tap_ocr). Local ML Kit, provider-agnostic, no
+                    // extra capture — it reuses the screenshot bytes. finishStep
+                    // rebuilds the executor right after, so targets are live.
+                    var ocrTextBlock: String? = null
+                    var ocrTargetsBlock: String? = null
+                    if (observation.isSparse && shot != null) {
+                        val (ocrText, targets) = OcrGrounding.extractTargets(
+                            shot, observation.imageWidth, observation.imageHeight,
+                        )
+                        ocrTargets = targets.associateBy { it.id }
+                        if (ocrText != null) {
+                            AgentLog.log(
+                                "OCR step=$steps",
+                                "${ocrText.length} chars, ${targets.size} targets",
+                            )
+                            ocrTextBlock = "On-device OCR reads this text on screen:\n$ocrText"
+                        }
+                        if (targets.isNotEmpty()) {
+                            ocrTargetsBlock = "OCR targets (tap with tap_ocr + index):\n" +
+                                OcrGrounding.formatTargets(targets)
+                        }
+                    }
+
                     AgentLog.log("TOOL_RESULT step=$steps", outcome.result)
                     AgentLog.log(
                         "OBSERVATION step=$steps",
@@ -678,45 +713,9 @@ class AgentLoop(
                             }
                         }
                         add(ContentBlock.text(note))
-                        if (escalate || (use.name == "open_url" && observation.isSparse)) {
-                            val shot = observer.screenshotBase64()
-                            AgentLog.log(
-                                "SCREENSHOT step=$steps",
-                                if (shot != null) "escalation attached (${shot.length / 1024} KB base64)" else "escalation CAPTURE FAILED",
-                            )
-                            if (shot != null) add(ContentBlock.image(shot))
-                            // Grounding layer 2 (both profiles): when the tree is
-                            // sparse, run on-device OCR over the attached shot and
-                            // publish tappable targets (tap_ocr). Local ML Kit,
-                            // provider-agnostic, no extra capture — it reuses the
-                            // screenshot bytes from above. finishStep rebuilds the
-                            // executor right after, so targets are live next step.
-                            if (observation.isSparse && shot != null) {
-                                val (ocrText, targets) = OcrGrounding.extractTargets(
-                                    shot, observation.imageWidth, observation.imageHeight,
-                                )
-                                ocrTargets = targets.associateBy { it.id }
-                                if (ocrText != null) {
-                                    AgentLog.log(
-                                        "OCR step=$steps",
-                                        "${ocrText.length} chars, ${targets.size} targets",
-                                    )
-                                    add(
-                                        ContentBlock.text(
-                                            "On-device OCR reads this text on screen:\n$ocrText",
-                                        ),
-                                    )
-                                }
-                                if (targets.isNotEmpty()) {
-                                    add(
-                                        ContentBlock.text(
-                                            "OCR targets (tap with tap_ocr + index):\n" +
-                                                OcrGrounding.formatTargets(targets),
-                                        ),
-                                    )
-                                }
-                            }
-                        }
+                        if (shot != null) add(ContentBlock.image(shot))
+                        if (ocrTextBlock != null) add(ContentBlock.text(ocrTextBlock))
+                        if (ocrTargetsBlock != null) add(ContentBlock.text(ocrTargetsBlock))
                     }
                     finishStep(toolUses, use, blocks, observation)
                     maybeCheckpoint(observation)
