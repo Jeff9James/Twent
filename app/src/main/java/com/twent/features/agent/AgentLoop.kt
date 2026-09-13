@@ -121,6 +121,32 @@ class AgentLoop(
         AgentLog.log("OBSERVATION step=0", observation.text)
         if (introShot != null) AgentLog.log("SCREENSHOT step=0", "attached (${introShot.length / 1024} KB base64)")
 
+        // One-shot task decomposition (mobile-use PlannerNode port): the
+        // planner runs ONCE per task — not per step — before the loop starts.
+        // PRO-profile runs only (Flash stays zero-overhead for trivial goals;
+        // AndroidWorld-parity tasks are exactly what AgentRouter sends to PRO).
+        // Subgoals seed the TaskPlan, so the checker gate (evidence-cited
+        // completion) and the FAILED-milestone REPLAN directive govern them
+        // with no further LLM calls. Any planner failure degrades silently to
+        // a plan-less run (mobile-use falls back to hardcoded config too).
+        if (profile == AgentProfile.PRO) {
+            try {
+                val subgoals = planTask(task, mentionedPackage)
+                if (subgoals.size >= 2) {
+                    plan.replace(subgoals)
+                    // Plan exists; suppress the generic "restate milestones" ask.
+                    proPlanInjected = true
+                    AgentLog.log("PLANNER", "seeded ${subgoals.size} subgoals:\n" + plan.summary())
+                } else {
+                    AgentLog.log("PLANNER", "no plan ($subgoals.size subgoals parsed); running plan-less")
+                }
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                AgentLog.log("PLANNER", "skipped (${e.message})")
+            }
+        }
+
         val intro = buildString {
             append("Task: ").append(task).append('\n')
             if (mentionedPackage != null) {
@@ -380,6 +406,44 @@ class AgentLoop(
                     // demands visible evidence per DONE milestone; a second
                     // consecutive task_complete confirms and is accepted.
                     // Flash and plan-less runs accept immediately, as before.
+                    //
+                    // mobile-use parity extension (cortex rule 4: "Never mark a
+                    // goal complete in advance — only on OBSERVED evidence"):
+                    // a task_complete fired in the SAME response as other
+                    // actions has never seen those actions' results, so it is
+                    // held provisional in EVERY profile — the loop re-observes
+                    // and demands on-screen evidence before accepting.
+                    val actedBeforeComplete = toolUses.indexOf(use) > 0
+                    val needsEvidence = outcome.success && actedBeforeComplete &&
+                        provisionalComplete == null
+                    if (needsEvidence) {
+                        provisionalComplete = outcome
+                        if (plan.hasOpenMilestones()) plan.snapshot()
+                        val verify = observer.observe()
+                        executor = freshExecutor(verify)
+                        lastObservationText = verify.text
+                        lastWasSparse = verify.isSparse
+                        AgentLog.log("CHECKER step=$steps", "post-action complete held; verifying evidence")
+                        messages.add(
+                            ApiMessage(
+                                "user",
+                                toolResultsFor(
+                                    toolUses, use,
+                                    listOf(
+                                        ContentBlock.text(
+                                            "CHECKER: completion is NOT accepted yet — your earlier " +
+                                                "actions in this same response have not been observed. " +
+                                                "Verify the finished result is VISIBLE on the live screen " +
+                                                "below; if it is, call task_complete again to confirm. " +
+                                                "If it is not, keep working.\n\n" +
+                                                "Current screen:\n" + verify.text,
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        )
+                        continue@loop
+                    }
                     if (profile == AgentProfile.PRO && outcome.success &&
                         plan.hasOpenMilestones() && provisionalComplete == null
                     ) {
@@ -1157,6 +1221,9 @@ class AgentLoop(
      * Elides old screen observations to keep tokens bounded: only the most recent
      * tool_result keeps its screenshot, recent ones keep text, older ones keep
      * only their first result line (compressed), and the rest are elided.
+     * (mobile-use parity: cortex sees a bounded per-iteration context —
+     * MAX_MESSAGES_IN_HISTORY=25 equivalent — never a growing transcript;
+     * agent_thoughts are `take_last`, so old reasoning never re-ships.)
      */
     private fun pruneHistory() {
         var toolResultTurns = 0
@@ -1172,6 +1239,22 @@ class AgentLoop(
                     messages[i] = message.copy(content = message.content.map(::compact))
                 else ->
                     messages[i] = message.copy(content = message.content.map(::elide))
+            }
+        }
+        // mobile-use cortex context bound: drop assistant turns older than the
+        // kept window entirely (their result lines already summarize what
+        // happened; old model reasoning re-shipping every step is pure token
+        // cost — mobile-use keeps only the latest cortex thought).
+        if (toolResultTurns > COMPRESS_TEXT_TURNS) {
+            val keepFromTurn = toolResultTurns - COMPRESS_TEXT_TURNS
+            var seenTurns = 0
+            for (i in messages.indices.reversed()) {
+                val message = messages[i]
+                if (message.role != "assistant") continue
+                seenTurns++
+                if (seenTurns > keepFromTurn) {
+                    messages.removeAt(i)
+                }
             }
         }
     }
@@ -1211,7 +1294,82 @@ class AgentLoop(
 
     private fun emptyInput() = kotlinx.serialization.json.JsonObject(emptyMap())
 
+    /**
+     * One-shot task decomposition (mobile-use PlannerNode port). Runs once per
+     * PRO run, BEFORE the loop starts, on the same [AgentClient].
+     *
+     * Prompt is the planner.md doctrine: purpose-driven, sequential,
+     * non-overlapping subgoals ("milestones" in Twent terms); never
+     * "repeat N times" loops; never an open-app subgoal when the app is
+     * already open (the @-mention pre-launch handles that); prefer direct
+     * launches over manual navigation. Output contract is a fenced JSON array
+     * so free-tier models can't drift into prose.
+     */
+    private suspend fun planTask(task: String, mentionedPackage: String?): List<String> {
+        val prompt = buildString {
+            append("Break down this Android phone task into sequential subgoals for step-by-step execution.\n\n")
+            append("Task: ").append(task).append('\n')
+            if (mentionedPackage != null) {
+                append("\nThe app ").append(mentionedPackage)
+                append(" is ALREADY OPEN on screen — do NOT create an \"open app\" subgoal; start with the first action INSIDE the app.\n")
+            }
+            append(
+                """
+                Subgoals must be:
+                - Purpose-driven milestones ("Open conversation with Alice to send message"), not button presses ("Tap chat")
+                - Sequential: each step prepares the next
+                - Not too granular: high-level milestones, not button-by-button
+                - No loops: instead of "repeat 3 times", write 3 separate subgoals
+                - Self-correcting: if the goal has formatting constraints (sorted list, specific fields), include a final subgoal to VERIFY the result and fix it if necessary
+
+                Reply with ONLY a JSON array of subgoal strings, 2-8 items, no other text:
+                ["subgoal 1", "subgoal 2", ...]
+                """.trimIndent(),
+            )
+        }
+        val result = client.send(
+            system = listOf(ContentBlock.text(PLANNER_PROMPT, cache = false)),
+            tools = null,
+            messages = listOf(ApiMessage("user", listOf(ContentBlock.text(prompt)))),
+            maxTokens = 512,
+        )
+        val text = (result as? AgentCallResult.Success)?.response
+            ?.content?.firstOrNull { it.type == "text" }?.text
+            ?: throw IllegalStateException("planner returned no text")
+        // Fenced-array or bare-array parse: find the first '[' to last ']' span.
+        val start = text.indexOf('[')
+        val end = text.lastIndexOf(']')
+        if (start < 0 || end <= start) throw IllegalStateException("planner output had no JSON array")
+        val el = kotlinx.serialization.json.Json.parseToJsonElement(text.substring(start, end + 1))
+        return (el as? kotlinx.serialization.json.JsonArray)
+            ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim() }
+            .orEmpty()
+            .filter { it.isNotEmpty() }
+            .take(8)
+    }
+
     companion object {
+        // mobile-use PlannerNode system-prompt port (planner.md doctrine):
+        // WHAT milestones to reach, not HOW — the loop's cortex decides how.
+        private val PLANNER_PROMPT = """
+            You are the Planner. Break down user goals into sequential subgoals
+            for Android phone execution.
+
+            Subgoals should be:
+            - Purpose-driven: "Open conversation with Alice to send message", not "Tap chat"
+            - Sequential: each step prepares the next
+            - Not too granular: high-level milestones, not button-by-button
+            - No loops: instead of "repeat 3 times", write 3 separate subgoals
+            - Self-correcting: if the goal has formatting constraints (e.g. "add
+              a new line", "sorted list"), include a final subgoal to verify the
+              result and fix it if necessary.
+
+            Key principle: each subgoal = one clear checkpoint. The executor
+            decides HOW, you define WHAT milestone to reach.
+
+            Output ONLY a JSON array of subgoal strings.
+        """.trimIndent()
+
         // NOTE: There is intentionally NO step or time cap on a run. A
         // UI-automation task may need any number of gestures; imposing a hard
         // MAX_STEPS / DEADLINE_MS ceiling made long tasks abort after ~10-15
@@ -1270,7 +1428,13 @@ class AgentLoop(
             How to act:
             - You may emit up to $MAX_PLAN_STEPS tool calls in ONE response when the steps are independent and you already know the next target from the current screen (e.g. open an app then tap a known button, or type then press_enter). Pure tap/back/home/plan sequences fire back-to-back as one burst with a single re-observation at the end (a failed step aborts the rest) — so only batch steps whose targets are ALL visible right now. For rapid taps on ONE spot (developer-options unlock, double-tap zoom) use multi_tap instead of batching taps. Otherwise each call is executed in order with the screen re-observed after every step — so never assume a later call's target exists; base it only on what you see now. If a step's outcome is uncertain, emit ONE call and wait for the next observation. Before the first call, write a very short (<=12 word) sentence describing what you're doing; it is shown to the user as live progress.
             - Prefer interacting by element index (tap, type, scroll). Use tap_coordinates or swipe for targets that are visible in a screenshot but missing from the element list (custom-drawn screens, maps, canvases).
+            - CRITICAL (targeting): never compute coordinates yourself — every element row already ships its exact center @(x,y) in the screenshot pixel grid; tap_coordinates must reuse those numbers verbatim (or the midpoint of two known points), never derived or estimated ones. If a tap reports the wrong target or failure, the screen changed — re-observe and re-pick; do not retry the same numbers blindly.
+            - CRITICAL (unpredictable actions): back, home, open_app, open_url, and any navigation tap change the screen unpredictably. When your step includes one of these, make it the ONLY call in that response and wait for the new screen before deciding the next action.
+            - CRITICAL (completion evidence): never call task_complete "in advance". Complete only when the CURRENT observation shows the finished result (the sent message visible, the played song showing, the confirmation on screen), not when you merely dispatched the last action. Transcribe on-screen data exactly as-is.
+            - CRITICAL (two senses, mobile-use cortex perception doctrine): the element list is precise (exact labels, flags, centers) but blind to pixels — colors, images, and custom-drawn UI never appear in it. Screenshots show everything visible but are unreliable for exact coordinates. Cancel out each sense's weakness with the other: target from the element list, verify visually with take_screenshot when appearance matters.
+            - Swipe physics: a swipe PUSHES the screen — swiping right reveals the left page and vice versa. `scroll` direction names where you want to read (down = further down the list); when several lists are scrollable, center the scroll on the right container's element index. Use raw `swipe` only for sliders and drag mechanics, not for reading.
             - To enter text, use `type` with the editable element's index; set press_enter=true to submit a search or form. The tool verifies the text landed (for web fields that ignore direct input it taps the field like a human to open the editor, then types again). If it still reports failure, the element is probably not a real text field — re-observe and look for a different input.
+            - Before concluding a form field is missing, scroll through the entire form; if you observed the field earlier, scroll back — do not assume it is gone. Never type into the wrong field when the correct one was previously observed.
             - To zoom in or out on a map, image, or browser page, use `pinch` with direction 'out' to zoom in or 'in' to zoom out.
             - On desktop viewport websites (pages showing a desktop layout on the phone) or any screen where the UI elements are too small, use pinch-to-zoom (direction 'out') to zoom into the region BEFORE tapping or typing — then interact with the enlarged elements.
             - If a screen looks empty, unchanged, or has no useful elements, call take_screenshot to see it visually.

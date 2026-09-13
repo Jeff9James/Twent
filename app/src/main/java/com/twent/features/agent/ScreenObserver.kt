@@ -127,11 +127,16 @@ class ScreenObserver(private val service: AgentAccessibilityService) {
                 if (actionable) interactive++
                 structureParts.add("$actionable|$label|$flags")
 
-                // Compact table row (NeuralBridge format).
+                // Compact table row (NeuralBridge format, mobile-use parity):
+                // the harness computes the element center in the model's image
+                // grid — the model NEVER does coordinate math (mobile-use
+                // ElementBounds.get_center() + cortex "provide ALL target info"
+                // principle). Both a center @(cx,cy) and absolute [l,t,r,b]
+                // bounds ship, so index taps and tap_coordinates share one grid.
                 val cx = if (screenW > 0) bounds.centerX() * imageW / screenW else bounds.centerX()
                 val cy = if (screenH > 0) bounds.centerY() * imageH / screenH else bounds.centerY()
                 tableRows.add(
-                    "$index | ${node.viewIdResourceName ?: ""} | ${label.escapePipe()} | ${node.contentDescription?.toString()?.escapePipe() ?: ""} | $flags | [${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]"
+                    "$index | ${node.viewIdResourceName ?: ""} | ${label.escapePipe()} | ${node.contentDescription?.toString()?.escapePipe() ?: ""} | $flags | @($cx,$cy) | [${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]"
                 )
 
                 // Keep the node only for this immediate action step.

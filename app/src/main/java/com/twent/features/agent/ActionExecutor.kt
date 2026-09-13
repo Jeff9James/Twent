@@ -207,7 +207,21 @@ class ActionExecutor(
             "active", null -> TaskPlan.Status.ACTIVE
             else -> return ActionOutcome.Acted("mark_milestone status must be done, failed, or active.")
         }
-        return ActionOutcome.Acted(plan.mark(index, parsed))
+        val ack = plan.mark(index, parsed)
+        // mobile-use convergence_gate equivalent: a FAILED milestone is a
+        // replanning trigger, not a status the loop silently runs past. The
+        // next observation tells the model to pivot strategy (needs_replanning
+        // semantics from OrchestratorOutput).
+        if (parsed == TaskPlan.Status.FAILED) {
+            return ActionOutcome.Acted(
+                ack + "\n\nREPLAN REQUIRED: milestone $index failed. Do NOT retry the " +
+                    "same approach — change strategy (different element, scroll, deep link, " +
+                    "app↔web fallback) or reshape the plan with set_plan continuing from the " +
+                    "current screen.",
+                ok = false,
+            )
+        }
+        return ActionOutcome.Acted(ack)
     }
 
     private suspend fun type(index: Int?, text: String?, pressEnter: Boolean?): ActionOutcome {
