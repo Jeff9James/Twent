@@ -425,11 +425,17 @@ fun ModelApiSettingsSection(
             showRegionWarning = false
         }
 
+        // OPENAI_RESPONSES is endpoint-editable (like generic providers): the
+        // Responses API shape is served by non-OpenAI relays too (OpenCode Zen
+        // free tier serves muse-spark-* models ONLY via /v1/responses), so a
+        // user override must survive provider re-selection instead of being
+        // reset to api.openai.com.
         val isGenericProviderForEndpoint =
             selectedApiProvider == ApiProviderType.OPENAI_GENERIC ||
             selectedApiProvider == ApiProviderType.OTHER ||
             selectedApiProvider == ApiProviderType.GEMINI_GENERIC ||
-            selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC
+            selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC ||
+            selectedApiProvider == ApiProviderType.OPENAI_RESPONSES
 
         if (isGenericProviderForEndpoint) {
             if (apiEndpointInput.isEmpty() || isDefaultApiEndpoint(apiEndpointInput)) {
@@ -497,11 +503,15 @@ fun ModelApiSettingsSection(
                 SettingsInfoBanner(text = stringResource(R.string.overseas_provider_warning))
             }
 
+            // Endpoint field is editable for generic providers AND the
+            // Responses API provider (custom /v1/responses relays, e.g.
+            // OpenCode Zen: https://opencode.ai/zen/v1).
             val isGenericProvider =
                 selectedApiProvider == ApiProviderType.OPENAI_GENERIC ||
                 selectedApiProvider == ApiProviderType.OTHER ||
                 selectedApiProvider == ApiProviderType.GEMINI_GENERIC ||
-                selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC
+                selectedApiProvider == ApiProviderType.ANTHROPIC_GENERIC ||
+                selectedApiProvider == ApiProviderType.OPENAI_RESPONSES
 
             val isMnnProvider = selectedApiProvider == ApiProviderType.MNN
             val isLlamaProvider = selectedApiProvider == ApiProviderType.LLAMA_CPP

@@ -341,19 +341,49 @@ object AIServiceFactory {
                     enableToolCall = enableToolCall
                 )
             ApiProviderType.OPENCODE_ZEN,
-            ApiProviderType.OPENCODE_GO ->
-                OpenAIProvider(
-                    apiEndpoint = config.apiEndpoint,
-                    apiKeyProvider = apiKeyProvider,
-                    modelName = config.modelName,
-                    client = httpClient,
-                    customHeaders = customHeaders,
-                    providerType = config.apiProviderType,
-                    supportsVision = supportsVision,
-                    supportsAudio = supportsAudio,
-                    supportsVideo = supportsVideo,
-                    enableToolCall = enableToolCall
-                )
+            ApiProviderType.OPENCODE_GO -> {
+                // OpenCode model-route parity with mobile-use
+                // (_opencode_use_responses_api, llm.py:235): muse-spark/gpt/
+                // grok models are ONLY served via /v1/responses — the chat/
+                // completions backend 500s on them. Everything else stays on
+                // the chat route.
+                val useResponses = config.modelName.lowercase()
+                    .let { m -> listOf("muse-spark", "gpt-", "grok-").any { m.startsWith(it) } }
+                if (useResponses) {
+                    // Strip any stored /chat/completions suffix so the Responses
+                    // completer can append /responses to the base (zen/v1 ->
+                    // zen/v1/responses; zen/go/v1 -> zen/go/v1/responses).
+                    // providerType MUST be OPENAI_RESPONSES: EndpointCompleter
+                    // routes by providerType, and OPENCODE_ZEN would complete
+                    // back to /chat/completions.
+                    OpenAIResponsesProvider(
+                        apiEndpoint = config.apiEndpoint
+                            .replace("/chat/completions", ""),
+                        apiKeyProvider = apiKeyProvider,
+                        modelName = config.modelName,
+                        client = httpClient,
+                        customHeaders = customHeaders,
+                        providerType = ApiProviderType.OPENAI_RESPONSES,
+                        supportsVision = supportsVision,
+                        supportsAudio = supportsAudio,
+                        supportsVideo = supportsVideo,
+                        enableToolCall = enableToolCall
+                    )
+                } else {
+                    OpenAIProvider(
+                        apiEndpoint = config.apiEndpoint,
+                        apiKeyProvider = apiKeyProvider,
+                        modelName = config.modelName,
+                        client = httpClient,
+                        customHeaders = customHeaders,
+                        providerType = config.apiProviderType,
+                        supportsVision = supportsVision,
+                        supportsAudio = supportsAudio,
+                        supportsVideo = supportsVideo,
+                        enableToolCall = enableToolCall
+                    )
+                }
+            }
             ApiProviderType.KILO_GATEWAY ->
                 OpenAIProvider(
                     apiEndpoint = config.apiEndpoint,
