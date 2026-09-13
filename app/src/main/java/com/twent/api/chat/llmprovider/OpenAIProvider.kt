@@ -1186,12 +1186,24 @@ open class OpenAIProvider(
     }
 
     // createrequest
+    // Keyless note: with a blank key (OpenAI Generic pointed at a keyless relay
+    // such as the OpenCode free tier) Authorization must be omitted entirely —
+    // the relay 401s any unrecognized bearer, including an empty one.
+    private val keylessSessionId: String by lazy { java.util.UUID.randomUUID().toString() }
+
     private suspend fun createRequest(requestBody: RequestBody): Request {
         val currentApiKey = apiKeyProvider.getApiKey()
         val builder = Request.Builder()
             .url(EndpointCompleter.completeEndpoint(apiEndpoint, providerType))
-            .addHeader("Authorization", "Bearer $currentApiKey")
             .addHeader("Content-Type", "application/json")
+        if (currentApiKey.isNotBlank()) {
+            builder.addHeader("Authorization", "Bearer $currentApiKey")
+        } else if (apiEndpoint.contains("opencode.ai", ignoreCase = true) &&
+            customHeaders.keys.none { it.equals("x-opencode-session", ignoreCase = true) }) {
+            // OpenCode free tier pins a conversation to one backend via this header;
+            // without it the relay returns 400 MissingSessionID.
+            builder.addHeader("x-opencode-session", keylessSessionId)
+        }
 
         customHeaders.forEach { (key, value) ->
             builder.addHeader(key, value)

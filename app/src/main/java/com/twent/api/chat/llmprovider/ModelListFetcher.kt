@@ -180,8 +180,17 @@ object ModelListFetcher {
                             requestBuilder.addHeader("anthropic-version", ANTHROPIC_VERSION)
                         }
                         else -> {
-                            AppLogger.d(TAG, "usingBearerauthenticate")
-                            requestBuilder.addHeader("Authorization", "Bearer $apiKey")
+                            if (apiKey.isNotBlank()) {
+                                AppLogger.d(TAG, "usingBearerauthenticate")
+                                requestBuilder.addHeader("Authorization", "Bearer $apiKey")
+                            } else {
+                                // Keyless mode (e.g. OpenAI Generic against a keyless relay):
+                                // omit Authorization — relays 401 any unrecognized bearer.
+                                AppLogger.d(TAG, "keylessmodeomitAuthorization")
+                                if (modelsUrl.contains("opencode.ai", ignoreCase = true)) {
+                                    requestBuilder.addHeader("x-opencode-session", java.util.UUID.randomUUID().toString())
+                                }
+                            }
                         }
                     }
 

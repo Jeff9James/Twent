@@ -726,8 +726,12 @@ fun ModelApiSettingsSection(
                             showNotification(gettingModelsText)
 
                             scope.launch {
+                                // Keyless allowed for OpenAI Generic (e.g. keyless relays);
+                                // every other keyed provider still requires a key here.
+                                val keyOkForFetch = apiKeyInput.isNotBlank() ||
+                                        selectedApiProvider == ApiProviderType.OPENAI_GENERIC
                                 if (apiEndpointInput.isNotBlank() &&
-                                                apiKeyInput.isNotBlank() &&
+                                                keyOkForFetch &&
                                                 !isUsingDefaultApiKey
                                 ) {
                                     isLoadingModels = true
