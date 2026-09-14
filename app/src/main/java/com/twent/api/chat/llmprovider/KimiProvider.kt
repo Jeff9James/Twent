@@ -62,7 +62,7 @@ class KimiProvider(
 
         if (!enableThinking) {
             val baseRequestBodyJson =
-                super.createRequestBodyInternal(context, message, chatHistory, modelParameters, stream, availableTools, preserveThinkInHistory)
+                super.createRequestBodyInternal(context, message, chatHistory, modelParameters, stream, availableTools, preserveThinkInHistory, enableThinking)
             val jsonObject = JSONObject(baseRequestBodyJson)
             applyThinkingParams(jsonObject)
             return jsonObject.toString().toRequestBody(JSON)
