@@ -40,6 +40,7 @@ class AgentSettings(private val context: Context) {
     private fun isKeylessProvider(config: ModelConfigData): Boolean =
         config.apiProviderType == ApiProviderType.OPENCODE_ZEN ||
             config.apiProviderType == ApiProviderType.OPENCODE_GO ||
-            (config.apiProviderType == ApiProviderType.OPENAI_GENERIC &&
+            ((config.apiProviderType == ApiProviderType.OPENAI_GENERIC ||
+                config.apiProviderType == ApiProviderType.OPENAI_RESPONSES) &&
                 config.apiEndpoint.contains("opencode.ai", ignoreCase = true))
 }
