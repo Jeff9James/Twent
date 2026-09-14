@@ -126,7 +126,25 @@ class AgentClient(private val context: Context) {
                             if (!systemText.isNullOrBlank()) add("system" to systemText)
                             addAll(history)
                         },
-                        modelParameters = emptyList(),
+                        modelParameters = listOf(
+                            // max_tokens MUST be on the wire: with no budget,
+                            // reasoning-capable models (stepfun/step-3.7-flash)
+                            // burn the provider default on hidden reasoning and
+                            // hit finish_reason=length with EMPTY content — no
+                            // tool call, so the loop stalls/retries. 4096 covers
+                            // the measured ~1000-1600 reasoning burn plus the
+                            // tool call and summary. maxTokens param above is
+                            // honored here (was previously accepted-then-ignored).
+                            com.twent.data.model.ModelParameter(
+                                id = "agent_max_tokens",
+                                name = "Max tokens (agent)",
+                                apiName = "max_tokens",
+                                defaultValue = maxTokens,
+                                currentValue = maxTokens,
+                                isEnabled = true,
+                                valueType = com.twent.data.model.ParameterValueType.INT,
+                            ),
+                        ),
                         enableThinking = false,
                         stream = true,
                         availableTools = toolPrompts?.takeIf { it.isNotEmpty() },

@@ -429,8 +429,13 @@ open class OpenAIProvider(
         availableTools: List<ToolPrompt>? = null,
         preserveThinkInHistory: Boolean = false
     ): RequestBody {
+        // enableThinking is forwarded (was silently dropped): reasoning-capable
+        // models burn the entire output budget on hidden thinking — with no
+        // budget at all, stepfun/step-3.7-flash spent ~1000+ tokens reasoning
+        // and hit finish_reason=length with EMPTY content (no tool call),
+        // which the loop experienced as multi-retry slowness.
         val jsonString =
-            createRequestBodyInternal(context, message, chatHistory, modelParameters, stream, availableTools, preserveThinkInHistory)
+            createRequestBodyInternal(context, message, chatHistory, modelParameters, stream, availableTools, preserveThinkInHistory, enableThinking)
         return jsonString.toRequestBody(JSON)
     }
 
@@ -443,11 +448,20 @@ open class OpenAIProvider(
         modelParameters: List<ModelParameter<*>> = emptyList(),
         stream: Boolean = true,
         availableTools: List<ToolPrompt>? = null,
-        preserveThinkInHistory: Boolean = false
+        preserveThinkInHistory: Boolean = false,
+        enableThinking: Boolean = false
     ): String {
         val jsonObject = JSONObject()
         jsonObject.put("model", modelName)
         jsonObject.put("stream", stream) // according to stream parameters settings
+
+        // Reasoning budget note (chat-completions): reasoning-capable models
+        // (stepfun/step-3.7-flash) ignore enableThinking here and burn hidden
+        // reasoning tokens before emitting content — measured ~1000-1600 per
+        // step. The agent loop therefore ships max_tokens=4096 (AgentClient),
+        // which reliably leaves room for the tool call after the reasoning.
+        // No enable_thinking/thinking switches: none of them suppressed
+        // reasoning in testing, and strict servers reject unknown fields.
 
         // Nous Research Inference API requires a `tags` field with at least a `user=` entry.
         if (providerType == ApiProviderType.NOUS) {

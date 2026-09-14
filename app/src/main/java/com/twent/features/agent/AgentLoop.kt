@@ -1381,7 +1381,7 @@ class AgentLoop(
         // Bounded so a runaway plan can't act on a stale screen indefinitely;
         // each step is still re-observed, so this is throughput, not blind batching.
         private const val MAX_PLAN_STEPS = 4
-        private const val MAX_TOKENS = 1024
+        private const val MAX_TOKENS = 4096
         private const val FIRST_SCREEN_WAIT_MS = 2_500L
         private const val FIRST_SCREEN_RETRY_MS = 300L
         // ---- Tiered settle budgets (axstream-style) ----
