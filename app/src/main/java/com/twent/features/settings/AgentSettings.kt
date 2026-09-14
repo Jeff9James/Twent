@@ -32,15 +32,29 @@ class AgentSettings(private val context: Context) {
      * "the voice session could not start".
      */
     suspend fun isConfigured(): Boolean =
-        loadConfig()?.let { config ->
-            config.apiKey.isNotBlank() || isKeylessProvider(config)
-        } == true
+        loadConfig()?.let { isUsable(it) } == true
 
-    /** Blank-key configs that are deliberately keyless, mirroring the wire layer. */
-    private fun isKeylessProvider(config: ModelConfigData): Boolean =
-        config.apiProviderType == ApiProviderType.OPENCODE_ZEN ||
-            config.apiProviderType == ApiProviderType.OPENCODE_GO ||
-            ((config.apiProviderType == ApiProviderType.OPENAI_GENERIC ||
-                config.apiProviderType == ApiProviderType.OPENAI_RESPONSES) &&
-                config.apiEndpoint.contains("opencode.ai", ignoreCase = true))
+    companion object {
+        /**
+         * True when this config can actually make LLM calls: it has a key, or
+         * it is a deliberately keyless provider (blank key — the wire layer
+         * omits Authorization, see OpenAIProvider/OpenAIResponsesProvider).
+         *
+         * EVERY agent-path gate (voice session start, orchestrator runs,
+         * AgentClient sends) must use THIS predicate, never
+         * `apiKey.isBlank()` alone: a keyless config has a blank key by
+         * design, so an isBlank check rejects it one layer past whichever
+         * gate was last fixed.
+         */
+        fun isUsable(config: ModelConfigData): Boolean =
+            config.apiKey.isNotBlank() || isKeylessProvider(config)
+
+        /** Blank-key configs that are deliberately keyless, mirroring the wire layer. */
+        private fun isKeylessProvider(config: ModelConfigData): Boolean =
+            config.apiProviderType == ApiProviderType.OPENCODE_ZEN ||
+                config.apiProviderType == ApiProviderType.OPENCODE_GO ||
+                ((config.apiProviderType == ApiProviderType.OPENAI_GENERIC ||
+                    config.apiProviderType == ApiProviderType.OPENAI_RESPONSES) &&
+                    config.apiEndpoint.contains("opencode.ai", ignoreCase = true))
+    }
 }

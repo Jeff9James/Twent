@@ -7,6 +7,7 @@ import com.twent.data.model.ToolParameterSchema
 import com.twent.data.model.ToolPrompt
 import com.twent.data.preferences.ApiPreferences
 import com.twent.data.preferences.ModelConfigManager
+import com.twent.features.settings.AgentSettings
 import com.twent.util.AppLogger
 import com.twent.util.ImagePoolManager
 import com.twent.util.decodeHtmlEntities
@@ -65,7 +66,7 @@ class AgentClient(private val context: Context) {
             it.initializeIfNeeded()
             it.getModelConfig(ModelConfigManager.DEFAULT_CONFIG_ID)
         }
-        if (config == null || config.apiKey.isBlank()) {
+        if (config == null || !AgentSettings.isUsable(config)) {
             return AgentCallResult.Error(
                 "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again.",
                 retryable = false,

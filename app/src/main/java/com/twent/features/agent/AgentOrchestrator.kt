@@ -183,7 +183,7 @@ class AgentOrchestrator(
         val label = app?.label ?: "your phone"
 
         val config = settings.loadConfig()
-        if (config == null || config.apiKey.isBlank()) {
+        if (config == null || !AgentSettings.isUsable(config)) {
             service.overlay.hide()
             val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
@@ -309,7 +309,7 @@ class AgentOrchestrator(
         val label = app?.label ?: "your phone"
 
         val config = settings.loadConfig()
-        if (config == null || config.apiKey.isBlank()) {
+        if (config == null || !AgentSettings.isUsable(config)) {
             service.overlay.hide()
             val msg = "No model configured. Open Twent → Settings → Models & Parameters, pick a model and enter your API key, then try again."
             repository.addAgentMessage(msg, status = MessageStatus.ERROR)
