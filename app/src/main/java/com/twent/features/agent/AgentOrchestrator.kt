@@ -169,11 +169,15 @@ class AgentOrchestrator(
         return startRun(cleanTask, app, mentionedUrl = url)
     }
 
+    /** True only when THIS run's @-mentioned app was launched and verified in the foreground. Reset per run. */
+    private var appLaunchVerified: Boolean = false
+
     private suspend fun startRun(
         task: String,
         app: InstalledApp?,
         mentionedUrl: String? = null,
     ): AgentReply = withContext(Dispatchers.Default) {
+        appLaunchVerified = false
         val service = AgentAccessibilityService.instance
         if (service == null) {
             val msg = "The agent service is off. Open setup (top-right) and enable \"Tappy\"."
@@ -220,9 +224,13 @@ class AgentOrchestrator(
             // fixed sleep — cold starts (Swiggy, Flutter apps) can take seconds and
             // observing too early yields an empty tree / blank splash.
             val foregrounded = service.driver.awaitPackage(app.packageName, APP_LAUNCH_TIMEOUT_MS)
+            // Surface the VERIFIED launch state to the loop so the intro can
+            // state it as fact — "already opened for you if installed" hedging
+            // invited the model to re-open/re-navigate the already-open app.
+            appLaunchVerified = launched && foregrounded
             AgentLog.log(
                 "LAUNCH",
-                "package=${app.packageName} launched=$launched foregrounded=$foregrounded",
+                "package=${app.packageName} launched=$launched foregrounded=$foregrounded verified=$appLaunchVerified",
             )
             delay(APP_LAUNCH_SETTLE_MS)
         } else {
@@ -257,6 +265,7 @@ class AgentOrchestrator(
                 mentionedPackage = app?.packageName,
                 mentionedUrl = mentionedUrl,
                 appCatalog = if (app == null && mentionedUrl == null) appCatalog() else null,
+                appLaunchConfirmed = appLaunchVerified,
             )
             finish(result)
         }

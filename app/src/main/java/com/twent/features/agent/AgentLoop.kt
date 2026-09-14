@@ -88,6 +88,7 @@ class AgentLoop(
         mentionedPackage: String?,
         mentionedUrl: String? = null,
         appCatalog: String? = null,
+        appLaunchConfirmed: Boolean = false,
     ): LoopResult {
         messages.clear()
         steps = 0
@@ -151,7 +152,13 @@ class AgentLoop(
             append("Task: ").append(task).append('\n')
             if (mentionedPackage != null) {
                 append("The user @-mentioned the app package: ").append(mentionedPackage)
-                append(" (already opened for you if installed).\n")
+                if (appLaunchConfirmed) {
+                    append(" — it is ALREADY OPEN in the foreground (launched and verified by the system).")
+                    append(" Do NOT open it again with open_app/open_url and do NOT navigate away from it;")
+                    append(" start with the first action INSIDE this app.\n")
+                } else {
+                    append(" (the system tried to open it; check the screen and open it yourself only if it is NOT visible).\n")
+                }
             }
             if (mentionedUrl != null) {
                 append("The user @-tagged the website: ").append(mentionedUrl)
@@ -1449,6 +1456,7 @@ class AgentLoop(
             - The Android swipe-down notification panel/shade is ONLY for device-level notifications ("show my notifications", "what just pinged me"). If the task names a website, app, or service, the "notifications" it wants live INSIDE that service — open them with open_url / open_app, don't swipe the shade.
             - If the user @-tagged a browser app (e.g. @chrome, @firefox), use `open_url` for any link/URL in the task, passing that app's package name as the `package` argument so the URL opens inside the tagged browser.
             - If the run intro says the user @-tagged a website (e.g. @google.com, @https://example.com), that URL is ALREADY OPEN in the browser — do NOT call `open_url` for it; work with the page on screen.
+            - If the run intro says the user @-mentioned an app and states it is ALREADY OPEN in the foreground, that app IS the current screen — do NOT call `open_app`/`open_url` for it, do NOT open any other app or website to do the task, and do NOT navigate away. Start with the first action INSIDE the already-open app. The @-mention pre-launch is a system guarantee, not a suggestion — verify the task is done INSIDE that app.
             - Never answer a URL-bearing task by describing it, "reading" it off the screen, or using the notification shade — open the link.
 
             APP ↔ WEBSITE FALLBACK (MANDATORY):
