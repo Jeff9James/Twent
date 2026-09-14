@@ -21,8 +21,28 @@ import kotlin.coroutines.resume
  */
 class AgentAccessibilityService : AccessibilityService() {
 
-    lateinit var driver: UiDriver
-        private set
+    /**
+     * Resolves the automation driver for the CURRENT call. Re-selected on
+     * every access, not frozen at onServiceConnected: the Shizuku permission
+     * level is a runtime user toggle (demo screen switches it and clears the
+     * executor cache), and Android rebinds the a11y service only on app
+     * update/reboot — so a one-shot selection left runs silently executing on
+     * whichever driver happened to be picked at bind time. Consumers already
+     * read [driver] fresh; this makes the value itself fresh too.
+     *
+     * SHIZUKU installs [ShellUiDriver] (a11y observation + shell-backed
+     * taps/swipes with per-call fallback); anything else keeps the plain
+     * [UiDriver]. Re-selection is cheap (a SharedPreferences read + one
+     * constructor), so per-access resolution is safe.
+     */
+    val driver: UiDriver
+        get() = if (wantsShellDriver()) ShellUiDriver(this) else UiDriver(this)
+
+    private fun wantsShellDriver(): Boolean = try {
+        androidPermissionPreferences.getPreferredPermissionLevelSync() == AndroidPermissionLevel.SHIZUKU
+    } catch (_: Exception) {
+        false
+    }
 
     lateinit var overlay: OverlayController
         private set
@@ -73,17 +93,17 @@ class AgentAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         AgentLog.init(this)
-        driver = selectDriver()
         overlay = OverlayController(this)
         guideOverlay = GuideOverlayController(this)
         instance = this
     }
 
     /**
-     * Picks the automation driver from the stored permission level.
+     * Resolves the automation driver from the stored permission level.
      * SHIZUKU installs [ShellUiDriver] (a11y observation + shell-backed
      * taps/swipes with per-call fallback); anything else keeps the plain
-     * [UiDriver] so cold installs are untouched.
+     * [UiDriver] so cold installs are untouched. [driver] re-resolves on
+     * every access so a runtime toggle takes effect on the next action.
      */
     private fun selectDriver(): UiDriver {
         return try {

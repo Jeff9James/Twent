@@ -33,31 +33,41 @@ import kotlinx.coroutines.delay
  */
 class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
 
+    /**
+     * Cached elevated executor, process-wide: the driver is now re-created
+     * per access (AgentAccessibilityService.driver resolves fresh so a
+     * runtime Shizuku toggle takes effect immediately), so a per-instance
+     * cache would miss on every action. Resolving the executor (factory +
+     * binder liveness ping) every tap added a fixed tax to EVERY action;
+     * resolve once per process and re-resolve only when a dispatch fails.
+     */
+    private object ExecutorHolder {
+        @Volatile
+        var executor: ShellExecutor? = null
+    }
+
     private val appContext = service.applicationContext ?: service
 
-    /**
-     * Cached elevated executor. Resolving it (factory + binder liveness ping)
-     * every tap added a fixed tax to EVERY action; resolve once per run and
-     * re-resolve only when a dispatch fails.
-     */
-    @Volatile
-    private var cachedExecutor: ShellExecutor? = null
-
     private fun shizukuExecutor(): ShellExecutor? {
-        cachedExecutor?.let { cached ->
+        ExecutorHolder.executor?.let { cached ->
             if (cached.isAvailable() && cached.hasPermission().granted) return cached
-            cachedExecutor = null
+            ExecutorHolder.executor = null
         }
         if (!ShizukuAuthorizer.hasShizukuPermission()) return null
         val executor = ShellExecutorFactory.getExecutor(appContext, AndroidPermissionLevel.SHIZUKU)
         if (!executor.isAvailable() || !executor.hasPermission().granted) return null
-        cachedExecutor = executor
+        ExecutorHolder.executor = executor
         return executor
     }
 
     /** Drops the cached executor so the next action re-resolves it. */
     private fun invalidateExecutor() {
-        cachedExecutor = null
+        ExecutorHolder.executor = null
+    }
+
+    /** Process-wide executor cache invalidation (see [ShellExecutorFactory.clearCache]). */
+    fun invalidateExecutorCache() {
+        ExecutorHolder.executor = null
     }
 
     private suspend fun runShellInput(args: String): Boolean {

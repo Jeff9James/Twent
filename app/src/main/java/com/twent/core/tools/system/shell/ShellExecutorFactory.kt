@@ -94,6 +94,10 @@ class ShellExecutorFactory {
                 executors.clear()
                 AppLogger.d(TAG, "Cleared all cached executors")
             }
+            // ShellUiDriver keeps a process-wide elevated executor handle for
+            // fast dispatch; a mode change must drop it too or the next action
+            // would still run through the old (e.g. Shizuku) route.
+            com.twent.features.agent.ShellUiDriver.invalidateExecutorCache()
         }
 
         /**
