@@ -10,36 +10,39 @@ import com.twent.core.tools.system.shell.ShellExecutorFactory
 import kotlinx.coroutines.delay
 
 /**
- * Elevated overlay-agent driver: every agent ACTION executes through the
- * Shizuku ADB-level shell; accessibility remains only the observation channel
- * (element discovery, tree verification) because shell has no view-hierarchy
- * awareness.
+ * Hybrid driver (fastest of both executors per action type).
  *
- * Action routing in elevated mode:
- * - tap / node click -> `input tap x y`
- * - swipe / scroll -> `input swipe ...`
- * - back / home -> `input keyevent 4/3`
- * - submit (IME enter) -> `input keyevent 66`
- * - type -> `input text` (ASCII-only; spaces as %s), verified against the
- *   live tree, with automatic fallback to the inherited ACTION_SET_TEXT path
- *   for non-ASCII/quoted text or when verification fails
- * - pinch -> inherited accessibility gesture (shell `input` cannot do
- *   multi-touch; no shell equivalent exists)
- * - app launch -> inherited intents (already a direct system call)
+ * Measured/derived routing rationale:
+ * - a11y ACTION_CLICK / dispatchGesture is ONE binder call into the system
+ *   input pipeline (~tens of ms). A single shell `input tap` spawns a whole
+ *   OS process — fork/exec of the `input` binary, which boots a fresh ART
+ *   runtime before making the same binder call (~150-400ms fixed cost).
+ *   So singles go a11y-first; shell is the FALLBACK when a11y fails or the
+ *   OEM throttles gesture injection.
+ * - Shell's one real edge: the fixed spawn cost is paid ONCE for N chained
+ *   actions (Artemis burst style). Bursts (multi-tap) go shell-first —
+ *   one `input tap … && sleep … && input tap …` invocation.
+ * - Typing keeps shell `input text` first (one spawn beats SET_TEXT's
+ *   focus/tap/verify round-trips on long values), a11y SET_TEXT fallback.
+ * - Screenshot capture stays shell-first (`screencap`) in ScreenObserver —
+ *   a11y takeScreenshot is rate-limited and blank-prone on OEM skins.
  *
- * Every call is capability-gated on [ShizukuAuthorizer.hasShizukuPermission]:
- * when Shizuku is dead or ungranted the call falls through to the normal
- * accessibility path, so a mid-run Shizuku death degrades instead of failing.
+ * Observation always stays accessibility (shell has no view hierarchy).
+ *
+ * Every shell call is capability-gated on [ShizukuAuthorizer.hasShizukuPermission]:
+ * when Shizuku is dead or ungranted the call returns false and the caller
+ * falls through to the accessibility path, so a mid-run Shizuku death
+ * degrades instead of failing.
  */
 class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
 
     /**
-     * Cached elevated executor, process-wide: the driver is now re-created
-     * per access (AgentAccessibilityService.driver resolves fresh so a
-     * runtime Shizuku toggle takes effect immediately), so a per-instance
-     * cache would miss on every action. Resolving the executor (factory +
-     * binder liveness ping) every tap added a fixed tax to EVERY action;
-     * resolve once per process and re-resolve only when a dispatch fails.
+     * Cached elevated executor, process-wide: the driver is re-created per
+     * access (AgentAccessibilityService.driver resolves fresh so a runtime
+     * Shizuku toggle takes effect immediately), so a per-instance cache would
+     * miss on every action. Resolving the executor (factory + binder liveness
+     * ping) every tap added a fixed tax to EVERY action; resolve once per
+     * process and re-resolve only when a dispatch fails.
      */
     private object ExecutorHolder {
         @Volatile
@@ -83,21 +86,29 @@ class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
         }
     }
 
+    // ---- Singles: a11y-first, shell as fallback -------------------------------
+
     override suspend fun tapAt(x: Int, y: Int): Boolean {
-        if (runShellInput("tap $x $y")) {
-            AgentLog.log("DISPATCH", "tap device=($x,$y) via shizuku shell")
+        if (super.tapAt(x, y)) {
+            AgentLog.log("DISPATCH", "tap device=($x,$y) via a11y gesture")
             return true
         }
-        return super.tapAt(x, y)
+        // a11y dispatch rejected (throttled / cancelled) — shell retries once.
+        if (runShellInput("tap $x $y")) {
+            AgentLog.log("DISPATCH", "tap device=($x,$y) via shizuku shell (a11y failed)")
+            return true
+        }
+        return false
     }
 
     /**
      * Chained multi-tap in ONE shell invocation (Artemis adb_driver.tap
      * times/delay_ms equivalent): `input tap x y && sleep d && input tap…`.
-     * One binder process spawn instead of N — the fixed spawn cost dominates
-     * rapid consecutive taps (e.g. 7 taps to unlock developer options). The
-     * executor routes `&&` through `sh -c` automatically. Falls back to
-     * sequential accessibility taps when Shizuku is unavailable.
+     * One process spawn instead of N — the fixed spawn cost dominates rapid
+     * consecutive taps (e.g. 7 taps to unlock developer options), which is
+     * the one place shell beats a11y. The executor routes `&&` through
+     * `sh -c` automatically. Falls back to sequential accessibility taps
+     * when Shizuku is unavailable.
      */
     override suspend fun tapChained(x: Int, y: Int, times: Int, delayMs: Long): Boolean {
         val n = times.coerceIn(2, 10)
@@ -111,14 +122,24 @@ class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
     }
 
     override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long): Boolean {
-        if (runShellInput("swipe $x1 $y1 $x2 $y2 $durationMs")) {
-            AgentLog.log("DISPATCH", "swipe device=($x1,$y1,$x2,$y2) via shizuku shell")
+        if (super.swipe(x1, y1, x2, y2, durationMs)) {
+            AgentLog.log("DISPATCH", "swipe device=($x1,$y1,$x2,$y2) via a11y gesture")
             return true
         }
-        return super.swipe(x1, y1, x2, y2, durationMs)
+        if (runShellInput("swipe $x1 $y1 $x2 $y2 $durationMs")) {
+            AgentLog.log("DISPATCH", "swipe device=($x1,$y1,$x2,$y2) via shizuku shell (a11y failed)")
+            return true
+        }
+        return false
     }
 
     override suspend fun click(node: AccessibilityNodeInfo?): Boolean {
+        // a11y ACTION_CLICK is the cheapest possible click — pure semantics,
+        // no gesture, no process. Shell only if it rejects the node.
+        if (super.click(node)) {
+            AgentLog.log("DISPATCH", "click via a11y ACTION_CLICK")
+            return true
+        }
         if (node != null && shizukuExecutor() != null) {
             var n: AccessibilityNodeInfo? = node
             var target: AccessibilityNodeInfo? = null
@@ -137,34 +158,36 @@ class ShellUiDriver(service: AccessibilityService) : UiDriver(service) {
                     runShellInput("tap ${bounds.centerX()} ${bounds.centerY()}")) {
                 AgentLog.log(
                         "DISPATCH",
-                        "click via shizuku shell tap=(${bounds.centerX()},${bounds.centerY()})"
+                        "click via shizuku shell tap=(${bounds.centerX()},${bounds.centerY()}) (a11y failed)"
                 )
                 return true
             }
         }
-        return super.click(node)
+        return false
     }
 
     override suspend fun pressBack(): Boolean {
-        if (runShellInput("keyevent 4")) return true
-        return super.pressBack()
+        if (super.pressBack()) return true
+        return runShellInput("keyevent 4")
     }
 
     override suspend fun pressHome(): Boolean {
-        if (runShellInput("keyevent 3")) return true
-        return super.pressHome()
+        if (super.pressHome()) return true
+        return runShellInput("keyevent 3")
     }
 
     override suspend fun pressImeAction(node: AccessibilityNodeInfo?): Boolean {
-        if (runShellInput("keyevent 66")) return true
-        return super.pressImeAction(node)
+        if (super.pressImeAction(node)) return true
+        return runShellInput("keyevent 66")
     }
+
+    // ---- Typing: shell-first (one spawn beats focus/SET_TEXT round-trips) ----
 
     override suspend fun typeText(node: AccessibilityNodeInfo?, value: String): TextInputResult {
         if (node == null || value.isEmpty()) return TextInputResult.FAILED
         // `input text` is ASCII-only, needs %s for spaces, and our argv splitter
         // strips quotes — anything outside that goes straight to the a11y path.
-        if (value.any { it.code > 127 } || value.any { it == '"' || it == '\'' || it == '%' }) {
+        if (value.any { it.code > 127 } || value.any { it == '\"' || it == '\'' || it == '%' }) {
             return super.typeText(node, value)
         }
         node.refresh()
