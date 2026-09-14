@@ -98,9 +98,13 @@ class AgentClient(private val context: Context) {
         }
 
         var attempt = 0
+        var emptyResponseRetries = 0
         while (true) {
             attempt++
-            val dropImages = attempt > 1
+            // Empty-response retries do NOT advance `attempt` (which drives
+            // the screenshot-drop escalation) — an empty body is not a
+            // transport failure, so the model keeps its eyes on retry.
+            val dropImages = attempt > 1 && emptyResponseRetries == 0
             val (history, message) = try {
                 flatten(messages, dropImages = dropImages)
             } catch (t: Throwable) {
@@ -219,8 +223,29 @@ class AgentClient(private val context: Context) {
                 val err = lastNonFatalError?.takeIf { it.isNotBlank() }
                 return if (err != null) {
                     AgentCallResult.Error(err, retryable = true)
+                } else if (emptyResponseRetries < MAX_EMPTY_RESPONSE_ATTEMPTS) {
+                    // Reasoning-heavy models (stepfun/step-3.7-flash measured)
+                    // can burn the ENTIRE max_tokens budget on hidden thinking
+                    // and emit no content at all (finish_reason=length, empty
+                    // body). That is NOT success — previously this returned an
+                    // empty Success and AgentLoop exited the run as "Done."
+                    // after ONE step ("no steps happen at all after the first
+                    // gesture"). Retry the call instead; the send loop reuses
+                    // the same messages, so the model gets another shot at
+                    // emitting its tool call.
+                    emptyResponseRetries++
+                    AppLogger.w(
+                        TAG,
+                        "Empty model response (budget burned on hidden reasoning?); retrying ($emptyResponseRetries/$MAX_EMPTY_RESPONSE_ATTEMPTS)",
+                    )
+                    continue
                 } else {
-                    AgentCallResult.Success(MessagesResponse(content = emptyList(), stopReason = "end_turn"))
+                    AgentCallResult.Error(
+                        "The model returned an empty response ${MAX_EMPTY_RESPONSE_ATTEMPTS}x in a row " +
+                            "(it is likely spending its entire output budget on hidden reasoning — " +
+                            "try a higher max_tokens or a different model).",
+                        retryable = true,
+                    )
                 }
             }
 
@@ -457,6 +482,13 @@ class AgentClient(private val context: Context) {
 
         /** Hard per-attempt LLM timeout (Artemis hard_timeout=180 equivalent). */
         private const val LLM_HARD_TIMEOUT_MS = 180_000L
+
+        /**
+         * Retries for a response whose body is entirely empty (all output
+         * budget spent on hidden reasoning — measured on stepfun/step-3.7-flash:
+         * finish_reason=length, zero content, zero tool calls).
+         */
+        private const val MAX_EMPTY_RESPONSE_ATTEMPTS = 3
 
         private val TOOL_TAG_REGEX = Regex("<tool\\s+name=\"([^\"]+)\">([\\s\\S]*?)</tool>")
         private val PARAM_TAG_REGEX = Regex("<param\\s+name=\"([^\"]+)\">([\\s\\S]*?)</param>")
