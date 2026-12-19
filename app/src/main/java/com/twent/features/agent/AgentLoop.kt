@@ -12,6 +12,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import com.twent.features.agent.pip.PipSession
 
 /**
  * The universal computer-use loop. Each step it observes the screen, asks the
@@ -29,6 +30,12 @@ class AgentLoop(
     private val onProgress: suspend (String) -> Unit,
     private val initialProfile: AgentProfile = AgentProfile.FLASH,
     private val onProfileChange: suspend (AgentProfile) -> Unit = {},
+    /**
+     * Pip's interaction model: preview each action, stop for approval when it
+     * changes something, and verify the result afterwards. Null keeps the
+     * pre-port behaviour exactly, so a caller can run without it.
+     */
+    private val pip: PipSession? = null,
 ) {
     private val messages = mutableListOf<ApiMessage>()
     private val systemBlocks = listOf(ContentBlock.text(SYSTEM_PROMPT, cache = true))
@@ -81,7 +88,11 @@ class AgentLoop(
     val isAwaitingUser: Boolean get() = pendingAsk != null
 
     /** Cancels the in-flight model request (tap-to-stop). */
-    fun cancelLlm() = client.cancel()
+    fun cancelLlm() {
+        client.cancel()
+        // A stop must not leave the cursor or a review card on the screen.
+        pip?.stop()
+    }
 
     suspend fun start(
         task: String,
@@ -403,7 +414,18 @@ class AgentLoop(
                         "Re-check the new elements list and pick a live target.",
                 )
             } else {
-                executor!!.execute(use.name ?: "", use.input ?: emptyInput())
+                val ex = executor!!
+                val decision = pip?.beforeAction(ex, actionName, use.input ?: emptyInput())
+                if (decision != null && !decision.allowed) {
+                    // Nothing was sent. The note tells the model why, in words
+                    // that stop it looking for a workaround.
+                    AgentLog.log("PIP step=$steps", "not sent: ${decision.approval}")
+                    ActionOutcome.Acted(
+                        decision.note ?: "PIP: the action was not approved, so nothing was sent.",
+                    )
+                } else {
+                    ex.execute(use.name ?: "", use.input ?: emptyInput())
+                }
             }
 
             when (outcome) {
@@ -742,6 +764,10 @@ class AgentLoop(
                             "loopTier=${(loopResult as? LoopDetector.Result.Loop)?.tier}" + "\n" +
                             observation.text,
                     )
+                    // Pip verification: compare the screen this action was
+                    // previewed against with the screen it produced, and say
+                    // when another app took over or nothing moved.
+                    val pipNote = pip?.afterAction(use.name ?: "", observation)
                     val blocks = buildList {
                         val note = buildString {
                             append(outcome.result)
@@ -762,6 +788,9 @@ class AgentLoop(
                                         noChangeStreak, loopTier, observation.isSparse,
                                     ),
                                 )
+                            }
+                            if (pipNote != null) {
+                                append("\n\n").append(pipNote)
                             }
                             if (sweepNote != null) {
                                 append("\n\nSAFETY NET — ").append(sweepNote)
@@ -843,7 +872,17 @@ class AgentLoop(
                     ok = false,
                 )
             } else {
-                executor!!.execute(name, use.input ?: emptyInput())
+                val ex = executor!!
+                val decision = pip?.beforeAction(ex, name, use.input ?: emptyInput())
+                if (decision != null && !decision.allowed) {
+                    AgentLog.log("BURST", "PIP not sent: ${decision.approval}")
+                    ActionOutcome.Acted(
+                        decision.note ?: "PIP: the action was not approved, so nothing was sent.",
+                        ok = false,
+                    )
+                } else {
+                    ex.execute(name, use.input ?: emptyInput())
+                }
             }
             if (outcome is ActionOutcome.Acted) {
                 perUseBlocks[id] = listOf(ContentBlock.text(outcome.result))
@@ -948,6 +987,7 @@ class AgentLoop(
                 "loopTier=${(loopResult as? LoopDetector.Result.Loop)?.tier}\n" +
                 observation.text,
         )
+        val burstPipNote = pip?.afterAction(planned.lastOrNull()?.name ?: "", observation)
         val lastId = planned.lastOrNull()?.id ?: ""
         val combined = toolUses.map { u ->
             val id = u.id ?: ""
@@ -961,6 +1001,9 @@ class AgentLoop(
                                 append(observation.text)
                                 if (loopResult is LoopDetector.Result.Loop) {
                                     append("\n\nLOOP DETECTED — ").append(loopResult.suggestion)
+                                }
+                                if (burstPipNote != null) {
+                                    append("\n\n").append(burstPipNote)
                                 }
                                 if (sweepNote != null) {
                                     append("\n\nSAFETY NET — ").append(sweepNote)

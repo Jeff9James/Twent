@@ -28,7 +28,11 @@ sealed interface ActionOutcome {
  */
 class ActionExecutor(
     private val driver: UiDriver,
-    private val observation: ScreenObserver.Observation,
+    /**
+     * The snapshot this executor acts on. Read by [com.twent.features.agent.pip.PipSession]
+     * to resolve a target's label and bounds for the action preview.
+     */
+    val observation: ScreenObserver.Observation,
     private val plan: TaskPlan = TaskPlan(),
     private val ocrTargets: Map<Int, OcrGrounding.OcrTarget> = emptyMap(),
 ) {

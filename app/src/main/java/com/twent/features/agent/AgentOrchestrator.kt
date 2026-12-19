@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
+import com.twent.features.agent.pip.PipSession
 
 /**
  * Bridges chat/voice input to the universal agent loop. With an @-mention it
@@ -256,6 +257,10 @@ class AgentOrchestrator(
                     },
                 )
             },
+            // Pip's interaction model. Quick navigation on: ordinary taps run
+            // after a short preview; edits wait for "Allow once"; purchases,
+            // sends, deletes and sign-ins are left to the user.
+            pip = PipSession(service),
         )
         pendingLoop = loop
 
