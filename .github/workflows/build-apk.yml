@@ -42,9 +42,16 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      # Set up Android SDK
+      # Set up Android SDK.
+      # The action's default package list starts with "tools", which no longer
+      # exists in Google's SDK repository — sdkmanager fails with
+      # "Failed to find package 'tools'" and the job dies in under a minute,
+      # before Gradle runs. Name the packages the build actually needs; all
+      # three are already on the runner image, so this is a no-op install.
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       # Make gradlew executable and fix line endings
       - name: Fix gradlew permissions and line endings
